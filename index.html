@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Chấm công khoa Cấp cứu</title>
+    <title>Chấm công khoa CC-HSTC-CĐ</title>
     
     <link rel="preconnect" href="https://script.google.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
@@ -317,7 +317,7 @@
 </div>
 
 <header class="app-header">
-    <h1>Chấm công khoa Cấp cứu</h1>
+    <h1>Chấm công khoa CC-HSTC-CĐ</h1>
     <div class="header-right">
         <span class="date-display" id="dateDisplay"></span>
         <div class="date-picker-group">
@@ -2008,7 +2008,7 @@ function buildGiayHtml(ngayStr, data) {
     
     let signer = `<div class="giay-signer"><p style="font-style: italic; margin-bottom: 50px;">Người chấm công</p><p style="font-weight: bold; font-size: 15px;">${esc(ddhcName)}</p></div>`;
     
-    return `<div class="giay-header"><strong>BV Phổi Đồng Nai – Khoa Cấp cứu</strong></div><h2 class="giay-title">GIẤY CHẤM CÔNG</h2><p class="giay-date">${ngayText}</p><div class="giay-body">${body}</div>${signer}`;
+    return `<div class="giay-header"><strong>BV Phổi Đồng Nai – Khoa CC-HSTC-CĐ</strong></div><h2 class="giay-title">GIẤY CHẤM CÔNG</h2><p class="giay-date">${ngayText}</p><div class="giay-body">${body}</div>${signer}`;
 }
 
 // ================= XUẤT EXCEL BẢNG CHẤM CÔNG THEO FORM MẪU =================
@@ -2056,7 +2056,7 @@ function buildChamCongSheet(year, month, daysInMonth, employeesList) {
     const dayCol = d => 1 + d;                                          // ngày 1 -> cột C (index 2)
 
     // ---- Tiêu đề ----
-    box(0, 0, 0, 2, 'BỆNH VIỆN PHỔI ĐỒNG NAI\nKHOA HSCC', { sz: 10, b: true, v: 'top', border: false });
+    box(0, 0, 0, 2, 'BỆNH VIỆN PHỔI ĐỒNG NAI\nKHOA CC-HSTC-CĐ', { sz: 10, b: true, v: 'top', border: false });
     box(1, 4, 1, 9, 'BẢNG CHẤM CÔNG', { sz: 16, b: true, border: false });
     box(2, 4, 2, 5, 'Tháng', { b: true, border: false }); put(2, 6, month, { b: true, border: false });
     put(2, 7, 'Năm', { b: true, border: false }); put(2, 8, year, { b: true, border: false });
@@ -2229,7 +2229,7 @@ function buildChamCongPrintHtml(year, month, daysInMonth, employeesList) {
     legend += '</div></div>';
 
     return `<div class="pm-page">
-        <div class="pm-head"><div class="pm-org">BỆNH VIỆN PHỔI ĐỒNG NAI<br>KHOA HSCC</div>
+        <div class="pm-head"><div class="pm-org">BỆNH VIỆN PHỔI ĐỒNG NAI<br>KHOA CC-HSTC-CĐ</div>
         <div class="pm-title"><h1>BẢNG CHẤM CÔNG</h1><div><span>Tháng</span><span>${month}</span><span>Năm</span><span>${year}</span></div></div><div class="pm-spacer"></div></div>
         <table class="pm-tbl">${colgroup}<thead>${h1}${h2}${h3}${h4}</thead><tbody>${body}</tbody></table>
         ${counts}${sign}${legend}</div>`;
@@ -2442,7 +2442,7 @@ function exportBaoCaoExcel() {
     const thin = { style: 'thin', color: { rgb: '000000' } }; const B = { top: thin, bottom: thin, left: thin, right: thin };
     const ws = {}; const ncol = 6 + NX + syms.length;
     const put = (r, c, v, o = {}) => { ws[XLSX.utils.encode_cell({ r, c })] = { v, t: typeof v === 'number' ? 'n' : 's', s: { font: { name: 'Times New Roman', sz: o.sz || 12, bold: !!o.b }, alignment: { horizontal: o.h || 'center', vertical: 'center', wrapText: true }, ...(o.nb ? {} : { border: B }), ...(o.fill ? { fill: { patternType: 'solid', fgColor: { rgb: o.fill } } } : {}) } }; };
-    put(0, 0, 'BÁO CÁO TỔNG HỢP CHẤM CÔNG - KHOA CẤP CỨU', { b: true, sz: 14, nb: true });
+    put(0, 0, 'BÁO CÁO TỔNG HỢP CHẤM CÔNG - KHOA CC-HSTC-CĐ', { b: true, sz: 14, nb: true });
     put(1, 0, `${rg.label} · ${groupLabel}`, { nb: true });
     const hdr = ['STT', 'Họ và tên', 'Chức danh', ...syms.map(k => KY_HIEU[k] ? `${k}\n${KY_HIEU[k].label}` : k), 'Tổng', 'Trực lễ', `Nghỉ bù (×${HE_SO_BU_LE})`, ...EXC.map(x => x.t)];
     hdr.forEach((h, c) => put(3, c, h, { b: true, fill: 'E2E8F0' }));
@@ -2534,7 +2534,7 @@ function buildChamTrucSheet(year, month, daysInMonth, employeesList) {
     for (let d = 1; d <= daysInMonth; d++) leDay[d] = list.some(nv => isLeSym((nv.days || nv.chamcong || {})[d]));
 
     // ---- Tiêu đề ----
-    box(0, 0, 0, cTong, 'BỆNH VIỆN PHỔI ĐỒNG NAI\nKHOA CẤP CỨU', { b: true, h: 'left', border: false });
+    box(0, 0, 0, cTong, 'BỆNH VIỆN PHỔI ĐỒNG NAI\nKHOA CC-HSTC-CĐ', { b: true, h: 'left', border: false });
     box(1, 0, 1, cTong, 'BẢNG CHẤM TRỰC', { sz: 16, b: true, border: false });
     box(2, 0, 2, cTong, `Tháng ${month} Năm ${year}`, { b: true, i: true, border: false });
 
@@ -2639,7 +2639,7 @@ function buildChamTrucPrintHtml(year, month, daysInMonth, employeesList) {
         <div><b>Người chấm công</b><i>(Ký, họ tên)</i><div style="height:20mm"></div><b>${cc ? esc(cc.ten) : ''}</b></div></div>`;
 
     return `<div class="pm-page">
-        <div class="pm-head"><div class="pm-org">BỆNH VIỆN PHỔI ĐỒNG NAI<br>KHOA CẤP CỨU</div>
+        <div class="pm-head"><div class="pm-org">BỆNH VIỆN PHỔI ĐỒNG NAI<br>KHOA CC-HSTC-CĐ</div>
         <div class="pm-title"><h1>BẢNG CHẤM TRỰC</h1><div style="font-style:italic">Tháng ${month} Năm ${year}</div></div><div class="pm-spacer"></div></div>
         <table class="pm-tbl">${colgroup}<thead>${h1}${h2}${h3}</thead><tbody>${body}</tbody></table>${sign}</div>`;
 }
