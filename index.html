@@ -127,6 +127,13 @@
         .bu-low { color:#991b1b; font-size:.95rem; font-weight:900; }
         .bu-neg { color:#dc2626; font-size:.95rem; font-weight:900; border:2px solid #facc15; border-radius:5px; padding:0 5px; }
         .nv-ten { font-size:.85rem; font-weight:700; line-height:1.3; padding-left:6px; color:#1e293b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .nv-dt { font-size:.68rem; font-weight:800; color:#b45309; background:#fef3c7; border:1px solid #fcd34d; border-radius:6px; padding:1px 6px; line-height:1.35; }
+        .nv-card.dt-changed { outline:2px dashed #f59e0b; outline-offset:-2px; }
+        #doiTrucBar { margin:6px 0; padding:7px 10px; border-radius:8px; font-size:.78rem; line-height:1.45; display:none; }
+        #doiTrucBar.info { display:block; background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; }
+        #doiTrucBar.warn { display:block; background:#fffbeb; color:#92400e; border:1px solid #fcd34d; }
+        .lt-doitruc { margin:8px 0; padding:8px 10px; border:1px solid #fcd34d; background:#fffbeb; border-radius:8px; font-size:.75rem; color:#92400e; line-height:1.5; }
+        .lt-doitruc b.t { display:block; margin-bottom:2px; }
         .select-wrap { position:relative; }
         .nv-select { width:100%; padding:6px 26px 6px 12px; border:1.5px solid var(--border); border-radius:999px; font-size:.78rem; font-weight:700; background:#fff; color:var(--text); cursor:pointer; outline:none; appearance:none; transition:all .15s; }
         .select-wrap::after { content:''; position:absolute; top:50%; right:12px; width:5px; height:5px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:translateY(-65%) rotate(45deg); pointer-events:none; }
@@ -256,6 +263,10 @@
         .cell-p { background:#06e1ff; color:#000; font-weight:800; border-radius:4px; padding:1px 0; display:block; font-size: 0.7rem; }
         .cell-other { background:#fef08a; color:#854d0e; font-weight:800; border-radius:4px; padding:1px 0; display:block; font-size: 0.7rem; }
         
+        .lt-band { background:#dbeafe !important; color:#1e40af !important; font-weight:800; font-size:0.78rem; text-align:left !important; padding:5px 8px !important; text-transform:uppercase; letter-spacing:0.3px; }
+        .lt-band.lt-band-dd { background:#e2e8f0 !important; color:#334155 !important; }
+        .lich-truc-table td.cell-bs { background:#eff6ff; color:#1e3a8a; }
+        .lich-truc-table td.cell-bs.weekend-cell { background:#dcfce7; }
         .maint-wrapper { border: 1.5px solid #ef4444; border-radius: 6px; overflow: hidden; margin-top: 10px; }
         .maint-header { background: #fee2e2; color: #b91c1c; font-weight: 800; text-align: center; padding: 6px; font-size: 0.8rem; border-bottom: 1px solid #fca5a5; text-transform: uppercase; }
         .maint-table { width: 100%; border-collapse: collapse; }
@@ -816,6 +827,7 @@ window.GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/1quOFnjezLTWxU
 // ===============================================================
 
 const THU = ['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'];
+let trucSched = { day: '', map: null, list: [] }, autoFilled = {}, trucSeq = 0;
 let KY_HIEU = {}; let currentData = []; let holidaysData = {}; let isLocked = false; 
 let isLocked24hStatus = false;
 let monthLockedNow = false, monthLockInfoNow = null;   // tháng đang xem đã được chốt (Apps Script từ chối mọi lần lưu)
@@ -1392,7 +1404,7 @@ ngayInput?.addEventListener('change', async () => {
 async function loadDay(ngay) {
     loadedDay = ngay;
     gridCC.innerHTML = ''; document.getElementById('saveFooter').classList.remove('visible'); document.getElementById('bulkBar').classList.remove('visible');
-    sheetInfo.innerHTML = ''; setMsg(loadMessage, '⏳ Đang tải...', 'msg-loading');
+    sheetInfo.innerHTML = ''; setMsg(loadMessage, '⏳ Đang tải...', 'msg-loading'); autoFilled = {}; trucSched = { day: '', map: null, list: [] }; trucBar('', '');
     const res = await apiFetch('GET', 'day', { ngay });
     if (!res.success) { setMsg(loadMessage, '⚠️ ' + res.message, 'msg-error'); return; }
     processDayData(res.data, res.sheetName, res.sheetGid, res.isLocked24h, lockInfoOf(res));
@@ -1898,6 +1910,7 @@ function processDayData(data, sheetName, sheetGid, isLocked24h, lockInfo) {
     // Đã bỏ tính năng khóa sau 24h
     btnSaveBottom.disabled = monthLockedNow; btnSaveBottom.textContent = monthLockedNow ? '🔒 Tháng đã chốt' : (isLocked ? '✏️ Bấm để sửa' : 'Gửi báo công');
     gbApplyLock(); gbOnDayLoaded();
+    applyTrucSchedule(ngayInput.value || todayStr());
     setTimeout(() => prefetchMonth(ngayInput.value || todayStr()), 1200);
 }
 
@@ -2129,11 +2142,73 @@ function renderGrid() {
             const c = KY_HIEU[this.value]?.color;
             if (c) { card.classList.add('done'); card.style.setProperty('--card-color', c); } 
             else { card.classList.remove('done'); card.style.removeProperty('--card-color'); }
-            updateCount();
+            updateCount(); refreshDoiTruc();
         });
         fragment.appendChild(card);
     });
     gridCC.appendChild(fragment);
+}
+
+// ================= TỰ ĐỘNG ĐIỀN CHẤM CÔNG THEO LỊCH TRỰC + BÁO ĐỔI TRỰC =================
+const trucNorm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
+const trucShort = n => { const p = String(n || '').trim().split(/\s+/); const l = p[p.length - 1] || ''; return l.charAt(0).toUpperCase() + l.slice(1).toLowerCase(); };
+function trucCodeOf(ma) { const u = String(ma || '').trim().toUpperCase(); return Object.keys(KY_HIEU).find(k => k.toUpperCase() === u) || ''; }   // ký hiệu lịch -> ký hiệu có trong bảng KyHieu
+function dtLoai(S, F) {   // S = ký hiệu theo lịch ('' = không có trong lịch), F = ký hiệu đang chấm
+    F = String(F || '').trim(); S = String(S || '').trim();
+    if (!F) return '';
+    const fDuty = isDutySym(F);
+    if (S) { const sDuty = S.toUpperCase() === 'T' || isDutySym(S); if (sDuty) return fDuty ? '' : 'Nghỉ trực / đổi trực'; return F.toUpperCase() === S.toUpperCase() ? '' : 'Khác lịch xếp'; }
+    return fDuty ? 'Trực ngoài lịch' : '';
+}
+function trucBar(html, cls) {
+    let bar = document.getElementById('doiTrucBar');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'doiTrucBar'; gridCC.parentNode.insertBefore(bar, gridCC); }
+    bar.className = cls || ''; bar.innerHTML = html || '';
+}
+function refreshDoiTruc() {
+    if (!trucSched.map || trucSched.day !== loadedDay) return;
+    const changed = [];
+    gridCC.querySelectorAll('.nv-card').forEach(card => {
+        const sel = card.querySelector('.nv-select'); if (!sel) return;
+        const S = trucSched.map[trucNorm(sel.dataset.ten)] || '', loai = dtLoai(S, sel.value);
+        let tag = card.querySelector('.nv-dt');
+        if (loai) {
+            if (!tag) { tag = document.createElement('div'); tag.className = 'nv-dt'; card.insertBefore(tag, card.querySelector('.select-wrap')); }
+            tag.textContent = `🔄 Đổi trực · lịch: ${S || 'không có'} → ${sel.value}`; tag.title = loai;
+            card.classList.add('dt-changed'); changed.push(`${trucShort(sel.dataset.ten)} (lịch ${S || '—'} → ${sel.value})`);
+        } else { if (tag) tag.remove(); card.classList.remove('dt-changed'); }
+    });
+    const base = trucSched.baseHtml || '';
+    if (changed.length) trucBar(`${base}<div style="margin-top:3px; color:#92400e; font-weight:800;">🔄 Đổi trực so với lịch (${changed.length}): ${esc(changed.join(', '))}</div>`, 'warn');
+    else trucBar(base, base ? 'info' : '');
+}
+async function applyTrucSchedule(day) {
+    const seq = ++trucSeq;
+    let res = null;
+    try { res = await apiFetch('GET', 'truc_ngay', { ngay: day }); } catch (e) { res = null; }
+    if (seq !== trucSeq || loadedDay !== day) return;   // đã chuyển sang ngày khác
+    if (!res || !res.success || !Array.isArray(res.list)) return;   // lỗi mạng / máy chủ chưa cập nhật: bỏ qua, vẫn chấm tay bình thường
+    const map = {}; res.list.forEach(x => { map[trucNorm(x.ten)] = x.ma; });
+    trucSched = { day, map, list: res.list, baseHtml: '' };
+    const selects = [...gridCC.querySelectorAll('.nv-select')];
+    const names = new Set(selects.map(s => trucNorm(s.dataset.ten)));
+    let nT = 0, nOther = 0;
+    const canFill = !isLocked && !monthLockedNow && !currentData.some(r => String(r.kyhieu || '').trim() !== '');   // chỉ điền sẵn cho ngày CHƯA chấm
+    if (canFill) {
+        selects.forEach(s => {
+            const code = trucCodeOf(map[trucNorm(s.dataset.ten)]); if (!code || s.value) return;
+            autoFilled[s.dataset.ten] = code; setSelectValue(s, code);
+            if (code.toUpperCase() === 'T') nT++; else nOther++;
+        });
+    }
+    const miss = res.list.filter(x => !names.has(trucNorm(x.ten)));
+    let html = '';
+    if (canFill && (nT || nOther)) html += `📅 Đã tự điền theo lịch trực: <b>${nT}</b> người trực${nOther ? `, <b>${nOther}</b> người nghỉ/ký hiệu khác` : ''}. Có thể sửa trước khi gửi — chỗ nào khác lịch sẽ báo <b>🔄 Đổi trực</b>.`;
+    else if (res.list.length && !canFill) html += `📅 So với lịch trực: ${res.list.length} người có tên trong lịch ngày này.`;
+    if (miss.length) html += `<div style="color:#b45309; margin-top:2px;">⚠️ ${miss.length} người trong lịch chưa khớp tên với bảng công: ${esc(miss.map(x => x.ten).join(', '))}</div>`;
+    if (res.warning) html += `<div style="color:#b45309; margin-top:2px;">ℹ️ ${esc(res.warning)}</div>`;
+    trucSched.baseHtml = html;
+    updateCount(); refreshDoiTruc();
 }
 
 function updateCount() {
@@ -2144,7 +2219,7 @@ function updateCount() {
 
 // ================= CHẤM HÀNG LOẠT & CẢNH BÁO CHƯA LƯU =================
 function isDirty() {
-    const orig = {}; currentData.forEach(r => orig[r.ten] = KY_HIEU[r.kyhieu] ? r.kyhieu : '');
+    const orig = {}; currentData.forEach(r => orig[r.ten] = KY_HIEU[r.kyhieu] ? r.kyhieu : ''); Object.keys(autoFilled).forEach(t => orig[t] = autoFilled[t]);   // ô tự điền theo lịch trực chưa tính là "thay đổi"
     return [...gridCC.querySelectorAll('.nv-select')].some(s => s.value !== (orig[s.dataset.ten] || '')) || gbDirty();
 }
 function confirmLeaveDay() {
@@ -2254,10 +2329,11 @@ btnSaveBottom?.addEventListener('click', async () => {
             pendingTrucRefresh = true;
             loadDay(ngayInput.value);
             setTimeout(() => checkReminders(true), 1500);
-            setMsg(saveMessage, '✅ ' + res.message + ' <span style="opacity:.8">⏳ đang đẩy báo cáo...</span>', 'msg-success');
+            const dtTxt = (res.doiTruc && res.doiTruc.length) ? ` 🔄 Đổi trực so với lịch: ${res.doiTruc.map(x => trucShort(x.ten) + ' (' + (x.lich || '—') + '→' + x.thuc + ')').join(', ')}.` : '';
+            setMsg(saveMessage, '✅ ' + res.message + dtTxt + ' <span style="opacity:.8">⏳ đang đẩy báo cáo...</span>', 'msg-success');
             gbPromise.then(gbRes => {
                 const warn = (gbRes && !gbRes.ok) ? ' — ⚠️ nhưng báo cáo P. Điều dưỡng chưa đẩy được, bấm "Gửi lại giao ban".' : '';
-                setMsg(saveMessage, '✅ ' + res.message + warn, warn ? 'msg-error' : 'msg-success');
+                setMsg(saveMessage, '✅ ' + res.message + dtTxt + warn, warn ? 'msg-error' : 'msg-success');
             });
             return;
         }
@@ -2645,25 +2721,69 @@ document.getElementById('btnCopyLichTrucLink')?.addEventListener('click', () => 
 
 function formatNgayInput(dateObj) { return `${dateObj.getFullYear()}-${pad(dateObj.getMonth()+1)}-${pad(dateObj.getDate())}`; }
 
+function ltShortName(name) { const p = String(name || '').trim().split(/\s+/); const l = p[p.length - 1] || ''; return l.charAt(0).toUpperCase() + l.slice(1).toLowerCase(); }
+
 async function loadLichTrucData() {
     document.getElementById('lichTrucContent').innerHTML = '<div style="padding: 40px 10px; text-align: center; color: var(--primary); font-weight: 700;">⏳ Đang tải dữ liệu từ Lịch Trực...</div>';
-    const res = await apiFetch('GET', 'lichtruc', { date: document.getElementById('lichTrucDate').value });
+    const dateVal = document.getElementById('lichTrucDate').value;
+    const [res, bs, dt] = await Promise.all([
+        apiFetch('GET', 'lichtruc', { date: dateVal }),
+        apiFetch('GET', 'lichtruc_bs', { date: dateVal }).catch(() => null),
+        apiFetch('GET', 'doitruc', { date: dateVal }).catch(() => null)
+    ]);
     if (!res.success) { document.getElementById('lichTrucContent').innerHTML = `<div style="padding: 20px; color: #dc2626; text-align: center; font-weight: 600;">${res.message}</div>`; return; }
     document.getElementById('lichTrucWeekText').textContent = `(${res.weekStart} - ${res.weekEnd})`;
+    const nCols = res.headers.length;
     let html = `<div class="table-wrapper"><table class="lich-truc-table"><thead><tr>`;
     let weekendCols = []; res.headers.forEach((h, i) => { if (h.startsWith('T7') || h.startsWith('CN')) weekendCols.push(i); let parts = String(h).split(' ('); html += `<th class="${h.startsWith('T7')||h.startsWith('CN') ? 'weekend-header' : ''}">${esc(parts[0])}${parts[1] ? '<br><span style="font-size:0.65rem; font-weight:normal;">(' + esc(parts[1]) + '</span>' : ''}</th>`; });
     html += '</tr></thead><tbody>';
-    let hasData = false;
+
+    // ===== BÁC SĨ TRỰC (từ file lịch trực bác sĩ) — nằm trên lịch ĐD/HL =====
+    let bsHtml = '';
+    if (bs && bs.success && Array.isArray(bs.byDay)) {
+        const maxN = Math.max(0, ...bs.byDay.map(a => (a || []).length));
+        if (maxN > 0) {
+            bsHtml += `<tr><td colspan="${nCols}" class="lt-band">🩺 Bác sĩ trực</td></tr>`;
+            for (let k = 0; k < maxN; k++) {
+                bsHtml += '<tr>';
+                for (let c = 0; c < nCols; c++) {
+                    const it = bs.byDay[c] && bs.byDay[c][k]; const wk = weekendCols.includes(c) ? 'weekend-cell ' : '';
+                    if (it) {
+                        const txt = String(it.label || it.ten || '').trim();
+                        const inner = txt.toUpperCase().startsWith('P (') ? `<span class="cell-p">${esc(txt)}</span>` : esc(txt);
+                        bsHtml += `<td class="${wk}cell-bs cell-has-val">${inner}</td>`;
+                    } else bsHtml += `<td class="${wk}cell-bs cell-empty"></td>`;
+                }
+                bsHtml += '</tr>';
+            }
+        } else {
+            bsHtml += `<tr><td colspan="${nCols}" class="lt-band">🩺 Bác sĩ trực</td></tr><tr><td colspan="${nCols}" class="cell-empty" style="color:var(--muted); font-weight:600; padding:8px;">Chưa có bác sĩ nào được xếp trực trong tuần này${bs.debug ? `<div style="font-size:0.65rem; font-weight:400; margin-top:4px;">${esc(bs.debug)}<br>Các tab: ${esc(bs.tabs || '')}</div>` : ''}</td></tr>`;
+        }
+    }
+
+    let hasData = !!bsHtml;
+    let ddHtml = '';
     res.rows.forEach(row => {
-        if (row.every(cell => String(cell || '').trim() === '')) return; hasData = true; html += '<tr>';
+        if (row.every(cell => String(cell || '').trim() === '')) return; hasData = true; ddHtml += '<tr>';
         for(let c = 0; c < row.length; c++) {
             let val = String(row[c] || '').trim(); let tdClass = (weekendCols.includes(c) ? 'weekend-cell ' : '');
-            if (val) { let contentHtml = esc(val); if (val.toUpperCase().startsWith('P (')) contentHtml = `<span class="cell-p">${esc(val)}</span>`; else if (val.includes('(')) contentHtml = `<span class="cell-other">${esc(val)}</span>`; html += `<td class="${tdClass}cell-has-val">${contentHtml}</td>`; } else { html += `<td class="${tdClass}cell-empty"></td>`; }
+            if (val) { let contentHtml = esc(val); if (val.toUpperCase().startsWith('P (')) contentHtml = `<span class="cell-p">${esc(val)}</span>`; else if (val.includes('(')) contentHtml = `<span class="cell-other">${esc(val)}</span>`; ddHtml += `<td class="${tdClass}cell-has-val">${contentHtml}</td>`; } else { ddHtml += `<td class="${tdClass}cell-empty"></td>`; }
         }
-        html += '</tr>';
+        ddHtml += '</tr>';
     });
+    html += bsHtml;
+    if (bsHtml && ddHtml) html += `<tr><td colspan="${nCols}" class="lt-band lt-band-dd">Điều dưỡng / Hộ lý trực</td></tr>`;
+    html += ddHtml;
     html += '</tbody></table></div>';
+    if (!bs || !bs.success) html += `<div style="font-size:0.72rem; color:#b45309; text-align:center; margin-bottom:6px; line-height:1.4;">⚠️ Chưa tải được lịch trực bác sĩ: ${esc((bs && bs.message) || 'máy chủ không phản hồi action lichtruc_bs (kiểm tra đã dán code LichTrucBS và triển khai lại)')}</div>`;
+    else if (bs.warning) html += `<div style="font-size:0.68rem; color:#b45309; text-align:center; margin-bottom:6px;">ℹ️ ${esc(bs.warning)}</div>`;
     
+    if (dt && dt.success && Array.isArray(dt.list) && dt.list.length) {
+        html += `<div class="lt-doitruc"><b class="t">🔄 Đổi trực trong tuần (${dt.list.length})</b>` + dt.list.map(x => {
+            const p = String(x.ngay).split('-'); const d = p.length === 3 ? `${p[2]}/${p[1]}` : x.ngay;
+            return `<div>${esc(d)} · <b>${esc(trucShort(x.ten))}</b>: lịch ${esc(x.lich || 'không có')} → chấm ${esc(x.thuc)} <span style="opacity:.75">(${esc(x.loai)}${x.by ? ' · ' + esc(x.by) : ''})</span></div>`;
+        }).join('') + `</div>`;
+    }
     if (res.maintenance && res.maintenance.rows && res.maintenance.rows.length > 0) {
         html += `<div class="maint-wrapper">
                     <div class="maint-header">${esc(res.maintenance.title)}</div>
