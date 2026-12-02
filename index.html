@@ -285,7 +285,13 @@
             .giay-vang-header { margin-top: 15px !important; margin-bottom: 4px !important; font-size: 14px;}
             .giay-signer { margin-top: 25px; text-align: right; font-size: 14px; padding-right: 20px; }
         }
-    </style>
+    
+        /* Khoa chuyển tới: thu nhỏ ô chọn khoa vừa với chữ */
+        .gb-row.r12 { grid-template-columns:repeat(2,minmax(0,1fr)) max-content repeat(9,minmax(0,1fr)); }
+        .gb-tt-list { align-items:flex-start; }
+        .gb-tt-row select { flex:0 0 auto !important; width:auto !important; min-width:0; max-width:100%; font-size:.72rem !important; padding:0 2px !important; }
+        @media(max-width:650px){ .gb-row.r12 { grid-template-columns:repeat(4, minmax(0,1fr)); } }
+</style>
 
     <style id="pmStyle">
         #printMonthArea { display: none; }
@@ -1849,12 +1855,37 @@ function roleCountHtml(list) {
     return chip('BS', c.BS, '#dbeafe', '#1e40af') + chip('ĐD', c.DD, '#dcfce7', '#166534') + chip('HL', c.HL, '#fef3c7', '#92400e');
 }
 
+// Số người ĐI LÀM theo từng nhóm BS / ĐD / HL: tính từ ký hiệu đang chọn trên lưới (cập nhật ngay khi chấm).
+// Đi làm = ít nhất 1 nửa buổi thuộc mục "làm việc" (cùng quy tắc gbNlCat với báo cáo/chia giường). Ô chưa chấm không tính.
+function updateWorkCount() {
+    const box = document.getElementById('workCount'); if (!box) return;
+    const role = {}, tot = { BS: 0, DD: 0, HL: 0 }, w = { BS: 0, DD: 0, HL: 0 }, ws = { BS: 0, DD: 0, HL: 0 }, wc = { BS: 0, DD: 0, HL: 0 };
+    currentData.forEach(r => { const g = roleGroupOf(r.chucdanh); role[r.ten] = g; if (g) tot[g]++; });
+    let chuaCham = 0;
+    gridCC.querySelectorAll('.nv-select').forEach(sel => {
+        const g = role[sel.dataset.ten]; if (!g) return;
+        const sym = String(sel.value || '').trim(); if (!sym) { chuaCham++; return; }
+        const p = sym.split('/'), h = p.length >= 2 ? [p[0].trim(), p[1].trim()] : [sym, sym];
+        const sang = gbNlCat(h[0]).cat === 'lam', chieu = gbNlCat(h[1]).cat === 'lam';
+        if (sang || chieu) w[g]++; if (sang) ws[g]++; if (chieu) wc[g]++;
+    });
+    const chip = (label, g, bg, fg) => `<span title="Sáng: ${ws[g]} · Chiều: ${wc[g]}" style="background:${bg}; color:${fg}; padding:2px 8px; border-radius:20px; font-weight:700; font-size:.72rem; margin-left:6px;">${label}: ${w[g]}/${tot[g]}</span>`;
+    const sum = w.BS + w.DD + w.HL, all = tot.BS + tot.DD + tot.HL;
+    box.innerHTML = `<span style="margin-left:10px; font-weight:700; font-size:.72rem; color:#475569;">🟢 Đi làm:</span>`
+        + chip('BS', 'BS', '#dbeafe', '#1e40af') + chip('ĐD', 'DD', '#dcfce7', '#166534') + chip('HL', 'HL', '#fef3c7', '#92400e')
+        + `<span title="Tổng số người đi làm / tổng nhân sự BS + ĐD + HL" style="background:#1e40af; color:#fff; padding:2px 8px; border-radius:20px; font-weight:700; font-size:.72rem; margin-left:6px;">Tổng: ${sum}/${all}</span>`
+        + [['☀️ Sáng', ws, '#b45309'], ['🌙 Chiều', wc, '#6b21a8']].map(([t, o, c]) => `<span style="margin-left:10px; font-weight:700; font-size:.72rem; color:${c};">${t}:</span>`
+            + [['BS', 'BS', '#dbeafe', '#1e40af'], ['ĐD', 'DD', '#dcfce7', '#166534'], ['HL', 'HL', '#fef3c7', '#92400e']].map(([l, g, bg, fg]) => `<span style="background:${bg}; color:${fg}; padding:2px 8px; border-radius:20px; font-weight:700; font-size:.72rem; margin-left:6px;">${l}: ${o[g]}</span>`).join('')
+            + `<span title="Tổng số người đi làm ${t.replace(/^\S+\s/, '').toLowerCase()}" style="background:${c}; color:#fff; padding:2px 8px; border-radius:20px; font-weight:700; font-size:.72rem; margin-left:6px;">Tổng: ${o.BS + o.DD + o.HL}</span>`).join('')
+        + (chuaCham ? `<span style="margin-left:6px; font-size:.7rem; color:#94a3b8;" title="Số người chưa được chấm ký hiệu, chưa tính vào số đi làm">· chưa chấm: ${chuaCham}</span>` : '');
+}
+
 function processDayData(data, sheetName, sheetGid, isLocked24h, lockInfo) {
     monthLockedNow = !!(lockInfo && lockInfo.locked); monthLockInfoNow = lockInfo || null;
     currentData = data || []; isLocked = monthLockedNow || currentData.some(r => r.kyhieu && String(r.kyhieu).trim() !== '');
     isLocked24hStatus = isLocked24h;
     
-    sheetInfo.innerHTML = `<span class="sheet-tag"> ${esc(sheetName||'')}</span>&nbsp;${currentData.length} nhân sự${roleCountHtml(currentData)}${monthLockedNow ? `<span class="sheet-tag" style="background:#fee2e2;color:#b91c1c;margin-left:6px" title="${escAttr((lockInfo.by ? 'Chốt bởi ' + lockInfo.by : '') + (lockInfo.at ? ' lúc ' + lockInfo.at : ''))}">🔒 Tháng đã chốt</span>` : ''}`;
+    sheetInfo.innerHTML = `<span class="sheet-tag"> ${esc(sheetName||'')}</span>&nbsp;${currentData.length} nhân sự${roleCountHtml(currentData)}<span id="workCount"></span>${monthLockedNow ? `<span class="sheet-tag" style="background:#fee2e2;color:#b91c1c;margin-left:6px" title="${escAttr((lockInfo.by ? 'Chốt bởi ' + lockInfo.by : '') + (lockInfo.at ? ' lúc ' + lockInfo.at : ''))}">🔒 Tháng đã chốt</span>` : ''}`;
     clearMsg(loadMessage);
     const base = (window.GOOGLE_SHEET_URL||'').replace(/\/edit.*$/,'');
     if (base && !base.includes('PASTE')) { document.getElementById('btnSheet').href = `${base}/edit#gid=${sheetGid||0}`; document.getElementById('btnSheet').classList.remove('disabled'); }
@@ -2106,6 +2137,7 @@ function renderGrid() {
 }
 
 function updateCount() {
+    updateWorkCount();
     const sels = gridCC.querySelectorAll('select');
     document.getElementById('saveCount').innerHTML = `${[...sels].filter(s => s.value).length} / ${sels.length} đã chấm` + (isDirty() ? ' · <span class="dirty-flag">● Chưa lưu</span>' : '');
 }
