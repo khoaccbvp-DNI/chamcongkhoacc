@@ -2205,6 +2205,7 @@ async function applyTrucSchedule(day) {
     let html = '';
     if (canFill && (nT || nOther)) html += `📅 Đã tự điền theo lịch trực: <b>${nT}</b> người trực${nOther ? `, <b>${nOther}</b> người nghỉ/ký hiệu khác` : ''}. Có thể sửa trước khi gửi — chỗ nào khác lịch sẽ báo <b>🔄 Đổi trực</b>.`;
     else if (res.list.length && !canFill) html += `📅 So với lịch trực: ${res.list.length} người có tên trong lịch ngày này.`;
+    if (res.nghi) html += `<div style="margin-top:2px;">ℹ️ ${esc(res.lyDo)}: chỉ tự điền người trực, không điền ký hiệu nào khác.</div>`;
     if (miss.length) html += `<div style="color:#b45309; margin-top:2px;">⚠️ ${miss.length} người trong lịch chưa khớp tên với bảng công: ${esc(miss.map(x => x.ten).join(', '))}</div>`;
     if (res.warning) html += `<div style="color:#b45309; margin-top:2px;">ℹ️ ${esc(res.warning)}</div>`;
     trucSched.baseHtml = html;
