@@ -2313,7 +2313,7 @@ btnSaveBottom?.addEventListener('click', async () => {
     btnSaveBottom.disabled = true; btnSaveBottom.textContent = '⏳ Đang xử lý...'; setMsg(saveMessage, `⏳ Đang gửi...`, 'msg-loading');
     try {
         let gbRes = null;
-        const res = await apiFetch('POST', 'save', { ngay: ngayInput.value, entries: JSON.stringify(entries), user: loggedUser, token: loggedToken });
+        const res = await apiFetch('POST', 'save', { ngay: ngayInput.value, entries: JSON.stringify(entries), device: getDeviceId(), user: loggedUser, token: loggedToken });
         
         if (res.success) { 
             isLocked = true; document.querySelectorAll('.nv-select').forEach(s => s.disabled = true); syncBulkBar();
@@ -2332,6 +2332,10 @@ btnSaveBottom?.addEventListener('click', async () => {
             setTimeout(() => checkReminders(true), 1500);
             const dtTxt = (res.doiTruc && res.doiTruc.length) ? ` 🔄 Đổi trực so với lịch: ${res.doiTruc.map(x => trucShort(x.ten) + ' (' + (x.lich || '—') + '→' + x.thuc + ')').join(', ')}.` : '';
             setMsg(saveMessage, '✅ ' + res.message + dtTxt + ' <span style="opacity:.8">⏳ đang đẩy báo cáo...</span>', 'msg-success');
+            if (!res.isAdmin && res.toiDa) {   // cảnh báo số lượt sửa còn lại sau MỖI lần gửi (Admin không giới hạn)
+                const con = Math.max(0, res.toiDa - res.luotSua);
+                alert(`⚠️ ${res.guest ? 'Bạn đang chấm công KHÔNG đăng nhập tài khoản.\n\n' : ''}Đã dùng ${res.luotSua}/${res.toiDa} lần sửa bảng công ngày ${ngayInput.value.split('-').reverse().join('/')}.\n` + (con > 0 ? `Còn ${con} lần. Hãy kiểm tra kỹ trước khi gửi lần sau.` : `ĐÃ HẾT LƯỢT — muốn sửa thêm phải liên hệ Admin.`));
+            }
             gbPromise.then(gbRes => {
                 const warn = (gbRes && !gbRes.ok) ? ' — ⚠️ nhưng báo cáo P. Điều dưỡng chưa đẩy được, bấm "Gửi lại giao ban".' : '';
                 setMsg(saveMessage, '✅ ' + res.message + dtTxt + warn, warn ? 'msg-error' : 'msg-success');
@@ -2712,7 +2716,7 @@ document.getElementById('lichTrucDate')?.addEventListener('change', () => loadLi
 
 // THÊM CHỨC NĂNG COPY LINK LỊCH TRỰC ĐỘC LẬP
 document.getElementById('btnCopyLichTrucLink')?.addEventListener('click', () => {
-    const url = APPS_SCRIPT_URL + "?view=lichtruc";
+    const url = location.href.split("#")[0].split("?")[0] + "?view=lichtruc";   // địa chỉ TRANG chấm công này + ?view=lichtruc (trước đây dùng nhầm link Apps Script, chỉ ra JSON)
     navigator.clipboard.writeText(url).then(() => {
         alert("✅ Đã copy link Lịch Trực Độc Lập!\nBạn có thể gửi link này cho người khác hoặc chiếu lên Tivi.");
     }).catch(() => {
@@ -2758,7 +2762,7 @@ async function loadLichTrucData() {
                 bsHtml += '</tr>';
             }
         } else {
-            bsHtml += `<tr><td colspan="${nCols}" class="lt-band">🩺 Bác sĩ trực</td></tr><tr><td colspan="${nCols}" class="cell-empty" style="color:var(--muted); font-weight:600; padding:8px;">Chưa có bác sĩ nào được xếp trực trong tuần này${bs.debug ? `<div style="font-size:0.65rem; font-weight:400; margin-top:4px;">${esc(bs.debug)}<br>Các tab: ${esc(bs.tabs || '')}</div>` : ''}</td></tr>`;
+            bsHtml += `<tr><td colspan="${nCols}" class="lt-band">🩺 Bác sĩ trực</td></tr><tr><td colspan="${nCols}" class="cell-empty" style="color:var(--muted); font-weight:600; padding:8px;">Chưa có bác sĩ nào được xếp trực trong tuần này</td></tr>`;
         }
     }
 
