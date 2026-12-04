@@ -425,7 +425,7 @@
             <div class="gb-f out" title="Chuyển địa phương"><label for="gb_chuyen_dia_phuong">C.ĐP</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_chuyen_dia_phuong" data-gb="chuyen_dia_phuong" placeholder="0"></div>
             <div class="gb-f out" title="Xin về (XV theo YC)"><label for="gb_xin_ve">Xin về</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_xin_ve" data-gb="xin_ve" placeholder="0"></div>
             <div class="gb-f out" title="Bệnh nhân tử vong tại khoa (trừ khỏi số hiện diện)"><label for="gb_tu_vong">T.vong</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_tu_vong" data-gb="tu_vong" placeholder="0"></div>
-            <div class="gb-f ngv sep" title="Tử vong ngoại viện (ngoài bệnh viện / trước khi vào viện) — chỉ báo cáo, KHÔNG tính vào số hiện diện"><label for="gb_tu_vong_ngoai_vien"><span class="lf">TV ngoại viện</span><span class="ls">TV ngoại</span></label><input type="number" inputmode="numeric" min="0" step="1" id="gb_tu_vong_ngoai_vien" data-gb="tu_vong_ngoai_vien" placeholder="0"></div>
+            <div class="gb-f out sep" title="Tử vong ngoại viện — TRỪ vào số hiện diện"><label for="gb_tu_vong_ngoai_vien"><span class="lf">TV ngoại viện</span><span class="ls">TV ngoại</span></label><input type="number" inputmode="numeric" min="0" step="1" id="gb_tu_vong_ngoai_vien" data-gb="tu_vong_ngoai_vien" placeholder="0"></div>
             <div class="gb-f ngv" title="Xuất viện ngoại viện — chỉ báo cáo, KHÔNG tính vào số hiện diện"><label for="gb_xuat_vien_ngoai_vien"><span class="lf">XV ngoại viện</span><span class="ls">XV ngoại</span></label><input type="number" inputmode="numeric" min="0" step="1" id="gb_xuat_vien_ngoai_vien" data-gb="xuat_vien_ngoai_vien" placeholder="0"></div>
             <div class="gb-f cs sep" title="Chăm sóc I"><label for="gb_cs1">CS I</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_cs1" data-gb="cs1" placeholder="0"></div>
             <div class="gb-f cs" title="Chăm sóc II"><label for="gb_cs2">CS II</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_cs2" data-gb="cs2" placeholder="0"></div>
@@ -1429,8 +1429,8 @@ async function loadDay(ngay) {
 
 // ================= GIAO BAN BENH NHAN (đẩy sang trang báo cáo index) =================
 const GB_FIELDS = ['benh_cu','nhap_vien','chuyen_toi','xuat_vien','chuyen_khoa','chuyen_tuyen','chuyen_dia_phuong','xin_ve','tu_vong','cs1','cs2','cs3','tu_vong_ngoai_vien','xuat_vien_ngoai_vien'];
-// 2 ô "ngoại viện" chỉ để báo cáo: KHÔNG tham gia tính số hiện diện và KHÔNG đẩy sang báo cáo P. Điều dưỡng
-const GB_NGOAI_VIEN = ['tu_vong_ngoai_vien','xuat_vien_ngoai_vien'];
+// "Xuất viện ngoại viện" chỉ để báo cáo: KHÔNG tham gia tính số hiện diện. (Tử vong ngoại viện thì CÓ trừ vào hiện diện)
+const GB_NGOAI_VIEN = ['xuat_vien_ngoai_vien'];
 const gbEl = n => document.getElementById('gb_' + n);
 let gbBaseline = '', gbLoadSeq = 0, gbPushFailed = false, gbPendingDay = '';
 // Danh sách khoa để chọn ở ô "Khoa chuyển tới" – sửa/thêm tên khoa ở đây
@@ -1486,14 +1486,14 @@ function gbRaw() { const o = {}; GB_FIELDS.forEach(n => o[n] = gbEl(n).value); o
 function gbNum(n) { const v = gbEl(n).value; return v === '' ? 0 : Math.max(0, parseInt(v, 10) || 0); }
 function gbHasAny() { return GB_FIELDS.some(n => gbEl(n).value !== ''); }
 function gbHasCensus() { return GB_FIELDS.some(n => !GB_NGOAI_VIEN.includes(n) && gbEl(n).value !== ''); }   // có nhập số liệu bệnh nhân đang nằm (không tính 2 ô ngoại viện)
-const GB_FLOW = ['benh_cu','nhap_vien','chuyen_toi','xuat_vien','chuyen_khoa','chuyen_tuyen','chuyen_dia_phuong','xin_ve','tu_vong'];
+const GB_FLOW = ['benh_cu','nhap_vien','chuyen_toi','xuat_vien','chuyen_khoa','chuyen_tuyen','chuyen_dia_phuong','xin_ve','tu_vong','tu_vong_ngoai_vien'];
 function gbFlowAny() { return GB_FLOW.some(n => gbEl(n).value !== ''); }
-// Hiện diện = Bệnh cũ + Nhập viện + Khoa chuyển tới − (Xuất viện + Chuyển khoa + Chuyển tuyến + Chuyển địa phương + Xin về + Tử vong). Tử vong/Xuất viện NGOẠI VIỆN không tính. Chưa nhập biến động nào thì lấy CS I+II+III như cũ.
+// Hiện diện = Bệnh cũ + Nhập viện + Khoa chuyển tới − (Xuất viện + Chuyển khoa + Chuyển tuyến + Chuyển địa phương + Xin về + Tử vong + Tử vong ngoại viện). Xuất viện NGOẠI VIỆN không tính. Chưa nhập biến động nào thì lấy CS I+II+III như cũ.
 function gbCollect() {
     const o = {}; GB_FIELDS.forEach(n => o[n] = gbNum(n));
     o.chuyen_toi_ds = gbTtRows().filter(r => (parseInt(r.n, 10) || 0) > 0).map(r => ({ khoa: r.k, so: parseInt(r.n, 10) || 0 }));
     o.khoa_chuyen_toi = o.chuyen_toi_ds.map(r => `${r.khoa} (${r.so})`).join(', ');
-    o.ra = o.xuat_vien + o.chuyen_khoa + o.chuyen_tuyen + o.chuyen_dia_phuong + o.xin_ve + o.tu_vong;
+    o.ra = o.xuat_vien + o.chuyen_khoa + o.chuyen_tuyen + o.chuyen_dia_phuong + o.xin_ve + o.tu_vong + o.tu_vong_ngoai_vien;
     o.exp = o.benh_cu + o.nhap_vien + o.chuyen_toi - o.ra;
     o.cs = o.cs1 + o.cs2 + o.cs3;
     o.hien_dien = gbFlowAny() ? Math.max(0, o.exp) : o.cs;
