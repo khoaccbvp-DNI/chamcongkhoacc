@@ -302,6 +302,20 @@
         .gb-tt-list { align-items:flex-start; }
         .gb-tt-row select { flex:0 0 auto !important; width:auto !important; min-width:0; max-width:100%; font-size:.72rem !important; padding:0 2px !important; }
         @media(max-width:650px){ .gb-row.r12 { grid-template-columns:repeat(4, minmax(0,1fr)); } }
+        /* ===== GIAO BAN: 1 hàng duy nhất, nhỏ gọn, dùng hết bề ngang ===== */
+        .gb-row.r15 { grid-template-columns:repeat(2,minmax(0,1fr)) max-content repeat(12,minmax(0,1fr)); gap:3px; max-width:none; width:100%; align-items:end; }
+        .gb-row.r15 .gb-f { gap:0; }
+        .gb-row.r15 .gb-f label { font-size:.58rem !important; line-height:1.15; letter-spacing:-.1px; }
+        .gb-row.r15 .gb-f input:not([type=hidden]) { height:20px; font-size:.78rem !important; padding:0 1px !important; border-radius:5px; }
+        .gb-row.r15 .gb-f.ngv label { color:#7c3aed; }
+        .gb-row.r15 .gb-f.sep { border-left:1.5px solid #bfdbfe; padding-left:3px; }
+        .gb-row.r15 .gb-tt-row select, .gb-row.r15 .gb-tt-row input.gb-tt-n, .gb-row.r15 .gb-tt-row button { height:20px; }
+        .gb-body { padding:3px 6px !important; gap:3px !important; }
+        .gb-panel > summary { padding:2px 8px !important; font-size:.78rem !important; }
+        .gb-foot { gap:4px !important; } .gb-foot button { padding:2px 7px !important; font-size:.68rem !important; }
+        .gb-hint, #gbMsg { font-size:.66rem !important; line-height:1.2 !important; }
+        .gb-f label .ls { display:none; }
+        @media(max-width:900px){ .gb-f label .lf { display:none; } .gb-f label .ls { display:inline; } .gb-row.r15 { grid-template-columns:repeat(6,minmax(0,1fr)); } .gb-row.r15 .gb-f.gb-tt { grid-column:span 4; } .gb-row.r15 .gb-f.sep { border-left:none; padding-left:0; } }
 </style>
 
     <style id="pmStyle">
@@ -401,7 +415,7 @@
 <details class="gb-panel" id="gbPanel" open>
     <summary>📋 Báo cáo giao ban – Bệnh nhân<span class="gb-truc" id="gbTruc"></span> <span class="gb-sum" id="gbSum"></span></summary>
     <div class="gb-body">
-        <div class="gb-row r12">
+        <div class="gb-row r15">
             <div class="gb-f " title="Bệnh cũ"><label for="gb_benh_cu">Bệnh cũ</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_benh_cu" data-gb="benh_cu" placeholder="0"></div>
             <div class="gb-f in" title="Nhập viện"><label for="gb_nhap_vien">Nhập</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_nhap_vien" data-gb="nhap_vien" placeholder="0"></div>
             <div class="gb-f in gb-tt" title="Bệnh nhân từ khoa khác chuyển tới: chọn khoa, nhập số, bấm + để thêm khoa khác"><label>Khoa chuyển tới</label><div class="gb-tt-list" id="gbTtList"></div><input type="hidden" id="gb_chuyen_toi"></div>
@@ -410,6 +424,9 @@
             <div class="gb-f out" title="Chuyển tuyến"><label for="gb_chuyen_tuyen">C.tuyến</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_chuyen_tuyen" data-gb="chuyen_tuyen" placeholder="0"></div>
             <div class="gb-f out" title="Chuyển địa phương"><label for="gb_chuyen_dia_phuong">C.ĐP</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_chuyen_dia_phuong" data-gb="chuyen_dia_phuong" placeholder="0"></div>
             <div class="gb-f out" title="Xin về (XV theo YC)"><label for="gb_xin_ve">Xin về</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_xin_ve" data-gb="xin_ve" placeholder="0"></div>
+            <div class="gb-f out" title="Bệnh nhân tử vong tại khoa (trừ khỏi số hiện diện)"><label for="gb_tu_vong">T.vong</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_tu_vong" data-gb="tu_vong" placeholder="0"></div>
+            <div class="gb-f ngv sep" title="Tử vong ngoại viện (ngoài bệnh viện / trước khi vào viện) — chỉ báo cáo, KHÔNG tính vào số hiện diện"><label for="gb_tu_vong_ngoai_vien"><span class="lf">TV ngoại viện</span><span class="ls">TV ngoại</span></label><input type="number" inputmode="numeric" min="0" step="1" id="gb_tu_vong_ngoai_vien" data-gb="tu_vong_ngoai_vien" placeholder="0"></div>
+            <div class="gb-f ngv" title="Xuất viện ngoại viện — chỉ báo cáo, KHÔNG tính vào số hiện diện"><label for="gb_xuat_vien_ngoai_vien"><span class="lf">XV ngoại viện</span><span class="ls">XV ngoại</span></label><input type="number" inputmode="numeric" min="0" step="1" id="gb_xuat_vien_ngoai_vien" data-gb="xuat_vien_ngoai_vien" placeholder="0"></div>
             <div class="gb-f cs sep" title="Chăm sóc I"><label for="gb_cs1">CS I</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_cs1" data-gb="cs1" placeholder="0"></div>
             <div class="gb-f cs" title="Chăm sóc II"><label for="gb_cs2">CS II</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_cs2" data-gb="cs2" placeholder="0"></div>
             <div class="gb-f cs" title="Chăm sóc III"><label for="gb_cs3">CS III</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_cs3" data-gb="cs3" placeholder="0"></div>
@@ -1411,7 +1428,9 @@ async function loadDay(ngay) {
 }
 
 // ================= GIAO BAN BENH NHAN (đẩy sang trang báo cáo index) =================
-const GB_FIELDS = ['benh_cu','nhap_vien','chuyen_toi','xuat_vien','chuyen_khoa','chuyen_tuyen','chuyen_dia_phuong','xin_ve','cs1','cs2','cs3'];
+const GB_FIELDS = ['benh_cu','nhap_vien','chuyen_toi','xuat_vien','chuyen_khoa','chuyen_tuyen','chuyen_dia_phuong','xin_ve','tu_vong','cs1','cs2','cs3','tu_vong_ngoai_vien','xuat_vien_ngoai_vien'];
+// 2 ô "ngoại viện" chỉ để báo cáo: KHÔNG tham gia tính số hiện diện và KHÔNG đẩy sang báo cáo P. Điều dưỡng
+const GB_NGOAI_VIEN = ['tu_vong_ngoai_vien','xuat_vien_ngoai_vien'];
 const gbEl = n => document.getElementById('gb_' + n);
 let gbBaseline = '', gbLoadSeq = 0, gbPushFailed = false, gbPendingDay = '';
 // Danh sách khoa để chọn ở ô "Khoa chuyển tới" – sửa/thêm tên khoa ở đây
@@ -1466,14 +1485,15 @@ function gbTtFromRec(rec) {
 function gbRaw() { const o = {}; GB_FIELDS.forEach(n => o[n] = gbEl(n).value); o.tt = JSON.stringify(gbTtRows()); return o; }
 function gbNum(n) { const v = gbEl(n).value; return v === '' ? 0 : Math.max(0, parseInt(v, 10) || 0); }
 function gbHasAny() { return GB_FIELDS.some(n => gbEl(n).value !== ''); }
-const GB_FLOW = ['benh_cu','nhap_vien','chuyen_toi','xuat_vien','chuyen_khoa','chuyen_tuyen','chuyen_dia_phuong','xin_ve'];
+function gbHasCensus() { return GB_FIELDS.some(n => !GB_NGOAI_VIEN.includes(n) && gbEl(n).value !== ''); }   // có nhập số liệu bệnh nhân đang nằm (không tính 2 ô ngoại viện)
+const GB_FLOW = ['benh_cu','nhap_vien','chuyen_toi','xuat_vien','chuyen_khoa','chuyen_tuyen','chuyen_dia_phuong','xin_ve','tu_vong'];
 function gbFlowAny() { return GB_FLOW.some(n => gbEl(n).value !== ''); }
-// Hiện diện = Bệnh cũ + Nhập viện − (Xuất viện + Chuyển khoa + Chuyển tuyến + Chuyển địa phương + Xin về). Chưa nhập biến động nào thì lấy CS I+II+III như cũ.
+// Hiện diện = Bệnh cũ + Nhập viện + Khoa chuyển tới − (Xuất viện + Chuyển khoa + Chuyển tuyến + Chuyển địa phương + Xin về + Tử vong). Tử vong/Xuất viện NGOẠI VIỆN không tính. Chưa nhập biến động nào thì lấy CS I+II+III như cũ.
 function gbCollect() {
     const o = {}; GB_FIELDS.forEach(n => o[n] = gbNum(n));
     o.chuyen_toi_ds = gbTtRows().filter(r => (parseInt(r.n, 10) || 0) > 0).map(r => ({ khoa: r.k, so: parseInt(r.n, 10) || 0 }));
     o.khoa_chuyen_toi = o.chuyen_toi_ds.map(r => `${r.khoa} (${r.so})`).join(', ');
-    o.ra = o.xuat_vien + o.chuyen_khoa + o.chuyen_tuyen + o.chuyen_dia_phuong + o.xin_ve;
+    o.ra = o.xuat_vien + o.chuyen_khoa + o.chuyen_tuyen + o.chuyen_dia_phuong + o.xin_ve + o.tu_vong;
     o.exp = o.benh_cu + o.nhap_vien + o.chuyen_toi - o.ra;
     o.cs = o.cs1 + o.cs2 + o.cs3;
     o.hien_dien = gbFlowAny() ? Math.max(0, o.exp) : o.cs;
@@ -1495,13 +1515,13 @@ function gbDirty() { return JSON.stringify(gbRaw()) !== gbBaseline; }
 function gbSay(t, cls) { const m = document.getElementById('gbMsg'); m.textContent = t || ''; m.className = cls || ''; }
 function gbFmtDay(iso) { const p = String(iso || '').slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}` : ''; }
 function gbRecalc() {
-    const d = gbCollect(), any = gbHasAny(), flow = gbFlowAny();
+    const d = gbCollect(), any = gbHasCensus(), flow = gbFlowAny();
     const csAny = ['cs1', 'cs2', 'cs3'].some(n => gbEl(n).value !== '');
     gbEl('hien_dien').value = (flow || csAny) ? d.hien_dien : '';
     const hint = document.getElementById('gbHint'), ctt = `${d.benh_cu} + ${d.nhap_vien}${d.chuyen_toi ? ' + ' + d.chuyen_toi : ''} − ${d.ra} = ${d.exp}`;
     if (!any) { hint.textContent = ''; hint.className = 'gb-hint'; }
     else if (!flow) { hint.textContent = 'Nhập Bệnh cũ, Nhập viện… để tự tính hiện diện.'; hint.className = 'gb-hint'; }
-    else if (d.exp < 0) { hint.textContent = `⚠️ Số ra viện/chuyển (${d.ra}) lớn hơn Bệnh cũ + Nhập viện + Khoa chuyển tới (${d.benh_cu + d.nhap_vien + d.chuyen_toi}). Kiểm tra lại.`; hint.className = 'gb-hint warn'; }
+    else if (d.exp < 0) { hint.textContent = `⚠️ Số ra viện/chuyển/tử vong (${d.ra}) lớn hơn Bệnh cũ + Nhập viện + Khoa chuyển tới (${d.benh_cu + d.nhap_vien + d.chuyen_toi}). Kiểm tra lại.`; hint.className = 'gb-hint warn'; }
     else if (!csAny) { hint.textContent = d.hien_dien > 0 ? `❌ Hiện diện tự tính: ${ctt}. Phải nhập CS I / II / III sao cho tổng = ${d.hien_dien}.` : `Hiện diện tự tính: ${ctt}.`; hint.className = d.hien_dien > 0 ? 'gb-hint warn' : 'gb-hint'; }
     else if (d.cs > d.hien_dien) { hint.textContent = `❌ LỖI: CS I + II + III = ${d.cs} vượt quá hiện diện ${d.hien_dien} (${ctt}). Sửa lại số CS hoặc số hiện diện.`; hint.className = 'gb-hint warn'; }
     else if (d.cs < d.hien_dien) { hint.textContent = `❌ LỖI: CS I + II + III = ${d.cs} thấp hơn hiện diện ${d.hien_dien} (${ctt}), còn thiếu ${d.hien_dien - d.cs}. Sửa lại số CS hoặc số hiện diện.`; hint.className = 'gb-hint warn'; }
@@ -1742,7 +1762,7 @@ let gbPushing = false;
 async function gbPush(ngay) { gbPushing = true; try { return await gbPushInner(ngay); } finally { gbPushing = false; } }
 async function gbPushInner(ngay) {
     // Gửi báo công = báo cáo P. Điều dưỡng tự đi luôn: nhân sự tự tính từ chấm công, số bệnh nhân lấy từ giao ban (nếu đã nhập)
-    const hasGb = gbHasAny();
+    const hasGb = gbHasAny(), hasCensus = gbHasCensus();   // hasGb: có gì để lưu lịch sử nội bộ; hasCensus: có số bệnh nhân để đẩy sang P. Điều dưỡng
     gbPendingDay = ngay;
     if (hasGb) {
         document.querySelectorAll('#gbTtList select').forEach(e => e.classList.remove('gb-err'));
@@ -1768,7 +1788,7 @@ async function gbPushInner(ngay) {
     // lưu lịch sử nội bộ (chỉ khi có giao ban) và đẩy sang P. Điều dưỡng CHẠY SONG SONG
     const [own, idx] = await Promise.all([
         hasGb ? apiFetch('POST', 'save_giao_ban', { ngay, data: JSON.stringify(d), nguoi_bao_cao: reporter, user: loggedUser, token: loggedToken }) : Promise.resolve(null),
-        gbPushIndex(ngay, d, reporter, info, oldP)
+        gbPushIndex(ngay, hasCensus ? d : null, reporter, info, oldP)
     ]);   // lưu lịch sử + gợi ý "Bệnh cũ" (cần GiaoBan.gs; không có cũng không sao)
     if (own && own.monthLocked) { btn.disabled = false; gbPushFailed = true; btn.style.display = ''; gbApplyLock(); gbSay('⚠️ ' + own.message, 'msg-error'); return { ok: false, message: own.message }; }
     btn.disabled = false;
@@ -1781,7 +1801,7 @@ async function gbPushInner(ngay) {
             const unk = Object.keys(nl.unknown); if (unk.length) warn.push(`ký hiệu chưa biết xếp mục nào (tính là có mặt): ${unk.join(', ')} — khai trong GB_NL_MAP`);
             if (nl.chuaCham.length) warn.push(`${nl.chuaCham.length} người chưa chấm`);
         } else warn.push('không thấy ĐD/NHS/KTV nào trong bảng chấm công nên số nhân sự chưa được cập nhật');
-        if (hasGb) m += ` · giao ban: hiện diện ${d.hien_dien}` + ((own && own.success) ? '' : ' (chưa lưu được lịch sử nội bộ)');
+        if (hasCensus) m += ` · giao ban: hiện diện ${d.hien_dien}` + ((own && own.success) ? '' : ' (chưa lưu được lịch sử nội bộ)');
         gbSay(m + (warn.length ? ' ⚠️ ' + warn.join('; ') : '') + '.', 'msg-success'); return { ok: true };
     }
     gbPushFailed = true; btn.style.display = ''; gbApplyLock();
