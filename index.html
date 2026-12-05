@@ -127,6 +127,12 @@
         .bu-low { color:#991b1b; font-size:.95rem; font-weight:900; }
         .bu-neg { color:#dc2626; font-size:.95rem; font-weight:900; border:2px solid #facc15; border-radius:5px; padding:0 5px; }
         .nv-ten { font-size:.85rem; font-weight:700; line-height:1.3; padding-left:6px; color:#1e293b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .nv-card.ck-card { background:#fff1f2; border-color:#fecdd3; }
+        .ck-lbl { color:#b91c1c; font-weight:800; font-size:.8rem; text-align:center; padding:7px 4px; border:1px dashed #fca5a5; border-radius:8px; background:#fee2e2; line-height:1.25; }
+        .ck-row { display:flex; align-items:center; gap:6px; padding:5px 6px; border:1px solid #e2e8f0; border-radius:8px; font-size:.72rem; background:#fff; }
+        .ck-row .ck-tag { font-weight:800; padding:1px 6px; border-radius:10px; font-size:.65rem; white-space:nowrap; }
+        .ck-row .ck-tag.di { background:#fee2e2; color:#b91c1c; } .ck-row .ck-tag.den { background:#dcfce7; color:#166534; }
+        .ck-row button { margin-left:auto; border:1px solid #fca5a5; background:#fff; color:#b91c1c; border-radius:6px; padding:1px 7px; font-size:.68rem; font-weight:700; cursor:pointer; }
         .nv-dt { font-size:.68rem; font-weight:800; color:#b45309; background:#fef3c7; border:1px solid #fcd34d; border-radius:6px; padding:1px 6px; line-height:1.35; }
         .nv-card.dt-changed { outline:2px dashed #f59e0b; outline-offset:-2px; }
         #doiTrucBar { margin:6px 0; padding:7px 10px; border-radius:8px; font-size:.78rem; line-height:1.45; display:none; }
@@ -339,6 +345,7 @@
         .pm-tbl td.pm-name { text-align: left; padding-left: 1mm; font-weight: normal; font-size: 7.5pt; }
         .pm-tbl td.pm-tt { font-weight: normal; font-size: 7.5pt; }
         .pm-tbl td.pm-sum { font-size: 7.5pt; text-align: left; padding-left: 1mm; }
+        .pm-tbl td.pm-ck { font-size: 6pt; font-weight: bold; color: #b91c1c; background: #ffe4e6; text-align: center; line-height: 1.1; overflow: hidden; padding: 0 0.3mm; }
         .pm-tbl .pm-off { background: #cfcfcf; }
         .pm-tbl .pm-le { background: #fef08a; }
         .pm-tbl .pt-pink { background: #ffd9d9; }
@@ -571,6 +578,7 @@
                 <button type="button" class="emp-tab active" data-pane="add">➕ Thêm</button>
                 <button type="button" class="emp-tab" data-pane="edit">✏️ Sửa</button>
                 <button type="button" class="emp-tab" data-pane="del">🗑️ Xóa</button>
+            <button type="button" class="emp-tab" data-pane="ck">🔁 Chuyển khoa</button>
             </div>
             <div id="empPane_add">
                 <input type="text" id="newEmpName" placeholder="Họ và tên" autocomplete="off" class="emp-in">
@@ -591,6 +599,33 @@
                 <select id="delEmpPick" class="emp-in"></select>
                 <div class="emp-hint" style="color:#b91c1c;">Xóa nguyên dòng nhân viên (kể cả dữ liệu chấm công) khỏi sheet tháng. Không hoàn tác được.</div>
                 <button id="btnDelEmp" class="btn btn-green emp-btn" type="button" style="background:#dc2626;">Xóa nhân viên</button>
+            </div>
+            <div id="empPane_ck" style="display:none;">
+                <div style="font-weight:800; font-size:.8rem; color:#b91c1c; margin-bottom:4px;">➡️ Chuyển đi khoa khác</div>
+                <select id="ckDiPick" class="emp-in"></select>
+                <div style="display:flex; gap:6px;">
+                    <div style="flex:1; min-width:0;"><div class="emp-hint" style="margin-bottom:2px;">Ngày chuyển</div><input type="date" id="ckDiNgay" class="emp-in"></div>
+                    <div style="flex:1; min-width:0;"><div class="emp-hint" style="margin-bottom:2px;">Khoa đến</div><select id="ckDiKhoa" class="emp-in"></select></div>
+                </div>
+                <input type="text" id="ckDiKhoaCustom" placeholder="Nhập tên khoa đến" autocomplete="off" class="emp-in" style="display:none;">
+                <div class="emp-hint">Ngày chuyển = ngày ĐẦU TIÊN không còn ở khoa. Từ ngày đó ô chấm công bị xóa trống và khóa; các tháng sau không còn tên.</div>
+                <button id="btnCkDi" class="btn btn-green emp-btn" type="button" style="background:#dc2626;">Ghi nhận chuyển đi</button>
+
+                <div style="font-weight:800; font-size:.8rem; color:#166534; margin:12px 0 4px; padding-top:8px; border-top:1px dashed #bfdbfe;">⬅️ Khoa khác chuyển tới</div>
+                <input type="text" id="ckDenName" placeholder="Họ và tên" autocomplete="off" class="emp-in">
+                <select id="ckDenRole" class="emp-in"></select>
+                <input type="text" id="ckDenRoleCustom" placeholder="Nhập chức danh mới" autocomplete="off" class="emp-in" style="display:none;">
+                <div style="display:flex; gap:6px;">
+                    <div style="flex:1; min-width:0;"><div class="emp-hint" style="margin-bottom:2px;">Ngày bắt đầu làm</div><input type="date" id="ckDenNgay" class="emp-in"></div>
+                    <div style="flex:1; min-width:0;"><div class="emp-hint" style="margin-bottom:2px;">Chuyển từ khoa</div><select id="ckDenKhoa" class="emp-in"></select></div>
+                </div>
+                <input type="text" id="ckDenKhoaCustom" placeholder="Nhập tên khoa chuyển từ" autocomplete="off" class="emp-in" style="display:none;">
+                <div class="emp-hint">Ngày bắt đầu = ngày ĐẦU TIÊN làm ở khoa. Các ngày trước đó bị khóa. Nhân viên đã từng đi rồi quay lại: ghi nhận "chuyển tới" lần nữa.</div>
+                <button id="btnCkDen" class="btn btn-green emp-btn" type="button" style="background:#16a34a;">Ghi nhận chuyển tới</button>
+
+                <div style="font-weight:800; font-size:.8rem; color:#1e40af; margin:12px 0 4px; padding-top:8px; border-top:1px dashed #bfdbfe;">📋 Các lần đã ghi nhận</div>
+                <div id="ckList" style="display:flex; flex-direction:column; gap:4px; max-height:230px; overflow-y:auto;"></div>
+                <div class="emp-hint" style="margin-top:6px;">Hủy một lần chuyển sẽ mở lại các ngày bị khóa nhưng KHÔNG phục hồi các ô công đã xóa. Tháng đã chốt thì không chuyển / hủy được. Nếu đổi tên nhân viên sau khi ghi nhận thì phải ghi nhận lại.</div>
             </div>
             <label class="emp-hint" style="display:flex; align-items:center; gap:6px; margin-top:8px; cursor:pointer;"><input type="checkbox" id="empApplyLater" checked style="cursor:pointer;"> Áp dụng cả các tháng sau (nếu đã có sheet)</label>
         </div>
@@ -1153,9 +1188,10 @@ function refreshEmpTools() {
     const opts = pickOptionsHtml();
     document.getElementById('editEmpPick').innerHTML = opts; document.getElementById('delEmpPick').innerHTML = opts;
     fillEditFromPick();
+    refreshCkTools();
 }
 async function empAfterChange(msg) {
-    empSay(msg, true); monthTrucCache = {};
+    empSay(msg, true); monthTrucCache = {}; monthDataCache = {};
     await loadDay(ngayInput.value); refreshEmpTools();
 }
 function empGuard() { // không để mất ký hiệu đang chọn mà chưa gửi
@@ -1164,7 +1200,9 @@ function empGuard() { // không để mất ký hiệu đang chọn mà chưa g�
 
 document.querySelectorAll('.emp-tab').forEach(btn => btn.addEventListener('click', () => {
     document.querySelectorAll('.emp-tab').forEach(b => b.classList.toggle('active', b === btn));
-    ['add', 'edit', 'del'].forEach(p => document.getElementById('empPane_' + p).style.display = (p === btn.dataset.pane) ? '' : 'none');
+    ['add', 'edit', 'del', 'ck'].forEach(p => document.getElementById('empPane_' + p).style.display = (p === btn.dataset.pane) ? '' : 'none');
+    const lb = document.getElementById('empApplyLater')?.closest('label'); if (lb) lb.style.display = btn.dataset.pane === 'ck' ? 'none' : 'flex';
+    if (btn.dataset.pane === 'ck') loadCkList();
 }));
 bindRoleSelect('newEmpRole', 'newEmpRoleCustom', updateNewEmpHint);
 bindRoleSelect('editEmpRole', 'editEmpRoleCustom');
@@ -1226,6 +1264,77 @@ document.getElementById('btnDelEmp')?.addEventListener('click', async function()
     } catch (e) { empSay('Lỗi: ' + e.message, false); }
     finally { this.disabled = false; this.textContent = 'Xóa nhân viên'; }
 });
+
+// ================= CHUYỂN KHOA (Admin): chuyển đi / chuyển tới / hủy =================
+const CK_OTHER = '__other__';
+const ckEl = id => document.getElementById(id);
+const ckDmy = iso => { const p = String(iso || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; };
+function ckKhoaOptionsHtml() { return '<option value="">-- Chọn khoa --</option>' + GB_KHOA_LIST.map(k => `<option value="${escAttr(k)}">${esc(k)}</option>`).join('') + `<option value="${CK_OTHER}">Khoa khác…</option>`; }
+function ckKhoaValue(selId, customId) { const v = ckEl(selId).value; return v === CK_OTHER ? ckEl(customId).value.replace(/\s+/g, ' ').trim() : v; }
+function ckBindKhoa(selId, customId) { ckEl(selId)?.addEventListener('change', function () { ckEl(customId).style.display = this.value === CK_OTHER ? '' : 'none'; }); }
+function refreshCkTools() {
+    const d = ngayInput.value || todayStr();
+    ckEl('ckDiPick').innerHTML = currentData.filter(r => !r.ck).map((r, i) => `<option value="${escAttr(r.ten)}">${esc(r.ten)} — ${esc(r.chucdanh || '')}</option>`).join('');
+    ckEl('ckDiNgay').value = d; ckEl('ckDenNgay').value = d;
+    ckEl('ckDiKhoa').innerHTML = ckKhoaOptionsHtml(); ckEl('ckDenKhoa').innerHTML = ckKhoaOptionsHtml();
+    ckEl('ckDiKhoaCustom').style.display = 'none'; ckEl('ckDenKhoaCustom').style.display = 'none';
+    ckEl('ckDenRole').innerHTML = roleOptionsHtml(''); ckEl('ckDenRoleCustom').style.display = 'none';
+}
+ckBindKhoa('ckDiKhoa', 'ckDiKhoaCustom'); ckBindKhoa('ckDenKhoa', 'ckDenKhoaCustom'); bindRoleSelect('ckDenRole', 'ckDenRoleCustom');
+
+async function loadCkList() {
+    const box = ckEl('ckList'); if (!box) return;
+    box.innerHTML = '<div class="emp-hint">⏳ Đang tải...</div>';
+    try {
+        const res = await apiFetch('GET', 'ck_list');
+        if (!res.success) { box.innerHTML = `<div class="emp-hint" style="color:#b91c1c;">${esc(res.message || 'Không tải được danh sách.')}</div>`; return; }
+        if (!res.list.length) { box.innerHTML = '<div class="emp-hint">Chưa có lần chuyển khoa nào.</div>'; return; }
+        box.innerHTML = res.list.map(x => `<div class="ck-row"><span class="ck-tag ${x.loai === 'DI' ? 'di' : 'den'}">${x.loai === 'DI' ? '➡️ Đi' : '⬅️ Tới'}</span><span style="min-width:0;"><b>${esc(x.ten)}</b>${x.chucdanh ? ' · ' + esc(x.chucdanh) : ''}<br><span style="color:#64748b;">${x.loai === 'DI' ? 'Chuyển đi ' : 'Chuyển từ '}<b>${esc(x.khoa)}</b> · từ ${ckDmy(x.ngay)}</span></span><button type="button" data-id="${escAttr(x.id)}" data-lbl="${escAttr(x.ten + ' — ' + (x.loai === 'DI' ? 'chuyển đi ' : 'chuyển từ ') + x.khoa + ' từ ' + ckDmy(x.ngay))}">Hủy</button></div>`).join('');
+        box.querySelectorAll('button[data-id]').forEach(b => b.addEventListener('click', () => ckHuy(b.dataset.id, b.dataset.lbl, b)));
+    } catch (e) { box.innerHTML = `<div class="emp-hint" style="color:#b91c1c;">Lỗi: ${esc(e.message)}</div>`; }
+}
+async function ckAfterChange(msg) { await empAfterChange(msg); await loadCkList(); }
+
+ckEl('btnCkDi')?.addEventListener('click', async function () {
+    const ten = ckEl('ckDiPick').value, ngay = ckEl('ckDiNgay').value, khoa = ckKhoaValue('ckDiKhoa', 'ckDiKhoaCustom');
+    if (!ten) return empSay('Vui lòng chọn nhân viên chuyển đi.', false);
+    if (!ngay) return empSay('Vui lòng chọn ngày chuyển.', false);
+    if (!khoa) return empSay('Vui lòng chọn hoặc nhập khoa đến.', false);
+    if (!empGuard()) return;
+    if (!confirm(`CHUYỂN ĐI KHOA KHÁC\n\n${ten} chuyển đi ${khoa} từ ngày ${ckDmy(ngay)}.\n\n• Ô chấm công từ ${ckDmy(ngay)} trở đi sẽ bị XÓA TRỐNG và khóa (không phục hồi được).\n• Các tháng sau không còn tên người này.\n• Hệ thống tự sao lưu trước khi xóa nếu bạn đã bật sao lưu.\n\nTiếp tục?`)) return;
+    this.disabled = true; this.textContent = '⏳ Đang ghi nhận...';
+    try {
+        const res = await apiFetch('POST', 'ck_di', { user: loggedUser, token: loggedToken, ten, ngay, khoa });
+        if (res.success) await ckAfterChange(res.message || 'Đã ghi nhận chuyển đi.'); else empSay(res.message || 'Không thể ghi nhận.', false);
+    } catch (e) { empSay('Lỗi: ' + e.message, false); }
+    finally { this.disabled = false; this.textContent = 'Ghi nhận chuyển đi'; }
+});
+
+ckEl('btnCkDen')?.addEventListener('click', async function () {
+    const ten = ckEl('ckDenName').value.replace(/\s+/g, ' ').trim(), cd = roleValueOf('ckDenRole', 'ckDenRoleCustom'), ngay = ckEl('ckDenNgay').value, khoa = ckKhoaValue('ckDenKhoa', 'ckDenKhoaCustom');
+    if (!ten) return empSay('Vui lòng nhập họ và tên.', false);
+    if (!cd) return empSay('Vui lòng chọn chức danh.', false);
+    if (!ngay) return empSay('Vui lòng chọn ngày bắt đầu làm.', false);
+    if (!khoa) return empSay('Vui lòng chọn hoặc nhập khoa chuyển từ.', false);
+    if (!empGuard()) return;
+    if (!confirm(`KHOA KHÁC CHUYỂN TỚI\n\n${ten} (${cd}) chuyển từ ${khoa} tới, bắt đầu làm từ ngày ${ckDmy(ngay)}.\n\n• Tên được thêm vào sheet tháng ${ngay.slice(5, 7)}/${ngay.slice(0, 4)} và các tháng sau.\n• Các ngày trước ${ckDmy(ngay)} bị khóa, ghi "Chuyển từ khoa ...".\n\nTiếp tục?`)) return;
+    this.disabled = true; this.textContent = '⏳ Đang ghi nhận...';
+    try {
+        const res = await apiFetch('POST', 'ck_den', { user: loggedUser, token: loggedToken, ten, chucdanh: cd, ngay, khoa });
+        if (res.success) { ckEl('ckDenName').value = ''; await ckAfterChange(res.message || 'Đã ghi nhận chuyển tới.'); } else empSay(res.message || 'Không thể ghi nhận.', false);
+    } catch (e) { empSay('Lỗi: ' + e.message, false); }
+    finally { this.disabled = false; this.textContent = 'Ghi nhận chuyển tới'; }
+});
+
+async function ckHuy(id, lbl, btn) {
+    if (!empGuard()) return;
+    if (!confirm(`HỦY ghi nhận chuyển khoa:\n${lbl}\n\nCác ngày bị khóa sẽ được mở lại nhưng các ô công đã xóa KHÔNG được phục hồi.\nNếu đây là lần "chuyển tới" duy nhất của người này, tên sẽ bị bỏ khỏi các sheet tháng đã thêm.\n\nTiếp tục hủy?`)) return;
+    btn.disabled = true; btn.textContent = '⏳';
+    try {
+        const res = await apiFetch('POST', 'ck_huy', { user: loggedUser, token: loggedToken, id });
+        if (res.success) await ckAfterChange(res.message || 'Đã hủy ghi nhận.'); else { empSay(res.message || 'Không thể hủy.', false); btn.disabled = false; btn.textContent = 'Hủy'; }
+    } catch (e) { empSay('Lỗi: ' + e.message, false); btn.disabled = false; btn.textContent = 'Hủy'; }
+}
 
 const ROLE_LABEL = { admin: 'Admin', nhanvien: 'Nhân viên' };
 const ROLE_HINT = {
@@ -1649,6 +1758,7 @@ function gbNlCat(code) {
 function gbNlCompute(rows) {
     const res = { tong: 0, hausan: 0, cat: { bu: [0, 0, 0], phep: [0, 0, 0], benh: [0, 0, 0], ct: [0, 0, 0], hoc: [0, 0, 0] }, chuaCham: [], unknown: {} };
     rows.forEach(r => {
+        if (r.ck) return;   // đã chuyển khoa: không tính vào số nhân sự báo cáo, không báo chưa chấm
         if (!gbNlIsNurse(r)) return;
         res.tong++;
         const sym = String(r.kyhieu == null ? '' : r.kyhieu).trim();
@@ -1880,6 +1990,15 @@ function roleGroupOf(chucdanh) {
     if (/DD|DIEU DUONG/.test(cd)) return 'DD';
     return '';
 }
+// ----- Chuyển khoa: nhãn hiển thị. Ngắn (<3 ngày): "CK" / "TK"; 3-4 ngày: "Chuyển khoa" / "Từ khoa khác"; từ 5 ngày: kèm tên khoa -----
+const ckKhoaName = k => String(k || '').replace(/^\s*khoa\s+/i, '').trim() || String(k || '').trim();
+function ckLabelFull(st, khoa) { return st === 'den' ? `Chuyển từ khoa ${ckKhoaName(khoa)}` : `Chuyển khoa ${ckKhoaName(khoa)}`; }
+function ckSegText(seg) {
+    const len = seg.den - seg.tu + 1;
+    if (seg.st === 'den') return len >= 5 ? ckLabelFull('den', seg.khoa) : (len >= 3 ? 'Từ khoa khác' : 'TK');
+    return len >= 5 ? ckLabelFull('di', seg.khoa) : (len >= 3 ? 'Chuyển khoa' : 'CK');
+}
+function ckSegAt(nv, d) { return (nv.ck || []).find(s => d >= s.tu && d <= s.den) || null; }   // đoạn chuyển khoa chứa ngày d (hoặc null)
 function roleCountHtml(list) {
     const c = { BS: 0, DD: 0, HL: 0 };
     (list || []).forEach(r => { const g = roleGroupOf(r.chucdanh); if (g) c[g]++; });
@@ -1892,7 +2011,7 @@ function roleCountHtml(list) {
 function updateWorkCount() {
     const box = document.getElementById('workCount'); if (!box) return;
     const role = {}, tot = { BS: 0, DD: 0, HL: 0 }, w = { BS: 0, DD: 0, HL: 0 }, ws = { BS: 0, DD: 0, HL: 0 }, wc = { BS: 0, DD: 0, HL: 0 };
-    currentData.forEach(r => { const g = roleGroupOf(r.chucdanh); role[r.ten] = g; if (g) tot[g]++; });
+    currentData.forEach(r => { if (r.ck) return; const g = roleGroupOf(r.chucdanh); role[r.ten] = g; if (g) tot[g]++; });
     let chuaCham = 0;
     gridCC.querySelectorAll('.nv-select').forEach(sel => {
         const g = role[sel.dataset.ten]; if (!g) return;
@@ -1917,7 +2036,7 @@ function processDayData(data, sheetName, sheetGid, isLocked24h, lockInfo) {
     currentData = data || []; isLocked = monthLockedNow || currentData.some(r => r.kyhieu && String(r.kyhieu).trim() !== '');
     isLocked24hStatus = isLocked24h;
     
-    sheetInfo.innerHTML = `<span class="sheet-tag"> ${esc(sheetName||'')}</span>&nbsp;${currentData.length} nhân sự${roleCountHtml(currentData)}<span id="workCount"></span>${monthLockedNow ? `<span class="sheet-tag" style="background:#fee2e2;color:#b91c1c;margin-left:6px" title="${escAttr((lockInfo.by ? 'Chốt bởi ' + lockInfo.by : '') + (lockInfo.at ? ' lúc ' + lockInfo.at : ''))}">🔒 Tháng đã chốt</span>` : ''}`;
+    sheetInfo.innerHTML = `<span class="sheet-tag"> ${esc(sheetName||'')}</span>&nbsp;${currentData.filter(r => !r.ck).length} nhân sự${roleCountHtml(currentData.filter(r => !r.ck))}${currentData.some(r => r.ck) ? `<span class="sheet-tag" style="background:#fee2e2;color:#b91c1c;margin-left:6px" title="Nhân viên đã chuyển khoa (không tính vào số nhân sự)">🔁 ${currentData.filter(r => r.ck).length} chuyển khoa</span>` : ''}<span id="workCount"></span>${monthLockedNow ? `<span class="sheet-tag" style="background:#fee2e2;color:#b91c1c;margin-left:6px" title="${escAttr((lockInfo.by ? 'Chốt bởi ' + lockInfo.by : '') + (lockInfo.at ? ' lúc ' + lockInfo.at : ''))}">🔒 Tháng đã chốt</span>` : ''}`;
     clearMsg(loadMessage);
     const base = (window.GOOGLE_SHEET_URL||'').replace(/\/edit.*$/,'');
     if (base && !base.includes('PASTE')) { document.getElementById('btnSheet').href = `${base}/edit#gid=${sheetGid||0}`; document.getElementById('btnSheet').classList.remove('disabled'); }
@@ -2121,6 +2240,11 @@ function renderGrid() {
     fitGridColumns();
     gridCC.innerHTML = ''; const fragment = document.createDocumentFragment();
     currentData.forEach((row, idx) => {
+        if (row.ck) {   // đã chuyển khoa: không có ô chọn, hiện nhãn đỏ
+            const c = document.createElement('div'); c.className = 'nv-card ck-card';
+            c.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;"><div class="nv-stt">STT ${esc(String(row.stt ?? idx + 1))}</div><div style="margin-left:auto; font-size:0.65rem; background:#f1f5f9; padding:2px 6px; border-radius:4px; color:#475569; font-weight:700;">${esc(row.chucdanh || '')}</div></div><div class="nv-ten">${esc(row.ten)}</div><div class="ck-lbl" title="Không chấm công ngày này">🔁 ${esc(ckLabelFull(row.ck.st, row.ck.khoa))}</div>`;
+            fragment.appendChild(c); return;
+        }
         const kyhieu = row.kyhieu || ''; const info = KY_HIEU[kyhieu]; const color = info ? info.color : '';
         const card = document.createElement('div'); card.className = 'nv-card' + (kyhieu ? ' done' : '');
         if (color) card.style.setProperty('--card-color', color);
@@ -2211,7 +2335,7 @@ async function applyTrucSchedule(day) {
     const map = {}; res.list.forEach(x => { map[trucNorm(x.ten)] = x.ma; });
     trucSched = { day, map, list: res.list, baseHtml: '' };
     const selects = [...gridCC.querySelectorAll('.nv-select')];
-    const names = new Set(selects.map(s => trucNorm(s.dataset.ten)));
+    const names = new Set(selects.map(s => trucNorm(s.dataset.ten))); currentData.forEach(r => { if (r.ck) names.add(trucNorm(r.ten)); });
     let nT = 0, nOther = 0;
     const canFill = !isLocked && !monthLockedNow && !currentData.some(r => String(r.kyhieu || '').trim() !== '');   // chỉ điền sẵn cho ngày CHƯA chấm
     if (canFill) {
@@ -2396,6 +2520,7 @@ async function findMissedWorkdays(selIso, entries) {
             if (!remindIsWorkday(y, m, d)) continue;
             const names = [];
             emps.forEach(nv => {
+                if (nv.ckDays && nv.ckDays[d]) return;   // ngày đã chuyển khoa: không tính là chưa chấm
                 const dd = nv.days || nv.chamcong || {};
                 const val = (d === selD && (nv.ten in formMap)) ? formMap[nv.ten] : dd[d];
                 if (!String(val || '').trim()) names.push(nv.ten);
@@ -2437,13 +2562,13 @@ async function checkReminders(force) {
         const issues = [];
         for (let d = 1; d <= today; d++) {
             if (!remindIsWorkday(y, m, d)) continue;
-            let blank = 0;
-            emps.forEach(nv => { const dd = nv.days || nv.chamcong || {}; if (!String(dd[d] || '').trim()) blank++; });
-            if (blank > 0) issues.push({ d, blank, all: blank === emps.length, today: d === today });
+            let blank = 0, nAct = 0;
+            emps.forEach(nv => { if (nv.ckDays && nv.ckDays[d]) return; nAct++; const dd = nv.days || nv.chamcong || {}; if (!String(dd[d] || '').trim()) blank++; });
+            if (blank > 0) issues.push({ d, blank, all: blank === nAct, today: d === today });
         }
         if (!issues.length) { bar.style.display = 'none'; return; }
         const iso = d => `${y}-${pad(m)}-${pad(d)}`;
-        const chips = issues.map(i => `<button type="button" class="rm-chip ${i.today ? 'today' : (i.all ? '' : 'partial')}" data-d="${iso(i.d)}" title="${i.all ? 'Chưa chấm công' : 'Còn thiếu ' + i.blank + '/' + emps.length + ' người'}">${pad(i.d)}/${pad(m)}${i.today ? ' (hôm nay)' : (i.all ? '' : ' · thiếu ' + i.blank)}</button>`).join('');
+        const chips = issues.map(i => `<button type="button" class="rm-chip ${i.today ? 'today' : (i.all ? '' : 'partial')}" data-d="${iso(i.d)}" title="${i.all ? 'Chưa chấm công' : 'Còn thiếu ' + i.blank + ' người'}">${pad(i.d)}/${pad(m)}${i.today ? ' (hôm nay)' : (i.all ? '' : ' · thiếu ' + i.blank)}</button>`).join('');
         const missed = issues.filter(i => !i.today).length;
         bar.innerHTML = `<span class="rm-title">🔔 Nhắc chấm công</span><span class="rm-chips">${chips}<span class="rm-sec">${missed ? `${missed} ngày thường chưa chấm đủ` : 'Hôm nay chưa chấm đủ'} — bấm vào ngày để mở</span></span><button type="button" class="rm-close" title="Ẩn nhắc nhở">✖</button>`;
         bar.style.display = 'flex';
@@ -2996,6 +3121,8 @@ function buildChamCongSheet(year, month, daysInMonth, employeesList) {
         put(r, 0, i + 1, { sz: 12 }); put(r, 1, nv.ten, { sz: 12, h: 'left', wrap: false, fill: 'FFFFFF' });
         const vals = [];
         for (let d = 1; d <= 31; d++) {
+            const seg = d <= daysInMonth ? ckSegAt(nv, d) : null;   // đoạn chuyển khoa: gộp thành 1 ô ghi "Chuyển khoa ..."
+            if (seg) { if (d === seg.tu) box(r, dayCol(seg.tu), r, dayCol(seg.den), ckSegText(seg), { sz: 9, b: true, color: 'C00000', fill: 'FFE4E6' }); continue; }
             const v = d <= daysInMonth ? String(days[d] || '').trim() : '';
             if (v) vals.push(v.toUpperCase());
             const t = colType[d];
@@ -3093,6 +3220,8 @@ function buildChamCongPrintHtml(year, month, daysInMonth, employeesList) {
         const days = nv.days || nv.chamcong || {}; const vals = [];
         let tds = '';
         for (let d = 1; d <= 31; d++) {
+            const seg = d <= daysInMonth ? ckSegAt(nv, d) : null;   // đoạn chuyển khoa: gộp thành 1 ô
+            if (seg) { if (d === seg.tu) tds += `<td class="pm-ck" colspan="${seg.den - seg.tu + 1}">${esc(ckSegText(seg))}</td>`; continue; }
             const v = d <= daysInMonth ? String(days[d] || '').trim() : '';
             if (v) { vals.push(v.toUpperCase()); if (isDutySym(v)) duty[d]++; }
             tds += `<td class="${d <= daysInMonth ? cls(d) : ''}">${esc(v)}</td>`;
