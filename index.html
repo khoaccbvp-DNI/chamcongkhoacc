@@ -509,7 +509,7 @@
 
 <div id="loginModal" class="print-modal-overlay" style="display:none; z-index:400;">
     <div class="print-modal print-modal-small">
-        <h3 style="margin-top:0">👤 Đăng nhập Admin</h3>
+        <h3 id="loginModalTitle" style="margin-top:0">👤 Đăng nhập</h3>
         <div style="margin-bottom:10px;"><input type="text" id="lgUser" placeholder="Tên đăng nhập" style="width:100%; border:1px solid var(--border); outline:none; color:#000;"></div>
         <div style="margin-bottom:15px;"><input type="password" id="lgPass" placeholder="Mật khẩu" style="width:100%; border:1px solid var(--border); outline:none; color:#000;"></div>
         <div id="lgMsg" style="color:#dc2626; font-size:0.8rem; text-align:center; margin-bottom:10px;"></div>
@@ -786,7 +786,10 @@
 
 <div id="xepLichModal" class="print-modal-overlay" style="display:none; z-index:350;">
     <div class="print-modal" style="max-width:1150px; width:97vw;">
-        <h3 style="margin:0 0 8px; text-align:center;">🗓️ Xếp lịch trực</h3>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px; flex-wrap:wrap;">
+            <h3 style="margin:0; flex:1; text-align:center;">🗓️ Xếp lịch trực</h3>
+            <button id="xlLoginBtn" class="btn-login" type="button" style="background:#7c3aed; color:#fff; font-size:0.78rem; padding:6px 12px;">👤 Đăng nhập để xếp lịch</button>
+        </div>
         <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; margin-bottom:6px;">
             <select id="xlNhom" style="border:1px solid var(--border); padding:5px 8px; border-radius:6px; font-weight:700;">
                 <option value="BS">👨‍⚕️ Bác sĩ</option><option value="DD">👩‍⚕️ Điều dưỡng</option>
@@ -1051,7 +1054,10 @@ btnOpenLogin?.addEventListener('click', () => {
         document.getElementById('adminRolesDdHc').value = rolesDdHcKhoa;
         document.getElementById('adminRolesDdPt').value = rolesDdPtKhoa;
     }
-    else { document.getElementById('loginModal').style.display = 'flex'; document.getElementById('lgMsg').textContent = ''; document.getElementById('lgUser').value=''; document.getElementById('lgPass').value=''; }
+    else {
+        const t = document.getElementById('loginModalTitle'); if (t) t.textContent = '👤 Đăng nhập';
+        document.getElementById('loginModal').style.display = 'flex'; document.getElementById('lgMsg').textContent = ''; document.getElementById('lgUser').value=''; document.getElementById('lgPass').value='';
+    }
 });
 
 document.getElementById('btnDoLogin')?.addEventListener('click', async function() {
@@ -1065,10 +1071,14 @@ document.getElementById('btnDoLogin')?.addEventListener('click', async function(
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole);
             checkLoginUI(); document.getElementById('loginModal').style.display = 'none';
             loadDay(ngayInput.value);
+            if (window.xlRefreshAuth) window.xlRefreshAuth();
         } else document.getElementById('lgMsg').textContent = res.message;
     } catch(e) { document.getElementById('lgMsg').textContent = e.message; }
     finally { this.disabled = false; this.textContent = 'Đăng nhập'; }
 });
+['lgUser', 'lgPass'].forEach(id => document.getElementById(id)?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('btnDoLogin')?.click();
+}));
 
 // ---- Key dùng thử: người dùng nhập key để tự tạo tài khoản có hạn ----
 document.getElementById('lnkOpenKey')?.addEventListener('click', (ev) => {
@@ -1092,6 +1102,7 @@ document.getElementById('btnDoKey')?.addEventListener('click', async function() 
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole);
             checkLoginUI(); document.getElementById('keyModal').style.display = 'none';
             loadDay(ngayInput.value);
+            if (window.xlRefreshAuth) window.xlRefreshAuth();
             alert('✅ ' + res.message);
         } else msg.textContent = res.message;
     } catch (e) { msg.textContent = e.message; }
@@ -1142,6 +1153,7 @@ document.getElementById('btnLogout')?.addEventListener('click', () => {
     loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role');
     checkLoginUI(); document.getElementById('adminPanelModal').style.display = 'none';
     loadDay(ngayInput.value);
+    if (window.xlRefreshAuth) window.xlRefreshAuth();
 });
 
 // ---- Tab ngang của Bảng điều khiển ----
@@ -4100,7 +4112,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         xl.seg = ns; render();
     }
 
-    async function xlLoad() {
+    async function xlLoad(keepSeg) {
+        const keep = keepSeg === true;
         if (xl.dirty && !confirm('Lịch đang sửa chưa lưu, bỏ thay đổi và tải lại?')) { $('xlThang').value = xl.thang; $('xlNhom').value = xl.nhom; return; }
         xl.thang = $('xlThang').value || curMonth(); xl.nhom = $('xlNhom').value;
         $('xlGrid').innerHTML = '<div style="padding:20px; text-align:center; color:#64748b;">Đang tải…</div>'; say('');
@@ -4114,16 +4127,28 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         Object.keys(xl.grid).forEach(t => { if (!names.has(t)) xl.staff.push({ ten: t, cd: '(ngoài danh sách)' }); });
         // tuần mặc định: tuần chứa hôm nay nếu đang xem tháng hiện tại, ngược lại tuần đầu (hoặc tuần cuối khi lùi từ tháng sau)
         const sg = segs(), now = new Date();
-        if (xl.goDay) { xl.seg = Math.max(0, sg.findIndex(x => xl.goDay >= x[0] && xl.goDay <= x[1])); xl.goDay = 0; }
-        else if (xl.goLast) xl.seg = sg.length - 1;
-        else if (xl.thang === curMonth()) xl.seg = Math.max(0, sg.findIndex(x => now.getDate() >= x[0] && now.getDate() <= x[1]));
-        else xl.seg = Math.min(xl.seg, sg.length - 1);
+        if (!keep) {
+            if (xl.goDay) { xl.seg = Math.max(0, sg.findIndex(x => xl.goDay >= x[0] && xl.goDay <= x[1])); xl.goDay = 0; }
+            else if (xl.goLast) xl.seg = sg.length - 1;
+            else if (xl.thang === curMonth()) xl.seg = Math.max(0, sg.findIndex(x => now.getDate() >= x[0] && now.getDate() <= x[1]));
+            else xl.seg = Math.min(xl.seg, sg.length - 1);
+        } else {
+            xl.seg = Math.min(xl.seg, sg.length - 1);
+        }
         xl.goLast = false;
         const nhomTxt = xl.nhom === 'BS' ? 'Bác sĩ' : 'Điều dưỡng';
         $('xlInfo').innerHTML = r.assignee
             ? `Người xếp lịch <b>${nhomTxt}</b> tháng này: <b style="color:#7c3aed;">${esc(r.assignee)}</b>${r.assigneeName ? ' (' + esc(r.assigneeName) + ')' : ''}${r.inherited ? ' <i>(kế thừa từ tháng trước)</i>' : ''}${r.assignedBy ? ` · giao bởi ${esc(r.assignedBy)} lúc ${esc(r.assignedAt)}` : ''}`
             : `Chưa giao ai xếp lịch <b>${nhomTxt}</b> — chỉ Admin xếp/giao được.`;
-        $('xlInfo').innerHTML += xl.canEdit ? '<br><span style="color:#16a34a; font-weight:800;">✔ Bạn đang có quyền xếp lịch này</span>' : '<br><span style="color:#64748b;">Chỉ xem (bạn không phải người xếp)</span>';
+        if (xl.canEdit) {
+            $('xlInfo').innerHTML += '<br><span style="color:#16a34a; font-weight:800;">✔ Bạn đang có quyền xếp lịch này</span>';
+        } else if (!isLoggedIn()) {
+            $('xlInfo').innerHTML += '<br><span style="color:#b45309; font-weight:700;">🔒 Bạn chưa đăng nhập (đang ở chế độ chỉ xem).</span> <button type="button" id="xlInfoLoginBtn" class="btn" style="background:#7c3aed; color:#fff; padding:4px 10px; font-size:0.76rem; margin-left:4px;">👤 Đăng nhập để xếp lịch</button>';
+            $('xlInfoLoginBtn')?.addEventListener('click', openXlLogin);
+        } else {
+            $('xlInfo').innerHTML += '<br><span style="color:#64748b;">Chỉ xem (bạn không phải người xếp)</span>';
+        }
+        syncXlLoginBtn();
         $('xlBrush').style.display = xl.canEdit ? 'flex' : 'none'; updBtns();
         $('xlSave').style.display = xl.canEdit ? '' : 'none';
         const box = $('xlXferBox');
@@ -4266,10 +4291,17 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
 
     // Nút Xếp lịch nằm trong màn xem Lịch Trực; chỉ hiện khi đã đăng nhập (quyền xếp cụ thể do server quyết định)
     const syncBtn = () => { const b = $('btnShowXepLich'); if (b) b.style.display = (loggedUser && loggedToken) ? '' : 'none'; };
-    $('btnShowLichTruc')?.addEventListener('click', syncBtn);
-    $('btnShowXepLich')?.addEventListener('click', () => {
+    function openXepLichModal(nhom) {
+        if (nhom) $('xlNhom').value = nhom;
         const n = new Date(), dw = n.getDay(), nm = new Date(n.getFullYear(), n.getMonth(), n.getDate() - ((dw + 6) % 7) + 7);   // thứ 2 của tuần kế tiếp
-        $('xlThang').value = nm.getFullYear() + '-' + p2(nm.getMonth() + 1); xl.goDay = nm.getDate(); xl.view = 'tuan'; $('xepLichModal').style.display = 'flex'; xlLoad(); });
+        $('xlThang').value = nm.getFullYear() + '-' + p2(nm.getMonth() + 1);
+        xl.goDay = nm.getDate(); xl.view = 'tuan';
+        syncXlLoginBtn();
+        $('xepLichModal').style.display = 'flex';
+        xlLoad();
+    }
+    $('btnShowLichTruc')?.addEventListener('click', syncBtn);
+    $('btnShowXepLich')?.addEventListener('click', () => openXepLichModal());
     $('xlClose')?.addEventListener('click', () => { if (xl.dirty && !confirm('Lịch chưa lưu, đóng và bỏ thay đổi?')) return; xl.dirty = false; $('xepLichModal').style.display = 'none'; });
     $('xlNhom')?.addEventListener('change', xlLoad);
     $('xlThang')?.addEventListener('change', () => { xl.seg = 0; xlLoad(); });
@@ -4294,8 +4326,48 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     });
     $('xlGrid')?.addEventListener('click', e => paint(e.target.closest('td.c')));
 
+    // ----- Nút đăng nhập trong màn Xếp lịch & đồng bộ sau khi đăng nhập / đăng xuất -----
+    function syncXlLoginBtn() {
+        const b = $('xlLoginBtn');
+        if (!b) return;
+        if (isAdminActive()) {
+            b.innerHTML = '👑 Admin: ' + esc(loggedUser);
+            b.style.background = '#eab308';
+            b.title = 'Tài khoản đang đăng nhập (bấm để quản lý / đăng xuất)';
+        } else if (isLoggedIn()) {
+            b.innerHTML = '👤 ' + esc(loggedUser);
+            b.style.background = '#0ea5e9';
+            b.title = 'Tài khoản đang đăng nhập (bấm để đổi mật khẩu / đăng xuất)';
+        } else {
+            b.innerHTML = '👤 Đăng nhập để xếp lịch';
+            b.style.background = '#7c3aed';
+            b.title = 'Đăng nhập tài khoản để có quyền xếp lịch trực';
+        }
+    }
+    function openXlLogin() {
+        if (isLoggedIn()) { btnOpenLogin?.click(); return; }
+        const m = $('loginModal');
+        if (!m) return;
+        const t = $('loginModalTitle'); if (t) t.textContent = '👤 Đăng nhập để xếp lịch';
+        $('lgMsg').textContent = '';
+        $('lgUser').value = '';
+        $('lgPass').value = '';
+        m.style.display = 'flex';
+        setTimeout(() => $('lgUser')?.focus(), 50);
+    }
+    $('xlLoginBtn')?.addEventListener('click', openXlLogin);
+    syncXlLoginBtn();
+    window.xlRefreshAuth = () => {
+        syncBtn();
+        syncXlLoginBtn();
+        if ($('xepLichModal').style.display === 'flex') {
+            if (!isLoggedIn()) xl.dirty = false;
+            xlLoad(true);
+        }
+    };
+
     // ----- Link thẳng tới Xếp lịch trực: <trang>#xeplich (hoặc #xeplich-bs / #xeplich-dd, cũng nhận ?xeplich) -----
-    function xlLink() { return location.origin + location.pathname + '#xeplich-' + String($('xlNhom').value || 'BS').toLowerCase(); }
+    function xlLink() { return location.href.split('#')[0].split('?')[0] + '#xeplich-' + String($('xlNhom').value || 'BS').toLowerCase(); }
     $('xlCopyLink')?.addEventListener('click', async () => {
         const url = xlLink();
         try { await navigator.clipboard.writeText(url); say('🔗 Đã sao chép link: ' + url); }
@@ -4303,9 +4375,15 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     });
     function xlOpenFromLink() {
         const m = (location.hash + ' ' + location.search).toLowerCase().match(/xeplich(?:[-=_](bs|dd))?/);
-        if (!m || $('xepLichModal').style.display === 'flex') return;
-        if (m[1]) $('xlNhom').value = m[1].toUpperCase();
-        $('btnShowXepLich')?.click();   // dùng lại đúng luồng nút Xếp lịch (mở tuần kế tiếp)
+        if (!m) return;
+        const nhom = m[1] ? m[1].toUpperCase() : '';
+        if ($('xepLichModal').style.display === 'flex') {
+            if (nhom && $('xlNhom').value !== nhom) { $('xlNhom').value = nhom; xlLoad(); }
+            return;
+        }
+        const loadingScreen = $('appLoading');
+        if (loadingScreen) loadingScreen.style.display = 'none';
+        openXepLichModal(nhom);
     }
     window.addEventListener('hashchange', xlOpenFromLink);
     setTimeout(xlOpenFromLink, 400);
