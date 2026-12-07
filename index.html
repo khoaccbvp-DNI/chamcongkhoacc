@@ -173,8 +173,17 @@
         .bulk-bar .btn-clear { border-color:#e2e8f0; background:#fff; color:#475569; }
         .dirty-flag { color:#ea580c; font-weight:800; }
         
-        .tools-bar { padding:8px 10px; display:flex; gap:8px; overflow-x:auto; white-space:nowrap; scrollbar-width:none; background:#f8fafc; }
+        .btn-tools-toggle { padding:6px 10px; border-radius:8px; border:1.5px solid #cbd5e1; background:#f1f5f9; color:#334155; font-size:.78rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; flex-shrink:0; transition:all .18s; }
+        .btn-tools-toggle:hover { background:#e2e8f0; }
+        .btn-tools-toggle.open { background:#eff6ff; color:#1d4ed8; border-color:#93c5fd; }
+        .btn-tools-toggle .tt-arr { font-size:.66rem; display:inline-block; transition:transform .2s; }
+        .btn-tools-toggle.open .tt-arr { transform:rotate(180deg); }
+        .tools-mini-tab { display:none; justify-content:center; padding:4px 10px; background:#f8fafc; border-top:1px solid var(--border); }
+        .save-bar:not(.visible) + .tools-mini-tab { display:flex; }
+        .tools-bar { padding:8px 10px; display:flex; gap:8px; overflow-x:auto; white-space:nowrap; scrollbar-width:none; background:#f8fafc; border-top:1px solid var(--border); }
+        .tools-bar.collapsed { display:none; }
         .tools-bar::-webkit-scrollbar { display:none; }
+        @media(max-width:560px) { .btn-tools-toggle .tt-txt { display:none; } .btn-tools-toggle { padding:6px 9px; } }
         .btn-tool { padding:8px 14px; border-radius:8px; font-size:.8rem; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-weight:700; text-decoration:none; border:1px solid transparent; transition:all 0.2s; }
         .btn-tool:active { transform:scale(0.96); }
         .tool-pg-day { color:#ea580c; background:#fef3c7; border-color:#fde68a; }
@@ -475,10 +484,14 @@
         <button id="btnHideBulk" class="btn-hide-bulk" type="button" title="Ẩn thanh chấm nhanh">✖ Ẩn</button>
     </div>
     <div class="save-bar" id="saveFooter">
+        <button class="btn-tools-toggle" id="btnToggleTools" type="button" aria-expanded="false" aria-controls="toolsBar" title="Hiện/ẩn thanh công cụ bên dưới"><span class="tt-ic">🛠️</span><span class="tt-txt">Công cụ</span><span class="tt-arr">▲</span></button>
         <span class="save-count" id="saveCount"></span><span id="saveMessage"></span>
         <button class="btn-save-big" id="btnSaveBottom" type="button">Gửi báo công</button>
     </div>
-    <div class="tools-bar">
+    <div class="tools-mini-tab" id="toolsMiniTab">
+        <button class="btn-tools-toggle" id="btnToggleToolsMini" type="button" aria-expanded="false" aria-controls="toolsBar" title="Hiện/ẩn thanh công cụ bên dưới"><span class="tt-ic">🛠️</span><span>Công cụ</span><span class="tt-arr">▲</span></button>
+    </div>
+    <div class="tools-bar collapsed" id="toolsBar">
         <button class="btn-tool tool-qk" id="btnToggleBulk" type="button" title="Hiện/ẩn thanh chấm nhanh">⚡ Chấm nhanh</button>
         <button class="btn-tool tool-pg-day" id="btnShowPhanGiuongNgay" type="button">🛏️ Phân Giường Ngày</button>
         <button class="btn-tool tool-pg-month" id="btnShowPhanGiuongThang" type="button">🗓️ Mẫu PG Tháng</button>
@@ -2740,7 +2753,7 @@ function processDayData(data, sheetName, sheetGid, isLocked24h, lockInfo) {
     if (base && !base.includes('PASTE')) { document.getElementById('btnSheet').href = `${base}/edit#gid=${sheetGid||0}`; document.getElementById('btnSheet').classList.remove('disabled'); }
     
     renderGrid(); document.getElementById('saveFooter').classList.add('visible'); updateCount();
-    fillBulkKyHieu(); syncBulkBar(); updatePickCount(); document.getElementById('bulkBar').classList.add('visible');
+    fillBulkKyHieu(); syncBulkBar(); updatePickCount(); document.getElementById('bulkBar').classList.add('visible'); syncBottomPadding();
     currentTrucStats = (monthTrucCache[(ngayInput.value || todayStr()).slice(0,7)] || {}).stats || {}; updateTrucBadges();
     loadTrucStats(ngayInput.value || todayStr(), pendingTrucRefresh); pendingTrucRefresh = false;
     
@@ -3143,15 +3156,40 @@ function setPickMode(on) {
     document.getElementById('btnPickMode').classList.toggle('on', on);
     if (!on) setAllPicks(false); else updatePickCount();
 }
+function syncBottomPadding() {
+    const bc = document.querySelector('.bottom-container'), mc = document.querySelector('.main-content');
+    if (bc && mc) mc.style.paddingBottom = Math.max(72, bc.offsetHeight + 16) + 'px';
+}
+function setToolsOpen(open) {
+    const bar = document.getElementById('toolsBar'); if (!bar) return;
+    bar.classList.toggle('collapsed', !open);
+    ['btnToggleTools', 'btnToggleToolsMini'].forEach(id => {
+        const b = document.getElementById(id); if (!b) return;
+        b.classList.toggle('open', open);
+        b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        b.title = open ? 'Ẩn thanh công cụ bên dưới' : 'Hiện thanh công cụ bên dưới';
+    });
+    syncBottomPadding();
+}
+['btnToggleTools', 'btnToggleToolsMini'].forEach(id => {
+    document.getElementById(id)?.addEventListener('click', () => {
+        const bar = document.getElementById('toolsBar');
+        setToolsOpen(bar ? bar.classList.contains('collapsed') : false);
+    });
+});
+window.addEventListener('resize', syncBottomPadding);
+setToolsOpen(false);   // mặc định ẩn thanh công cụ bên dưới
+
 function setBulkHidden(h) {
     document.getElementById('bulkBar').classList.toggle('hidden-user', h);
     const b = document.getElementById('btnToggleBulk'); b.classList.toggle('off', h); b.textContent = h ? '⚡ Hiện chấm nhanh' : '⚡ Ẩn chấm nhanh';
     if (h && isPickMode()) setPickMode(false);
     try { localStorage.setItem('bulk_hidden', h ? '1' : '0'); } catch (e) {}
+    syncBottomPadding();
 }
 document.getElementById('btnHideBulk')?.addEventListener('click', () => setBulkHidden(true));
 document.getElementById('btnToggleBulk')?.addEventListener('click', () => setBulkHidden(!document.getElementById('bulkBar').classList.contains('hidden-user')));
-setBulkHidden(localStorage.getItem('bulk_hidden') === '1');
+setBulkHidden(true);   // mặc định ẩn thanh chấm nhanh cùng các công cụ bên dưới
 document.getElementById('btnPickMode')?.addEventListener('click', () => setPickMode(!isPickMode()));
 document.getElementById('bulkScope')?.addEventListener('change', function() { if (this.value === 'picked' && !isPickMode()) setPickMode(true); else if (this.value !== 'picked' && isPickMode()) setPickMode(false); });
 function setAllPicks(v) { gridCC.querySelectorAll('.nv-pick').forEach(cb => { cb.checked = v; cb.closest('.nv-card').classList.toggle('picked', v); }); updatePickCount(); }
