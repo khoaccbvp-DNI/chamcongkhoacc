@@ -201,7 +201,10 @@
         
         .pg-input-wrapper { display:flex; border:1px solid #cbd5e1; border-radius:6px; overflow:hidden; flex:1; background:#fff; }
         .pg-input-wrapper.disabled { background:#f1f5f9; opacity:0.8; }
-        .bed-count { background:#e0f2fe; color:#0369a1; font-size:0.7rem; font-weight:800; padding:6px 4px; min-width:28px; text-align:center; border-right:1px solid #cbd5e1; display:flex; align-items:center; justify-content:center; }
+        .bed-count { background:#e0f2fe; color:#0369a1; font-size:0.72rem; font-weight:800; padding:4px 5px; min-width:54px; text-align:center; border-right:1px solid #cbd5e1; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.15; }
+        .bed-count .bc-sub { font-size:0.58rem; font-weight:700; color:#475569; white-space:nowrap; margin-top:1px; }
+        .bed-count .bc-sub .bc-p { color:#0369a1; }
+        .bed-count .bc-sub .bc-l { color:#b91c1c; }
         .pg-input-wrapper input { border:none; border-radius:0; flex:1; padding:6px; font-size:16px; font-weight:700; text-align:center; color:#0f172a; outline:none; background:transparent; transition: background 0.3s; }
         .pg-input-wrapper input:disabled { color:#94a3b8; cursor:not-allowed; }
         .pg-input-wrapper input:focus { background:#f8fafc; }
@@ -557,13 +560,30 @@
             </div>
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
                 <span style="font-size:0.8rem; font-weight:600; color:#0f172a;">Giường nhận bệnh:</span>
-                <input type="text" id="adminReceivingBeds" placeholder="Vd: 1, 2" style="width:80px; border:1px solid var(--border); font-weight:700; text-align:center; color:#0f172a;">
+                <input type="text" id="adminReceivingBeds" placeholder="Vd: 6 (0=ko)" style="width:92px; border:1px solid var(--border); font-weight:700; text-align:center; color:#0f172a;">
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+                <span style="font-size:0.78rem; font-weight:600; color:#0369a1;">🫁 Giường Phổi / LNP:</span>
+                <input type="text" id="adminBedsPhoi" placeholder="1-9" style="width:92px; border:1px solid var(--border); font-weight:700; text-align:center; color:#0f172a;">
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+                <span style="font-size:0.78rem; font-weight:600; color:#b91c1c;">🦠 Giường BN Lao:</span>
+                <input type="text" id="adminBedsLao" placeholder="10-20" style="width:92px; border:1px solid var(--border); font-weight:700; text-align:center; color:#0f172a;">
             </div>
             </div><div>
             <div style="font-size:0.75rem; font-weight:800; color:#166534; margin-top:0; margin-bottom:4px;">BÁC SĨ (Ký hiệu)</div>
-            <div style="display:flex; gap:8px; margin-bottom:8px;">
+            <div style="display:flex; gap:6px; margin-bottom:8px;">
                 <div style="flex:1;"><div style="font-size:0.65rem; color:#475569; margin-bottom:2px;">Khám bệnh</div><input type="text" id="adminRolesBsKb" style="width:100%; border:1px solid var(--border); text-align:center; padding:4px;"></div>
                 <div style="flex:1;"><div style="font-size:0.65rem; color:#475569; margin-bottom:2px;">Trưởng khoa (Ẩn)</div><input type="text" id="adminRolesBsTk" style="width:100%; border:1px solid var(--border); text-align:center; padding:4px;"></div>
+                <div style="flex:1;"><div style="font-size:0.65rem; color:#475569; margin-bottom:2px;" title="Ký hiệu chức danh BS chưa có CCHN để không xếp giường (nếu có đặt mã riêng trong sheet)">Chưa CCHN (Ẩn)</div><input type="text" id="adminRolesBsNoCchn" placeholder="Vd: BSHV" style="width:100%; border:1px solid var(--border); text-align:center; padding:4px;"></div>
+            </div>
+            <div style="background:#fff; border:1px solid #bbf7d0; border-radius:7px; padding:7px 8px;">
+                <div style="font-size:0.72rem; font-weight:800; color:#b45309; margin-bottom:4px; display:flex; justify-content:space-between; align-items:center;">
+                    <span>🩺 BS chưa có CCHN (không xếp giường)</span>
+                    <span id="adminBsNoCchnCount" style="font-size:0.68rem; color:#64748b;"></span>
+                </div>
+                <div id="adminBsNoCchnList" style="display:flex; flex-wrap:wrap; gap:4px 10px; max-height:130px; overflow-y:auto; font-size:0.76rem;"></div>
+                <div style="font-size:0.66rem; color:#64748b; margin-top:4px;">Tích chọn tên bác sĩ chưa có chứng chỉ hành nghề — hệ thống sẽ không chia giường cho người đó (vẫn chấm công &amp; xếp lịch trực bình thường).</div>
             </div>
             </div><div>
             <div style="font-size:0.75rem; font-weight:800; color:#166534; margin-top:0; margin-bottom:4px;">ĐIỀU DƯỠNG (Ký hiệu)</div>
@@ -644,6 +664,9 @@
         <div class="adm-2col adm-acc"><div>
         <div style="background:#faf5ff; padding:10px; border-radius:8px; margin-bottom:10px; border:1px solid #e9d5ff;">
             <div style="font-weight:700; font-size:0.85rem; margin-bottom:8px; color:#6b21a8; border-bottom:1px solid #e9d5ff; padding-bottom:5px;">🔑 Thêm tài khoản</div>
+            <select id="newAccStaff" class="emp-in" title="Chọn nhân viên trong khoa để gán sẵn và tự gợi ý tên đăng nhập">
+                <option value="">— Chọn nhân viên trong khoa để gán (tùy chọn) —</option>
+            </select>
             <input type="text" id="newAccUser" placeholder="Tên đăng nhập (không dấu, không khoảng trắng)" autocomplete="off" autocapitalize="off" class="emp-in">
             <input type="password" id="newAccPass" placeholder="Mật khẩu (tối thiểu 4 ký tự)" autocomplete="new-password" class="emp-in">
             <select id="newAccRole" class="emp-in">
@@ -653,6 +676,7 @@
             <div class="emp-hint" id="newAccRoleHint"></div>
             <input type="number" id="newAccTrial" min="1" max="3650" placeholder="Số ngày dùng thử (để trống = không giới hạn)" class="emp-in">
             <button id="btnAddAcc" class="btn btn-green" type="button" style="width:100%; padding:6px; background:#7c3aed;">Tạo tài khoản</button>
+            <button id="btnOpenBulkAcc" class="btn btn-green" type="button" style="width:100%; margin-top:6px; padding:7px; background:#0f766e;">⚡ Tạo hàng loạt từ DS nhân viên khoa</button>
         </div>
         <div style="background:#fffbeb; padding:10px; border-radius:8px; margin-top:10px; border:1px solid #fde68a;">
             <div style="font-weight:700; font-size:0.85rem; margin-bottom:8px; color:#92400e; border-bottom:1px solid #fde68a; padding-bottom:5px;">🎟️ Key dùng thử</div>
@@ -668,10 +692,21 @@
         </div>
         </div><div>
         <div style="background:#f5f3ff; padding:10px; border-radius:8px; margin-top:0; border:1px solid #ddd6fe;">
-            <div style="font-weight:700; font-size:0.85rem; margin-bottom:8px; color:#5b21b6; border-bottom:1px solid #ddd6fe; padding-bottom:5px; display:flex; justify-content:space-between; align-items:center;">
-                <span>👥 Danh sách tài khoản &amp; phân quyền</span>
-                <button type="button" id="btnAccSaveAll" class="btn-ghost-light" style="padding:2px 8px; font-size:0.72rem; border:1px solid #7c3aed; background:#7c3aed; color:#fff; font-weight:800; display:none;">💾 Lưu tất cả</button>
-                <button type="button" id="btnAccReload" class="btn-ghost-light" style="padding:2px 8px; font-size:0.72rem; border:1px solid #c4b5fd;">🔄 Làm mới</button>
+            <div style="font-weight:700; font-size:0.85rem; margin-bottom:6px; color:#5b21b6; border-bottom:1px solid #ddd6fe; padding-bottom:5px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                <span>👥 Danh sách tài khoản &amp; phân quyền <span id="accMissingBadge" style="font-size:0.72rem; font-weight:700; color:#0f766e;"></span></span>
+                <span style="display:inline-flex; gap:5px; align-items:center; flex-wrap:wrap;">
+                    <button type="button" id="btnOpenBulkAccTop" class="btn-ghost-light" style="padding:2px 8px; font-size:0.72rem; border:1px solid #0f766e; background:#ccfbf1; color:#0f766e; font-weight:800;">⚡ Tạo hàng loạt</button>
+                    <button type="button" id="btnAccSaveAll" class="btn-ghost-light" style="padding:2px 8px; font-size:0.72rem; border:1px solid #7c3aed; background:#7c3aed; color:#fff; font-weight:800; display:none;">💾 Lưu tất cả</button>
+                    <button type="button" id="btnAccReload" class="btn-ghost-light" style="padding:2px 8px; font-size:0.72rem; border:1px solid #c4b5fd;">🔄 Làm mới</button>
+                </span>
+            </div>
+            <div style="display:flex; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+                <input type="text" id="accSearch" class="emp-in" placeholder="🔍 Tìm tài khoản hoặc tên nhân viên..." style="flex:1 1 160px; margin:0; padding:4px 8px; font-size:13px !important;">
+                <select id="accFilter" class="emp-in" style="flex:0 0 auto; width:auto; margin:0; padding:4px 8px; font-size:13px !important;">
+                    <option value="all">Tất cả TK</option>
+                    <option value="unassigned">Chưa gán NV</option>
+                    <option value="assigned">Đã gán NV</option>
+                </select>
             </div>
             <div id="accListBox" style="max-height:46vh; overflow-y:auto;"></div>
         </div>
@@ -719,6 +754,90 @@
         <div class="print-modal-actions" style="justify-content:space-between; margin-top:0; padding-top:0; border:none;">
             <button id="btnLogout" class="btn-ghost-light" style="color:#dc2626;">Đăng xuất</button>
             <button class="btn-ghost-light" onclick="document.getElementById('adminPanelModal').style.display='none'">Đóng</button>
+        </div>
+    </div>
+</div>
+
+
+<div id="bulkAccModal" class="print-modal-overlay" style="display:none; z-index:430;">
+    <div class="print-modal ba-modal">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+            <h3 style="margin:0; color:#0f766e; text-align:left;">⚡ Tạo tài khoản hàng loạt &amp; Gán nhân viên</h3>
+            <span id="baSummary" style="font-size:0.76rem; font-weight:800; color:#0f766e; background:#ccfbf1; padding:3px 9px; border-radius:999px;"></span>
+        </div>
+        <div class="ba-cfg">
+            <div class="ba-cfg-row">
+                <label>Kiểu tên đăng nhập:
+                    <select id="baPattern" class="ba-ctrl">
+                        <option value="short">Tên + chữ đầu họ đệm (vd: huytm)</option>
+                        <option value="full">Họ tên liền không dấu (vd: truongminhhuy)</option>
+                        <option value="dot">Tên.chữ đầu họ đệm (vd: huy.tm)</option>
+                    </select>
+                </label>
+                <label>Mật khẩu mặc định:
+                    <span style="display:inline-flex; gap:4px; align-items:center;">
+                        <input type="text" id="baDefPw" class="ba-ctrl" value="123456" autocomplete="off" style="width:105px;">
+                        <button type="button" id="baApplyPw" class="ba-mini-btn" title="Đặt mật khẩu này cho tất cả các dòng đang hiển thị">Áp dụng</button>
+                    </span>
+                </label>
+                <label>Hạn dùng thử (ngày):
+                    <input type="number" id="baTrial" class="ba-ctrl" min="1" max="3650" placeholder="Vĩnh viễn" style="width:92px;">
+                </label>
+            </div>
+            <div class="ba-cfg-row ba-cfg-perms">
+                <span style="font-weight:800; color:#334155;">Quyền mặc định:</span>
+                <label><input type="checkbox" class="ba-q" data-q="cham_cong" checked> ✍️ Chấm công</label>
+                <label><input type="checkbox" class="ba-q" data-q="giao_ban" checked> 📋 Giao ban</label>
+                <label><input type="checkbox" class="ba-q" data-q="chot_thang" checked> 🔒 Chốt tháng</label>
+                <span style="color:#cbd5e1;">|</span>
+                <span style="font-weight:800; color:#334155;">Xếp lịch:</span>
+                <label><input type="checkbox" id="baXlBs"> Bác sĩ</label>
+                <label><input type="checkbox" id="baXlDd"> Điều dưỡng</label>
+            </div>
+        </div>
+        <div class="ba-bar">
+            <label style="display:inline-flex; align-items:center; gap:4px; font-size:0.76rem; font-weight:800; color:#0f172a; cursor:pointer;">
+                <input type="checkbox" id="baOnlyUnassigned" checked> Chỉ hiện người chưa có tài khoản
+            </label>
+            <span class="ba-quick-btns">
+                <button type="button" id="baSelAll" class="ba-mini-btn">☑ Chọn tất cả</button>
+                <button type="button" id="baSelBs" class="ba-mini-btn">BS</button>
+                <button type="button" id="baSelDd" class="ba-mini-btn">ĐD</button>
+                <button type="button" id="baSelHl" class="ba-mini-btn">HL</button>
+                <button type="button" id="baSelNone" class="ba-mini-btn">✖ Bỏ chọn</button>
+            </span>
+        </div>
+        <div class="ba-table-wrap">
+            <table class="ba-table">
+                <thead>
+                    <tr>
+                        <th style="width:32px;">✓</th>
+                        <th style="text-align:left;">Nhân viên trong khoa</th>
+                        <th style="width:155px;">Tên đăng nhập</th>
+                        <th style="width:120px;">Mật khẩu</th>
+                        <th style="width:115px;">Vai trò</th>
+                    </tr>
+                </thead>
+                <tbody id="baTbody"></tbody>
+            </table>
+        </div>
+        <div id="baResultBox" class="ba-result" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+                <b style="color:#166534; font-size:0.8rem;" id="baResultTitle">✅ Danh sách tài khoản vừa tạo</b>
+                <span style="display:inline-flex; gap:5px; flex-wrap:wrap;">
+                    <button type="button" id="baCopyResult" class="btn btn-green" style="background:#0284c7; padding:4px 10px; font-size:0.74rem;">📋 Sao chép gửi Zalo</button>
+                    <button type="button" id="baExportResult" class="btn btn-green" style="background:#16a34a; padding:4px 10px; font-size:0.74rem;">⬇️ Tải Excel</button>
+                </span>
+            </div>
+            <textarea id="baResultText" readonly rows="4" style="width:100%; font-family:monospace; font-size:12px !important; padding:6px; border:1px solid #86efac; border-radius:6px; color:#0f172a; background:#fff;"></textarea>
+        </div>
+        <div id="baMsg" style="text-align:center; font-size:0.78rem; font-weight:700; min-height:16px; margin-top:5px;"></div>
+        <div class="print-modal-actions" style="justify-content:space-between; margin-top:6px; padding-top:8px;">
+            <span id="baPickedInfo" style="font-size:0.8rem; font-weight:800; color:#334155;"></span>
+            <span style="display:inline-flex; gap:8px;">
+                <button type="button" id="btnCloseBulkAcc" class="btn-ghost-light">Đóng</button>
+                <button type="button" id="btnDoBulkAcc" class="btn btn-green" style="background:#0f766e;">⚡ Tạo tài khoản hàng loạt</button>
+            </span>
         </div>
     </div>
 </div>
@@ -947,6 +1066,33 @@
 #adminPanelModal #admPane_pw > div { max-width: 420px; }
 @media (max-width: 860px) {
   #adminPanelModal .adm-2col, #adminPanelModal .adm-3col, #adminPanelModal .adm-acc { grid-template-columns: 1fr; }
+}
+
+/* ===== TẠO TÀI KHOẢN HÀNG LOẠT ===== */
+#bulkAccModal .ba-modal { max-width:880px; width:96vw; max-height:94vh; display:flex; flex-direction:column; }
+.ba-cfg { background:#f0fdfa; border:1px solid #99f6e4; border-radius:9px; padding:8px 10px; margin-bottom:7px; display:flex; flex-direction:column; gap:6px; }
+.ba-cfg-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; font-size:0.76rem; font-weight:700; color:#134e4a; }
+.ba-cfg-row label { display:inline-flex; align-items:center; gap:4px; }
+.ba-cfg-perms label { cursor:pointer; color:#0f172a; font-weight:700; }
+.ba-ctrl { border:1.5px solid var(--border); border-radius:6px; padding:3px 6px; font-size:13px !important; font-weight:700; background:#fff; color:#0f172a; }
+.ba-bar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px; }
+.ba-quick-btns { display:inline-flex; flex-wrap:wrap; gap:4px; }
+.ba-mini-btn { border:1px solid #cbd5e1; background:#fff; color:#334155; border-radius:6px; padding:3px 8px; font-size:0.74rem; font-weight:700; cursor:pointer; }
+.ba-mini-btn:hover { background:#e0f2fe; border-color:#7dd3fc; color:#0369a1; }
+.ba-table-wrap { flex:1 1 auto; min-height:140px; overflow:auto; border:1px solid var(--border); border-radius:8px; background:#fff; }
+.ba-table { width:100%; border-collapse:collapse; font-size:0.78rem; }
+.ba-table th, .ba-table td { border-bottom:1px solid #e2e8f0; padding:5px 6px; text-align:center; vertical-align:middle; }
+.ba-table thead th { position:sticky; top:0; background:#f1f5f9; color:#334155; font-weight:800; z-index:2; }
+.ba-table tr.ba-has { background:#f8fafc; color:#64748b; }
+.ba-table tr.ba-picked { background:#f0fdfa; }
+.ba-in { width:100%; border:1.5px solid #cbd5e1; border-radius:6px; padding:3px 6px; font-size:13px !important; font-weight:700; color:#0f172a; background:#fff; }
+.ba-in.ba-err { border-color:#dc2626; background:#fef2f2; color:#b91c1c; }
+.ba-badge-ok { display:inline-block; background:#dcfce7; color:#166534; font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:999px; }
+.ba-result { margin-top:7px; background:#f0fdf4; border:1.5px solid #86efac; border-radius:8px; padding:8px; }
+@media (max-width: 720px) {
+  #bulkAccModal { padding:0 !important; }
+  #bulkAccModal .ba-modal { width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; border-radius:0; padding:8px; }
+  .ba-table th, .ba-table td { padding:4px 3px; font-size:0.72rem; }
 }
 /* Lịch trực: dữ liệu lấy từ Xếp lịch */
 .xl-lt { display:block; border-radius:4px; padding:2px 3px; font-weight:800; font-size:.74rem; line-height:1.25; }
@@ -1324,10 +1470,14 @@ const lockInfoOf = res => ({ locked: !!(res && res.monthLocked), by: (res && res
 function lockedMessage() { return monthLockedNow ? '🔒 Tháng này đã được chốt, không sửa được. Admin mở khóa trong mục "📅 Xuất Tháng".' : '⚠️ Bấm "✏️ Bấm để sửa" trước.'; }
 let loadedDay = '';
 
-let totalBedsKhoa = localStorage.getItem('total_beds') || 50;
-let receivingBedsKhoa = localStorage.getItem('receiving_beds') || '';
+let totalBedsKhoa = localStorage.getItem('total_beds') || 20;
+let receivingBedsKhoa = localStorage.getItem('receiving_beds') || '6';
+let bedsPhoiKhoa = localStorage.getItem('beds_phoi') || '1-9';
+let bedsLaoKhoa = localStorage.getItem('beds_lao') || '10-20';
 let rolesBsKbKhoa = localStorage.getItem('roles_bs_kb') || 'BS, BSTK';
 let rolesBsTkKhoa = localStorage.getItem('roles_bs_tk') || 'BSTK';
+let rolesBsNoCchnKhoa = localStorage.getItem('roles_bs_no_cchn') || '';
+let bsNoCchnNamesKhoa = (() => { try { const a = JSON.parse(localStorage.getItem('bs_no_cchn_names') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
 let rolesDdCsKhoa = localStorage.getItem('roles_dd_cs') || 'ĐD, Điều dưỡng';
 let rolesDdHcKhoa = localStorage.getItem('roles_dd_hc') || 'ĐDHC';
 let rolesDdPtKhoa = localStorage.getItem('roles_dd_pt') || 'PTĐD';
@@ -1371,9 +1521,13 @@ btnOpenLogin?.addEventListener('click', () => {
         document.getElementById('adminPanelModal').style.display = 'flex'; 
         document.getElementById('adminMsg').textContent = ''; 
         document.getElementById('adminTotalBeds').value = totalBedsKhoa; 
-        document.getElementById('adminReceivingBeds').value = receivingBedsKhoa; 
+        document.getElementById('adminReceivingBeds').value = receivingBedsKhoa;
+        if (document.getElementById('adminBedsPhoi')) document.getElementById('adminBedsPhoi').value = bedsPhoiKhoa;
+        if (document.getElementById('adminBedsLao')) document.getElementById('adminBedsLao').value = bedsLaoKhoa;
         document.getElementById('adminRolesBsKb').value = rolesBsKbKhoa;
         document.getElementById('adminRolesBsTk').value = rolesBsTkKhoa;
+        if (document.getElementById('adminRolesBsNoCchn')) document.getElementById('adminRolesBsNoCchn').value = rolesBsNoCchnKhoa;
+        renderAdminBsNoCchnList();
         document.getElementById('adminRolesDdCs').value = rolesDdCsKhoa;
         document.getElementById('adminRolesDdHc').value = rolesDdHcKhoa;
         document.getElementById('adminRolesDdPt').value = rolesDdPtKhoa;
@@ -1540,11 +1694,63 @@ document.getElementById('btnBkRun')?.addEventListener('click', async function ()
     finally { this.disabled = false; this.textContent = 'Sao lưu ngay'; }
 });
 
+
+function normNameSimple(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+function updateAdminBsNoCchnCount() {
+    const box = document.getElementById('adminBsNoCchnList'), lbl = document.getElementById('adminBsNoCchnCount');
+    if (!box || !lbl) return;
+    const n = box.querySelectorAll('input.bs-nocchn-chk:checked').length;
+    lbl.textContent = n ? `Đã chọn ${n} BS` : 'Chưa chọn ai';
+    lbl.style.color = n ? '#b45309' : '#64748b';
+}
+function renderAdminBsNoCchnList() {
+    const box = document.getElementById('adminBsNoCchnList'); if (!box) return;
+    const selectedSet = new Set((bsNoCchnNamesKhoa || []).map(normNameSimple));
+    const docs = [], seen = new Set();
+    (currentData || []).forEach(r => {
+        if (!r || !r.ten || r.ck) return;
+        const g = typeof roleGroupOf === 'function' ? roleGroupOf(r.chucdanh) : '';
+        if (g === 'BS') {
+            const k = normNameSimple(r.ten);
+            if (!seen.has(k)) { seen.add(k); docs.push({ ten: r.ten, cd: r.chucdanh || '', extra: false }); }
+        }
+    });
+    (bsNoCchnNamesKhoa || []).forEach(nm => {
+        const k = normNameSimple(nm);
+        if (k && !seen.has(k)) { seen.add(k); docs.push({ ten: nm, cd: 'ngoài DS tháng này', extra: true }); }
+    });
+    if (!docs.length) {
+        box.innerHTML = '<span style="color:#94a3b8;">Chưa tải được danh sách bác sĩ trong khoa.</span>';
+        updateAdminBsNoCchnCount();
+        return;
+    }
+    box.innerHTML = docs.map(d => {
+        const checked = selectedSet.has(normNameSimple(d.ten)) ? ' checked' : '';
+        return `<label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; padding:2px 6px; border-radius:6px; background:${checked ? '#fef3c7' : '#f8fafc'}; border:1px solid ${checked ? '#fcd34d' : '#e2e8f0'}; color:#0f172a; font-weight:600;">
+            <input type="checkbox" class="bs-nocchn-chk" value="${escAttr(d.ten)}"${checked} style="cursor:pointer;">
+            <span>${esc(d.ten)}${d.cd ? ` <span style="font-size:0.66rem; color:#64748b;">(${esc(d.cd)})</span>` : ''}</span>
+        </label>`;
+    }).join('');
+    updateAdminBsNoCchnCount();
+}
+document.getElementById('adminBsNoCchnList')?.addEventListener('change', e => {
+    const chk = e.target.closest('input.bs-nocchn-chk'); if (!chk) return;
+    const lbl = chk.closest('label');
+    if (lbl) { lbl.style.background = chk.checked ? '#fef3c7' : '#f8fafc'; lbl.style.borderColor = chk.checked ? '#fcd34d' : '#e2e8f0'; }
+    updateAdminBsNoCchnCount();
+});
+
 document.getElementById('btnSaveSettings')?.addEventListener('click', async function() {
     let tb = document.getElementById('adminTotalBeds').value; 
-    let rb = document.getElementById('adminReceivingBeds').value; 
+    let rb = document.getElementById('adminReceivingBeds').value;
+    let bp = (document.getElementById('adminBedsPhoi')?.value || '1-9').trim();
+    let bl = (document.getElementById('adminBedsLao')?.value || '10-20').trim();
     let bskb = document.getElementById('adminRolesBsKb').value;
     let bstk = document.getElementById('adminRolesBsTk').value;
+    let bsNoCchn = (document.getElementById('adminRolesBsNoCchn')?.value || '').trim();
+    let bsNoCchnList = [...document.querySelectorAll('#adminBsNoCchnList input.bs-nocchn-chk:checked')].map(cb => cb.value);
     let ddcs = document.getElementById('adminRolesDdCs').value;
     let ddhc = document.getElementById('adminRolesDdHc').value;
     let ddpt = document.getElementById('adminRolesDdPt').value;
@@ -1552,17 +1758,21 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
     if(!tb) return;
     this.disabled = true; this.textContent = '...';
     let res = await apiFetch('POST', 'save_settings', { 
-        totalBeds: tb, receivingBeds: rb, 
-        rolesBsKb: bskb, rolesBsTk: bstk, rolesDdCs: ddcs, rolesDdHc: ddhc, rolesDdPt: ddpt,
+        totalBeds: tb, receivingBeds: rb, bedsPhoi: bp, bedsLao: bl,
+        rolesBsKb: bskb, rolesBsTk: bstk, rolesBsNoCchn: bsNoCchn, bsNoCchnNames: JSON.stringify(bsNoCchnList),
+        rolesDdCs: ddcs, rolesDdHc: ddhc, rolesDdPt: ddpt,
         user: loggedUser, token: loggedToken 
     });
     
     if(res.success) { 
-        totalBedsKhoa = parseInt(tb); receivingBedsKhoa = rb;
-        rolesBsKbKhoa = bskb; rolesBsTkKhoa = bstk; rolesDdCsKhoa = ddcs; rolesDdHcKhoa = ddhc; rolesDdPtKhoa = ddpt;
+        totalBedsKhoa = parseInt(tb); receivingBedsKhoa = rb; bedsPhoiKhoa = bp; bedsLaoKhoa = bl;
+        rolesBsKbKhoa = bskb; rolesBsTkKhoa = bstk; rolesBsNoCchnKhoa = bsNoCchn; bsNoCchnNamesKhoa = bsNoCchnList;
+        rolesDdCsKhoa = ddcs; rolesDdHcKhoa = ddhc; rolesDdPtKhoa = ddpt;
         
         localStorage.setItem('total_beds', totalBedsKhoa); localStorage.setItem('receiving_beds', receivingBedsKhoa);
+        localStorage.setItem('beds_phoi', bedsPhoiKhoa); localStorage.setItem('beds_lao', bedsLaoKhoa);
         localStorage.setItem('roles_bs_kb', rolesBsKbKhoa); localStorage.setItem('roles_bs_tk', rolesBsTkKhoa);
+        localStorage.setItem('roles_bs_no_cchn', rolesBsNoCchnKhoa); localStorage.setItem('bs_no_cchn_names', JSON.stringify(bsNoCchnNamesKhoa));
         localStorage.setItem('roles_dd_cs', rolesDdCsKhoa); localStorage.setItem('roles_dd_hc', rolesDdHcKhoa); localStorage.setItem('roles_dd_pt', rolesDdPtKhoa);
         
         document.getElementById('adminMsg').textContent = res.message; document.getElementById('adminMsg').style.color = '#16a34a'; 
@@ -1826,17 +2036,21 @@ const ROLE_HINT = {
 document.getElementById('btnAddAcc')?.addEventListener('click', async function() {
     const msgEl = document.getElementById('adminMsg');
     const say = (t, ok) => { msgEl.textContent = t; msgEl.style.color = ok ? '#16a34a' : '#dc2626'; };
-    const uEl = document.getElementById('newAccUser'), pEl = document.getElementById('newAccPass'), rEl = document.getElementById('newAccRole');
-    const u = uEl.value.trim(), p = pEl.value.trim(), role = rEl.value === 'admin' ? 'admin' : 'nhanvien';
+    const uEl = document.getElementById('newAccUser'), pEl = document.getElementById('newAccPass'), rEl = document.getElementById('newAccRole'), sEl = document.getElementById('newAccStaff');
+    const u = uEl.value.trim(), p = pEl.value.trim(), role = rEl.value === 'admin' ? 'admin' : 'nhanvien', nv = sEl ? sEl.value.trim() : '';
     if (!u || !p) return say('⚠️ Nhập đủ tên đăng nhập và mật khẩu.', false);
     if (!/^[A-Za-z0-9._-]{3,30}$/.test(u)) return say('⚠️ Tên đăng nhập 3-30 ký tự, chỉ gồm chữ không dấu, số, . _ -', false);
     if (p.length < 4) return say('⚠️ Mật khẩu tối thiểu 4 ký tự.', false);
-    if (!confirm(`Tạo tài khoản ${ROLE_LABEL[role].toUpperCase()} "${u}"?\n\n${ROLE_HINT[role]}`)) return;
+    if (!confirm(`Tạo tài khoản ${ROLE_LABEL[role].toUpperCase()} "${u}"${nv ? ` và gán cho nhân viên "${nv}"` : ''}?\n\n${ROLE_HINT[role]}`)) return;
     this.disabled = true; this.textContent = '⏳ Đang tạo...';
     try {
-        const res = await apiFetch('POST', 'add_account', { adminUser: loggedUser, token: loggedToken, newUser: u, newPw: p, role: role, trialDays: (document.getElementById('newAccTrial')?.value || '').trim() });
+        const res = await apiFetch('POST', 'add_account', { adminUser: loggedUser, token: loggedToken, newUser: u, newPw: p, role: role, trialDays: (document.getElementById('newAccTrial')?.value || '').trim(), nhanvien: nv });
         say((res.success ? '✅ ' : '⚠️ ') + res.message, res.success);
-        if (res.success) { uEl.value = ''; pEl.value = ''; const tEl = document.getElementById('newAccTrial'); if (tEl) tEl.value = ''; }
+        if (res.success) {
+            uEl.value = ''; pEl.value = ''; if (sEl) sEl.value = '';
+            const tEl = document.getElementById('newAccTrial'); if (tEl) tEl.value = '';
+            if (window.accLoad) window.accLoad();
+        }
     } catch (e) { say('❌ Lỗi: ' + e.message, false); }
     finally { this.disabled = false; this.textContent = 'Tạo tài khoản'; }
 });
@@ -1867,7 +2081,8 @@ function logHistory(action, params) {
             entry.changes = JSON.parse(params.entries || '[]').filter(e => (old[e.ten] || '') !== (e.kyhieu || '')).map(e => ({ ten: e.ten, tu: old[e.ten] || '', thanh: e.kyhieu || '' }));
             entry.summary = `Gửi báo công: ${entry.changes.length} thay đổi`;
         }
-        else if (action === 'add_account') entry.summary = 'Thêm tài khoản ' + (params.newUser || '') + ' (' + (params.role === 'admin' ? 'Admin' : 'Nhân viên') + ')';
+        else if (action === 'add_account') entry.summary = 'Thêm tài khoản ' + (params.newUser || '') + ' (' + (params.role === 'admin' ? 'Admin' : 'Nhân viên') + (params.nhanvien ? ' · ' + params.nhanvien : '') + ')';
+        else if (action === 'acc_add_bulk') { try { const arr = JSON.parse(params.items || '[]'); entry.summary = 'Tạo hàng loạt ' + arr.length + ' tài khoản'; } catch (e) { entry.summary = 'Tạo tài khoản hàng loạt'; } }
         else if (action === 'change_pw') entry.summary = 'Đổi mật khẩu';
         else if (action === 'add_employee') entry.summary = 'Thêm nhân viên ' + (params.ten || '') + ' (' + (params.chucdanh || '') + ')';
         else if (action === 'edit_employee') entry.summary = 'Sửa nhân viên ' + (params.oldTen || '') + ' → ' + (params.ten || '') + ' (' + (params.chucdanh || '') + ')';
@@ -1957,11 +2172,15 @@ async function apiFetch(method, action, params={}) {
             KY_HIEU = {}; res.kyhieu.forEach(i => KY_HIEU[i.ma] = i); localStorage.setItem('kyhieu', JSON.stringify(res.kyhieu));
             holidaysData = {}; res.holidays.forEach(h => holidaysData[h.date] = h.type); localStorage.setItem('holidays', JSON.stringify(res.holidays));
             
-            totalBedsKhoa = parseInt(res.totalBeds) || 50; localStorage.setItem('total_beds', totalBedsKhoa);
-            receivingBedsKhoa = res.receivingBeds || ''; localStorage.setItem('receiving_beds', receivingBedsKhoa);
+            totalBedsKhoa = parseInt(res.totalBeds) || 20; localStorage.setItem('total_beds', totalBedsKhoa);
+            receivingBedsKhoa = (res.receivingBeds !== undefined && res.receivingBeds !== null) ? String(res.receivingBeds) : '6'; localStorage.setItem('receiving_beds', receivingBedsKhoa);
+            bedsPhoiKhoa = res.bedsPhoi || '1-9'; localStorage.setItem('beds_phoi', bedsPhoiKhoa);
+            bedsLaoKhoa = res.bedsLao || '10-20'; localStorage.setItem('beds_lao', bedsLaoKhoa);
             
             rolesBsKbKhoa = res.rolesBsKb || 'BS, BSTK'; localStorage.setItem('roles_bs_kb', rolesBsKbKhoa);
             rolesBsTkKhoa = res.rolesBsTk || 'BSTK'; localStorage.setItem('roles_bs_tk', rolesBsTkKhoa);
+            rolesBsNoCchnKhoa = res.rolesBsNoCchn || ''; localStorage.setItem('roles_bs_no_cchn', rolesBsNoCchnKhoa);
+            bsNoCchnNamesKhoa = Array.isArray(res.bsNoCchnNames) ? res.bsNoCchnNames : []; localStorage.setItem('bs_no_cchn_names', JSON.stringify(bsNoCchnNamesKhoa));
             rolesDdCsKhoa = res.rolesDdCs || 'ĐD, Điều dưỡng'; localStorage.setItem('roles_dd_cs', rolesDdCsKhoa);
             rolesDdHcKhoa = res.rolesDdHc || 'ĐDHC'; localStorage.setItem('roles_dd_hc', rolesDdHcKhoa);
             rolesDdPtKhoa = res.rolesDdPt || 'PTĐD'; localStorage.setItem('roles_dd_pt', rolesDdPtKhoa);
@@ -2532,22 +2751,38 @@ function processDayData(data, sheetName, sheetGid, isLocked24h, lockInfo) {
     setTimeout(() => prefetchMonth(ngayInput.value || todayStr()), 1200);
 }
 
+function extractBedsClient(val) {
+    const nums = [];
+    if (!val || !String(val).trim()) return nums;
+    const str = String(val).replace(/giường/gi, '').replace(/g/gi, '').replace(/sáng:/gi, '').replace(/chiều:/gi, '').replace(/đến/gi, '-').replace(/ĐẾN/gi, '-').replace(/\s+/g, '');
+    str.split(',').forEach(p => {
+        if (!p) return;
+        if (p.includes('-')) {
+            const s = p.split('-'), a = parseInt(s[0], 10), b = parseInt(s[1], 10);
+            if (!isNaN(a) && !isNaN(b) && a <= b) for (let j = a; j <= b; j++) if (j > 0 && !nums.includes(j)) nums.push(j);
+        } else {
+            const n = parseInt(p, 10);
+            if (!isNaN(n) && n > 0 && !nums.includes(n)) nums.push(n);
+        }
+    });
+    return nums;
+}
 window.updateBedCount = function(inp) {
     let countDiv = inp.previousElementSibling;
     if(!countDiv || !countDiv.classList.contains('bed-count')) return;
-    if(!inp.value.trim()) { countDiv.textContent = '0'; return; }
-    
-    let str = inp.value.replace(/giường/gi, '').replace(/g/gi, '').replace(/sáng:/gi, '').replace(/chiều:/gi, '').replace(/đến/gi, '-').replace(/ĐẾN/gi, '-').replace(/\s+/g, '');
-    let count = 0; let parts = str.split(',');
-    parts.forEach(p => {
-        if(p.includes('-')) {
-            let s = p.split('-'); let start = parseInt(s[0]), end = parseInt(s[1]);
-            if(!isNaN(start) && !isNaN(end) && start <= end) count += (end - start + 1);
-        } else {
-            let n = parseInt(p); if(!isNaN(n)) count++;
-        }
-    });
-    countDiv.textContent = count;
+    const nums = extractBedsClient(inp.value);
+    if(!nums.length) { countDiv.innerHTML = '0'; countDiv.title = '0 giường'; return; }
+    const pSet = new Set(extractBedsClient(bedsPhoiKhoa || '1-9'));
+    const lSet = new Set(extractBedsClient(bedsLaoKhoa || '10-20'));
+    let cp = 0, cl = 0;
+    nums.forEach(n => { if (pSet.has(n)) cp++; else if (lSet.has(n)) cl++; });
+    const co = nums.length - cp - cl;
+    const subParts = [];
+    if (pSet.size) subParts.push(`<span class="bc-p">P${cp}</span>`);
+    if (lSet.size) subParts.push(`<span class="bc-l">L${cl}</span>`);
+    if (co > 0) subParts.push(`+${co}`);
+    countDiv.innerHTML = `<span>${nums.length}</span>` + (subParts.length ? `<span class="bc-sub">${subParts.join('·')}</span>` : '');
+    countDiv.title = `Tổng ${nums.length} giường (Phổi/Lao ngoài phổi: ${cp} · BN Lao: ${cl}` + (co > 0 ? ` · Khác: ${co}` : '') + ')';
 };
 
 // AUTO LƯU PHÂN GIƯỜNG NGÀY
@@ -3133,15 +3368,26 @@ async function loadPhanGiuongNgay(isForceAuto, liveEntries) {
             document.getElementById('phanGiuongNgayContent').innerHTML = `<div style="text-align: center; color: #dc2626; padding: 20px;">⚠️ Không có người đi làm (Chỉ hiện Bác sĩ Khám bệnh & Điều dưỡng Chăm sóc). Vui lòng chấm công trước!</div>`; return; 
         }
         
-        let recv = res.receivingBeds || localStorage.getItem('receiving_beds') || '';
+        if (res.bedsPhoi) { bedsPhoiKhoa = res.bedsPhoi; localStorage.setItem('beds_phoi', bedsPhoiKhoa); }
+        if (res.bedsLao) { bedsLaoKhoa = res.bedsLao; localStorage.setItem('beds_lao', bedsLaoKhoa); }
+        if (res.totalBeds) { totalBedsKhoa = parseInt(res.totalBeds, 10) || totalBedsKhoa; localStorage.setItem('total_beds', totalBedsKhoa); }
+        let recv = (res.receivingBeds !== undefined && res.receivingBeds !== null) ? String(res.receivingBeds) : (localStorage.getItem('receiving_beds') || '6');
+        const recvNums = extractBedsClient(recv);
+        const recvSet = new Set(recvNums);
+        const phoiNums = extractBedsClient(bedsPhoiKhoa).filter(b => b <= totalBedsKhoa && !recvSet.has(b));
+        const laoNums = extractBedsClient(bedsLaoKhoa).filter(b => b <= totalBedsKhoa && !recvSet.has(b) && !phoiNums.includes(b));
         let html = '';
-        
-        if (recv.trim() !== '') {
-            html += `<div style="background:#e0f2fe; color:#0369a1; padding:8px; border-radius:6px; margin-bottom:10px; border:1px dashed #7dd3fc; text-align:center;">
+
+        if (recvNums.length > 0) {
+            html += `<div style="background:#e0f2fe; color:#0369a1; padding:8px; border-radius:6px; margin-bottom:8px; border:1px dashed #7dd3fc; text-align:center;">
                         <div style="font-size:0.75rem; font-weight:700; margin-bottom:2px; text-transform:uppercase;">Nhiệm vụ chung</div>
                         <div style="font-size:1rem; font-weight:800; color:#be123c;">🛏️ GIƯỜNG NHẬN BỆNH MỚI: ${esc(recv)}</div>
                      </div>`;
         }
+        html += `<div style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-bottom:8px; font-size:0.74rem; font-weight:700;">
+                    <span style="background:#e0f2fe; color:#0369a1; padding:3px 9px; border-radius:999px; border:1px solid #bae6fd;">🫁 Phổi / Lao ngoài phổi (${esc(bedsPhoiKhoa)}${recvNums.length ? ', trừ ' + esc(recv) : ''}): ${phoiNums.length} giường</span>
+                    <span style="background:#fee2e2; color:#991b1b; padding:3px 9px; border-radius:999px; border:1px solid #fecaca;">🦠 BN Lao (${esc(bedsLaoKhoa)}): ${laoNums.length} giường</span>
+                 </div>`;
         
         if (liveEntries) html += `<div style="background:#fef3c7; color:#b45309; padding:6px 10px; border-radius:6px; font-size:0.75rem; margin-bottom:10px; border:1px solid #fde68a;">👀 Đây là bản xem trước dựa trên chấm công hiện tại của bạn. (Chưa được lưu).</div>`;
         else if (isForceAuto) html += `<div style="background:#fffbeb; color:#b45309; padding:6px 10px; border-radius:6px; font-size:0.75rem; margin-bottom:10px; border:1px solid #fde68a;">ℹ️ Dữ liệu đã được <b>Tự động chia lại từ đầu</b>. Bấm lưu để chốt.</div>`;
@@ -3188,6 +3434,11 @@ async function loadPhanGiuongNgay(isForceAuto, liveEntries) {
         }
 
         html += renderStaffGroup('👨‍⚕️ BÁC SĨ KHÁM BỆNH', bsList);
+        if (Array.isArray(res.excludedNoCchn) && res.excludedNoCchn.length > 0) {
+            html += `<div style="background:#fffbeb; color:#92400e; border:1px dashed #fcd34d; border-radius:6px; padding:5px 9px; margin:6px 0 4px; font-size:0.74rem; line-height:1.4;">
+                        <b>🩺 BS chưa có CCHN (không xếp giường):</b> ${res.excludedNoCchn.map(x => `${esc(x.ten)} <span style="opacity:.8">(${esc(x.kyhieu)} · ${esc(x.shift)})</span>`).join(', ')}
+                     </div>`;
+        }
         html += renderStaffGroup('👩‍⚕️ ĐIỀU DƯỠNG CHĂM SÓC', ddList);
         
         document.getElementById('phanGiuongNgayContent').innerHTML = html; 
@@ -5565,9 +5816,46 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
 (function () {
     const $ = id => document.getElementById(id);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    const normKey = s => norm(s).replace(/\s+/g, '');
     const say = (t, ok) => { const m = $('adminMsg'); if (m) { m.textContent = t || ''; m.style.color = ok ? '#16a34a' : '#dc2626'; } };
-    let list = [], me = '', staff = [];
+    let list = [], me = '', staff = [], lastBulkCreated = [];
     const QUYEN = [['cham_cong', '✍️ Chấm công'], ['giao_ban', '📋 Giao ban'], ['chot_thang', '🔒 Chốt tháng']];
+
+    // Tự sinh tên đăng nhập từ họ tên tiếng Việt:
+    //  - short: TRƯƠNG MINH HUY -> huytm
+    //  - full : TRƯƠNG MINH HUY -> truongminhhuy
+    //  - dot  : TRƯƠNG MINH HUY -> huy.tm
+    function makeBaseUsername(fullName, pattern) {
+        const words = norm(fullName).split(' ').filter(Boolean);
+        if (!words.length) return 'nv01';
+        const last = words[words.length - 1];
+        const initials = words.slice(0, -1).map(w => w[0]).join('');
+        let base = '';
+        if (pattern === 'full') base = words.join('');
+        else if (pattern === 'dot') base = initials ? (last + '.' + initials) : last;
+        else base = last + initials;
+        base = base.replace(/[^a-z0-9._-]/g, '').slice(0, 26);
+        if (base.length < 3) base = (words.join('').replace(/[^a-z0-9]/g, '') + '01').slice(0, Math.max(3, Math.min(26, words.join('').length + 2)));
+        if (base.length < 3) base = (base + '000').slice(0, 3);
+        return base;
+    }
+    function makeUniqueUsername(fullName, pattern, usedSet) {
+        const base = makeBaseUsername(fullName, pattern);
+        let cand = base, n = 2;
+        while (usedSet.has(cand.toLowerCase())) {
+            const suf = String(n++);
+            cand = base.slice(0, 30 - suf.length) + suf;
+        }
+        usedSet.add(cand.toLowerCase());
+        return cand;
+    }
+    function assignedMap() {
+        const m = {};
+        list.forEach(a => { if (a.nhanVien) m[normKey(a.nhanVien)] = a.user; });
+        return m;
+    }
+
     function nvOptions(cur) {
         const names = staff.map(x => x.ten); if (cur && !names.includes(cur)) names.unshift(cur);
         const used = new Set(list.map(a => a.nhanVien).filter(Boolean));
@@ -5576,10 +5864,42 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             return `<option value="${esc(n)}" ${n === cur ? 'selected' : ''}>${esc(n)}${x && x.cd ? ' — ' + esc(x.cd) : ''}${used.has(n) && n !== cur ? ' (đã gán)' : ''}</option>`;
         }).join('');
     }
+    function fillNewAccStaff() {
+        const sel = $('newAccStaff'); if (!sel) return;
+        const cur = sel.value, byNv = assignedMap();
+        const free = staff.filter(x => !byNv[normKey(x.ten)]);
+        const taken = staff.filter(x => !!byNv[normKey(x.ten)]);
+        let h = '<option value="">— Chọn nhân viên trong khoa để gán (tùy chọn) —</option>';
+        if (free.length) {
+            h += '<optgroup label="Chưa có tài khoản (' + free.length + ')">' + free.map(x => `<option value="${esc(x.ten)}">${esc(x.ten)}${x.cd ? ' — ' + esc(x.cd) : ''}</option>`).join('') + '</optgroup>';
+        }
+        if (taken.length) {
+            h += '<optgroup label="Đã có tài khoản (' + taken.length + ')">' + taken.map(x => `<option value="${esc(x.ten)}" disabled>${esc(x.ten)}${x.cd ? ' — ' + esc(x.cd) : ''} (TK: ${esc(byNv[normKey(x.ten)])})</option>`).join('') + '</optgroup>';
+        }
+        sel.innerHTML = h;
+        if (cur && free.some(x => x.ten === cur)) sel.value = cur;
+        const badge = $('accMissingBadge');
+        if (badge) badge.textContent = staff.length ? `· Chưa có TK: ${free.length}/${staff.length} NV` : '';
+    }
+    $('newAccStaff')?.addEventListener('change', function () {
+        if (!this.value) return;
+        const uEl = $('newAccUser');
+        if (uEl && !uEl.value.trim()) {
+            const used = new Set(list.map(a => a.user.toLowerCase()));
+            uEl.value = makeUniqueUsername(this.value, 'short', used);
+        }
+    });
 
     function draw() {
         const box = $('accListBox'); if (!box) return;
-        box.innerHTML = list.map((a, i) => {
+        const q = norm($('accSearch')?.value || ''), flt = $('accFilter')?.value || 'all';
+        const filtered = list.map((a, i) => ({ a, i })).filter(({ a }) => {
+            if (flt === 'unassigned' && a.nhanVien) return false;
+            if (flt === 'assigned' && !a.nhanVien) return false;
+            if (q && !norm(a.user + ' ' + (a.nhanVien || '')).includes(q)) return false;
+            return true;
+        });
+        box.innerHTML = filtered.map(({ a, i }) => {
             const self = a.user === me, has = k => (a.xepLich || '').split(',').includes(k);
             return `<div class="acc-card" data-i="${i}" style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:8px; margin-bottom:6px;">
               <div style="font-weight:800; font-size:0.85rem;">${esc(a.user)}${self ? ' <span style="color:#16a34a; font-weight:700;">(bạn)</span>' : ''}${a.hetHanQua ? ' <span style="color:#dc2626; font-size:0.7rem;">⛔ hết hạn</span>' : ''}</div>
@@ -5600,8 +5920,10 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
                 <button type="button" data-act="pw" class="btn btn-green" style="flex:1; padding:4px; font-size:0.75rem; background:#d97706;" ${self ? 'disabled' : ''}>🔑 Đặt lại MK</button>
                 <button type="button" data-act="del" class="btn btn-green" style="flex:1; padding:4px; font-size:0.75rem; background:#dc2626;" ${self ? 'disabled' : ''}>🗑️ Xóa</button>
               </div></div>`;
-        }).join('') || '<div style="color:#64748b; font-size:0.8rem; text-align:center;">Chưa có tài khoản.</div>';
+        }).join('') || '<div style="color:#64748b; font-size:0.8rem; text-align:center; padding:12px;">Không có tài khoản nào khớp bộ lọc.</div>';
     }
+    $('accSearch')?.addEventListener('input', draw);
+    $('accFilter')?.addEventListener('change', draw);
 
     function collect(card, a) {
         const xl = [card.querySelector('.acc-bs').checked ? 'BS' : '', card.querySelector('.acc-dd').checked ? 'DD' : ''].filter(Boolean).join(',');
@@ -5637,7 +5959,11 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             box.innerHTML = '<div style="color:#dc2626; font-size:0.78rem; padding:8px; line-height:1.5;">⚠️ ' + esc(m) + hint + '</div>'; say(m); return;
         }
         list = r.accounts || []; me = r.me || loggedUser;
-        try { const rs = await apiFetch('POST', 'acc_staff', { user: loggedUser, token: loggedToken }); staff = (rs && rs.success && rs.staff) || []; } catch (e) { staff = []; }
+        try {
+            const rs = await apiFetch('POST', 'acc_staff', { user: loggedUser, token: loggedToken, ngay: (typeof ngayInput !== 'undefined' && ngayInput && ngayInput.value) ? ngayInput.value : '' });
+            staff = (rs && rs.success && rs.staff) || [];
+        } catch (e) { staff = []; }
+        fillNewAccStaff();
         draw(); updAll();
     }
 
@@ -5659,12 +5985,192 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         say((r && r.message) || 'Không có phản hồi', r && r.success);
         if (r && r.success) {
             const others = [...document.querySelectorAll('#accListBox .acc-card[data-dirty="1"]')].filter(c => c !== card).length;
-            if (act === 'save' && others) { const o = collect(card, a); Object.assign(a, { role: o.role, hetHan: o.hetHan, xepLich: o.xeplich, nhanVien: o.nhanvien, quyen: o.quyen }); markDirty(card, false); }   // giữ nguyên các thẻ khác đang sửa dở
+            if (act === 'save' && others) { const o = collect(card, a); Object.assign(a, { role: o.role, hetHan: o.hetHan, xepLich: o.xeplich, nhanVien: o.nhanvien, quyen: o.quyen }); markDirty(card, false); fillNewAccStaff(); }
             else load();
         }
     });
     $('btnAccReload')?.addEventListener('click', load);
     window.accLoad = load;   // showAdminTab('acc') gọi hàm này mỗi lần mở tab
+
+    // ================= TẠO TÀI KHOẢN HÀNG LOẠT TỪ DANH SÁCH NHÂN VIÊN TRONG KHOA =================
+    function baSay(t, ok) { const m = $('baMsg'); if (m) { m.textContent = t || ''; m.style.color = ok ? '#16a34a' : '#dc2626'; } }
+    function baValidate() {
+        const existUsers = new Set(list.map(a => a.user.toLowerCase()));
+        const seenInBulk = new Set();
+        let picked = 0, bad = 0;
+        document.querySelectorAll('#baTbody tr[data-ten]').forEach(tr => {
+            const chk = tr.querySelector('.ba-chk');
+            if (!chk || chk.disabled) return;
+            const on = chk.checked;
+            tr.classList.toggle('ba-picked', on);
+            const uIn = tr.querySelector('.ba-user'), pIn = tr.querySelector('.ba-pw');
+            uIn.classList.remove('ba-err'); pIn.classList.remove('ba-err');
+            uIn.title = ''; pIn.title = '';
+            if (!on) return;
+            picked++;
+            const u = uIn.value.trim(), ul = u.toLowerCase(), pw = pIn.value.trim();
+            if (!/^[A-Za-z0-9._-]{3,30}$/.test(u)) { uIn.classList.add('ba-err'); uIn.title = 'Tên đăng nhập 3-30 ký tự, không dấu, không khoảng trắng'; bad++; }
+            else if (existUsers.has(ul)) { uIn.classList.add('ba-err'); uIn.title = 'Tên đăng nhập đã tồn tại trong hệ thống'; bad++; }
+            else if (seenInBulk.has(ul)) { uIn.classList.add('ba-err'); uIn.title = 'Trùng tên đăng nhập với dòng khác ở trên'; bad++; }
+            else seenInBulk.add(ul);
+            if (pw.length < 4) { pIn.classList.add('ba-err'); pIn.title = 'Mật khẩu tối thiểu 4 ký tự'; bad++; }
+        });
+        const info = $('baPickedInfo'), btn = $('btnDoBulkAcc');
+        if (info) info.textContent = picked ? `Đã chọn ${picked} nhân viên` + (bad ? ` · ⚠️ ${bad} ô lỗi` : '') : 'Chưa chọn nhân viên nào';
+        if (btn) {
+            btn.disabled = picked === 0 || bad > 0;
+            btn.textContent = picked ? `⚡ Tạo ${picked} tài khoản & Gán NV` : '⚡ Tạo tài khoản hàng loạt';
+        }
+        return { picked, bad };
+    }
+
+    function renderBulkTable(keepSelection) {
+        const tb = $('baTbody'); if (!tb) return;
+        const onlyUn = $('baOnlyUnassigned')?.checked !== false;
+        const pattern = $('baPattern')?.value || 'short';
+        const defPw = ($('baDefPw')?.value || '123456').trim() || '123456';
+        const byNv = assignedMap();
+        const usedUsers = new Set(list.map(a => a.user.toLowerCase()));
+        const prevMap = {};
+        if (keepSelection) {
+            tb.querySelectorAll('tr[data-ten]').forEach(tr => {
+                const chk = tr.querySelector('.ba-chk');
+                if (chk && !chk.disabled) prevMap[tr.dataset.ten] = { checked: chk.checked, user: tr.querySelector('.ba-user').value, pw: tr.querySelector('.ba-pw').value, role: tr.querySelector('.ba-role').value };
+            });
+        }
+        const freeCount = staff.filter(s => !byNv[normKey(s.ten)]).length;
+        if ($('baSummary')) $('baSummary').textContent = `Chưa có TK: ${freeCount} / ${staff.length} NV`;
+
+        const rows = staff.filter(s => !onlyUn || !byNv[normKey(s.ten)]);
+        if (!rows.length) {
+            tb.innerHTML = `<tr><td colspan="5" style="padding:20px; color:#16a34a; font-weight:700;">${staff.length ? '✅ Tất cả nhân viên trong khoa đều đã được gán tài khoản!' : '⚠️ Chưa đọc được danh sách nhân viên trong khoa.'}</td></tr>`;
+            baValidate();
+            return;
+        }
+        tb.innerHTML = rows.map(s => {
+            const existTk = byNv[normKey(s.ten)] || '';
+            const grp = typeof roleGroupOf === 'function' ? roleGroupOf(s.cd) : '';
+            if (existTk) {
+                return `<tr class="ba-has" data-ten="${esc(s.ten)}" data-cd="${esc(s.cd || '')}" data-grp="${esc(grp)}">
+                  <td><input type="checkbox" class="ba-chk" disabled></td>
+                  <td style="text-align:left;"><b>${esc(s.ten)}</b>${s.cd ? ` <span style="color:#64748b; font-size:0.72rem;">(${esc(s.cd)})</span>` : ''}</td>
+                  <td colspan="3"><span class="ba-badge-ok">✅ Đã gán cho tài khoản: ${esc(existTk)}</span></td>
+                </tr>`;
+            }
+            const prev = prevMap[s.ten];
+            const uVal = (keepSelection && prev) ? prev.user : makeUniqueUsername(s.ten, pattern, usedUsers);
+            const pVal = (keepSelection && prev) ? prev.pw : defPw;
+            const rVal = (keepSelection && prev) ? prev.role : 'nhanvien';
+            const checked = (keepSelection && prev) ? prev.checked : true;
+            return `<tr data-ten="${esc(s.ten)}" data-cd="${esc(s.cd || '')}" data-grp="${esc(grp)}">
+              <td><input type="checkbox" class="ba-chk" ${checked ? 'checked' : ''}></td>
+              <td style="text-align:left;"><b>${esc(s.ten)}</b>${s.cd ? ` <span style="color:#64748b; font-size:0.72rem;">(${esc(s.cd)})</span>` : ''}</td>
+              <td><input type="text" class="ba-in ba-user" value="${esc(uVal)}" autocomplete="off" autocapitalize="off"></td>
+              <td><input type="text" class="ba-in ba-pw" value="${esc(pVal)}" autocomplete="off"></td>
+              <td><select class="ba-in ba-role"><option value="nhanvien" ${rVal === 'nhanvien' ? 'selected' : ''}>Nhân viên</option><option value="admin" ${rVal === 'admin' ? 'selected' : ''}>Admin</option></select></td>
+            </tr>`;
+        }).join('');
+        baValidate();
+    }
+
+    async function openBulkAccModal() {
+        if (!isAdminActive()) return;
+        $('baResultBox').style.display = 'none';
+        baSay('', true);
+        $('bulkAccModal').style.display = 'flex';
+        if (!staff.length || !list.length) {
+            $('baTbody').innerHTML = '<tr><td colspan="5" style="padding:20px; color:#64748b;">⏳ Đang tải danh sách nhân viên &amp; tài khoản…</td></tr>';
+            await load();
+        }
+        renderBulkTable(false);
+    }
+
+    $('btnOpenBulkAcc')?.addEventListener('click', openBulkAccModal);
+    $('btnOpenBulkAccTop')?.addEventListener('click', openBulkAccModal);
+    $('btnCloseBulkAcc')?.addEventListener('click', () => { $('bulkAccModal').style.display = 'none'; });
+    $('baOnlyUnassigned')?.addEventListener('change', () => renderBulkTable(true));
+    $('baPattern')?.addEventListener('change', () => renderBulkTable(false));
+    $('baApplyPw')?.addEventListener('click', () => {
+        const pw = ($('baDefPw').value || '').trim();
+        if (pw.length < 4) { baSay('⚠️ Mật khẩu mặc định phải tối thiểu 4 ký tự.', false); return; }
+        document.querySelectorAll('#baTbody .ba-pw').forEach(inp => { inp.value = pw; });
+        baSay('✅ Đã áp dụng mật khẩu mặc định cho tất cả dòng.', true);
+        baValidate();
+    });
+    function baSelectBy(fn) {
+        document.querySelectorAll('#baTbody tr[data-ten]').forEach(tr => {
+            const chk = tr.querySelector('.ba-chk');
+            if (chk && !chk.disabled) chk.checked = !!fn(tr);
+        });
+        baValidate();
+    }
+    $('baSelAll')?.addEventListener('click', () => baSelectBy(() => true));
+    $('baSelNone')?.addEventListener('click', () => baSelectBy(() => false));
+    $('baSelBs')?.addEventListener('click', () => baSelectBy(tr => tr.dataset.grp === 'BS'));
+    $('baSelDd')?.addEventListener('click', () => baSelectBy(tr => tr.dataset.grp === 'DD'));
+    $('baSelHl')?.addEventListener('click', () => baSelectBy(tr => tr.dataset.grp === 'HL'));
+    $('baTbody')?.addEventListener('input', baValidate);
+    $('baTbody')?.addEventListener('change', baValidate);
+
+    $('btnDoBulkAcc')?.addEventListener('click', async function () {
+        const st = baValidate();
+        if (!st.picked) return baSay('⚠️ Chưa chọn nhân viên nào.', false);
+        if (st.bad) return baSay('⚠️ Có ô tên đăng nhập hoặc mật khẩu chưa hợp lệ (viền đỏ). Hãy sửa lại trước khi tạo.', false);
+
+        const trialDays = ($('baTrial')?.value || '').trim();
+        const quyen = [...document.querySelectorAll('#bulkAccModal .ba-q:checked')].map(x => x.dataset.q).join(',');
+        const xeplich = [$('baXlBs')?.checked ? 'BS' : '', $('baXlDd')?.checked ? 'DD' : ''].filter(Boolean).join(',');
+        const items = [];
+        document.querySelectorAll('#baTbody tr[data-ten]').forEach(tr => {
+            const chk = tr.querySelector('.ba-chk');
+            if (!chk || chk.disabled || !chk.checked) return;
+            items.push({
+                user: tr.querySelector('.ba-user').value.trim(),
+                pass: tr.querySelector('.ba-pw').value.trim(),
+                role: tr.querySelector('.ba-role').value,
+                nhanvien: tr.dataset.ten,
+                cd: tr.dataset.cd || '',
+                trialDays, quyen, xeplich
+            });
+        });
+        if (!confirm(`Tạo ${items.length} tài khoản và tự động gán cho nhân viên đã chọn?`)) return;
+
+        this.disabled = true; this.textContent = '⏳ Đang tạo…'; baSay('⏳ Đang tạo tài khoản hàng loạt…', true);
+        try {
+            const r = await apiFetch('POST', 'acc_add_bulk', { user: loggedUser, token: loggedToken, items: JSON.stringify(items) });
+            baSay((r && r.success ? '✅ ' : '⚠️ ') + ((r && r.message) || 'Không nhận được phản hồi từ máy chủ.'), !!(r && r.success));
+            if (r && Array.isArray(r.created) && r.created.length) {
+                const pwMap = {}; items.forEach(x => { pwMap[x.user.toLowerCase()] = x.pass; });
+                lastBulkCreated = r.created.map(c => Object.assign({}, c, { pass: pwMap[c.user.toLowerCase()] || '' }));
+                const lines = lastBulkCreated.map((c, idx) => `${idx + 1}. ${c.nhanvien}${c.cd ? ' (' + c.cd + ')' : ''} — TK: ${c.user} | MK: ${c.pass}${c.hetHan ? ' (hạn: ' + c.hetHan.split('-').reverse().join('/') + ')' : ''}`);
+                $('baResultTitle').textContent = `✅ Đã tạo & gán thành công ${lastBulkCreated.length} tài khoản`;
+                $('baResultText').value = lines.join('\n');
+                $('baResultBox').style.display = '';
+                await load();
+                renderBulkTable(false);
+            }
+        } catch (err) {
+            baSay('❌ Lỗi: ' + err.message, false);
+        } finally {
+            this.disabled = false; baValidate();
+        }
+    });
+
+    $('baCopyResult')?.addEventListener('click', async function () {
+        const txt = $('baResultText').value; if (!txt) return;
+        try { await navigator.clipboard.writeText(txt); this.textContent = '✅ Đã sao chép'; }
+        catch (e) { $('baResultText').select(); document.execCommand('copy'); this.textContent = '✅ Đã sao chép'; }
+        setTimeout(() => { this.textContent = '📋 Sao chép gửi Zalo'; }, 1500);
+    });
+    $('baExportResult')?.addEventListener('click', () => {
+        if (!lastBulkCreated.length || typeof XLSX === 'undefined') return;
+        const rows = [['STT', 'Họ và tên', 'Chức danh', 'Tên đăng nhập', 'Mật khẩu ban đầu', 'Vai trò', 'Hạn dùng']];
+        lastBulkCreated.forEach((c, i) => rows.push([i + 1, c.nhanvien || '', c.cd || '', c.user, c.pass, c.role === 'admin' ? 'Admin' : 'Nhân viên', c.hetHan ? c.hetHan.split('-').reverse().join('/') : 'Không giới hạn']));
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = [{ wch: 5 }, { wch: 28 }, { wch: 14 }, { wch: 18 }, { wch: 16 }, { wch: 12 }, { wch: 15 }];
+        const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'TaiKhoan');
+        XLSX.writeFile(wb, `DanhSach_TaiKhoan_Moi_${todayStr()}.xlsx`);
+    });
 })();
 </script>
 </body>
