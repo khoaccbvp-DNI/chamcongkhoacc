@@ -412,6 +412,7 @@
             <input type="date" id="ngay">
             <button id="btnNextDay" title="Ngày hôm sau">▶</button>
         </div>
+        <button id="btnHeaderXepLich" class="btn-login" type="button" style="background:#7c3aed;" title="Mở Xếp lịch trực Bác sĩ / Điều dưỡng">🗓️ Xếp lịch</button>
         <button id="btnOpenLogin" class="btn-login">👤 Đăng nhập</button>
     </div>
 </header>
@@ -514,7 +515,7 @@
         <div style="margin-bottom:15px;"><input type="password" id="lgPass" placeholder="Mật khẩu" style="width:100%; border:1px solid var(--border); outline:none; color:#000;"></div>
         <div id="lgMsg" style="color:#dc2626; font-size:0.8rem; text-align:center; margin-bottom:10px;"></div>
         <div class="print-modal-actions">
-            <button class="btn-ghost-light" onclick="document.getElementById('loginModal').style.display='none'">Đóng</button>
+            <button id="btnCloseLoginModal" class="btn-ghost-light" onclick="document.getElementById('loginModal').style.display='none'">Đóng</button>
             <button id="btnDoLogin" class="btn btn-green">Đăng nhập</button>
         </div>
         <div style="text-align:center; margin-top:10px;"><a href="#" id="lnkOpenKey" style="font-size:0.8rem; color:#7c3aed; font-weight:700; text-decoration:none;">🎟️ Có key dùng thử? Kích hoạt</a></div>
@@ -771,11 +772,11 @@
             📅 Lịch Trực Tuần <span id="lichTrucWeekText" style="font-size: 0.9rem; color: var(--muted); font-weight: normal;"></span>
             <button id="btnCopyLichTrucLink" style="background:none; border:none; cursor:pointer; font-size:1.2rem; outline:none; transition:transform 0.2s;" title="Copy link Lịch trực">🔗</button>
         </h3>
-        <div id="lichTrucHeaderUI" style="display:flex; justify-content:center; gap: 6px; margin-bottom: 10px; align-items:center;">
+        <div id="lichTrucHeaderUI" style="display:flex; justify-content:center; gap: 6px; margin-bottom: 10px; align-items:center; flex-wrap:wrap;">
             <button id="btnPrevWeek" class="btn-ghost-light" style="padding: 5px 10px; border: 1px solid var(--border);">◀ Trước</button>
             <input type="date" id="lichTrucDate" style="border: 1px solid var(--border); padding: 5px 8px; border-radius: 6px; color: var(--text); background: white; font-weight: 700; width: 130px; text-align: center; font-size:0.85rem;">
             <button id="btnNextWeek" class="btn-ghost-light" style="padding: 5px 10px; border: 1px solid var(--border);">Sau ▶</button>
-            <button id="btnShowXepLich" class="btn-ghost-light" type="button" style="display:none; padding:5px 10px; border:1px solid #7c3aed; color:#7c3aed; font-weight:800;" title="Xếp lịch trực Bác sĩ / Điều dưỡng (ca 12h, 24h)">🗓️ Xếp lịch</button>
+            <button id="btnShowXepLich" class="btn-ghost-light" type="button" style="display:none; padding:5px 11px; border:1px solid #7c3aed; color:#7c3aed; font-weight:800; white-space:nowrap;" title="Xếp lịch trực Bác sĩ / Điều dưỡng (ca 12h, 24h)">🗓️ Xếp lịch</button>
         </div>
         <div id="lichTrucContent"></div>
         <div class="print-modal-actions" id="lichTrucCloseWrapper">
@@ -785,50 +786,153 @@
 </div>
 
 <div id="xepLichModal" class="print-modal-overlay" style="display:none; z-index:350;">
-    <div class="print-modal" style="max-width:1150px; width:97vw;">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px; flex-wrap:wrap;">
-            <h3 style="margin:0; flex:1; text-align:center;">🗓️ Xếp lịch trực</h3>
-            <button id="xlLoginBtn" class="btn-login" type="button" style="background:#7c3aed; color:#fff; font-size:0.78rem; padding:6px 12px;">👤 Đăng nhập để xếp lịch</button>
+    <div class="print-modal xl-modal">
+        <div class="xl-head">
+            <h3>🗓️ Xếp lịch trực</h3>
+            <div class="xl-head-acts">
+                <button id="xlDnOpenBtn" class="btn xl-dn-open" type="button" title="Lịch dài ngày từ ngày → đến ngày: Tăng cường, Hậu sản, Nghỉ phép, Đi học…">📋 Dài ngày<span id="xlDnBadge" class="xl-dn-badge" style="display:none;">0</span></button>
+                <button id="xlLoginBtn" class="btn-login xl-login-btn" type="button">👤 Đăng nhập để xếp lịch</button>
+            </div>
         </div>
-        <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; margin-bottom:6px;">
-            <select id="xlNhom" style="border:1px solid var(--border); padding:5px 8px; border-radius:6px; font-weight:700;">
-                <option value="BS">👨‍⚕️ Bác sĩ</option><option value="DD">👩‍⚕️ Điều dưỡng</option>
-            </select>
-            <button id="xlPrev" class="btn-ghost-light" type="button" style="padding:5px 10px; border:1px solid var(--border);">◀</button>
-            <span id="xlWeekTxt" style="font-weight:800; font-size:0.85rem; min-width:150px; text-align:center;"></span>
-            <input type="month" id="xlThang" style="border:1px solid var(--border); padding:5px 8px; border-radius:6px; font-weight:700;">
-            <button id="xlNext" class="btn-ghost-light" type="button" style="padding:5px 10px; border:1px solid var(--border);">▶</button>
-            <button id="xlView" class="btn-ghost-light" type="button" style="padding:5px 10px; border:1px solid var(--border); font-weight:800;">📆 Xếp theo tháng</button>
-            <label style="font-size:0.8rem; font-weight:800; display:flex; align-items:center; gap:4px;">👥 Số người/tua
-                <select id="xlSo" style="border:1px solid var(--border); padding:5px 8px; border-radius:6px; font-weight:800;"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+        <div class="xl-toolbar">
+            <div class="xl-bar-top">
+                <select id="xlNhom" class="xl-ctrl" aria-label="Nhóm trực">
+                    <option value="BS">👨‍⚕️ Bác sĩ</option><option value="DD">👩‍⚕️ Điều dưỡng</option>
+                </select>
+                <div class="xl-view-tabs" id="xlViewTabs" role="tablist" aria-label="Chế độ xem">
+                    <button type="button" class="xl-vt on" data-v="tuan">📅 Tuần</button>
+                    <button type="button" class="xl-vt" data-v="ngay">📱 Từng ngày</button>
+                    <button type="button" class="xl-vt" data-v="thang">📆 Tháng</button>
+                </div>
+                <label class="xl-so-wrap" title="Số người tối đa mỗi tua (Ngày / Đêm)">
+                    <span class="xl-so-lbl">👥 <span class="xl-so-full">Số người/tua</span><span class="xl-so-short">/tua</span></span>
+                    <select id="xlSo" class="xl-ctrl"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+                </label>
+            </div>
+            <div class="xl-bar-nav">
+                <button id="xlPrev" class="btn-ghost-light xl-nav-btn" type="button" aria-label="Trước">◀</button>
+                <div class="xl-nav-mid">
+                    <span id="xlWeekTxt" class="xl-week-txt"></span>
+                    <input type="month" id="xlThang" class="xl-ctrl xl-month-in" aria-label="Chọn tháng">
+                </div>
+                <button id="xlNext" class="btn-ghost-light xl-nav-btn" type="button" aria-label="Sau">▶</button>
+            </div>
         </div>
-        <div id="xlInfo" style="text-align:center; font-size:0.8rem; margin-bottom:6px; line-height:1.5;"></div>
-        <div id="xlLock" style="text-align:center; font-size:0.78rem; font-weight:700; margin-bottom:6px;"></div>
-        <div id="xlBrush" style="display:none; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; margin-bottom:6px;">
-            <span style="font-size:0.78rem; font-weight:800;">Chọn ca rồi bấm vào ô:</span>
-            <button type="button" class="xl-b on" data-ca="12">⏱️ 12h</button>
-            <button type="button" class="xl-b" data-ca="24">⏱️ 24h</button>
-            <button type="button" class="xl-b" data-ca="">🧽 Xóa</button>
-            <button type="button" id="xlUndo" class="xl-act" title="Hoàn tác (Ctrl+Z)">↶ Hoàn tác</button>
-            <button type="button" id="xlRedo" class="xl-act" title="Làm lại (Ctrl+Y)">↷ Làm lại</button>
-            <button type="button" id="xlClear" class="xl-act" style="color:#dc2626; border-color:#fca5a5;" title="Xóa tất cả ca đang hiển thị (tuần hoặc cả tháng)">🗑️ Xóa tất cả</button>
-            <span style="flex-basis:100%; text-align:center; font-size:0.72rem; color:#64748b;">Ca 12h: bấm ô trống = ☀️ Ngày (đầy thì sang 🌙 Đêm) · bấm lại ô đã chọn: Ngày → Đêm → xóa · mỗi tua (ngày / đêm) tối đa theo “Số người/tua”; người 24h chiếm 1 chỗ ở cả hai tua · 🧹 Hộ lý (tab Điều dưỡng): bấm ô = trực 24h, mỗi ngày 1 người</span>
+        <div class="xl-meta">
+            <div id="xlInfo" class="xl-info"></div>
+            <div id="xlLock" class="xl-lock"></div>
+            <div id="xlChotBox" class="xl-chot-box" style="display:none;">
+                <div class="xl-chot-row">
+                    <label>Tuần: <select id="xlChotWeek" class="xl-ctrl"></select></label>
+                    <label>Ngày chốt: <input type="date" id="xlChotDate" class="xl-ctrl"></label>
+                    <label>Giờ: <input type="time" id="xlChotTime" class="xl-ctrl"></label>
+                </div>
+                <div class="xl-chot-row xl-chot-foot">
+                    <label class="xl-chot-chk"><input type="checkbox" id="xlChotBoth" checked> Áp dụng cả BS &amp; ĐD</label>
+                    <span class="xl-chot-btns">
+                        <button type="button" id="xlChotSave" class="btn btn-green" style="background:#0f766e; padding:5px 11px;">💾 Lưu mốc chốt</button>
+                        <button type="button" id="xlChotReset" class="btn-ghost-light" style="display:none; padding:5px 9px; font-size:.74rem; color:#b45309; border:1px solid #fcd34d;" title="Xóa mốc cài riêng để tuần này tự kế thừa tuần trước">↺ Bỏ cài riêng</button>
+                        <button type="button" id="xlChotClose" class="btn-ghost-light" style="padding:5px 9px; font-size:.74rem;">✖</button>
+                    </span>
+                </div>
+                <div id="xlChotHint" class="xl-chot-hint"></div>
+            </div>
         </div>
-        <div id="xlGrid" style="overflow:auto; max-height:56vh; border:1px solid var(--border); border-radius:6px;"></div>
-        <div id="xlXferBox" style="display:none; gap:6px; align-items:center; justify-content:center; flex-wrap:wrap; margin-top:8px;">
-            <span style="font-size:0.78rem; font-weight:800;">🔁 Chuyển quyền xếp cho:</span>
-            <select id="xlXferUser" style="border:1px solid var(--border); padding:5px 8px; border-radius:6px; min-width:150px;"></select>
-            <button id="xlXferBtn" type="button" class="btn btn-green" style="background:#7c3aed;">Chuyển</button>
+        <div id="xlBrush" class="xl-brush" style="display:none;">
+            <div class="xl-brush-row">
+                <span class="xl-brush-ca" id="xlBrushCa">
+                    <span class="xl-brush-lbl">Chọn ca:</span>
+                    <button type="button" class="xl-b on" data-ca="12">⏱️ 12h</button>
+                    <button type="button" class="xl-b" data-ca="24">⏱️ 24h</button>
+                    <button type="button" class="xl-b xl-b-p" data-ca="P" title="Chấm ngày nghỉ phép (P)">🏖️ Phép</button>
+                    <button type="button" class="xl-b" data-ca="">🧽 Xóa</button>
+                </span>
+                <span class="xl-brush-act">
+                    <button type="button" id="xlUndo" class="xl-act" title="Hoàn tác (Ctrl+Z)">↶<span class="xl-act-txt"> Hoàn tác</span></button>
+                    <button type="button" id="xlRedo" class="xl-act" title="Làm lại (Ctrl+Y)">↷<span class="xl-act-txt"> Làm lại</span></button>
+                    <button type="button" id="xlClear" class="xl-act xl-act-del" title="Xóa các ca đang hiển thị">🗑️<span class="xl-act-txt"> Xóa hết</span></button>
+                </span>
+            </div>
+            <details class="xl-help" id="xlHelp">
+                <summary>💡 Hướng dẫn chọn ca nhanh</summary>
+                <div class="xl-help-body">Ca 12h: bấm ô trống = ☀️ Ngày (đầy thì sang 🌙 Đêm) · bấm lại ô đã chọn: Ngày → Đêm → xóa · mỗi tua (ngày / đêm) tối đa theo “Số người/tua”; người 24h chiếm 1 chỗ ở cả hai tua · 🏖️ <b>Phép (P)</b>: bấm từng ô lẻ · <b>📋 Dài ngày</b> (góc trên): nhập <b>Từ ngày → Đến ngày</b> cho <b>Tăng cường, Hậu sản, Phép, Đi học, Công tác…</b> (tự hiện trên Xếp lịch, Lịch trực và tự điền vào Chấm công ngày thường) · <b>ĐDHC</b> đã được đưa vào tab Điều dưỡng để xếp khi cần.</div>
+            </details>
         </div>
-        <div id="xlMsg" style="text-align:center; font-size:0.8rem; min-height:18px; margin-top:6px;"></div>
-        <div class="print-modal-actions" style="flex-wrap:wrap;">
-            <button id="xlCopyLink" class="btn-ghost-light" type="button" title="Sao chép link mở thẳng màn Xếp lịch trực">🔗 Sao chép link</button>
-            <button id="xlClose" class="btn-ghost-light" type="button">Đóng</button>
-            <button id="xlLoginFooterBtn" class="btn btn-green" type="button" style="background:#7c3aed;">👤 Đăng nhập để xếp lịch</button>
-            <button id="xlSave" class="btn btn-green" type="button" style="display:none;">💾 Lưu lịch trực</button>
+        <div id="xlGrid" class="xl-grid-wrap"></div>
+        <details id="xlXferBox" class="xl-xfer-wrap" style="display:none;">
+            <summary>🔁 Chuyển quyền xếp lịch tháng này</summary>
+            <div class="xl-xfer-inner">
+                <select id="xlXferUser" class="xl-ctrl" style="flex:1; min-width:140px;"></select>
+                <button id="xlXferBtn" type="button" class="btn btn-green" style="background:#7c3aed;">Chuyển</button>
+            </div>
+        </details>
+        <div id="xlMsg" class="xl-msg"></div>
+        <div class="print-modal-actions xl-actions">
+            <button id="xlCopyLink" class="btn-ghost-light xl-btn-copy" type="button" title="Sao chép link mở thẳng màn Xếp lịch trực">🔗<span class="xl-copy-txt"> Sao chép link</span></button>
+            <button id="xlClose" class="btn-ghost-light xl-btn-close" type="button">Đóng</button>
+            <button id="xlLoginFooterBtn" class="btn btn-green xl-btn-main" type="button" style="background:#7c3aed;">👤 Đăng nhập để xếp lịch</button>
+            <button id="xlSave" class="btn btn-green xl-btn-main" type="button" style="display:none;">💾 Lưu lịch trực</button>
         </div>
     </div>
 </div>
+<div id="xlDnModal" class="print-modal-overlay" style="display:none; z-index:380;">
+    <div class="print-modal xl-dn-modal">
+        <div class="xl-head" style="margin-bottom:6px;">
+            <h3 id="xlDnTitle">📋 Lịch dài ngày (Từ ngày → Đến ngày)</h3>
+            <button id="xlDnCloseTop" class="btn-ghost-light" type="button" style="padding:4px 10px;">✖</button>
+        </div>
+        <div id="xlDnFormWrap" class="xl-dn-form" style="display:none;">
+            <input type="hidden" id="xlDnEditId" value="">
+            <div class="xl-dn-presets" id="xlDnPresets" title="Chọn nhanh loại lịch">
+                <button type="button" class="xl-dn-p" data-kind="P">🏖️ Phép</button>
+                <button type="button" class="xl-dn-p" data-kind="TC">🏥 Tăng cường</button>
+                <button type="button" class="xl-dn-p" data-kind="HS">👶 Hậu sản</button>
+                <button type="button" class="xl-dn-p" data-kind="H">📚 Đi học</button>
+                <button type="button" class="xl-dn-p" data-kind="CT">💼 Công tác</button>
+                <button type="button" class="xl-dn-p" data-kind="B">🤒 Nghỉ bệnh</button>
+            </div>
+            <div class="xl-dn-grid">
+                <label>Nhân viên
+                    <select id="xlDnTen" class="xl-ctrl"></select>
+                </label>
+                <label>Ký hiệu chấm công
+                    <select id="xlDnMa" class="xl-ctrl"></select>
+                </label>
+                <label>Từ ngày
+                    <input type="date" id="xlDnTu" class="xl-ctrl">
+                </label>
+                <label>Đến ngày <span id="xlDnDaysCnt" style="color:#1d4ed8; font-weight:800;"></span>
+                    <input type="date" id="xlDnDen" class="xl-ctrl">
+                </label>
+            </div>
+            <div class="xl-dn-qdur" id="xlDnQDur">
+                <span style="font-size:.7rem; color:#64748b; font-weight:700;">Nhanh:</span>
+                <button type="button" data-add="1">1 ngày</button>
+                <button type="button" data-add="3">3 ngày</button>
+                <button type="button" data-add="7">1 tuần</button>
+                <button type="button" data-add="14">2 tuần</button>
+                <button type="button" data-add="30">1 tháng</button>
+                <button type="button" data-add="180">6 tháng (HS)</button>
+            </div>
+            <input type="text" id="xlDnNote" class="xl-ctrl" placeholder="Ghi chú (vd: Tăng cường Khoa B, Hậu sản bé 2...) — không bắt buộc" maxlength="150" style="width:100%;">
+            <div id="xlDnKhHint" style="font-size:.72rem; color:#b45309; display:none;"></div>
+            <div style="display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap;">
+                <button type="button" id="xlDnCancelEdit" class="btn-ghost-light" style="display:none; padding:6px 12px;">Hủy sửa</button>
+                <button type="button" id="xlDnSubmit" class="btn btn-green" style="background:#0891b2; padding:7px 14px;">➕ Thêm lịch dài ngày</button>
+            </div>
+        </div>
+        <div id="xlDnMsg" style="text-align:center; font-size:.78rem; font-weight:700; min-height:16px; margin:4px 0;"></div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:4px;">
+            <span style="font-size:.78rem; font-weight:800; color:#334155;" id="xlDnListHead">Danh sách lịch dài ngày</span>
+            <label style="font-size:.74rem; font-weight:700; color:#475569; display:inline-flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" id="xlDnOnlyMonth" checked> Chỉ tháng đang xem</label>
+        </div>
+        <div id="xlDnList" class="xl-dn-list"></div>
+        <div class="print-modal-actions" style="margin-top:8px; padding-top:8px;">
+            <button id="xlDnClose" class="btn-ghost-light" type="button" style="width:100%;">Đóng</button>
+        </div>
+    </div>
+</div>
+
 <style>
 /* Bảng điều khiển Admin: khung rộng, chia nhiều cột để hiển thị nhiều thông tin (không phóng chữ) */
 #adminPanelModal .adm-big { width: 97vw; max-width: 1280px; height: 94vh; max-height: 94vh; overflow-y: auto; }
@@ -850,29 +954,248 @@
 .xl-lt-N { background:#fef3c7; color:#92400e; }
 .xl-lt-D { background:#e0e7ff; color:#3730a3; }
 .xl-lt-24 { background:#fecaca; color:#991b1b; }
-.xl-b { border:1.5px solid var(--border); background:#fff; padding:5px 10px; border-radius:6px; font-weight:800; font-size:0.78rem; cursor:pointer; }
+.xl-lt-P { background:#cffafe; color:#155e75; border:1px solid #67e8f9; }
+.xl-lt-HS { background:#fce7f3; color:#9d174d; border:1px solid #f9a8d4; }
+.xl-lt-TC { background:#ede9fe; color:#5b21b6; border:1px solid #c4b5fd; }
+.xl-lt-H { background:#e0f2fe; color:#075985; border:1px solid #7dd3fc; }
+.xl-lt-CT { background:#ccfbf1; color:#115e59; border:1px solid #5eead4; }
+.xl-lt-B { background:#ffedd5; color:#9a3412; border:1px solid #fdba74; }
+.xl-lt-OT { background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; }
+.lt-dn-box { margin:8px 0; padding:8px 10px; border:1px solid #bae6fd; background:#f0f9ff; border-radius:8px; font-size:.75rem; color:#0c4a6e; line-height:1.55; }
+.lt-dn-box b.t { display:block; margin-bottom:3px; color:#0369a1; }
+.lt-dn-tag { display:inline-block; padding:0 6px; border-radius:999px; font-weight:800; font-size:.68rem; margin-right:4px; }
+/* ===== XẾP LỊCH TRỰC (Desktop + Tối ưu Mobile) ===== */
+#xepLichModal .xl-modal { max-width:1150px; width:97vw; max-height:96vh; display:flex; flex-direction:column; }
+#xepLichModal button, #xepLichModal select, #xepLichModal td.c { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+.xl-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px; flex-shrink:0; }
+.xl-head h3 { margin:0; font-size:1.05rem; color:var(--primary); white-space:nowrap; }
+.xl-head-acts { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.xl-dn-open { background:#0891b2; color:#fff; font-size:0.76rem; font-weight:800; padding:6px 10px; display:inline-flex; align-items:center; gap:4px; }
+.xl-dn-badge { background:#fff; color:#0e7490; font-size:0.68rem; font-weight:900; padding:0 5px; border-radius:999px; line-height:1.4; }
+.xl-login-btn { background:#7c3aed; color:#fff; font-size:0.78rem; padding:6px 12px; flex-shrink:0; }
+/* Modal Lịch dài ngày */
+.xl-dn-modal { max-width:560px; width:96vw; max-height:92vh; display:flex; flex-direction:column; }
+.xl-dn-form { background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+.xl-dn-presets { display:flex; flex-wrap:wrap; gap:5px; }
+.xl-dn-p { border:1.5px solid var(--border); background:#fff; border-radius:999px; padding:4px 10px; font-size:.75rem; font-weight:800; cursor:pointer; color:#334155; }
+.xl-dn-p.on { background:#0891b2; border-color:#0891b2; color:#fff; }
+.xl-dn-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.xl-dn-grid label { display:flex; flex-direction:column; gap:3px; font-size:.74rem; font-weight:700; color:#475569; min-width:0; }
+.xl-dn-grid select, .xl-dn-grid input { width:100%; min-width:0; }
+.xl-dn-qdur { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+.xl-dn-qdur button { border:1px solid #cbd5e1; background:#fff; color:#334155; border-radius:6px; padding:3px 8px; font-size:.72rem; font-weight:700; cursor:pointer; }
+.xl-dn-qdur button:hover { background:#e0f2fe; border-color:#7dd3fc; color:#0369a1; }
+.xl-dn-list { flex:1 1 auto; min-height:80px; max-height:42vh; overflow-y:auto; display:flex; flex-direction:column; gap:6px; }
+.xl-dn-item { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; border:1.5px solid var(--border); border-radius:9px; background:#fff; font-size:.78rem; }
+.xl-dn-item-l { min-width:0; flex:1; line-height:1.35; }
+.xl-dn-item-acts { display:flex; gap:4px; flex-shrink:0; }
+.xl-dn-item-acts button { border:1px solid var(--border); background:#fff; border-radius:6px; padding:4px 8px; font-size:.74rem; font-weight:700; cursor:pointer; }
+.xl-dn-item-acts button.del { color:#dc2626; border-color:#fca5a5; }
+.xl-ddhc-tag { display:inline-block; background:#dbeafe; color:#1e40af; font-size:.58rem; font-weight:800; padding:0 4px; border-radius:4px; margin-left:3px; vertical-align:middle; }
+.xl-dn-note { font-size:.58rem; font-weight:700; color:#0e7490; line-height:1.2; margin-top:1px; }
+.xl-toolbar { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; margin-bottom:6px; flex-shrink:0; }
+.xl-bar-top, .xl-bar-nav { display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:center; }
+.xl-ctrl { border:1.5px solid var(--border); padding:5px 8px; border-radius:7px; font-weight:700; background:#fff; color:var(--text); }
+.xl-view-tabs { display:inline-flex; background:#f1f5f9; border:1px solid var(--border); border-radius:8px; padding:2px; gap:2px; }
+.xl-vt { border:none; background:transparent; color:#475569; padding:5px 10px; border-radius:6px; font-size:0.78rem; font-weight:800; cursor:pointer; white-space:nowrap; }
+.xl-vt.on { background:var(--primary); color:#fff; box-shadow:0 1px 2px rgba(0,0,0,.12); }
+.xl-so-wrap { font-size:0.8rem; font-weight:800; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+.xl-so-short { display:none; }
+.xl-nav-btn { padding:5px 12px; border:1px solid var(--border); min-width:36px; min-height:34px; display:inline-flex; align-items:center; justify-content:center; }
+.xl-nav-mid { display:flex; align-items:center; gap:6px; justify-content:center; }
+.xl-week-txt { font-weight:800; font-size:0.85rem; min-width:130px; text-align:center; white-space:nowrap; }
+.xl-month-in { max-width:170px; }
+.xl-meta { text-align:center; margin-bottom:5px; flex-shrink:0; }
+.xl-info { font-size:0.79rem; line-height:1.45; }
+.xl-lock { font-size:0.76rem; font-weight:700; margin-top:2px; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:5px; }
+.xl-lock-btn { border:1px solid #f59e0b; background:#fffbeb; color:#92400e; border-radius:6px; padding:2px 8px; font-size:0.71rem; font-weight:800; cursor:pointer; }
+.xl-lock-btn:hover { background:#fef3c7; }
+.xl-lock-tag { font-size:0.68rem; font-weight:700; padding:1px 6px; border-radius:999px; background:#f1f5f9; color:#475569; }
+.xl-lock-tag.custom { background:#ccfbf1; color:#0f766e; }
+.xl-lock-tag.inherited { background:#eff6ff; color:#1d4ed8; }
+.xl-chot-box { margin:5px auto 2px; max-width:700px; background:#fffbeb; border:1.5px solid #fcd34d; border-radius:9px; padding:7px 9px; text-align:left; display:flex; flex-direction:column; gap:6px; }
+.xl-chot-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px 10px; }
+.xl-chot-row label { display:inline-flex; align-items:center; gap:4px; font-size:0.74rem; font-weight:800; color:#78350f; }
+.xl-chot-row .xl-ctrl { padding:3px 6px; font-size:13px !important; }
+.xl-chot-foot { justify-content:space-between; border-top:1px dashed #fde68a; padding-top:5px; }
+.xl-chot-chk { cursor:pointer; }
+.xl-chot-btns { display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap; }
+.xl-chot-hint { font-size:0.7rem; color:#92400e; text-align:center; line-height:1.35; }
+.xl-brush { display:flex; flex-direction:column; gap:4px; align-items:center; margin-bottom:6px; flex-shrink:0; }
+.xl-brush-row { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; width:100%; }
+.xl-brush-ca, .xl-brush-act { display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:center; }
+.xl-brush-lbl { font-size:0.76rem; font-weight:800; color:#334155; }
+.xl-b { border:1.5px solid var(--border); background:#fff; padding:6px 11px; border-radius:7px; font-weight:800; font-size:0.8rem; cursor:pointer; min-height:34px; }
+.xl-b.on { background:#1e293b; color:#fff; border-color:#1e293b; }
+.xl-b-p { border-color:#22d3ee; color:#0e7490; }
+.xl-b-p.on { background:#0891b2; border-color:#0891b2; color:#fff; }
+.xl-act { border:1.5px solid var(--border); background:#fff; padding:6px 10px; border-radius:7px; font-weight:800; font-size:0.78rem; cursor:pointer; min-height:34px; }
+.xl-act:disabled { opacity:.38; cursor:default; }
+.xl-act-del { color:#dc2626; border-color:#fca5a5; }
+.xl-help { width:100%; text-align:center; }
+.xl-help > summary { list-style:none; cursor:pointer; font-size:0.72rem; font-weight:700; color:#64748b; display:inline-block; padding:1px 8px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0; }
+.xl-help > summary::-webkit-details-marker { display:none; }
+.xl-help-body { font-size:0.72rem; color:#475569; line-height:1.4; margin-top:4px; background:#f8fafc; padding:6px 10px; border-radius:7px; border:1px solid #e2e8f0; }
+.xl-grid-wrap { flex:1 1 auto; min-height:160px; overflow:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--border); border-radius:8px; background:#fff; }
+.xl-xfer-wrap { margin-top:6px; border:1px solid #ddd6fe; background:#faf5ff; border-radius:8px; padding:4px 8px; flex-shrink:0; }
+.xl-xfer-wrap > summary { cursor:pointer; font-size:0.76rem; font-weight:800; color:#6b21a8; list-style:none; text-align:center; padding:2px 0; }
+.xl-xfer-wrap > summary::-webkit-details-marker { display:none; }
+.xl-xfer-inner { display:flex; gap:6px; align-items:center; justify-content:center; margin-top:6px; padding-bottom:2px; }
+.xl-msg { text-align:center; font-size:0.78rem; font-weight:700; min-height:16px; margin-top:4px; flex-shrink:0; }
+.xl-actions { flex-wrap:wrap; flex-shrink:0; margin-top:6px; padding-top:8px; }
+.xl-btn-main.dirty { background:#ea580c !important; box-shadow:0 0 0 2px #fed7aa; }
 .xl-chip { display:inline-block; background:#ede9fe; color:#5b21b6; border-radius:12px; padding:2px 8px; margin:0 2px; font-weight:700; }
 .xl-chip i { cursor:pointer; margin-left:4px; font-style:normal; color:#dc2626; }
-.xl-act { border:1.5px solid var(--border); background:#fff; padding:5px 10px; border-radius:6px; font-weight:800; font-size:0.78rem; cursor:pointer; }
-.xl-act:disabled { opacity:.4; cursor:default; }
-.xl-t td.lk { background-image:repeating-linear-gradient(45deg,transparent 0 5px,rgba(0,0,0,.07) 5px 10px); cursor:not-allowed; }
-.xl-b.on { background:#1e293b; color:#fff; border-color:#1e293b; }
-.xl-t { border-collapse:separate; border-spacing:0; font-size:0.72rem; }
-.xl-t th, .xl-t td { border:1px solid var(--border); padding:3px 2px; text-align:center; min-width:27px; background:#fff; }
+
+/* Bảng xếp lịch */
+.xl-t { border-collapse:separate; border-spacing:0; font-size:0.74rem; width:100%; }
+.xl-t th, .xl-t td { border:1px solid var(--border); padding:3px 2px; text-align:center; min-width:29px; background:#fff; }
 .xl-t th { background:var(--primary); color:#fff; position:sticky; top:0; z-index:2; }
 .xl-t th.we { background:#10b981; }
 .xl-t td.we { background:#ecfdf5; }
-.xl-t .nm { position:sticky; left:0; z-index:1; text-align:left; min-width:150px; max-width:190px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:3px 6px; font-weight:700; background:#f8fafc; }
+.xl-t .nm { position:sticky; left:0; z-index:1; text-align:left; min-width:155px; max-width:200px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:4px 6px; font-weight:700; background:#f8fafc; box-shadow:2px 0 4px rgba(15,23,42,.06); }
 .xl-t th.nm { z-index:3; background:var(--primary); }
+.xl-t.xl-week th.day-col { min-width:68px; font-size:0.84rem; }
+.xl-t.xl-week td.day-cell { height:36px; font-size:0.9rem; }
 .xl-t td.c { cursor:pointer; font-weight:800; user-select:none; }
+.xl-t td.c:active { filter:brightness(.92); }
 .xl-t td.ro { cursor:default; }
+.xl-t td.lk { background-image:repeating-linear-gradient(45deg,transparent 0 5px,rgba(0,0,0,.07) 5px 10px); cursor:not-allowed; }
 .xl-t td.cN { background:#fef3c7; color:#92400e; }
 .xl-t td.cD { background:#e0e7ff; color:#3730a3; }
 .xl-t td.c24 { background:#fecaca; color:#991b1b; }
+.xl-t td.cP { background:#cffafe; color:#155e75; }
+.xl-t td.dn-P { background:#cffafe; color:#155e75; }
+.xl-t td.dn-HS { background:#fce7f3; color:#9d174d; }
+.xl-t td.dn-TC { background:#ede9fe; color:#5b21b6; }
+.xl-t td.dn-H { background:#e0f2fe; color:#075985; }
+.xl-t td.dn-CT { background:#ccfbf1; color:#115e59; }
+.xl-t td.dn-B { background:#ffedd5; color:#9a3412; }
+.xl-t td.dn-OT { background:#f1f5f9; color:#334155; }
+.xl-t td.dn-cell { font-weight:800; cursor:pointer; }
 .xl-t td.bad { outline:3px solid #f59e0b !important; outline-offset:-3px; }
 .xl-t td.warn { outline:2px solid #dc2626; outline-offset:-2px; }
-.xl-t tfoot td { background:#f1f5f9; font-weight:800; position:sticky; bottom:0; }
-.xl-t td.tot { min-width:92px; white-space:nowrap; font-size:0.68rem; }
+.xl-t tfoot td { background:#f1f5f9; font-weight:800; position:sticky; bottom:0; z-index:2; }
+.xl-t tfoot td.nm { z-index:3; }
+.xl-t tfoot td.tf-ok { background:#dcfce7; color:#166534; }
+.xl-t tfoot td.tf-bad { background:#fee2e2; color:#b91c1c; }
+.xl-t td.tot { min-width:88px; white-space:nowrap; font-size:0.7rem; color:#334155; }
+.xl-nm-tot { display:none; font-size:0.62rem; font-weight:700; color:#64748b; margin-top:1px; }
+
+/* Chế độ 📱 Từng ngày (tối ưu 1 tay trên điện thoại) */
+.xl-day-strip { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; padding:6px; background:#f8fafc; border-bottom:1px solid var(--border); position:sticky; top:0; z-index:4; }
+.xl-dp { border:1.5px solid var(--border); background:#fff; border-radius:8px; padding:5px 2px; text-align:center; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:1px; position:relative; }
+.xl-dp .dp-dow { font-size:0.65rem; font-weight:700; color:#64748b; }
+.xl-dp .dp-num { font-size:0.9rem; font-weight:800; color:#0f172a; line-height:1.1; }
+.xl-dp .dp-dot { width:6px; height:6px; border-radius:50%; background:#cbd5e1; margin-top:2px; }
+.xl-dp.we { background:#f0fdf4; border-color:#bbf7d0; }
+.xl-dp.we .dp-dow { color:#047857; }
+.xl-dp.ok .dp-dot { background:#16a34a; }
+.xl-dp.part .dp-dot { background:#f59e0b; }
+.xl-dp.bad .dp-dot { background:#dc2626; }
+.xl-dp.lk::after { content:'🔒'; position:absolute; top:1px; right:2px; font-size:0.55rem; }
+.xl-dp.on { background:var(--primary); border-color:var(--primary); box-shadow:0 2px 6px rgba(29,78,216,.28); }
+.xl-dp.on .dp-dow, .xl-dp.on .dp-num { color:#fff; }
+.xl-dp.on.we { background:#059669; border-color:#059669; }
+.xl-day-sum { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; padding:7px 10px; background:#eff6ff; border-bottom:1px solid #bfdbfe; font-size:0.76rem; font-weight:700; color:#1e3a8a; position:sticky; top:55px; z-index:3; }
+.xl-day-chips { display:flex; gap:5px; flex-wrap:wrap; }
+.xl-dchip { padding:2px 7px; border-radius:999px; font-size:0.72rem; font-weight:800; background:#fff; border:1px solid #cbd5e1; color:#334155; }
+.xl-dchip.ok { background:#dcfce7; border-color:#86efac; color:#166534; }
+.xl-dchip.bad { background:#fee2e2; border-color:#fca5a5; color:#b91c1c; }
+.xl-dchip.p { background:#cffafe; border-color:#67e8f9; color:#155e75; }
+.xl-day-list { padding:6px; display:flex; flex-direction:column; gap:6px; }
+.xl-day-sec { background:#fce7f3; color:#9d174d; font-weight:800; font-size:0.74rem; padding:5px 8px; border-radius:6px; margin-top:2px; }
+.xl-day-card { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border:1.5px solid var(--border); border-radius:10px; background:#fff; }
+.xl-day-card.has-N { border-color:#fcd34d; background:#fffbeb; }
+.xl-day-card.has-D { border-color:#a5b4fc; background:#eef2ff; }
+.xl-day-card.has-24 { border-color:#fca5a5; background:#fef2f2; }
+.xl-day-card.has-P { border-color:#67e8f9; background:#ecfeff; }
+.xl-day-card.has-HS { border-color:#f9a8d4; background:#fdf2f8; }
+.xl-day-card.has-TC { border-color:#c4b5fd; background:#f5f3ff; }
+.xl-day-card.has-H { border-color:#7dd3fc; background:#f0f9ff; }
+.xl-day-card.has-CT { border-color:#5eead4; background:#f0fdfa; }
+.xl-day-card.has-B { border-color:#fdba74; background:#fff7ed; }
+.xl-day-card.has-OT { border-color:#cbd5e1; background:#f8fafc; }
+.xl-day-card.is-ck { background:#f1f5f9; border-style:dashed; }
+.xl-day-left { min-width:0; flex:1; }
+.xl-day-name { font-size:0.86rem; font-weight:800; color:#0f172a; line-height:1.25; }
+.xl-day-sub { font-size:0.7rem; color:#64748b; font-weight:600; margin-top:2px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.xl-day-warn { color:#dc2626; font-weight:800; }
+.xl-day-btns { display:flex; gap:5px; flex-shrink:0; }
+.xl-ca-btn { min-width:48px; height:38px; padding:0 8px; border:1.5px solid var(--border); border-radius:8px; background:#fff; color:#334155; font-weight:800; font-size:0.8rem; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:2px; }
+.xl-ca-btn:active { transform:scale(.96); }
+.xl-ca-btn.on-N { background:#f59e0b; border-color:#d97706; color:#fff; }
+.xl-ca-btn.on-D { background:#4f46e5; border-color:#4338ca; color:#fff; }
+.xl-ca-btn.on-24 { background:#dc2626; border-color:#b91c1c; color:#fff; }
+.xl-ca-btn.on-P { background:#0891b2; border-color:#0e7490; color:#fff; }
+.xl-ca-btn.dim { opacity:.42; }
+.xl-ca-btn:disabled { opacity:.45; cursor:default; }
+.xl-ck-badge { font-size:0.72rem; font-weight:800; color:#64748b; background:#e2e8f0; padding:4px 8px; border-radius:6px; }
+
+/* Responsive tối ưu cho điện thoại (<= 720px) */
+@media (max-width: 720px) {
+  #xepLichModal { padding:0 !important; align-items:stretch; }
+  #xepLichModal .xl-modal { width:100vw; max-width:100vw; height:100vh; height:100dvh; max-height:100dvh; border-radius:0; padding:8px 6px calc(8px + env(safe-area-inset-bottom)); overflow-x:hidden; }
+  .xl-head { margin-bottom:6px; gap:4px; }
+  .xl-head h3 { font-size:0.92rem; }
+  .xl-dn-open { padding:5px 8px; font-size:0.72rem; }
+  .xl-login-btn { padding:5px 8px; font-size:0.72rem; }
+  .xl-dn-grid { grid-template-columns:1fr; }
+  .xl-dn-modal { width:100vw; max-width:100vw; max-height:96dvh; }
+  .xl-toolbar { flex-direction:column; align-items:stretch; gap:5px; margin-bottom:5px; width:100%; }
+  .xl-bar-top { justify-content:space-between; flex-wrap:wrap; gap:5px; width:100%; }
+  .xl-bar-top #xlNhom { flex:1 1 130px; min-width:0; padding:5px 6px; font-size:14px !important; order:1; }
+  .xl-so-wrap { flex-shrink:0; font-size:0.76rem; gap:4px; order:2; }
+  .xl-so-full { display:inline; }
+  .xl-so-short { display:none; }
+  .xl-so-wrap select { padding:4px 6px; font-size:14px !important; }
+  .xl-view-tabs { flex:1 0 100%; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); order:3; }
+  .xl-vt { padding:6px 4px; font-size:0.74rem; text-align:center; }
+  .xl-bar-nav { display:grid; grid-template-columns:38px minmax(0, 1fr) 38px; align-items:center; gap:5px; width:100%; }
+  .xl-nav-btn { padding:0; width:38px; min-width:38px; height:36px; min-height:36px; font-size:0.95rem; }
+  .xl-nav-mid { min-width:0; width:100%; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:3px 6px; overflow:hidden; }
+  .xl-week-txt { min-width:0; max-width:100%; font-size:0.78rem; overflow:hidden; text-overflow:ellipsis; }
+  .xl-month-in { width:auto; max-width:100%; min-width:0; padding:3px 6px; font-size:13px !important; text-align:center; }
+  .xl-meta { margin-bottom:4px; }
+  .xl-info { font-size:0.72rem; line-height:1.35; }
+  .xl-lock { font-size:0.7rem; }
+  .xl-chot-box { padding:6px 7px; }
+  .xl-chot-row { justify-content:flex-start; gap:5px 6px; }
+  .xl-chot-row label { flex:1 1 auto; }
+  .xl-chot-row .xl-ctrl { max-width:100%; min-width:0; }
+  .xl-brush { margin-bottom:5px; }
+  .xl-brush-row { justify-content:space-between; gap:4px; }
+  .xl-brush-lbl { display:none; }
+  .xl-b { padding:6px 10px; font-size:0.78rem; min-height:36px; }
+  .xl-act { padding:6px 9px; font-size:0.82rem; min-height:36px; min-width:36px; }
+  .xl-act-txt { display:none; }
+  .xl-grid-wrap { border-radius:6px; }
+
+  /* Bảng Tuần vừa khít 7 cột T2-CN trên điện thoại, tổng hiện ngay dưới tên */
+  .xl-t { font-size:0.7rem; }
+  .xl-t .nm { min-width:96px; max-width:108px; width:102px; white-space:normal; word-break:break-word; line-height:1.15; padding:4px 4px; font-size:0.7rem; }
+  .xl-t.xl-week .xl-nm-tot { display:block; }
+  .xl-t.xl-week th.col-tot, .xl-t.xl-week td.tot, .xl-t.xl-week tfoot td.col-tot { display:none; }
+  .xl-t.xl-week th.day-col { min-width:35px; font-size:0.72rem; padding:4px 1px; }
+  .xl-t.xl-week td.day-cell { min-width:35px; height:42px; font-size:0.88rem; }
+  /* Bảng Tháng trên điện thoại */
+  .xl-t.xl-month th.day-col { min-width:31px; font-size:0.68rem; }
+  .xl-t.xl-month td.day-cell { min-width:31px; height:36px; font-size:0.78rem; }
+  .xl-t.xl-month .nm { min-width:100px; max-width:112px; }
+
+  /* Chân trang dễ bấm bằng ngón tay cái */
+  .xl-msg { font-size:0.74rem; margin-top:3px; }
+  .xl-actions { gap:6px; justify-content:space-between; padding-top:6px; margin-top:4px; }
+  .xl-copy-txt { display:none; }
+  .xl-btn-copy { padding:9px 12px; }
+  .xl-btn-close { padding:9px 14px; }
+  .xl-btn-main { flex:1 1 auto; padding:10px 12px; font-size:0.86rem; text-align:center; }
+  .xl-b { padding:6px 8px; font-size:0.75rem; min-height:36px; }
+  .xl-day-card { padding:7px 8px; gap:6px; }
+  .xl-day-btns { gap:4px; }
+  .xl-ca-btn { min-width:38px; height:38px; padding:0 5px; font-size:0.75rem; }
+  #loginModal .print-modal-small, #keyModal .print-modal-small { max-height:92dvh; overflow-y:auto; }
+}
 </style>
 
 <div id="nhatKyModal" class="print-modal-overlay" style="display:none">
@@ -1071,7 +1394,7 @@ document.getElementById('btnDoLogin')?.addEventListener('click', async function(
             loggedUser = res.user; loggedToken = res.token; loggedRole = (res.role === 'admin') ? 'admin' : 'nhanvien';
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole);
             checkLoginUI(); document.getElementById('loginModal').style.display = 'none';
-            loadDay(ngayInput.value);
+            if (ngayInput.value) loadDay(ngayInput.value);
             if (window.xlRefreshAuth) window.xlRefreshAuth();
         } else document.getElementById('lgMsg').textContent = res.message;
     } catch(e) { document.getElementById('lgMsg').textContent = e.message; }
@@ -1102,7 +1425,7 @@ document.getElementById('btnDoKey')?.addEventListener('click', async function() 
             loggedUser = res.user; loggedToken = res.token; loggedRole = (res.role === 'admin') ? 'admin' : 'nhanvien';
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole);
             checkLoginUI(); document.getElementById('keyModal').style.display = 'none';
-            loadDay(ngayInput.value);
+            if (ngayInput.value) loadDay(ngayInput.value);
             if (window.xlRefreshAuth) window.xlRefreshAuth();
             alert('✅ ' + res.message);
         } else msg.textContent = res.message;
@@ -1153,7 +1476,7 @@ document.getElementById('btnCopyKey')?.addEventListener('click', async function(
 document.getElementById('btnLogout')?.addEventListener('click', () => {
     loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role');
     checkLoginUI(); document.getElementById('adminPanelModal').style.display = 'none';
-    loadDay(ngayInput.value);
+    if (ngayInput.value) loadDay(ngayInput.value);
     if (window.xlRefreshAuth) window.xlRefreshAuth();
 });
 
@@ -1888,7 +2211,7 @@ function gbIsWorking(r) {
 // Không tính người TĂNG CƯỜNG (ngoài cơ số), bác sĩ, hộ lý. Ký hiệu "A/B" = buổi sáng A, buổi chiều B (vd +/N = sáng làm, chiều nghỉ bù).
 // Mỗi nửa buổi xếp vào mục theo thứ tự: GB_NL_MAP (sửa tay ở đây) > mô tả ký hiệu trong sheet KyHieu > bảng mặc định GB_NL_DEFAULT.
 const GB_NL_MAP = {};   // ví dụ { 'NO': 'phep', 'DS': 'benh' } — giá trị: lam | bu | phep | benh | ct | hoc | hausan
-const GB_NL_DEFAULT = { '+': 'lam', 'X': 'lam', 'T': 'lam', 'TL': 'lam', 'TT': 'lam', 'N': 'bu', 'P': 'phep', 'DX': 'phep', 'PT': 'phep', 'PC': 'phep', 'CT': 'ct', 'H': 'hoc', 'B': 'benh', 'DS': 'benh', 'CÔ': 'benh', 'HS': 'hausan', 'TS': 'hausan' };
+const GB_NL_DEFAULT = { '+': 'lam', 'X': 'lam', 'T': 'lam', 'TN': 'lam', 'TĐ': 'lam', 'TL': 'lam', 'TT': 'lam', 'N': 'bu', 'P': 'phep', 'DX': 'phep', 'PT': 'phep', 'PC': 'phep', 'CT': 'ct', 'H': 'hoc', 'B': 'benh', 'DS': 'benh', 'CÔ': 'benh', 'HS': 'hausan', 'TS': 'hausan' };
 const GB_NL_ROWS = [['bu', ['nghi_bu', 'nghi_sang', 'nghi_chieu']], ['phep', ['nghi_phep', 'nghi_phep_sang', 'nghi_phep_chieu']], ['benh', ['nghi_benh', 'nghi_benh_sang', 'nghi_benh_chieu']],
                     ['ct', ['cong_tac', 'cong_tac_sang', 'cong_tac_chieu']], ['hoc', ['di_hoc', 'di_hoc_sang', 'di_hoc_chieu']]];
 function gbNlIsNurse(r) { return roleGroupOf(r.chucdanh) === 'DD' || /NHS|NU HO SINH|KTV|KY THUAT/.test(gbNorm(r.chucdanh)); }   // ĐD (kể cả ĐDHC, PTĐD), NHS, KTV
@@ -2326,10 +2649,10 @@ function buHtml(ten) { // dòng phía trên tên: Dư · Còn
 function trucHtml(ten) {
     const st = currentTrucStats[ten]; const parts = [];
     if (st && st.tong) {
-        if (st.thuong) parts.push(`<span class="truc-thuong">Trực: ${st.thuong}</span>`);
-        if (st.t7cn) parts.push(`<span class="truc-t7cn">T7CN: ${st.t7cn}</span>`);
-        if (st.le) parts.push(`<span class="truc-le">Lễ: ${st.le}</span>`);
-        parts.push(`<span class="truc-tong">Tổng: ${st.tong}</span>`);
+        if (st.thuong) parts.push(`<span class="truc-thuong">Trực: ${fmtSo(st.thuong)}</span>`);
+        if (st.t7cn) parts.push(`<span class="truc-t7cn">T7CN: ${fmtSo(st.t7cn)}</span>`);
+        if (st.le) parts.push(`<span class="truc-le">Lễ: ${fmtSo(st.le)}</span>`);
+        parts.push(`<span class="truc-tong">Tổng: ${fmtSo(st.tong)}</span>`);
     }
     const du = duHtml(ten); if (du) parts.push(du);
     const con = conHtml(ten); if (con) parts.push(con);
@@ -2344,7 +2667,24 @@ const DUTY_FALLBACK = { duty: ['T', 'TL', 'TT'], le: ['TL', 'TT'] };
 // Ký hiệu trực theo Xếp lịch: T = 24h · TN = 12h ngày · TĐ = 12h đêm (luôn tính là trực). Trọng số quy đổi: ca 12h = 0,5 trực (sửa số ở đây nếu cần)
 const DUTY_EXTRA = ['TN', 'TĐ'];
 const DUTY_W = { 'TN': 0.5, 'TĐ': 0.5 };
-const dutyW = v => { const w = DUTY_W[String(v || '').trim().toUpperCase()]; return w === undefined ? 1 : w; };
+function isDuty12Sym(v) {
+    const u = String(v || '').trim().toUpperCase();
+    if (!u) return false;
+    if (u === 'TN' || u === 'TĐ' || u === 'T12') return true;
+    const it = KY_HIEU[v] || Object.values(KY_HIEU || {}).find(i => i && String(i.ma).toUpperCase() === u);
+    return !!(it && isDutySym(u) && /\b12\s*(h|gi[ơờ])\b/i.test(String(it.label || '')));
+}
+const dutyW = v => {
+    const u = String(v || '').trim().toUpperCase();
+    if (DUTY_W[u] !== undefined) return DUTY_W[u];
+    return isDuty12Sym(u) ? 0.5 : 1;
+};
+// Số ngày nghỉ bù của 1 phiên trực: 24h = 1 (lễ x2 = 2); trực 12h (TN, TĐ) = 0,5 (lễ x2 = 1)
+function dutyBuDays(sym, isHoliday) {
+    if (!isDutySym(sym)) return 0;
+    const base = dutyW(sym);
+    return (isHoliday || isLeSym(sym)) ? base * 2 : base;
+}
 const fmtT = n => { const r = Math.round(n * 100) / 100; return String(r).replace('.', ','); };
 let _dutyRef = null, _dutyCache = null, _dutyWarned = false;
 function getDutyRules() {
@@ -2372,13 +2712,17 @@ function tinhTrucThang(res, year, month) {
     for (let d = 1; d <= daysInMonth; d++) {
         const dow = new Date(year, month - 1, d).getDay();
         const h = holidaysData[`${year}-${pad(month)}-${pad(d)}`];
-        type[d] = h === 'le' ? 'le' : (h === 'nghi_bu' || dow === 0 || dow === 6) ? 't7cn' : 'thuong';
+        type[d] = h === 'le' ? 'le' : (h === 'nghi_bu' || (h !== 'lam_bu' && (dow === 0 || dow === 6))) ? 't7cn' : 'thuong';
     }
     const stats = {};
     (res.employees || res.data || []).forEach(nv => {
-        const dd = nv.days || nv.chamcong || {}; const st = { le: 0, thuong: 0, t7cn: 0, tong: 0 };
+        const dd = nv.days || nv.chamcong || {}; const st = { le: 0, thuong: 0, t7cn: 0, tong: 0, nghiBu: 0 };
         for (let d = 1; d <= daysInMonth; d++) {
-            if (isDutySym(dd[d])) { const w = dutyW(dd[d]); st[isLeSym(dd[d]) ? 'le' : type[d]] += w; st.tong += w; }
+            if (isDutySym(dd[d])) {
+                const w = dutyW(dd[d]), isLe = isLeSym(dd[d]) || type[d] === 'le';
+                st[isLe ? 'le' : type[d]] += w; st.tong += w;
+                st.nghiBu += isLe ? w * 2 : w;
+            }
         }
         stats[nv.ten] = st;
     });
@@ -2479,7 +2823,9 @@ function refreshDoiTruc() {
         let tag = card.querySelector('.nv-dt');
         if (loai) {
             if (!tag) { tag = document.createElement('div'); tag.className = 'nv-dt'; card.insertBefore(tag, card.querySelector('.select-wrap')); }
-            tag.textContent = `🔄 Đổi trực · lịch: ${S || 'không có'} → ${sel.value}`; tag.title = loai;
+            const isDutyS = S && (S.toUpperCase() === 'T' || isDutySym(S));
+            const lbl = (S && !isDutyS) ? '🔄 Khác lịch xếp' : '🔄 Đổi trực';
+            tag.textContent = `${lbl} · lịch: ${S || 'không có'} → ${sel.value}`; tag.title = loai;
             card.classList.add('dt-changed'); changed.push(`${trucShort(sel.dataset.ten)} (lịch ${S || '—'} → ${sel.value})`);
         } else { if (tag) tag.remove(); card.classList.remove('dt-changed'); }
     });
@@ -2497,20 +2843,32 @@ async function applyTrucSchedule(day) {
     trucSched = { day, map, list: res.list, baseHtml: '' };
     const selects = [...gridCC.querySelectorAll('.nv-select')];
     const names = new Set(selects.map(s => trucNorm(s.dataset.ten))); currentData.forEach(r => { if (r.ck) names.add(trucNorm(r.ten)); });
-    let nT = 0, nOther = 0;
+    let nT = 0; const otherByCode = {}; const badSyms = [];
     const canFill = !isLocked && !monthLockedNow && !currentData.some(r => String(r.kyhieu || '').trim() !== '');   // chỉ điền sẵn cho ngày CHƯA chấm
     if (canFill) {
         selects.forEach(s => {
-            const code = trucCodeOf(map[trucNorm(s.dataset.ten)]); if (!code || s.value) return;
+            const rawMa = map[trucNorm(s.dataset.ten)]; if (!rawMa) return;
+            const code = trucCodeOf(rawMa);
+            if (!code) { badSyms.push(`${rawMa} (${trucShort(s.dataset.ten)})`); return; }
+            if (s.value) return;
             autoFilled[s.dataset.ten] = code; setSelectValue(s, code);
-            if (code.toUpperCase() === 'T') nT++; else nOther++;
+            const cu = code.toUpperCase();
+            if (cu === 'T' || isDutySym(code)) nT++;
+            else otherByCode[code] = (otherByCode[code] || 0) + 1;
         });
     }
     const miss = res.list.filter(x => !names.has(trucNorm(x.ten)));
     let html = '';
-    if (canFill && (nT || nOther)) html += `📅 Đã tự điền theo lịch trực: <b>${nT}</b> người trực${nOther ? `, <b>${nOther}</b> người nghỉ/ký hiệu khác` : ''}. Có thể sửa trước khi gửi — chỗ nào khác lịch sẽ báo <b>🔄 Đổi trực</b>.`;
+    const otherCodes = Object.keys(otherByCode);
+    if (canFill && (nT || otherCodes.length)) {
+        const parts = [];
+        if (nT) parts.push(`<b>${nT}</b> người trực`);
+        otherCodes.forEach(k => parts.push(`<b>${otherByCode[k]}</b> người <b>${esc(k)}</b>${KY_HIEU[k]?.label ? ' (' + esc(KY_HIEU[k].label) + ')' : ''}`));
+        html += `📅 Đã tự điền theo lịch: ${parts.join(', ')}. Có thể sửa trước khi gửi — chỗ nào khác lịch sẽ báo <b>🔄 Đổi trực / Khác lịch</b>.`;
+    }
     else if (res.list.length && !canFill) html += `📅 So với lịch trực: ${res.list.length} người có tên trong lịch ngày này.`;
     if (res.nghi) html += `<div style="margin-top:2px;">ℹ️ ${esc(res.lyDo)}: chỉ tự điền người trực, không điền ký hiệu nào khác.</div>`;
+    if (badSyms.length) html += `<div style="color:#b45309; margin-top:2px;">⚠️ Mã chưa có trong sheet KyHieu nên không tự điền được: ${esc(badSyms.join(', '))} — hãy thêm mã này vào sheet KyHieu.</div>`;
     if (miss.length) html += `<div style="color:#b45309; margin-top:2px;">⚠️ ${miss.length} người trong lịch chưa khớp tên với bảng công: ${esc(miss.map(x => x.ten).join(', '))}</div>`;
     if (res.warning) html += `<div style="color:#b45309; margin-top:2px;">ℹ️ ${esc(res.warning)}</div>`;
     trucSched.baseHtml = html;
@@ -3045,7 +3403,7 @@ async function loadLichTrucData() {
         apiFetch('GET', 'lichtruc', { date: dateVal }),
         apiFetch('GET', 'lichtruc_bs', { date: dateVal }).catch(() => null),
         apiFetch('GET', 'doitruc', { date: dateVal }).catch(() => null),
-        (weekMon >= XL_FROM ? apiFetch('GET', 'xl_tuan', { date: dateVal }).catch(() => null) : Promise.resolve(null))
+        apiFetch('GET', 'xl_tuan', weekMon >= XL_FROM ? { date: dateVal } : { date: dateVal, only_dn: '1' }).catch(() => null)
     ]);
     // Dựng dữ liệu tuần từ xl_get (dùng khi xl_tuan không có / lỗi) — cùng cấu trúc với xl_tuan
     async function xlWeekFromGet(monStr) {
@@ -3057,13 +3415,26 @@ async function loadLichTrucData() {
         const rs = await Promise.all(jobs), bad = rs.find(x => !x.r || !x.r.success);
         if (bad) return { success: false, message: (bad.r && bad.r.message) || 'Không tải được lịch xếp' };
         const map = {}; rs.forEach(x => { map[x.m + x.n] = x.r; });
-        const out = { success: true, bs: [], dd: [], hl: [], has: { bs: false, dd: false, hl: false } };
+        const out = { success: true, bs: [], dd: [], hl: [], has: { bs: false, dd: false, hl: false }, dn: [] };
+        const dnSeen = {};
         days.forEach(d => {
-            const m = d.getFullYear() + '-' + pad(d.getMonth() + 1), day = d.getDate();
+            const m = d.getFullYear() + '-' + pad(d.getMonth() + 1), day = d.getDate(), iso = m + '-' + pad(day);
             ['BS', 'DD'].forEach(n => {
                 const r = map[m + n], hlSet = {}; (r.staff || []).forEach(x => { if (x.hl) hlSet[x.ten] = 1; });
-                const items = [], hl = [];
-                ['24', 'N', 'D'].forEach(ca => Object.keys(r.grid || {}).forEach(t => { if ((r.grid[t] || {})[day] === ca) (hlSet[t] ? hl : items).push({ ten: t, ca }); }));
+                const items = [], hl = [], seen = {};
+                ['24', 'N', 'D', 'P'].forEach(ca => Object.keys(r.grid || {}).forEach(t => {
+                    if ((r.grid[t] || {})[day] !== ca) return;
+                    seen[trucNorm(t)] = 1;
+                    (hlSet[t] ? hl : items).push({ ten: t, ca });
+                }));
+                (r.daiNgay || []).forEach(x => {
+                    if (iso < x.tu || iso > x.den) return;
+                    if (!dnSeen[x.id]) { dnSeen[x.id] = 1; out.dn.push(x); }
+                    if (seen[trucNorm(x.ten)]) return;
+                    seen[trucNorm(x.ten)] = 1;
+                    const it = { ten: x.ten, ca: x.ma, dn: true, note: x.ghichu || '' };
+                    (hlSet[x.ten] ? hl : items).push(it);
+                });
                 const k = n === 'BS' ? 'bs' : 'dd'; out[k].push(items); if (items.length) out.has[k] = true;
                 if (n === 'DD') { out.hl.push(hl); if (hl.length) out.has.hl = true; }
             });
@@ -3081,8 +3452,8 @@ async function loadLichTrucData() {
 
     // ===== BÁC SĨ TRỰC (từ file lịch trực bác sĩ) — nằm trên lịch ĐD/HL =====
     let bsHtml = '';
-    const xlOk = !!(xlw && xlw.success);
-    const CA_TXT = { N: 'Ngày', D: 'Đêm', '24': '24h' };
+    const xlOk = !!(xlw && xlw.success && Array.isArray(xlw.bs));
+    const CA_TXT = { N: 'Ngày', D: 'Đêm', '24': '24h', P: 'Phép' };
     const xlBand = (arr, title, cls, bandCls) => {   // dựng khối từ dữ liệu Xếp lịch (xl_tuan)
         const maxK = Math.max(0, ...arr.map(a => (a || []).length));
         let h = `<tr><td colspan="${nCols}" class="lt-band ${bandCls || ''}">${title}</td></tr>`;
@@ -3091,7 +3462,14 @@ async function loadLichTrucData() {
             h += '<tr>';
             for (let c = 0; c < nCols; c++) {
                 const it = arr[c] && arr[c][k], wk = weekendCols.includes(c) ? 'weekend-cell ' : '';
-                h += it ? `<td class="${wk}${cls} cell-has-val"><span class="xl-lt xl-lt-${it.ca}">${esc(trucShort(it.ten))}<small>${CA_TXT[it.ca] || ''}</small></span></td>` : `<td class="${wk}${cls} cell-empty"></td>`;
+                if (it) {
+                    const isBase = it.ca === 'N' || it.ca === 'D' || it.ca === '24';
+                    const sp = isBase ? null : (window.xlSpecInfo ? window.xlSpecInfo(it.ca) : { kind: it.ca === 'P' ? 'P' : 'OT', short: CA_TXT[it.ca] || it.ca });
+                    const clsCa = isBase ? it.ca : sp.kind;
+                    const txtCa = isBase ? (CA_TXT[it.ca] || '') : sp.short;
+                    const tip = it.note ? ` title="${escAttr(it.ten + ' · ' + txtCa + ' — ' + it.note)}"` : '';
+                    h += `<td class="${wk}${cls} cell-has-val"><span class="xl-lt xl-lt-${clsCa}"${tip}>${esc(trucShort(it.ten))}<small>${esc(txtCa)}</small></span></td>`;
+                } else h += `<td class="${wk}${cls} cell-empty"></td>`;
             }
             h += '</tr>';
         }
@@ -3143,6 +3521,13 @@ async function loadLichTrucData() {
     if (!useXlBs && (!bs || !bs.success)) html += `<div style="font-size:0.72rem; color:#b45309; text-align:center; margin-bottom:6px; line-height:1.4;">⚠️ Chưa tải được lịch trực bác sĩ: ${esc((bs && bs.message) || 'máy chủ không phản hồi action lichtruc_bs (kiểm tra đã dán code LichTrucBS và triển khai lại)')}</div>`;
     else if (!useXlBs && bs && bs.warning) html += `<div style="font-size:0.68rem; color:#b45309; text-align:center; margin-bottom:6px;">ℹ️ ${esc(bs.warning)}</div>`;
     
+    if (xlw && xlw.success && Array.isArray(xlw.dn) && xlw.dn.length) {
+        const fmtD = iso => { const p = String(iso || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}` : iso; };
+        html += `<div class="lt-dn-box"><b class="t">📋 Lịch dài ngày trong tuần (Tăng cường · Hậu sản · Phép · …)</b>` + xlw.dn.map(x => {
+            const sp = window.xlSpecInfo ? window.xlSpecInfo(x.ma) : { kind: 'OT', icon: '📌', label: x.ma };
+            return `<div><span class="lt-dn-tag xl-lt-${sp.kind}">${sp.icon} ${esc(x.ma)}</span><b>${esc(x.ten)}</b> · ${esc(sp.label)} (${fmtD(x.tu)} → ${fmtD(x.den)})${x.ghichu ? ' · <span style="opacity:.85">' + esc(x.ghichu) + '</span>' : ''}</div>`;
+        }).join('') + `</div>`;
+    }
     if (dt && dt.success && Array.isArray(dt.list) && dt.list.length) {
         html += `<div class="lt-doitruc"><b class="t">🔄 Đổi trực trong tuần (${dt.list.length})</b>` + dt.list.map(x => {
             const p = String(x.ngay).split('-'); const d = p.length === 3 ? `${p[2]}/${p[1]}` : x.ngay;
@@ -3192,18 +3577,23 @@ function buildGiayHtml(ngayStr, data) {
     const d = parseNgay(ngayStr); const ngayText = `${THU[d.getDay()]} , ngày ${d.getDate()} tháng ${d.getMonth()+1} năm ${d.getFullYear()}`;
     const bySymbol = {}; data.forEach(r => { if (!r.kyhieu) return; (bySymbol[r.kyhieu] = bySymbol[r.kyhieu] || []).push(r.ten); });
     const namesOf = ma => (bySymbol[ma]||[]).map(esc).join(', '); const countOf = ma => (bySymbol[ma]||[]).length;
-    const hienDienCount = ['+', '+/N', 'N/+', 'T'].reduce((s,ma) => s + countOf(ma), 0); const vangCount = Object.values(bySymbol).reduce((s,arr) => s + arr.length, 0) - hienDienCount;
+    const presentSyms = Object.keys(bySymbol).filter(ma => ['+', '+/N', 'N/+'].includes(ma) || isDutySym(ma));
+    const hienDienCount = presentSyms.reduce((s, ma) => s + countOf(ma), 0);
+    const vangCount = Object.values(bySymbol).reduce((s, arr) => s + arr.length, 0) - hienDienCount;
     let body = `<p class="giay-summary"><strong>Tổng: ${data.length} — Hiện diện: ${hienDienCount}</strong></p>`;
     
     if (countOf('+') > 0) body += `<p>- <strong>${esc((KY_HIEU['+']||{}).label || 'Làm ngày')}:</strong> <span style="font-weight:normal;">${namesOf('+')}</span></p>`;
     if (countOf('+/N') > 0) body += `<p class="sub">+ <strong>Làm sáng:</strong> <span style="font-weight:normal;">${namesOf('+/N')}</span></p>`;
     if (countOf('N/+') > 0) body += `<p class="sub">+ <strong>Làm chiều:</strong> <span style="font-weight:normal;">${namesOf('N/+')}</span></p>`;
-    if (countOf('T') > 0) body += `<p>- <strong>Trực:</strong> <span style="font-weight:normal;">${namesOf('T')}</span></p>`;
+    presentSyms.filter(ma => isDutySym(ma)).forEach(ma => {
+        const lbl = ma === 'T' ? 'Trực 24h' : (ma === 'TN' ? 'Trực ngày 12h (TN)' : (ma === 'TĐ' ? 'Trực đêm 12h (TĐ)' : ((KY_HIEU[ma] && KY_HIEU[ma].label) || ('Trực ' + ma))));
+        body += `<p>- <strong>${esc(lbl)}:</strong> <span style="font-weight:normal;">${namesOf(ma)}</span></p>`;
+    });
     
     if (vangCount > 0) { 
         body += `<p class="giay-vang-header"><strong>Vắng: ${vangCount}</strong></p>`; 
         for (const ma in KY_HIEU) {
-            if (!['+', '+/N', 'N/+', 'T'].includes(ma) && countOf(ma) > 0) {
+            if (!presentSyms.includes(ma) && countOf(ma) > 0) {
                 body += `<p>- <strong>${esc((KY_HIEU[ma] && KY_HIEU[ma].label) || ma)}:</strong> <span style="font-weight:normal;">${namesOf(ma)}</span></p>`; 
             }
         }
@@ -3751,7 +4141,7 @@ async function loadBaoCao() {
             (res.employees || res.data || []).forEach(nv => {
                 if (!nv || !nv.ten) return;
                 let e = emp[nv.ten];
-                if (!e) { e = emp[nv.ten] = { ten: nv.ten, cd: '', counts: {}, total: 0, trucLe: 0, nghiBu: 0, ex: {}, mLv: {} }; order.push(nv.ten); }
+                if (!e) { e = emp[nv.ten] = { ten: nv.ten, cd: '', counts: {}, total: 0, trucLe: 0, nghiBu: 0, nghiBuDuoc: 0, ex: {}, mLv: {} }; order.push(nv.ten); }
                 e.cd = nv.chucdanh || nv.cd || e.cd || cdNow[nv.ten] || '';
                 const dd = nv.days || nv.chamcong || {};
                 for (let day = 1; day <= dim; day++) {
@@ -3759,7 +4149,13 @@ async function loadBaoCao() {
                     const k = bcCanonSymbol(dd[day]); if (!k) continue; if (selSym && !selSym.has(k)) continue;
                     const w = bcWeight(k);
                     if (w) for (const x in w) { if (x === 'lv') e.mLv[months[i]] = (e.mLv[months[i]] || 0) + w.lv; e.ex[x] = (e.ex[x] || 0) + w[x]; }
-                    if (bcIsTrucLe(k)) { e.trucLe++; e.nghiBu += HE_SO_BU_LE; }
+                    if (isDutySym(k)) {
+                        const isoDay = `${yy}-${pad(mm)}-${pad(day)}`;
+                        const isLeDay = bcIsTrucLe(k) || holidaysData[isoDay] === 'le';
+                        const dw = dutyW(k); // 24h = 1; 12h (TN, TĐ) = 0.5
+                        e.nghiBuDuoc += isLeDay ? dw * HE_SO_BU_LE : dw;
+                        if (isLeDay) { e.trucLe += dw; e.nghiBu += dw * HE_SO_BU_LE; }
+                    }
                     e.counts[k] = (e.counts[k] || 0) + 1; e.total++; symTotal[k] = (symTotal[k] || 0) + 1;
                 }
             });
@@ -3770,37 +4166,37 @@ async function loadBaoCao() {
         let rows = order.map(t => emp[t]).filter(e => (!group || roleGroupOf(e.cd) === group) && (!selEmp || selEmp.has(e.ten)) && (!selSym || e.total > 0));
         const symsUsed = new Set(); rows.forEach(e => Object.keys(e.counts).forEach(k => symsUsed.add(k)));
         const syms = [...Object.keys(KY_HIEU).filter(k => symsUsed.has(k)), ...[...symsUsed].filter(k => !KY_HIEU[k]).sort()];
-        const totals = {}; let grand = 0, totLe = 0, totBu = 0; rows.forEach(e => { syms.forEach(k => totals[k] = (totals[k] || 0) + (e.counts[k] || 0)); grand += e.total; totLe += e.trucLe; totBu += e.nghiBu; });
+        const totals = {}; let grand = 0, totLe = 0, totBu = 0, totBuDuoc = 0; rows.forEach(e => { syms.forEach(k => totals[k] = (totals[k] || 0) + (e.counts[k] || 0)); grand += e.total; totLe += e.trucLe; totBu += e.nghiBu; totBuDuoc += e.nghiBuDuoc; });
         const groupLabel = document.getElementById('bcGroup').selectedOptions[0].textContent;
         const exTot = {}; BC_EXTRA.forEach(x => exTot[x.k] = rows.reduce((a, e) => a + (e.ex[x.k] || 0), 0));
         const EXC = selSym ? BC_EXTRA.filter(x => exTot[x.k] > 0) : BC_EXTRA;
-        bcLast = { rg, rows, syms, totals, grand, groupLabel, totLe, totBu, exTot, exCols: EXC, nMonths: months.length };
+        bcLast = { rg, rows, syms, totals, grand, groupLabel, totLe, totBu, totBuDuoc, exTot, exCols: EXC, nMonths: months.length };
         const days = Math.round((rg.to - rg.from) / 86400000) + 1;
         info.innerHTML = `<b>${esc(rg.label)}</b> · ${months.length} tháng · ${days} ngày · ${rows.length} nhân viên (${esc(groupLabel)})` + (selSym ? ` · ký hiệu: <b>${esc([...selSym].join(', ') || 'không chọn')}</b>` : '') + (missing ? ` · <span style="color:#ea580c">⚠️ ${missing} tháng chưa có dữ liệu</span>` : '');
-        document.getElementById('bcSum').innerHTML = `<div class="bc-chip" style="--c:#dc2626"><b>${totLe}</b>Trực lễ (${esc(getLeSyms().join('/') || 'chưa đặt trong KyHieu')})</div><div class="bc-chip" style="--c:#16a34a"><b>${fmtSo(totBu)}</b>Nghỉ bù (×${HE_SO_BU_LE})</div>` + EXC.filter(x => x.k !== 'thang').map(x => `<div class="bc-chip" style="--c:${x.c}"><b>${fmtSo(exTot[x.k])}</b>${esc(x.t)}</div>`).join('') + syms.map(k => { const c = KY_HIEU[k]?.color || ''; return `<div class="bc-chip"${c ? ` style="--c:${escAttr(c)}"` : ''}><b>${totals[k]}</b>${esc(k)} · ${esc(KY_HIEU[k]?.label || 'Khác')}</div>`; }).join('');
+        document.getElementById('bcSum').innerHTML = `<div class="bc-chip" style="--c:#0f766e" title="Trực 24h: 1 thường / 2 lễ · Trực 12h (TN, TĐ): 0,5 thường / 1 lễ (×2)"><b>${fmtSo(totBuDuoc)}</b>Nghỉ bù được hưởng</div><div class="bc-chip" style="--c:#dc2626"><b>${fmtSo(totLe)}</b>Trực lễ (quy đổi 24h)</div><div class="bc-chip" style="--c:#16a34a"><b>${fmtSo(totBu)}</b>Nghỉ bù lễ (×${HE_SO_BU_LE})</div>` + EXC.filter(x => x.k !== 'thang').map(x => `<div class="bc-chip" style="--c:${x.c}"><b>${fmtSo(exTot[x.k])}</b>${esc(x.t)}</div>`).join('') + syms.map(k => { const c = KY_HIEU[k]?.color || ''; return `<div class="bc-chip"${c ? ` style="--c:${escAttr(c)}"` : ''}><b>${totals[k]}</b>${esc(k)} · ${esc(KY_HIEU[k]?.label || 'Khác')}</div>`; }).join('');
         if (!rows.length) { document.getElementById('bcContent').innerHTML = '<div style="padding:30px; text-align:center; color:#94a3b8;">Không có dữ liệu chấm công trong kỳ này.</div>'; return; }
         const th = syms.map(k => `<th title="${escAttr(KY_HIEU[k]?.label || '')}"${KY_HIEU[k]?.color ? ` style="color:${escAttr(KY_HIEU[k].color)}"` : ''}>${esc(k)}</th>`).join('');
-        const body = rows.map((e, i) => `<tr><td>${i+1}</td><td class="name">${esc(e.ten)}</td><td>${esc(e.cd)}</td>${syms.map(k => e.counts[k] ? `<td>${e.counts[k]}</td>` : '<td class="zero">0</td>').join('')}<td class="tot">${e.total}</td><td class="${e.trucLe ? 'le' : 'zero'}">${e.trucLe}</td><td class="${e.nghiBu ? 'bu' : 'zero'}">${fmtSo(e.nghiBu)}</td>${EXC.map(x => e.ex[x.k] ? `<td style="font-weight:700">${fmtSo(e.ex[x.k])}</td>` : '<td class="zero">0</td>').join('')}</tr>`).join('');
-        document.getElementById('bcContent').innerHTML = `<table class="bc-table"><thead><tr><th>STT</th><th class="name">Họ và tên</th><th>Chức danh</th>${th}<th>Tổng</th><th style="color:#dc2626">Trực lễ</th><th style="color:#16a34a">Nghỉ bù ×${HE_SO_BU_LE}</th>${EXC.map(x => `<th style="color:${x.c}">${esc(x.t)}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot><tr><td></td><td class="name" style="background:#f1f5f9">Tổng cộng</td><td></td>${syms.map(k => `<td>${totals[k]}</td>`).join('')}<td class="tot">${grand}</td><td class="le">${totLe}</td><td class="bu">${fmtSo(totBu)}</td>${EXC.map(x => `<td>${fmtSo(exTot[x.k])}</td>`).join('')}</tr></tfoot></table>`;
+        const body = rows.map((e, i) => `<tr><td>${i+1}</td><td class="name">${esc(e.ten)}</td><td>${esc(e.cd)}</td>${syms.map(k => e.counts[k] ? `<td>${e.counts[k]}</td>` : '<td class="zero">0</td>').join('')}<td class="tot">${e.total}</td><td class="${e.trucLe ? 'le' : 'zero'}">${fmtSo(e.trucLe)}</td><td class="${e.nghiBu ? 'bu' : 'zero'}">${fmtSo(e.nghiBu)}</td><td class="${e.nghiBuDuoc ? 'bu' : 'zero'}" style="color:#0f766e">${fmtSo(e.nghiBuDuoc)}</td>${EXC.map(x => e.ex[x.k] ? `<td style="font-weight:700">${fmtSo(e.ex[x.k])}</td>` : '<td class="zero">0</td>').join('')}</tr>`).join('');
+        document.getElementById('bcContent').innerHTML = `<table class="bc-table"><thead><tr><th>STT</th><th class="name">Họ và tên</th><th>Chức danh</th>${th}<th>Tổng</th><th style="color:#dc2626">Trực lễ</th><th style="color:#16a34a">Nghỉ bù lễ ×${HE_SO_BU_LE}</th><th style="color:#0f766e" title="Trực 24h: 1 thường / 2 lễ · Trực 12h (TN, TĐ): 0,5 thường / 1 lễ">Nghỉ bù được hưởng</th>${EXC.map(x => `<th style="color:${x.c}">${esc(x.t)}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot><tr><td></td><td class="name" style="background:#f1f5f9">Tổng cộng</td><td></td>${syms.map(k => `<td>${totals[k]}</td>`).join('')}<td class="tot">${grand}</td><td class="le">${fmtSo(totLe)}</td><td class="bu">${fmtSo(totBu)}</td><td class="bu" style="color:#0f766e">${fmtSo(totBuDuoc)}</td>${EXC.map(x => `<td>${fmtSo(exTot[x.k])}</td>`).join('')}</tr></tfoot></table>`;
         document.getElementById('btnBcExcel').disabled = false;
     } catch (e) { info.innerHTML = `<span style="color:#dc2626">⚠️ Lỗi: ${esc(e.message)}</span>`; }
     finally { btn.disabled = false; btn.textContent = '🔍 Xem báo cáo'; }
 }
 function exportBaoCaoExcel() {
     if (!bcLast || typeof XLSX === 'undefined') return;
-    const { rg, rows, syms, totals, grand, groupLabel, totLe, totBu, exTot } = bcLast; const EXC = bcLast.exCols || BC_EXTRA; const NX = EXC.length;
+    const { rg, rows, syms, totals, grand, groupLabel, totLe, totBu, totBuDuoc, exTot } = bcLast; const EXC = bcLast.exCols || BC_EXTRA; const NX = EXC.length;
     const thin = { style: 'thin', color: { rgb: '000000' } }; const B = { top: thin, bottom: thin, left: thin, right: thin };
-    const ws = {}; const ncol = 6 + NX + syms.length;
+    const ws = {}; const ncol = 7 + NX + syms.length;
     const put = (r, c, v, o = {}) => { ws[XLSX.utils.encode_cell({ r, c })] = { v, t: typeof v === 'number' ? 'n' : 's', s: { font: { name: 'Times New Roman', sz: o.sz || 12, bold: !!o.b }, alignment: { horizontal: o.h || 'center', vertical: 'center', wrapText: true }, ...(o.nb ? {} : { border: B }), ...(o.fill ? { fill: { patternType: 'solid', fgColor: { rgb: o.fill } } } : {}) } }; };
     put(0, 0, 'BÁO CÁO TỔNG HỢP CHẤM CÔNG - KHOA CẤP CỨU', { b: true, sz: 14, nb: true });
     put(1, 0, `${rg.label} · ${groupLabel}`, { nb: true });
-    const hdr = ['STT', 'Họ và tên', 'Chức danh', ...syms.map(k => KY_HIEU[k] ? `${k}\n${KY_HIEU[k].label}` : k), 'Tổng', 'Trực lễ', `Nghỉ bù (×${HE_SO_BU_LE})`, ...EXC.map(x => x.t)];
+    const hdr = ['STT', 'Họ và tên', 'Chức danh', ...syms.map(k => KY_HIEU[k] ? `${k}\n${KY_HIEU[k].label}` : k), 'Tổng', 'Trực lễ', `Nghỉ bù lễ (×${HE_SO_BU_LE})`, 'Nghỉ bù được hưởng', ...EXC.map(x => x.t)];
     hdr.forEach((h, c) => put(3, c, h, { b: true, fill: 'E2E8F0' }));
-    rows.forEach((e, i) => { const r = 4 + i; put(r, 0, i + 1); put(r, 1, e.ten, { h: 'left' }); put(r, 2, e.cd || ''); syms.forEach((k, j) => put(r, 3 + j, e.counts[k] || 0)); put(r, 3 + syms.length, e.total, { b: true }); put(r, 4 + syms.length, e.trucLe); put(r, 5 + syms.length, e.nghiBu); EXC.forEach((x, j) => put(r, 6 + syms.length + j, e.ex[x.k] || 0)); });
+    rows.forEach((e, i) => { const r = 4 + i; put(r, 0, i + 1); put(r, 1, e.ten, { h: 'left' }); put(r, 2, e.cd || ''); syms.forEach((k, j) => put(r, 3 + j, e.counts[k] || 0)); put(r, 3 + syms.length, e.total, { b: true }); put(r, 4 + syms.length, e.trucLe); put(r, 5 + syms.length, e.nghiBu); put(r, 6 + syms.length, e.nghiBuDuoc, { b: true }); EXC.forEach((x, j) => put(r, 7 + syms.length + j, e.ex[x.k] || 0)); });
     const fr = 4 + rows.length; put(fr, 0, '', { fill: 'F1F5F9' }); put(fr, 1, 'Tổng cộng', { b: true, h: 'left', fill: 'F1F5F9' }); put(fr, 2, '', { fill: 'F1F5F9' });
-    syms.forEach((k, j) => put(fr, 3 + j, totals[k], { b: true, fill: 'F1F5F9' })); put(fr, 3 + syms.length, grand, { b: true, fill: 'F1F5F9' }); put(fr, 4 + syms.length, totLe, { b: true, fill: 'F1F5F9' }); put(fr, 5 + syms.length, totBu, { b: true, fill: 'F1F5F9' }); EXC.forEach((x, j) => put(fr, 6 + syms.length + j, exTot[x.k], { b: true, fill: 'F1F5F9' }));
+    syms.forEach((k, j) => put(fr, 3 + j, totals[k], { b: true, fill: 'F1F5F9' })); put(fr, 3 + syms.length, grand, { b: true, fill: 'F1F5F9' }); put(fr, 4 + syms.length, totLe, { b: true, fill: 'F1F5F9' }); put(fr, 5 + syms.length, totBu, { b: true, fill: 'F1F5F9' }); put(fr, 6 + syms.length, totBuDuoc, { b: true, fill: 'F1F5F9' }); EXC.forEach((x, j) => put(fr, 7 + syms.length + j, exTot[x.k], { b: true, fill: 'F1F5F9' }));
     ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: ncol - 1 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: ncol - 1 } }];
-    ws['!cols'] = [{ wch: 5 }, { wch: 26 }, { wch: 11 }, ...syms.map(() => ({ wch: 10 })), { wch: 8 }, { wch: 9 }, { wch: 12 }, ...EXC.map(() => ({ wch: 12 }))];
+    ws['!cols'] = [{ wch: 5 }, { wch: 26 }, { wch: 11 }, ...syms.map(() => ({ wch: 10 })), { wch: 8 }, { wch: 9 }, { wch: 12 }, { wch: 14 }, ...EXC.map(() => ({ wch: 12 }))];
     ws['!rows'] = [{ hpt: 22 }, {}, {}, { hpt: 42 }];
     ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: fr, c: ncol - 1 } });
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Bao cao');
@@ -3830,7 +4226,10 @@ function buildChamTrucSheet(year, month, daysInMonth, employeesList) {
     const THU_DAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
     const ws = {}; const merges = []; let maxR = 0;
     const dayCol = d => 1 + d;                       // ngày 1 -> cột C (index 2)
-    const cTh = 2 + daysInMonth, cT7 = cTh + 1, cLe = cTh + 2, cTong = cTh + 3, cT24 = cTh + 4, cTN = cTh + 5, cTD = cTh + 6, cEnd = cTD;
+    // Nhóm 1: Trực 24h (Thường | T7,CN | Lễ | Tổng) · Nhóm 2: Trực 12h (Thường | T7,CN | Lễ | Tổng) · Chi tiết 12h (TN | TĐ) · Tổng quy đổi (24h) · Nghỉ bù (ngày)
+    const c24Th = 2 + daysInMonth, c24T7 = c24Th + 1, c24Le = c24Th + 2, c24Tong = c24Th + 3;
+    const c12Th = c24Tong + 1, c12T7 = c12Th + 1, c12Le = c12Th + 2, c12Tong = c12Th + 3;
+    const cTN = c12Tong + 1, cTD = cTN + 1, cQuyDoi = cTD + 1, cNghiBu = cQuyDoi + 1, cEnd = cNghiBu;
     const colL = c => XLSX.utils.encode_col(c);
 
     const put = (r, c, v, o = {}) => {
@@ -3851,13 +4250,13 @@ function buildChamTrucSheet(year, month, daysInMonth, employeesList) {
         if (r1 !== r2 || c1 !== c2) merges.push({ s: { r: r1, c: c1 }, e: { r: r2, c: c2 } });
     };
 
-    // Phân loại từng ngày: thường / T7-CN / lễ
+    // Phân loại từng ngày: thường / T7-CN (nghỉ bù) / lễ (ngày làm bù tính là ngày thường)
     const type = {}; const weekend = {};
     for (let d = 1; d <= daysInMonth; d++) {
         const dow = new Date(year, month - 1, d).getDay();
         const h = holidaysData[`${year}-${pad(month)}-${pad(d)}`];
         weekend[d] = (dow === 0 || dow === 6);
-        type[d] = h === 'le' ? 'le' : (h === 'nghi_bu' || weekend[d]) ? 't7cn' : 'thuong';
+        type[d] = h === 'le' ? 'le' : (h === 'nghi_bu' || (h !== 'lam_bu' && weekend[d])) ? 't7cn' : 'thuong';
     }
     // Gom các ngày liền nhau thành dải ô để công thức COUNTIF ngắn gọn
     const rangesOf = (key, r) => {
@@ -3869,21 +4268,25 @@ function buildChamTrucSheet(year, month, daysInMonth, employeesList) {
         }
         return out;
     };
-    const countF = (key, r) => {
-        // Ký hiệu trực thường (cột "Trực" sheet KyHieu): đếm theo loại ngày; ký hiệu "Trực lễ": luôn tính vào Trực lễ (toàn hàng)
-        const plain = getDutySyms().filter(k => !isLeSym(k)); const parts = [];
-        const wf = k => dutyW(k) === 1 ? '' : dutyW(k) + '*';   // ca 12h (TN, TĐ) tính 0,5 trực
-        rangesOf(key, r).forEach(x => plain.forEach(k => parts.push(`${wf(k)}COUNTIF(${x},"${qf(k)}")`)));
-        if (key === 'le') { const all = `${colL(dayCol(1))}${r + 1}:${colL(dayCol(daysInMonth))}${r + 1}`; getLeSyms().forEach(k => parts.push(`${wf(k)}COUNTIF(${all},"${qf(k)}")`)); }
+    const allDuty = getDutySyms();
+    const syms24 = allDuty.filter(k => !isDuty12Sym(k)), plain24 = syms24.filter(k => !isLeSym(k)), le24 = syms24.filter(k => isLeSym(k));
+    const syms12 = allDuty.filter(k => isDuty12Sym(k)),  plain12 = syms12.filter(k => !isLeSym(k)), le12 = syms12.filter(k => isLeSym(k));
+    const countGroupF = (plainSyms, leSyms, key, r) => {
+        const parts = [];
+        rangesOf(key, r).forEach(x => plainSyms.forEach(k => parts.push(`COUNTIF(${x},"${qf(k)}")`)));
+        if (key === 'le' && leSyms.length) {
+            const all = `${colL(dayCol(1))}${r + 1}:${colL(dayCol(daysInMonth))}${r + 1}`;
+            leSyms.forEach(k => parts.push(`COUNTIF(${all},"${qf(k)}")`));
+        }
         return parts.length ? parts.join('+') : '0';
     };
 
     // Chỉ lấy người có ít nhất 1 ngày trực
     const list = employeesList.filter(nv => { const dd = nv.days || nv.chamcong || {}; for (let d = 1; d <= daysInMonth; d++) if (isDutySym(dd[d])) return true; return false; });
     if (list.length === 0) return null;
-    // Ngày có người chấm TL/TT (trực lễ) -> tô vàng, khác màu T7/CN (hồng)
+    // Ngày lễ (từ bảng Ngày lễ hoặc có người chấm TL/TT) -> tô vàng, khác màu T7/CN (hồng)
     const leDay = {};
-    for (let d = 1; d <= daysInMonth; d++) leDay[d] = list.some(nv => isLeSym((nv.days || nv.chamcong || {})[d]));
+    for (let d = 1; d <= daysInMonth; d++) leDay[d] = type[d] === 'le' || list.some(nv => isLeSym((nv.days || nv.chamcong || {})[d]));
 
     // ---- Tiêu đề ----
     box(0, 0, 0, cEnd, 'BỆNH VIỆN PHỔI ĐỒNG NAI\nKHOA BỆNH CẤP CỨU', { b: true, h: 'left', border: false });
@@ -3894,39 +4297,92 @@ function buildChamTrucSheet(year, month, daysInMonth, employeesList) {
     box(3, 0, 5, 0, 'STT', { b: true, wrap: false }); box(3, 1, 5, 1, 'Họ và tên', { b: true, wrap: false });
     box(3, 2, 3, 1 + daysInMonth, 'Ngày trong tháng', { b: true });
     for (let d = 1; d <= daysInMonth; d++) {
-        const dow = new Date(year, month - 1, d).getDay(); const o = { b: true, fill: leDay[d] ? 'FEF08A' : weekend[d] ? 'FFD9D9' : undefined };
+        const dow = new Date(year, month - 1, d).getDay(); const o = { b: true, fill: leDay[d] ? 'FEF08A' : (type[d] === 't7cn' ? 'FFD9D9' : undefined) };
         put(4, dayCol(d), pad(d), { ...o, z: '@' }); put(5, dayCol(d), THU_DAY[dow], o);
     }
-    box(3, cTh, 5, cTh, 'Trực thường', { b: true, wrap: false }); box(3, cT7, 5, cT7, 'Trực T7, CN', { b: true, wrap: false });
-    box(3, cLe, 5, cLe, 'Trực lễ', { b: true, wrap: false }); box(3, cTong, 5, cTong, 'Tổng cộng', { b: true, wrap: false });
-    box(3, cT24, 3, cTD, 'Số lượt trực', { b: true }); box(4, cT24, 5, cT24, 'T (24h)', { b: true, wrap: false }); box(4, cTN, 5, cTN, 'TN (12h ngày)', { b: true, wrap: false }); box(4, cTD, 5, cTD, 'TĐ (12h đêm)', { b: true, wrap: false });
+    box(3, c24Th, 3, c24Tong, 'Trực 24h', { b: true, fill: 'FEE2E2' });
+    box(4, c24Th, 5, c24Th, 'Thường', { b: true, fill: 'FEF2F2' });
+    box(4, c24T7, 5, c24T7, 'T7, CN', { b: true, fill: 'FEF2F2' });
+    box(4, c24Le, 5, c24Le, 'Lễ', { b: true, fill: 'FEF2F2' });
+    box(4, c24Tong, 5, c24Tong, 'Tổng 24h', { b: true, fill: 'FEE2E2' });
+
+    box(3, c12Th, 3, c12Tong, 'Trực 12h (TN, TĐ)', { b: true, fill: 'E0F2FE' });
+    box(4, c12Th, 5, c12Th, 'Thường', { b: true, fill: 'F0F9FF' });
+    box(4, c12T7, 5, c12T7, 'T7, CN', { b: true, fill: 'F0F9FF' });
+    box(4, c12Le, 5, c12Le, 'Lễ', { b: true, fill: 'F0F9FF' });
+    box(4, c12Tong, 5, c12Tong, 'Tổng 12h', { b: true, fill: 'E0F2FE' });
+
+    box(3, cTN, 3, cTD, 'Chi tiết 12h', { b: true, fill: 'FEF3C7' });
+    box(4, cTN, 5, cTN, 'TN (Ngày)', { b: true, fill: 'FFFBEB' });
+    box(4, cTD, 5, cTD, 'TĐ (Đêm)', { b: true, fill: 'EFF6FF' });
+
+    box(3, cQuyDoi, 5, cQuyDoi, 'Tổng quy đổi\n(24h)', { b: true, fill: 'DCFCE7' });
+    box(3, cNghiBu, 5, cNghiBu, 'Nghỉ bù\n(ngày)', { b: true, fill: 'CCFBF1' });
 
     // ---- Dữ liệu ----
     const rowH = {}; const R0 = 6;
+    const sumCols = { th24: 0, t724: 0, le24: 0, tot24: 0, th12: 0, t712: 0, le12: 0, tot12: 0, tn: 0, td: 0, qd: 0, nb: 0 };
     list.forEach((nv, i) => {
         const r = R0 + i; const dd = nv.days || nv.chamcong || {};
-        let th = 0, t7 = 0, le = 0, n24 = 0, nTN = 0, nTD = 0;
+        let th24 = 0, t724 = 0, le24v = 0, th12 = 0, t712 = 0, le12v = 0, nTN = 0, nTD = 0;
         put(r, 0, i + 1, {}); put(r, 1, nv.ten, { h: 'left', wrap: false });
         for (let d = 1; d <= daysInMonth; d++) {
             const isT = isDutySym(dd[d]); const sym = String(dd[d] || '').trim().toUpperCase();
-            if (isT) { const w = dutyW(sym); if (isLeSym(sym) || type[d] === 'le') le += w; else if (type[d] === 't7cn') t7 += w; else th += w; if (sym === 'TN') nTN++; else if (sym === 'TĐ') nTD++; else n24++; }
-            put(r, dayCol(d), isT ? sym : '', { fill: (isT && isLeSym(sym)) ? 'FEF08A' : (isT && sym === 'TN') ? 'FFE699' : (isT && sym === 'TĐ') ? 'BDD7EE' : leDay[d] ? 'FEF9C3' : weekend[d] ? 'FFD9D9' : undefined });
+            if (isT) {
+                const is12 = isDuty12Sym(sym);
+                const bucket = (isLeSym(sym) || type[d] === 'le') ? 'le' : (type[d] === 't7cn' ? 't7' : 'th');
+                if (is12) {
+                    if (bucket === 'le') le12v++; else if (bucket === 't7') t712++; else th12++;
+                    if (sym === 'TN') nTN++; else if (sym === 'TĐ') nTD++;
+                } else {
+                    if (bucket === 'le') le24v++; else if (bucket === 't7') t724++; else th24++;
+                }
+            }
+            put(r, dayCol(d), isT ? sym : '', { fill: (isT && isLeSym(sym)) ? 'FEF08A' : (isT && sym === 'TN') ? 'FFE699' : (isT && sym === 'TĐ') ? 'BDD7EE' : leDay[d] ? 'FEF9C3' : (type[d] === 't7cn' ? 'FFD9D9' : undefined) });
         }
-        put(r, cTh, th, { f: countF('thuong', r) }); put(r, cT7, t7, { f: countF('t7cn', r) }); put(r, cLe, le, { f: countF('le', r) });
-        put(r, cTong, th + t7 + le, { f: `${colL(cTh)}${r + 1}+${colL(cT7)}${r + 1}+${colL(cLe)}${r + 1}` });
-        const allR = `${colL(dayCol(1))}${r + 1}:${colL(dayCol(daysInMonth))}${r + 1}`;
-        put(r, cT24, n24, { f: getDutySyms().filter(k => k !== 'TN' && k !== 'TĐ').map(k => `COUNTIF(${allR},"${qf(k)}")`).join('+') || '0' });
-        put(r, cTN, nTN, { f: `COUNTIF(${allR},"TN")` }); put(r, cTD, nTD, { f: `COUNTIF(${allR},"TĐ")` });
+        const tot24 = th24 + t724 + le24v, tot12 = th12 + t712 + le12v, qd = tot24 + 0.5 * tot12;
+        const nb = (th24 + t724) + 2 * le24v + 0.5 * (th12 + t712) + 1 * le12v; // 24h: 1 thường / x2 lễ; 12h (TN, TĐ): 0,5 thường / x2 (= 1) lễ
+        sumCols.th24 += th24; sumCols.t724 += t724; sumCols.le24 += le24v; sumCols.tot24 += tot24;
+        sumCols.th12 += th12; sumCols.t712 += t712; sumCols.le12 += le12v; sumCols.tot12 += tot12;
+        sumCols.tn += nTN; sumCols.td += nTD; sumCols.qd += qd; sumCols.nb += nb;
+
+        const rr = r + 1;
+        put(r, c24Th, th24, { f: countGroupF(plain24, le24, 'thuong', r) });
+        put(r, c24T7, t724, { f: countGroupF(plain24, le24, 't7cn', r) });
+        put(r, c24Le, le24v, { f: countGroupF(plain24, le24, 'le', r) });
+        put(r, c24Tong, tot24, { b: true, f: `${colL(c24Th)}${rr}+${colL(c24T7)}${rr}+${colL(c24Le)}${rr}` });
+
+        put(r, c12Th, th12, { f: countGroupF(plain12, le12, 'thuong', r) });
+        put(r, c12T7, t712, { f: countGroupF(plain12, le12, 't7cn', r) });
+        put(r, c12Le, le12v, { f: countGroupF(plain12, le12, 'le', r) });
+        put(r, c12Tong, tot12, { b: true, f: `${colL(c12Th)}${rr}+${colL(c12T7)}${rr}+${colL(c12Le)}${rr}` });
+
+        const allR = `${colL(dayCol(1))}${rr}:${colL(dayCol(daysInMonth))}${rr}`;
+        put(r, cTN, nTN, { f: `COUNTIF(${allR},"TN")` });
+        put(r, cTD, nTD, { f: `COUNTIF(${allR},"TĐ")` });
+        put(r, cQuyDoi, qd, { b: true, f: `${colL(c24Tong)}${rr}+0.5*${colL(c12Tong)}${rr}` });
+        put(r, cNghiBu, nb, { b: true, f: `(${colL(c24Th)}${rr}+${colL(c24T7)}${rr})+2*${colL(c24Le)}${rr}+0.5*(${colL(c12Th)}${rr}+${colL(c12T7)}${rr})+${colL(c12Le)}${rr}` });
         rowH[r] = 15.75; // tên không xuống dòng -> cột Họ và tên tự giãn
     });
-    const last = R0 + list.length - 1;
+    const lastEmp = R0 + list.length - 1;
+
+    // ---- Dòng Tổng cộng ----
+    const totR = lastEmp + 1;
+    box(totR, 0, totR, 1 + daysInMonth, 'Tổng cộng', { b: true, fill: 'F1F5F9' });
+    const sumPairs = [
+        [c24Th, sumCols.th24], [c24T7, sumCols.t724], [c24Le, sumCols.le24], [c24Tong, sumCols.tot24],
+        [c12Th, sumCols.th12], [c12T7, sumCols.t712], [c12Le, sumCols.le12], [c12Tong, sumCols.tot12],
+        [cTN, sumCols.tn], [cTD, sumCols.td], [cQuyDoi, sumCols.qd], [cNghiBu, sumCols.nb]
+    ];
+    sumPairs.forEach(([c, val]) => put(totR, c, val, { b: true, fill: 'F1F5F9', f: `SUM(${colL(c)}${R0 + 1}:${colL(c)}${lastEmp + 1})` }));
+    rowH[totR] = 18;
 
     // ---- Chữ ký: Trưởng khoa (BSTK) & Người chấm công (ĐDHC) ----
     const roleList = s => String(s || '').toUpperCase().split(',').map(x => x.trim()).filter(Boolean);
     const findBy = roles => { for (const nv of employeesList) { const cd = String(nv.chucdanh || '').toUpperCase(); if (cd && roles.some(r => cd === r || cd.includes(r))) return nv; } return null; };
     const tk = findBy(roleList(rolesBsTkKhoa)); const cc = findBy(roleList(rolesDdHcKhoa));
-    box(last + 1, 0, last + 1, cEnd, 'Ghi chú: T = trực 24h · TN = trực ngày 12h · TĐ = trực đêm 12h. Các cột Trực thường / T7, CN / Trực lễ / Tổng cộng quy đổi: T = 1 trực, TN và TĐ = 0,5 trực.', { sz: 11, i: true, h: 'left', border: false });
-    const sr = last + 3, nr = last + 8;
+    box(totR + 1, 0, totR + 1, cEnd, 'Ghi chú: T = trực 24h · TN = trực ngày 12h · TĐ = trực đêm 12h. Nghỉ bù: Trực 24h = 1 ngày thường, ×2 (= 2 ngày) ngày lễ · Trực 12h (TN, TĐ) = 0,5 ngày thường, ×2 (= 1 ngày) ngày lễ. Tổng quy đổi (24h) = Tổng 24h + 0,5 × Tổng 12h.', { sz: 11, i: true, h: 'left', border: false });
+    const sr = totR + 3, nr = totR + 8;
     const sigStart = Math.max(3, cEnd - 8), sigEnd = Math.max(sigStart + 1, cEnd - 4);
     box(sr, 1, sr, 2, 'Trưởng khoa', { sz: 14, b: true, border: false });
     box(sr, sigStart, sr, sigEnd, 'Người chấm công', { sz: 14, b: true, border: false });
@@ -3939,9 +4395,8 @@ function buildChamTrucSheet(year, month, daysInMonth, employeesList) {
     ws['!rows'] = rows;
     const fitW = (t, min) => Math.max(min, Math.ceil(String(t).length * 1.25) + 2); // độ rộng cột vừa chữ (Times New Roman 12, đậm)
     const nameW = fitW(list.reduce((m, nv) => String(nv.ten || '').length > m.length ? String(nv.ten || '') : m, 'Họ và tên'), 22.9);
-    const tightW = t => Math.ceil(String(t).length * 1.0) + 1.5; // cột tổng: vừa khít chữ đậm
-    const cols = [{ wch: 5.5 }, { wch: nameW }]; for (let d = 1; d <= daysInMonth; d++) cols.push({ wch: 5 });
-    cols.push({ wch: tightW('Trực thường') }, { wch: tightW('Trực T7, CN') }, { wch: tightW('Trực lễ') }, { wch: tightW('Tổng cộng') }, { wch: tightW('T (24h)') }, { wch: tightW('TN (12h ngày)') }, { wch: tightW('TĐ (12h đêm)') });
+    const cols = [{ wch: 5.5 }, { wch: nameW }]; for (let d = 1; d <= daysInMonth; d++) cols.push({ wch: 4.8 });
+    cols.push({ wch: 9 }, { wch: 8.5 }, { wch: 7 }, { wch: 10 }, { wch: 9 }, { wch: 8.5 }, { wch: 7 }, { wch: 10 }, { wch: 10.5 }, { wch: 10.5 }, { wch: 12 }, { wch: 11 });
     ws['!cols'] = cols; ws['!merges'] = merges;
     ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: nr, c: cEnd } });
     return ws;
@@ -3955,39 +4410,53 @@ function buildChamTrucPrintHtml(year, month, daysInMonth, employeesList) {
     for (let d = 1; d <= daysInMonth; d++) {
         const dow = new Date(year, month - 1, d).getDay();
         const h = holidaysData[`${year}-${pad(month)}-${pad(d)}`];
-        type[d] = h === 'le' ? 'le' : (h === 'nghi_bu' || dow === 0 || dow === 6) ? 't7cn' : 'thuong';
+        type[d] = h === 'le' ? 'le' : (h === 'nghi_bu' || (h !== 'lam_bu' && (dow === 0 || dow === 6))) ? 't7cn' : 'thuong';
     }
     const list = employeesList.filter(nv => { const dd = nv.days || nv.chamcong || {}; for (let d = 1; d <= daysInMonth; d++) if (isDutySym(dd[d])) return true; return false; });
     if (!list.length) return null;
     const n = list.length;
     const leDay = {};
-    for (let d = 1; d <= daysInMonth; d++) leDay[d] = list.some(nv => isLeSym((nv.days || nv.chamcong || {})[d]));
-    const rowH = Math.min(7, Math.max(4.8, 105 / n));
+    for (let d = 1; d <= daysInMonth; d++) leDay[d] = type[d] === 'le' || list.some(nv => isLeSym((nv.days || nv.chamcong || {})[d]));
+    const rowH = Math.min(7, Math.max(4.6, 102 / (n + 1)));
     const maxName = list.reduce((m, nv) => Math.max(m, String(nv.ten || '').length), 8);
-    const nameW = Math.min(75, Math.max(38, maxName * 1.9 + 4)); // mm, vừa tên dài nhất, không xuống dòng
+    const nameW = Math.min(64, Math.max(36, maxName * 1.85 + 3)); // mm, vừa tên dài nhất, không xuống dòng
     const cls = d => type[d] === 'le' ? 'pm-le' : type[d] === 't7cn' ? 'pt-pink' : '';
 
-    const colgroup = `<colgroup><col style="width:8mm"><col style="width:${nameW}mm">` + '<col>'.repeat(daysInMonth) + '<col style="width:17mm"><col style="width:17mm"><col style="width:13mm"><col style="width:15mm"><col style="width:12mm"><col style="width:15mm"><col style="width:15mm"></colgroup>';
-    let h1 = `<tr><th rowspan="3" class="pm-b">STT</th><th rowspan="3" class="pm-b">Họ và tên</th><th colspan="${daysInMonth}" class="pm-b">Ngày trong tháng</th><th rowspan="3" class="pm-b">Trực thường</th><th rowspan="3" class="pm-b">Trực T7, CN</th><th rowspan="3" class="pm-b">Trực lễ</th><th rowspan="3" class="pm-b">Tổng cộng</th><th colspan="3" class="pm-b">Số lượt trực</th></tr>`;
+    const colgroup = `<colgroup><col style="width:7mm"><col style="width:${nameW}mm">` + '<col>'.repeat(daysInMonth) + '<col style="width:9.5mm"><col style="width:9.5mm"><col style="width:8mm"><col style="width:9mm"><col style="width:9.5mm"><col style="width:9.5mm"><col style="width:8mm"><col style="width:9mm"><col style="width:10.5mm"><col style="width:10.5mm"></colgroup>';
+    let h1 = `<tr><th rowspan="3" class="pm-b">STT</th><th rowspan="3" class="pm-b">Họ và tên</th><th colspan="${daysInMonth}" class="pm-b">Ngày trong tháng</th><th colspan="4" class="pm-b" style="background:#fee2e2">Trực 24h</th><th colspan="4" class="pm-b" style="background:#e0f2fe">Trực 12h (TN, TĐ)</th><th rowspan="3" class="pm-b" style="background:#dcfce7">Quy đổi<br>(24h)</th><th rowspan="3" class="pm-b" style="background:#ccfbf1">Nghỉ bù<br>(ngày)</th></tr>`;
     let h2 = '<tr>', h3 = '<tr>';
     for (let d = 1; d <= daysInMonth; d++) {
         const dow = new Date(year, month - 1, d).getDay();
         const hc = leDay[d] ? 'pm-le' : cls(d);
         h2 += `<th class="pm-b ${hc}">${pad(d)}</th>`; h3 += `<th class="${hc}">${THU_NGAN[dow]}</th>`;
     }
-    h2 += '<th class="pm-b" rowspan="2">T (24h)</th><th class="pm-b" rowspan="2">TN (12h ngày)</th><th class="pm-b" rowspan="2">TĐ (12h đêm)</th></tr>'; h3 += '</tr>';
+    h2 += '<th class="pm-b" rowspan="2" style="background:#fef2f2">Thường</th><th class="pm-b" rowspan="2" style="background:#fef2f2">T7, CN</th><th class="pm-b" rowspan="2" style="background:#fef2f2">Lễ</th><th class="pm-b" rowspan="2" style="background:#fee2e2">Tổng</th><th class="pm-b" rowspan="2" style="background:#f0f9ff">Thường</th><th class="pm-b" rowspan="2" style="background:#f0f9ff">T7, CN</th><th class="pm-b" rowspan="2" style="background:#f0f9ff">Lễ</th><th class="pm-b" rowspan="2" style="background:#e0f2fe">Tổng</th></tr>'; h3 += '</tr>';
 
     let body = '';
+    const sum = { th24: 0, t724: 0, le24: 0, tot24: 0, th12: 0, t712: 0, le12: 0, tot12: 0, qd: 0, nb: 0 };
     list.forEach((nv, i) => {
-        const dd = nv.days || nv.chamcong || {}; let th = 0, t7 = 0, le = 0, tds = '', n24 = 0, nTN = 0, nTD = 0;
+        const dd = nv.days || nv.chamcong || {};
+        let th24 = 0, t724 = 0, le24v = 0, th12 = 0, t712 = 0, le12v = 0, tds = '';
         for (let d = 1; d <= daysInMonth; d++) {
             const isT = isDutySym(dd[d]); const sym = String(dd[d] || '').trim().toUpperCase();
-            if (isT) { const w = dutyW(sym); if (isLeSym(sym) || type[d] === 'le') le += w; else if (type[d] === 't7cn') t7 += w; else th += w; if (sym === 'TN') nTN++; else if (sym === 'TĐ') nTD++; else n24++; }
+            if (isT) {
+                const is12 = isDuty12Sym(sym);
+                const bucket = (isLeSym(sym) || type[d] === 'le') ? 'le' : (type[d] === 't7cn' ? 't7' : 'th');
+                if (is12) { if (bucket === 'le') le12v++; else if (bucket === 't7') t712++; else th12++; }
+                else { if (bucket === 'le') le24v++; else if (bucket === 't7') t724++; else th24++; }
+            }
             const bg = (isT && !isLeSym(sym) && sym === 'TN') ? ' style="background:#ffe699;-webkit-print-color-adjust:exact;print-color-adjust:exact"' : (isT && !isLeSym(sym) && sym === 'TĐ') ? ' style="background:#bdd7ee;-webkit-print-color-adjust:exact;print-color-adjust:exact"' : '';
             tds += `<td class="${(isT && isLeSym(sym)) ? 'pm-le' : leDay[d] ? 'pm-le2' : cls(d)}"${bg}>${isT ? esc(sym) : ''}</td>`;
         }
-        body += `<tr style="height:${rowH}mm"><td class="pm-tt">${i + 1}</td><td class="pm-name">${esc(nv.ten)}</td>${tds}<td class="pm-sum" style="text-align:center">${fmtT(th)}</td><td class="pm-sum" style="text-align:center">${fmtT(t7)}</td><td class="pm-sum" style="text-align:center">${fmtT(le)}</td><td class="pm-sum" style="text-align:center">${fmtT(th + t7 + le)}</td><td class="pm-sum" style="text-align:center">${n24 || ''}</td><td class="pm-sum" style="text-align:center">${nTN || ''}</td><td class="pm-sum" style="text-align:center">${nTD || ''}</td></tr>`;
+        const tot24 = th24 + t724 + le24v, tot12 = th12 + t712 + le12v, qd = tot24 + 0.5 * tot12;
+        const nb = (th24 + t724) + 2 * le24v + 0.5 * (th12 + t712) + 1 * le12v;
+        sum.th24 += th24; sum.t724 += t724; sum.le24 += le24v; sum.tot24 += tot24;
+        sum.th12 += th12; sum.t712 += t712; sum.le12 += le12v; sum.tot12 += tot12; sum.qd += qd; sum.nb += nb;
+        const c = (v, b) => `<td class="pm-sum" style="text-align:center${b ? ';font-weight:bold' : ''}">${v}</td>`;
+        body += `<tr style="height:${rowH}mm"><td class="pm-tt">${i + 1}</td><td class="pm-name">${esc(nv.ten)}</td>${tds}${c(th24)}${c(t724)}${c(le24v)}${c(tot24, 1)}${c(th12)}${c(t712)}${c(le12v)}${c(tot12, 1)}${c(fmtT(qd), 1)}${c(fmtT(nb), 1)}</tr>`;
     });
+    const cf = v => `<td class="pm-sum" style="text-align:center;font-weight:bold;background:#f1f5f9">${v}</td>`;
+    body += `<tr style="height:${rowH}mm"><td colspan="${2 + daysInMonth}" class="pm-sum" style="text-align:center;font-weight:bold;background:#f1f5f9">Tổng cộng</td>${cf(sum.th24)}${cf(sum.t724)}${cf(sum.le24)}${cf(sum.tot24)}${cf(sum.th12)}${cf(sum.t712)}${cf(sum.le12)}${cf(sum.tot12)}${cf(fmtT(sum.qd))}${cf(fmtT(sum.nb))}</tr>`;
 
     const roleList = x => String(x || '').toUpperCase().split(',').map(y => y.trim()).filter(Boolean);
     const findBy = roles => { for (const nv of employeesList) { const cd = String(nv.chucdanh || '').toUpperCase(); if (cd && roles.some(r => cd === r || cd.includes(r))) return nv; } return null; };
@@ -4000,7 +4469,7 @@ function buildChamTrucPrintHtml(year, month, daysInMonth, employeesList) {
         <div class="pm-head"><div class="pm-org">BỆNH VIỆN PHỔI ĐỒNG NAI<br>KHOA BỆNH CẤP CỨU</div>
         <div class="pm-title"><h1>BẢNG CHẤM TRỰC</h1><div style="font-style:italic">Tháng ${month} Năm ${year}</div></div><div class="pm-spacer"></div></div>
         <table class="pm-tbl">${colgroup}<thead>${h1}${h2}${h3}</thead><tbody>${body}</tbody></table>
-        <div style="font-size:8.5pt;font-style:italic;margin-top:2mm">Ghi chú: T = trực 24h · TN = trực ngày 12h · TĐ = trực đêm 12h. Cột Trực thường / T7, CN / Trực lễ / Tổng cộng quy đổi: T = 1 trực, TN và TĐ = 0,5 trực.</div>${sign}</div>`;
+        <div style="font-size:8.5pt;font-style:italic;margin-top:2mm">Ghi chú: T = trực 24h · TN = trực ngày 12h · TĐ = trực đêm 12h. Nghỉ bù: Trực 24h = 1 ngày thường, ×2 (= 2) ngày lễ · Trực 12h (TN, TĐ) = 0,5 ngày thường, ×2 (= 1) ngày lễ. Quy đổi (24h) = Tổng 24h + 0,5 × Tổng 12h.</div>${sign}</div>`;
 }
 
 document.getElementById('btnPrintTruc')?.addEventListener('click', async function() {
@@ -4077,21 +4546,109 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
 
 // ================= XẾP LỊCH TRỰC (LichXep.gs) =================
 (function () {
-    const CA_LABEL = { N: 'N', D: 'Đ', '24': '24' };
-    const OPP = { N: 'D', D: 'N' };
-    let xl = { thang: '', nhom: 'BS', so: 1, days: 31, staff: [], grid: {}, canEdit: false, isAdmin: false, brush: '12', dirty: false, busy: false, view: 'tuan', seg: 0, goLast: false, goDay: 0 };
+    const CA_LABEL = { N: 'N', D: 'Đ', '24': '24', P: 'P' };
+    const DOW_TXT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
     const $ = id => document.getElementById(id);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    let xl = { thang: '', nhom: 'BS', so: 1, days: 31, staff: [], grid: {}, daiNgay: [], chotRules: [], canEdit: false, isAdmin: false, brush: '12', lastBrushNhom: '', dirty: false, busy: false, view: 'tuan', seg: 0, selDay: 1, goLast: false, goDay: 0 };
+    const defaultBrushFor = nhom => nhom === 'DD' ? '24' : '12';
+    function setBrush(ca) {
+        xl.brush = ca;
+        document.querySelectorAll('#xlBrush .xl-b').forEach(x => x.classList.toggle('on', x.dataset.ca === ca));
+    }
+    const DN_PRESETS = [
+        { kind: 'P',  defMa: 'P',  icon: '🏖️', short: 'Phép',       label: 'Nghỉ phép',  re: /PHEP/ },
+        { kind: 'TC', defMa: 'TC', icon: '🏥', short: 'T.cường',    label: 'Tăng cường', re: /TANG CUONG|(^|[^A-Z])TC([^A-Z]|$)/ },
+        { kind: 'HS', defMa: 'HS', icon: '👶', short: 'Hậu sản',    label: 'Hậu sản',    re: /HAU SAN|THAI SAN/ },
+        { kind: 'H',  defMa: 'H',  icon: '📚', short: 'Đi học',     label: 'Đi học',     re: /DI HOC|(^|[^A-Z])HOC([^A-Z]|$)/ },
+        { kind: 'CT', defMa: 'CT', icon: '💼', short: 'C.tác',      label: 'Công tác',   re: /CONG TAC/ },
+        { kind: 'B',  defMa: 'B',  icon: '🤒', short: 'Nghỉ bệnh',  label: 'Nghỉ bệnh',  re: /BENH|DUONG SUC|CON OM|(^|[^A-Z])OM([^A-Z]|$)/ }
+    ];
+    function xlSpecInfo(ma) {
+        const raw = String(ma || '').trim(), u = raw.toUpperCase();
+        const kh = KY_HIEU[raw] || Object.values(KY_HIEU || {}).find(i => i && String(i.ma).toUpperCase() === u);
+        const lbl = (kh && kh.label) ? kh.label : '';
+        const norm = gbNorm(lbl);
+        if (u === 'P' || /PHEP/.test(norm)) return { kind: 'P', icon: '🏖️', short: 'Phép', label: lbl || 'Nghỉ phép' };
+        if (u === 'HS' || u === 'TS' || /HAU SAN|THAI SAN/.test(norm)) return { kind: 'HS', icon: '👶', short: 'Hậu sản', label: lbl || 'Hậu sản' };
+        if (u === 'TC' || /TANG CUONG/.test(norm)) return { kind: 'TC', icon: '🏥', short: 'T.cường', label: lbl || 'Tăng cường' };
+        if (u === 'H' || /DI HOC|(^|[^A-Z])HOC([^A-Z]|$)/.test(norm)) return { kind: 'H', icon: '📚', short: 'Đi học', label: lbl || 'Đi học' };
+        if (u === 'CT' || /CONG TAC/.test(norm)) return { kind: 'CT', icon: '💼', short: 'C.tác', label: lbl || 'Công tác' };
+        if (u === 'B' || u === 'DS' || u === 'CÔ' || /BENH|DUONG SUC|CON OM/.test(norm)) return { kind: 'B', icon: '🤒', short: 'Bệnh', label: lbl || 'Nghỉ bệnh' };
+        return { kind: 'OT', icon: '📌', short: lbl ? lbl.slice(0, 9) : raw, label: lbl || raw };
+    }
+    window.xlSpecInfo = xlSpecInfo;
+    const xlIso = d => xl.thang + '-' + p2(d);
+    const xlDmy = iso => { const p = String(iso || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; };
+    const xlDm = iso => { const p = String(iso || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}` : iso; };
+    function dnAt(ten, d) {
+        const nk = trucNorm(ten), iso = xlIso(d);
+        let found = null;
+        for (let i = xl.daiNgay.length - 1; i >= 0; i--) {
+            const x = xl.daiNgay[i];
+            if (trucNorm(x.ten) === nk && x.tu <= iso && iso <= x.den) found = x;
+        }
+        return found;
+    }
+    function dnMonthItems(ten) {
+        const nk = trucNorm(ten), mFrom = xl.thang + '-01', mTo = xl.thang + '-' + p2(xl.days);
+        return xl.daiNgay.filter(x => trucNorm(x.ten) === nk && x.tu <= mTo && x.den >= mFrom);
+    }
+    function dnNoteHtml(ten) {
+        const arr = dnMonthItems(ten);
+        if (!arr.length) return '';
+        return arr.map(x => {
+            const sp = xlSpecInfo(x.ma);
+            return `${sp.icon} ${esc(x.ma)}: ${xlDm(x.tu)}–${xlDm(x.den)}${x.ghichu ? ' (' + esc(x.ghichu) + ')' : ''}`;
+        }).join(' · ');
+    }
+    function syncDnBadge() {
+        const mFrom = xl.thang ? xl.thang + '-01' : '', mTo = xl.thang ? xl.thang + '-' + p2(xl.days) : '';
+        const cnt = mFrom ? xl.daiNgay.filter(x => x.tu <= mTo && x.den >= mFrom).length : xl.daiNgay.length;
+        const bd = $('xlDnBadge');
+        if (bd) { bd.textContent = String(cnt); bd.style.display = cnt ? '' : 'none'; }
+    }
     // Hoàn tác / làm lại (như Ctrl+Z / Ctrl+Y)
     const hist = { u: [], r: [] };
     const snap = () => JSON.stringify(xl.grid);
-    function updBtns() { if ($('xlUndo')) $('xlUndo').disabled = !hist.u.length; if ($('xlRedo')) $('xlRedo').disabled = !hist.r.length; }
+    function updBtns() {
+        if ($('xlUndo')) $('xlUndo').disabled = !hist.u.length;
+        if ($('xlRedo')) $('xlRedo').disabled = !hist.r.length;
+        const sv = $('xlSave');
+        if (sv) {
+            sv.classList.toggle('dirty', !!xl.dirty);
+            sv.textContent = xl.dirty ? '💾 Lưu thay đổi ●' : '💾 Lưu lịch trực';
+        }
+    }
     function pushHist() { hist.u.push(snap()); if (hist.u.length > 100) hist.u.shift(); hist.r = []; updBtns(); }
     function undo() { if (!hist.u.length) { say('Không còn thao tác để hoàn tác', true); return; } hist.r.push(snap()); xl.grid = JSON.parse(hist.u.pop()); xl.dirty = true; say('↶ Đã hoàn tác'); render(); updBtns(); }
     function redo() { if (!hist.r.length) { say('Không còn thao tác để làm lại', true); return; } hist.u.push(snap()); xl.grid = JSON.parse(hist.r.pop()); xl.dirty = true; say('↷ Đã làm lại'); render(); updBtns(); }
-    // Chốt lịch: tuần X được chốt lúc 14h00 thứ 6 của tuần liền trước (Admin vẫn sửa được)
-    function lockDeadline(day) { const y = +xl.thang.slice(0, 4), m = +xl.thang.slice(5, 7), dt = new Date(y, m - 1, day), mon = day - ((dt.getDay() + 6) % 7); return new Date(y, m - 1, mon - 3, 14, 0, 0); }
-    const isLocked = day => !xl.isAdmin && Date.now() >= lockDeadline(day).getTime();
+    // Chốt lịch theo ngày giờ Admin cài đặt (tuần sau tự động nhân lên +7 ngày theo tuần cũ nếu chưa cài; mặc định 14:00 T6 tuần trước)
+    function utcMs(iso) { const [yy, mm, dd] = String(iso || '').split('-').map(Number); return Date.UTC(yy, mm - 1, dd); }
+    function isoFromUtc(ms) { const d = new Date(ms); return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()); }
+    function addDaysIso(iso, delta) { return isoFromUtc(utcMs(iso) + delta * 86400000); }
+    function weekMonIso(y, m, day) { const d = new Date(Date.UTC(y, m - 1, day)); return isoFromUtc(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000); }
+    function lockInfoForMon(monIso) {
+        const rules = xl.chotRules || [];
+        let best = null;
+        for (let i = 0; i < rules.length; i++) { if (rules[i].tuan <= monIso) best = rules[i]; else break; }
+        let ngay, gio, source, fromWeek = '';
+        if (best) {
+            if (best.tuan === monIso) { ngay = best.ngay; gio = best.gio; source = 'custom'; }
+            else {
+                const diffDays = Math.round((utcMs(monIso) - utcMs(best.tuan)) / 86400000);
+                ngay = addDaysIso(best.ngay, diffDays); gio = best.gio; source = 'inherited'; fromWeek = best.tuan;
+            }
+        } else {
+            ngay = addDaysIso(monIso, -3); gio = '14:00'; source = 'default';
+        }
+        const [ny, nm, nd] = ngay.split('-').map(Number), [hh, mi] = gio.split(':').map(Number);
+        const dl = new Date(ny, nm - 1, nd, hh, mi, 0);
+        const when = gio + ' ' + DOW_TXT[dl.getDay()] + ' ' + p2(nd) + '/' + p2(nm);
+        return { tuan: monIso, ngay, gio, dl, when, source, fromWeek, past: Date.now() >= dl.getTime() };
+    }
+    function lockInfo(day) { return lockInfoForMon(weekMonIso(+xl.thang.slice(0, 4), +xl.thang.slice(5, 7), day)); }
+    const isLocked = day => !xl.isAdmin && lockInfo(day).past;
     const say = (t, bad) => { $('xlMsg').style.color = bad ? '#dc2626' : '#16a34a'; $('xlMsg').textContent = t || ''; };
     const p2 = n => String(n).padStart(2, '0');
     const curMonth = () => { const d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1); };
@@ -4101,26 +4658,54 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         for (let d = 2; d <= xl.days; d++) if (dow(d) === 1) { out.push([st, d - 1]); st = d; }
         out.push([st, xl.days]); return out;
     }
-    function shiftMonth(n, last) {
+    function syncSegForDay(d) {
+        const sg = segs(), idx = sg.findIndex(x => d >= x[0] && d <= x[1]);
+        if (idx >= 0) xl.seg = idx;
+    }
+    function ensureSelDayInSeg() {
+        const sg = segs(), seg = sg[Math.min(xl.seg, sg.length - 1)];
+        if (xl.selDay < seg[0] || xl.selDay > seg[1]) xl.selDay = seg[0];
+    }
+    function shiftMonth(n, last, pickDay) {
         const [y, m] = $('xlThang').value.split('-').map(Number), d = new Date(y, m - 1 + n, 1);
-        $('xlThang').value = d.getFullYear() + '-' + p2(d.getMonth() + 1); xl.goLast = !!last; xlLoad();
+        $('xlThang').value = d.getFullYear() + '-' + p2(d.getMonth() + 1);
+        xl.goLast = !!last;
+        if (pickDay) xl.goDay = pickDay;
+        xlLoad();
     }
     function nav(dir) {
         if (xl.view === 'thang') return shiftMonth(dir);
+        if (xl.view === 'ngay') {
+            const nd = xl.selDay + dir;
+            if (nd < 1) return shiftMonth(-1, true, 31);
+            if (nd > xl.days) return shiftMonth(1, false, 1);
+            xl.selDay = nd; syncSegForDay(nd); render(); return;
+        }
         const s = segs(), ns = xl.seg + dir;
         if (ns < 0) return shiftMonth(-1, true);
         if (ns >= s.length) { xl.seg = 0; return shiftMonth(1); }
-        xl.seg = ns; render();
+        xl.seg = ns; ensureSelDayInSeg(); render();
+    }
+    function syncViewTabs() {
+        document.querySelectorAll('#xlViewTabs .xl-vt').forEach(b => b.classList.toggle('on', b.dataset.v === xl.view));
+        const ca = $('xlBrushCa');
+        if (ca) ca.style.display = xl.view === 'ngay' ? 'none' : '';
     }
 
+    let xlLoadSeq = 0;
     async function xlLoad(keepSeg) {
         const keep = keepSeg === true;
         if (xl.dirty && !confirm('Lịch đang sửa chưa lưu, bỏ thay đổi và tải lại?')) { $('xlThang').value = xl.thang; $('xlNhom').value = xl.nhom; return; }
+        const seq = ++xlLoadSeq;
         xl.thang = $('xlThang').value || curMonth(); xl.nhom = $('xlNhom').value;
-        $('xlGrid').innerHTML = '<div style="padding:20px; text-align:center; color:#64748b;">Đang tải…</div>'; say('');
+        $('xlGrid').innerHTML = '<div style="padding:24px; text-align:center; color:#64748b;">⏳ Đang tải lịch trực…</div>'; say('');
         const r = await apiFetch('GET', 'xl_get', { thang: xl.thang, nhom: xl.nhom, user: loggedUser || '', token: loggedToken || '' });
+        if (seq !== xlLoadSeq) return;
         if (!r || !r.success) { $('xlGrid').innerHTML = ''; say((r && r.message) || 'Không tải được lịch trực', true); return; }
-        xl.days = r.days; xl.so = r.soNguoi || (xl.nhom === 'DD' ? 2 : 1); $('xlSo').value = String(xl.so); $('xlSo').disabled = !r.canEdit; xl.staff = r.staff || []; xl.canEdit = !!r.canEdit; xl.isAdmin = !!r.isAdmin; xl.dirty = false; hist.u = []; hist.r = []; updBtns();
+        xl.days = r.days; xl.so = r.soNguoi || (xl.nhom === 'DD' ? 2 : 1); $('xlSo').value = String(xl.so); $('xlSo').disabled = !r.canEdit; xl.staff = r.staff || []; xl.daiNgay = r.daiNgay || []; xl.chotRules = r.chotRules || []; xl.canEdit = !!r.canEdit; xl.isAdmin = !!r.isAdmin; xl.dirty = false; hist.u = []; hist.r = [];
+        if (xl.lastBrushNhom !== xl.nhom) { setBrush(r.defaultCa || defaultBrushFor(xl.nhom)); xl.lastBrushNhom = xl.nhom; }
+        if (!xl.isAdmin && $('xlChotBox')) $('xlChotBox').style.display = 'none';
+        updBtns(); syncDnBadge();
         xl.grid = {};
         Object.keys(r.grid || {}).forEach(t => { xl.grid[t] = Object.assign({}, r.grid[t]); });
         xl.staff = xl.staff.filter(s => !s.hl).concat(xl.staff.filter(s => s.hl));   // hộ lý xuống cuối bảng
@@ -4129,35 +4714,46 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         // tuần mặc định: tuần chứa hôm nay nếu đang xem tháng hiện tại, ngược lại tuần đầu (hoặc tuần cuối khi lùi từ tháng sau)
         const sg = segs(), now = new Date();
         if (!keep) {
-            if (xl.goDay) { xl.seg = Math.max(0, sg.findIndex(x => xl.goDay >= x[0] && xl.goDay <= x[1])); xl.goDay = 0; }
-            else if (xl.goLast) xl.seg = sg.length - 1;
-            else if (xl.thang === curMonth()) xl.seg = Math.max(0, sg.findIndex(x => now.getDate() >= x[0] && now.getDate() <= x[1]));
-            else xl.seg = Math.min(xl.seg, sg.length - 1);
+            if (xl.goDay) {
+                const targetD = Math.min(xl.goDay, xl.days);
+                xl.seg = Math.max(0, sg.findIndex(x => targetD >= x[0] && targetD <= x[1]));
+                xl.selDay = targetD; xl.goDay = 0;
+            } else if (xl.goLast) {
+                xl.seg = sg.length - 1; xl.selDay = sg[xl.seg][1];
+            } else if (xl.thang === curMonth()) {
+                xl.seg = Math.max(0, sg.findIndex(x => now.getDate() >= x[0] && now.getDate() <= x[1]));
+                xl.selDay = now.getDate();
+            } else {
+                xl.seg = Math.min(xl.seg, sg.length - 1); xl.selDay = sg[xl.seg][0];
+            }
         } else {
             xl.seg = Math.min(xl.seg, sg.length - 1);
+            xl.selDay = Math.max(1, Math.min(xl.selDay, xl.days));
         }
         xl.goLast = false;
         const nhomTxt = xl.nhom === 'BS' ? 'Bác sĩ' : 'Điều dưỡng';
         $('xlInfo').innerHTML = r.assignee
-            ? `Người xếp lịch <b>${nhomTxt}</b> tháng này: <b style="color:#7c3aed;">${esc(r.assignee)}</b>${r.assigneeName ? ' (' + esc(r.assigneeName) + ')' : ''}${r.inherited ? ' <i>(kế thừa từ tháng trước)</i>' : ''}${r.assignedBy ? ` · giao bởi ${esc(r.assignedBy)} lúc ${esc(r.assignedAt)}` : ''}`
+            ? `Người xếp <b>${nhomTxt}</b>: <b style="color:#7c3aed;">${esc(r.assignee)}</b>${r.assigneeName ? ' (' + esc(r.assigneeName) + ')' : ''}${r.inherited ? ' <i>(kế thừa)</i>' : ''}${r.assignedBy ? ` · giao bởi ${esc(r.assignedBy)} (${esc(r.assignedAt)})` : ''}`
             : `Chưa giao ai xếp lịch <b>${nhomTxt}</b> — chỉ Admin xếp/giao được.`;
         if (xl.canEdit) {
-            $('xlInfo').innerHTML += '<br><span style="color:#16a34a; font-weight:800;">✔ Bạn đang có quyền xếp lịch này</span>';
+            $('xlInfo').innerHTML += ' <span style="color:#16a34a; font-weight:800;">· ✔ Có quyền xếp</span>';
         } else if (!isLoggedIn()) {
-            $('xlInfo').innerHTML += '<br><span style="color:#b45309; font-weight:700;">🔒 Bạn chưa đăng nhập (chỉ xem).</span> <button type="button" id="xlInfoLoginBtn" class="btn" style="background:#7c3aed; color:#fff; padding:4px 10px; font-size:0.76rem; margin-left:4px;">👤 Đăng nhập để xếp lịch</button>';
+            $('xlInfo').innerHTML += '<br><span style="color:#b45309; font-weight:700;">🔒 Chưa đăng nhập (chỉ xem).</span> <button type="button" id="xlInfoLoginBtn" class="btn" style="background:#7c3aed; color:#fff; padding:4px 10px; font-size:0.74rem; margin-left:4px;">👤 Đăng nhập để xếp lịch</button>';
             $('xlInfoLoginBtn')?.addEventListener('click', () => openXlLogin(true));
         } else {
-            $('xlInfo').innerHTML += '<br><span style="color:#64748b;">Chỉ xem (bạn không phải người xếp)</span> <button type="button" id="xlInfoLoginBtn" class="btn" style="background:#64748b; color:#fff; padding:3px 9px; font-size:0.74rem; margin-left:4px;">🔁 Đổi tài khoản</button>';
+            $('xlInfo').innerHTML += '<br><span style="color:#64748b;">Chỉ xem (không phải người xếp)</span> <button type="button" id="xlInfoLoginBtn" class="btn" style="background:#64748b; color:#fff; padding:3px 9px; font-size:0.72rem; margin-left:4px;">🔁 Đổi tài khoản</button>';
             $('xlInfoLoginBtn')?.addEventListener('click', () => openXlLogin(true));
         }
         syncXlLoginBtn();
-        $('xlBrush').style.display = xl.canEdit ? 'flex' : 'none'; updBtns();
+        $('xlBrush').style.display = xl.canEdit ? 'flex' : 'none';
         $('xlSave').style.display = xl.canEdit ? '' : 'none';
+        updBtns();
         const box = $('xlXferBox');
         if (xl.canEdit) {
             const me = String(loggedUser || '').toLowerCase();
             $('xlXferUser').innerHTML = '<option value="">— chọn tài khoản —</option>' + (r.accounts || []).filter(u => u.toLowerCase() !== String(r.assignee || '').toLowerCase()).map(u => `<option value="${esc(u)}">${esc(u)}${u.toLowerCase() === me ? ' (tôi)' : ''}</option>`).join('');
-            box.style.display = 'flex';
+            box.style.display = '';
+            box.open = false;
         } else box.style.display = 'none';
         render();
     }
@@ -4169,56 +4765,181 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             ? `➡️ đi ${esc(String(g.khoa || '').replace(/^\s*khoa\s+/i, ''))} từ ${p2(g.tu)}/${m}`
             : (g.den >= xl.days ? '⏸ chưa tới khoa' : `⬅️ tới từ ${p2(g.den + 1)}/${m}`)).join('; ');
     }
-    function warnAt(ten, d) {   // sau ca 24h hoặc ca đêm mà ngày liền sau lại có ca => cảnh báo thiếu nghỉ
+    function warnAt(ten, d) {   // sau ca 24h hoặc ca đêm mà ngày liền sau lại có ca trực => cảnh báo thiếu nghỉ (nghỉ phép P thì không cảnh báo)
         const g = xl.grid[ten] || {}, prev = g[d - 1];
-        return !!(g[d] && (prev === '24' || prev === 'D'));
+        return !!(g[d] && g[d] !== 'P' && (prev === '24' || prev === 'D'));
+    }
+
+    function dayStatus(d) {
+        if (dayProblem(d)) return 'bad';
+        const k = counts(d, null), n = k.n + k.c, dd = k.dd + k.c;
+        if (n >= xl.so && dd >= xl.so) return 'ok';
+        if (n > 0 || dd > 0 || hlCount(d, null) > 0) return 'part';
+        return '';
+    }
+
+    function renderDayMode(y, m, seg) {
+        ensureSelDayInSeg();
+        const d = xl.selDay, k = counts(d, null), nTot = k.n + k.c, dTot = k.dd + k.c;
+        const hasHl = xl.staff.some(s => s.hl), hlTot = hasHl ? hlCount(d, null) : 0;
+        const pTot = xl.staff.filter(s => ((xl.grid[s.ten] || {})[d]) === 'P' || (dnAt(s.ten, d) && dnAt(s.ten, d).ma.toUpperCase() === 'P')).length;
+        const dnTot = xl.staff.filter(s => { const dn = dnAt(s.ten, d); return dn && dn.ma.toUpperCase() !== 'P'; }).length;
+        const locked = isLocked(d);
+        let h = '<div class="xl-day-strip">';
+        for (let day = seg[0]; day <= seg[1]; day++) {
+            const st = dayStatus(day), we = dow(day) === 0 || dow(day) === 6;
+            h += `<button type="button" class="xl-dp${day === d ? ' on' : ''}${we ? ' we' : ''}${st ? ' ' + st : ''}${isLocked(day) ? ' lk' : ''}" data-day="${day}"><span class="dp-dow">${DOW_TXT[dow(day)]}</span><span class="dp-num">${day}</span><span class="dp-dot"></span></button>`;
+        }
+        h += '</div>';
+        const nCls = nTot > xl.so ? ' bad' : (nTot === xl.so ? ' ok' : '');
+        const dCls = dTot > xl.so ? ' bad' : (dTot === xl.so ? ' ok' : '');
+        const hlCls = hlTot > 1 ? ' bad' : (hlTot === 1 ? ' ok' : '');
+        h += `<div class="xl-day-sum"><span>${DOW_TXT[dow(d)]}, ${p2(d)}/${p2(m)}/${y}${locked ? ' 🔒' : ''}</span><span class="xl-day-chips"><span class="xl-dchip${nCls}">☀️ Ngày ${nTot}/${xl.so}</span><span class="xl-dchip${dCls}">🌙 Đêm ${dTot}/${xl.so}</span>${k.c ? `<span class="xl-dchip">⏱️ 24h: ${k.c}</span>` : ''}${pTot ? `<span class="xl-dchip p">🏖️ Phép: ${pTot}</span>` : ''}${dnTot ? `<span class="xl-dchip">📋 Dài ngày: ${dnTot}</span>` : ''}${hasHl ? `<span class="xl-dchip${hlCls}">🧹 HL ${hlTot}/1</span>` : ''}</span></div>`;
+        h += '<div class="xl-day-list">';
+        if (!xl.staff.length) {
+            h += `<div style="padding:20px; text-align:center; color:#64748b;">Chưa có nhân viên nhóm này trong bảng chấm công tháng ${m}/${y}.</div>`;
+        }
+        xl.staff.forEach((s, i) => {
+            if (s.hl && !(xl.staff[i - 1] && xl.staff[i - 1].hl)) h += '<div class="xl-day-sec">🧹 Hộ lý — mỗi ngày 1 người, trực 24h</div>';
+            const cs = ckAt(s, d), dn = dnAt(s.ten, d), c = (xl.grid[s.ten] || {})[d] || '', warn = !dn && warnAt(s.ten, d);
+            const spDn = dn ? xlSpecInfo(dn.ma) : null;
+            const dis = (!xl.canEdit || locked) ? 'disabled' : '';
+            const cardCls = cs ? ' is-ck' : (dn ? ' has-' + spDn.kind : (c ? ' has-' + c : ''));
+            h += `<div class="xl-day-card${cardCls}"><div class="xl-day-left"><div class="xl-day-name">${esc(s.ten)}${s.hl ? ' <span style="color:#9d174d; font-size:.7rem;">(HL)</span>' : ''}${s.ddhc ? '<span class="xl-ddhc-tag">ĐDHC</span>' : ''}</div><div class="xl-day-sub"><span>${totalOf(s.ten)}</span>${warn ? '<span class="xl-day-warn">⚠️ Liền sau ca đêm/24h</span>' : ''}${(s.ck || []).length ? `<span style="color:#b45309;">${ckNote(s)}</span>` : ''}${dn ? `<span style="color:#0e7490;">${spDn.icon} ${esc(spDn.label)} (${xlDm(dn.tu)}→${xlDm(dn.den)})${dn.ghichu ? ' · ' + esc(dn.ghichu) : ''}</span>` : ''}</div></div><div class="xl-day-btns">`;
+            if (cs) {
+                h += `<span class="xl-ck-badge">${cs.st === 'den' ? 'Chưa tới khoa' : 'Đã chuyển đi'}</span>`;
+            } else if (dn) {
+                h += `<span class="xl-ck-badge xl-lt-${spDn.kind}">${spDn.icon} ${esc(dn.ma)}</span>${xl.canEdit ? `<button type="button" class="xl-ca-btn xl-dn-edit-jump" data-dn-id="${esc(dn.id)}" title="Sửa lịch dài ngày" style="min-width:34px; padding:0 7px;">✏️</button>` : ''}`;
+            } else if (s.hl) {
+                const dim = c !== '24' && hlCount(d, s.ten) >= 1 ? ' dim' : '';
+                h += `<button type="button" class="xl-ca-btn${c === '24' ? ' on-24' : ''}${dim}" data-i="${i}" data-d="${d}" data-ca="24" ${dis}>🧹 24h</button>`;
+                h += `<button type="button" class="xl-ca-btn${c === 'P' ? ' on-P' : ''}" data-i="${i}" data-d="${d}" data-ca="P" ${dis} title="Nghỉ phép">🏖️ P</button>`;
+            } else {
+                const kk = counts(d, s.ten);
+                const dimN = c !== 'N' && !roomN(kk) ? ' dim' : '';
+                const dimD = c !== 'D' && !roomD(kk) ? ' dim' : '';
+                const dim24 = c !== '24' && !(roomN(kk) && roomD(kk)) ? ' dim' : '';
+                const btnN = `<button type="button" class="xl-ca-btn${c === 'N' ? ' on-N' : ''}${dimN}" data-i="${i}" data-d="${d}" data-ca="N" ${dis}>☀️ N</button>`;
+                const btnD = `<button type="button" class="xl-ca-btn${c === 'D' ? ' on-D' : ''}${dimD}" data-i="${i}" data-d="${d}" data-ca="D" ${dis}>🌙 Đ</button>`;
+                const btn24 = `<button type="button" class="xl-ca-btn${c === '24' ? ' on-24' : ''}${dim24}" data-i="${i}" data-d="${d}" data-ca="24" ${dis}>24h</button>`;
+                const btnP = `<button type="button" class="xl-ca-btn${c === 'P' ? ' on-P' : ''}" data-i="${i}" data-d="${d}" data-ca="P" ${dis} title="Nghỉ phép">🏖️ P</button>`;
+                h += xl.nhom === 'DD' ? (btn24 + btnN + btnD + btnP) : (btnN + btnD + btn24 + btnP);
+            }
+            h += '</div></div>';
+        });
+        return h + '</div>';
     }
 
     function render() {
+        syncViewTabs();
+        const gridEl = $('xlGrid');
+        const prevTop = gridEl.scrollTop, prevLeft = gridEl.scrollLeft;
         const y = +xl.thang.slice(0, 4), m = +xl.thang.slice(5, 7), sg = segs(), seg = sg[Math.min(xl.seg, sg.length - 1)];
         const from = xl.view === 'thang' ? 1 : seg[0], to = xl.view === 'thang' ? xl.days : seg[1];
-        $('xlWeekTxt').textContent = xl.view === 'thang' ? 'Cả tháng ' + m + '/' + y : 'Tuần ' + (xl.seg + 1) + ': ' + p2(from) + '–' + p2(to) + '/' + p2(m);
-        $('xlView').textContent = xl.view === 'thang' ? '📅 Xem theo tuần' : '📆 Xếp theo tháng';
+        const wt = $('xlWeekTxt');
+        if (xl.view === 'ngay') {
+            ensureSelDayInSeg();
+            wt.style.display = '';
+            wt.textContent = DOW_TXT[dow(xl.selDay)] + ' ' + p2(xl.selDay) + '/' + p2(m) + ' (T' + (xl.seg + 1) + ')';
+        } else if (xl.view === 'thang') {
+            wt.style.display = window.innerWidth <= 720 ? 'none' : '';
+            wt.textContent = 'Tháng ' + m + '/' + y;
+        } else {
+            wt.style.display = '';
+            wt.textContent = 'Tuần ' + (xl.seg + 1) + ': ' + p2(from) + '–' + p2(to) + '/' + p2(m);
+        }
         const lkEl = $('xlLock');
-        if (xl.view === 'tuan') {
-            const dl = lockDeadline(from), when = '14:00 T6 ' + p2(dl.getDate()) + '/' + p2(dl.getMonth() + 1), past = Date.now() >= dl.getTime();
-            lkEl.style.color = past ? '#dc2626' : '#b45309';
-            lkEl.textContent = past ? '🔒 Tuần này đã chốt lúc ' + when + (xl.isAdmin ? ' (Admin vẫn sửa được)' : ' — không sửa được nữa') : '⏳ Tuần này sẽ chốt lúc ' + when;
-        } else { lkEl.style.color = '#b45309'; lkEl.textContent = 'ℹ️ Mỗi tuần được chốt lúc 14:00 thứ 6 của tuần liền trước (ô gạch chéo = đã chốt)'; }
-        const wide = xl.view === 'tuan';
-        let h = '<table class="xl-t"><thead><tr><th class="nm">Họ tên</th>';
-        for (let d = from; d <= to; d++) h += `<th class="${dow(d) === 0 || dow(d) === 6 ? 'we' : ''}" ${wide ? 'style="min-width:70px; font-size:0.85rem;"' : ''}>${d}<br><span style="font-weight:400;">${['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][dow(d)]}</span></th>`;
-        h += '<th>Tổng tháng</th></tr></thead><tbody>';
+        const adminBtn = xl.isAdmin ? ' <button type="button" id="xlChotToggle" class="xl-lock-btn">⚙️ Cài giờ chốt</button>' : '';
+        if (xl.view !== 'thang') {
+            const refDay = xl.view === 'ngay' ? xl.selDay : from;
+            const li = lockInfo(refDay);
+            const tag = li.source === 'custom'
+                ? '<span class="xl-lock-tag custom">Admin đã cài</span>'
+                : (li.source === 'inherited' ? `<span class="xl-lock-tag inherited" title="Tự động cộng +7 ngày/tuần từ mốc đã cài của tuần ${xlDm(li.fromWeek)}">tự nhân từ tuần ${xlDm(li.fromWeek)}</span>` : '<span class="xl-lock-tag">mặc định</span>');
+            const openBtn = (li.past && !xl.isAdmin && xl.canEdit) ? ' <button type="button" id="xlJumpOpen" class="xl-lock-btn" style="border-color:#2563eb; background:#eff6ff; color:#1d4ed8;">▶ Sang tuần chưa chốt</button>' : '';
+            lkEl.style.color = li.past ? '#dc2626' : '#b45309';
+            lkEl.innerHTML = `<span>${li.past ? '🔒 Tuần này đã chốt lúc ' + esc(li.when) + (xl.isAdmin ? ' (Admin vẫn sửa được)' : ' — không sửa được nữa') : '⏳ Chốt lịch lúc ' + esc(li.when)}</span> ${tag}${openBtn}${adminBtn}`;
+        } else {
+            lkEl.style.color = '#b45309';
+            lkEl.innerHTML = `<span>ℹ️ Chốt theo mốc từng tuần (ô gạch chéo = đã chốt · tuần sau tự cộng 7 ngày theo tuần cũ nếu chưa cài)</span>${adminBtn}`;
+        }
+        if (xl.isAdmin && $('xlChotBox')?.style.display !== 'none') chotRefreshForm();
+
+        if (xl.view === 'ngay') {
+            gridEl.innerHTML = renderDayMode(y, m, seg);
+            gridEl.scrollTop = prevTop;
+            return;
+        }
+
+        const modeCls = xl.view === 'tuan' ? 'xl-week' : 'xl-month';
+        let h = `<table class="xl-t ${modeCls}"><thead><tr><th class="nm">Họ tên</th>`;
+        for (let d = from; d <= to; d++) h += `<th class="day-col${dow(d) === 0 || dow(d) === 6 ? ' we' : ''}">${d}<br><span style="font-weight:400;">${DOW_TXT[dow(d)]}</span></th>`;
+        h += '<th class="col-tot">Tổng tháng</th></tr></thead><tbody>';
         xl.staff.forEach((s, i) => {
             if (s.hl && !(xl.staff[i - 1] && xl.staff[i - 1].hl)) h += `<tr><td colspan="${to - from + 3}" style="background:#fce7f3; color:#9d174d; font-weight:800; text-align:left; padding:4px 8px;">🧹 Hộ lý — mỗi ngày 1 người, trực 24h</td></tr>`;
-            h += `<tr><td class="nm" title="${esc(s.ten)} — ${esc(s.cd)}">${esc(s.ten)}${s.hl ? ' <span style="color:#9d174d; font-size:.62rem;">(HL)</span>' : ''}${(s.ck || []).length ? `<br><span style="color:#b45309; font-size:.6rem; font-weight:700;">${ckNote(s)}</span>` : ''}</td>`;
+            const totStr = totalOf(s.ten), dnStr = dnNoteHtml(s.ten);
+            h += `<tr><td class="nm" title="${esc(s.ten)} — ${esc(s.cd)}"><div>${esc(s.ten)}${s.hl ? ' <span style="color:#9d174d; font-size:.62rem;">(HL)</span>' : ''}${s.ddhc ? '<span class="xl-ddhc-tag">ĐDHC</span>' : ''}</div><div class="xl-nm-tot">${totStr}</div>${(s.ck || []).length ? `<div style="color:#b45309; font-size:.58rem; font-weight:700;">${ckNote(s)}</div>` : ''}${dnStr ? `<div class="xl-dn-note">${dnStr}</div>` : ''}</td>`;
             for (let d = from; d <= to; d++) {
                 const cs = ckAt(s, d);
-                if (cs) { h += `<td class="ro lk" style="background:#e2e8f0; color:#64748b; font-size:.6rem; font-weight:700;" title="${esc(cs.st === 'den' ? 'Chưa chuyển tới khoa' : 'Đã chuyển đi ' + (cs.khoa || ''))}">${cs.st === 'den' ? 'TK' : 'CK'}</td>`; continue; }
+                if (cs) { h += `<td class="day-cell ro lk" style="background:#e2e8f0; color:#64748b; font-size:.6rem; font-weight:700;" title="${esc(cs.st === 'den' ? 'Chưa chuyển tới khoa' : 'Đã chuyển đi ' + (cs.khoa || ''))}">${cs.st === 'den' ? 'TK' : 'CK'}</td>`; continue; }
+                const dn = dnAt(s.ten, d);
+                if (dn) {
+                    const sp = xlSpecInfo(dn.ma);
+                    const tip = `${sp.label} (${dn.ma}) · ${xlDmy(dn.tu)} → ${xlDmy(dn.den)}${dn.ghichu ? ' · ' + dn.ghichu : ''}`;
+                    h += `<td class="day-cell dn-cell dn-${sp.kind}" data-dn-id="${esc(dn.id)}" title="${esc(tip)}">${esc(dn.ma)}</td>`;
+                    continue;
+                }
                 const c = (xl.grid[s.ten] || {})[d] || '';
-                h += `<td class="${xl.canEdit && !isLocked(d) ? 'c' : 'ro'} ${isLocked(d) ? 'lk ' : ''}${dow(d) === 0 || dow(d) === 6 ? 'we ' : ''}${c ? 'c' + c : ''} ${warnAt(s.ten, d) ? 'warn' : ''} ${c && dayProblem(d) ? 'bad' : ''}" ${wide ? 'style="height:34px; font-size:0.9rem;"' : ''} data-i="${i}" data-d="${d}">${CA_LABEL[c] || ''}</td>`;
+                h += `<td class="day-cell ${xl.canEdit && !isLocked(d) ? 'c' : 'ro'} ${isLocked(d) ? 'lk ' : ''}${dow(d) === 0 || dow(d) === 6 ? 'we ' : ''}${c ? 'c' + c : ''} ${warnAt(s.ten, d) ? 'warn' : ''} ${c && c !== 'P' && dayProblem(d) ? 'bad' : ''}" data-i="${i}" data-d="${d}">${CA_LABEL[c] || ''}</td>`;
             }
-            h += `<td class="tot">${totalOf(s.ten)}</td></tr>`;
+            h += `<td class="tot">${totStr}</td></tr>`;
         });
         if (!xl.staff.length) h += `<tr><td colspan="${to - from + 3}" style="padding:16px; color:#64748b;">Chưa có nhân viên nhóm này trong bảng chấm công tháng ${m}/${y}.</td></tr>`;
         h += '</tbody><tfoot>';
         [['N', '☀️ Ngày'], ['D', '🌙 Đêm'], ['24', '⏱️ 24h']].forEach(([ca, lb]) => {
             h += `<tr><td class="nm" style="background:#f1f5f9;">${lb}</td>`;
-            for (let d = from; d <= to; d++) h += `<td>${xl.staff.filter(s => !s.hl && ((xl.grid[s.ten] || {})[d]) === ca).length || ''}</td>`;
-            h += '<td></td></tr>';
+            for (let d = from; d <= to; d++) {
+                const cntCa = xl.staff.filter(s => !s.hl && ((xl.grid[s.ten] || {})[d]) === ca).length;
+                const k = counts(d, null);
+                let tfCls = '';
+                if (ca === 'N') tfCls = k.n + k.c > xl.so ? ' tf-bad' : (k.n + k.c === xl.so ? ' tf-ok' : '');
+                else if (ca === 'D') tfCls = k.dd + k.c > xl.so ? ' tf-bad' : (k.dd + k.c === xl.so ? ' tf-ok' : '');
+                h += `<td class="${tfCls.trim()}">${cntCa || ''}</td>`;
+            }
+            h += '<td class="col-tot"></td></tr>';
         });
         if (xl.staff.some(s => s.hl)) {
-            h += '<tr><td class="nm" style="background:#fce7f3;">🧹 Hộ lý 24h</td>';
-            for (let d = from; d <= to; d++) h += `<td>${xl.staff.filter(s => s.hl && ((xl.grid[s.ten] || {})[d]) === '24').length || ''}</td>`;
-            h += '<td></td></tr>';
+            h += '<tr><td class="nm" style="background:#fce7f3;">🧹 Hộ lý</td>';
+            for (let d = from; d <= to; d++) {
+                const cntHl = xl.staff.filter(s => s.hl && ((xl.grid[s.ten] || {})[d]) === '24').length;
+                h += `<td class="${cntHl > 1 ? 'tf-bad' : (cntHl === 1 ? 'tf-ok' : '')}">${cntHl || ''}</td>`;
+            }
+            h += '<td class="col-tot"></td></tr>';
         }
-        $('xlGrid').innerHTML = h + '</tfoot></table>';
+        const hasSpecial = xl.staff.some(s => { const g = xl.grid[s.ten] || {}; for (let d = from; d <= to; d++) if (g[d] === 'P' || dnAt(s.ten, d)) return true; return false; });
+        if (hasSpecial) {
+            h += '<tr><td class="nm" style="background:#ecfeff; color:#155e75;">📋 Phép / Dài ngày</td>';
+            for (let d = from; d <= to; d++) {
+                const cntS = xl.staff.filter(s => ((xl.grid[s.ten] || {})[d]) === 'P' || !!dnAt(s.ten, d)).length;
+                h += `<td style="${cntS ? 'background:#cffafe; color:#155e75;' : ''}">${cntS || ''}</td>`;
+            }
+            h += '<td class="col-tot"></td></tr>';
+        }
+        gridEl.innerHTML = h + '</tfoot></table>';
+        gridEl.scrollTop = prevTop;
+        gridEl.scrollLeft = prevLeft;
     }
 
     function totalOf(ten) {
-        const g = xl.grid[ten] || {}; let a = 0, b = 0, c = 0;
-        Object.keys(g).forEach(d => { if (+d <= xl.days) { if (g[d] === 'N') a++; else if (g[d] === 'D') b++; else if (g[d] === '24') c++; } });
-        return `N${a} Đ${b} 24:${c}`;
+        const g = xl.grid[ten] || {}; let a = 0, b = 0, c = 0; const ex = {};
+        for (let d = 1; d <= xl.days; d++) {
+            const dn = dnAt(ten, d);
+            if (dn) { ex[dn.ma] = (ex[dn.ma] || 0) + 1; continue; }
+            const v = g[d];
+            if (v === 'N') a++; else if (v === 'D') b++; else if (v === '24') c++; else if (v === 'P') ex.P = (ex.P || 0) + 1;
+        }
+        const exTxt = Object.keys(ex).map(k => `${k}:${ex[k]}`).join(' ');
+        return `N${a} Đ${b} 24:${c}` + (exTxt ? ' ' + exTxt : '');
     }
 
     // Quy tắc: mỗi tua (Ngày / Đêm) tối đa xl.so người; người trực 24h chiếm 1 chỗ ở cả tua Ngày lẫn tua Đêm
@@ -4236,16 +4957,17 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (!xl.canEdit || !td || !td.dataset.i) return;
         const s = xl.staff[+td.dataset.i], d = +td.dataset.d;
         if (ckAt(s, d)) { say('Ngày ' + d + ': ' + s.ten + ' không ở khoa (chuyển khoa), không xếp trực được.', true); return; }
-        if (isLocked(d)) { say('🔒 Ngày ' + d + ' thuộc tuần đã chốt (14:00 thứ 6 tuần trước), không sửa được.', true); return; }
+        if (isLocked(d)) { say('🔒 Ngày ' + d + ' thuộc tuần đã chốt lúc ' + lockInfo(d).when + ', không sửa được.', true); return; }
         xl.grid[s.ten] = xl.grid[s.ten] || {};
         const g = xl.grid[s.ten], old = g[d] || '', k = counts(d, s.ten);
         let neu = '';
-        if (s.hl) {   // hộ lý: chỉ ca 24h, mỗi ngày 1 người
-            if (xl.brush === '' || old === '24') neu = '';
+        if (xl.brush === '') neu = '';
+        else if (xl.brush === 'P') neu = old === 'P' ? '' : 'P';   // nghỉ phép: dùng cho cả BS, ĐD và Hộ lý, không chiếm chỗ trực
+        else if (s.hl) {   // hộ lý: chỉ ca 24h, mỗi ngày 1 người
+            if (old === '24') neu = '';
             else if (hlCount(d, s.ten) < 1) neu = '24';
             else { say('⚠ Ngày ' + d + ' đã có 1 hộ lý trực 24h, xóa người đó trước khi thêm.', true); return; }
-        } else if (xl.brush === '') neu = '';
-        else if (xl.brush === '24') {
+        } else if (xl.brush === '24') {
             if (old === '24') neu = '';
             else if (roomN(k) && roomD(k)) neu = '24';
             else { say('⚠ Ngày ' + d + ' đã đủ ' + xl.so + ' người/tua nên không thêm ca 24h được (24h chiếm cả tua Ngày lẫn Đêm). Xóa bớt người trước.', true); return; }
@@ -4257,20 +4979,49 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (neu === old) return;
         pushHist();
         if (neu) g[d] = neu; else delete g[d];
-        xl.dirty = true; say('Có thay đổi chưa lưu', false);
+        xl.dirty = true; say('Có thay đổi chưa lưu', false); updBtns();
+        render();
+    }
+
+    function setCaDirect(idx, d, ca) {
+        if (!xl.canEdit) return;
+        const s = xl.staff[idx]; if (!s) return;
+        if (ckAt(s, d)) { say('Ngày ' + d + ': ' + s.ten + ' không ở khoa (chuyển khoa).', true); return; }
+        if (isLocked(d)) { say('🔒 Ngày ' + d + ' thuộc tuần đã chốt lúc ' + lockInfo(d).when + ', không sửa được.', true); return; }
+        xl.grid[s.ten] = xl.grid[s.ten] || {};
+        const g = xl.grid[s.ten], old = g[d] || '', k = counts(d, s.ten);
+        let neu = old === ca ? '' : ca;
+        if (neu && neu !== 'P') {
+            if (s.hl) {
+                if (neu !== '24') return;
+                if (hlCount(d, s.ten) >= 1) { say('⚠ Ngày ' + d + ' đã có 1 hộ lý trực 24h, bỏ chọn người đó trước.', true); return; }
+            } else if (neu === 'N' && !roomN(k)) {
+                say('⚠ Tua Ngày ' + d + ' đã đủ ' + xl.so + ' người, bỏ bớt trước khi thêm.', true); return;
+            } else if (neu === 'D' && !roomD(k)) {
+                say('⚠ Tua Đêm ' + d + ' đã đủ ' + xl.so + ' người, bỏ bớt trước khi thêm.', true); return;
+            } else if (neu === '24' && !(roomN(k) && roomD(k))) {
+                say('⚠ Ngày ' + d + ' đã đủ ' + xl.so + ' người/tua nên không thêm ca 24h được.', true); return;
+            }
+        }
+        if (neu === old) return;
+        pushHist();
+        if (neu) g[d] = neu; else delete g[d];
+        xl.dirty = true; say('Có thay đổi chưa lưu', false); updBtns();
         render();
     }
 
     function clearAll() {
         const sg = segs(), seg = sg[Math.min(xl.seg, sg.length - 1)], m = +xl.thang.slice(5, 7), y = +xl.thang.slice(0, 4);
-        const from = xl.view === 'thang' ? 1 : seg[0], to = xl.view === 'thang' ? xl.days : seg[1];
+        const from = xl.view === 'thang' ? 1 : (xl.view === 'ngay' ? xl.selDay : seg[0]);
+        const to = xl.view === 'thang' ? xl.days : (xl.view === 'ngay' ? xl.selDay : seg[1]);
         let n = 0;
         xl.staff.forEach(s => { const g = xl.grid[s.ten] || {}; for (let d = from; d <= to; d++) if (g[d] && !isLocked(d)) n++; });
         if (!n) { say('Không có ca nào để xóa (hoặc đã chốt).', true); return; }
-        if (!confirm('Xóa tất cả ' + n + ' ca trực ' + (xl.view === 'thang' ? 'của cả tháng ' + m + '/' + y : 'của tuần ' + p2(from) + '–' + p2(to) + '/' + p2(m)) + '?\n(Chưa lưu cho tới khi bấm 💾; có thể bấm ↶ Hoàn tác)')) return;
+        const scopeTxt = xl.view === 'thang' ? 'của cả tháng ' + m + '/' + y : (xl.view === 'ngay' ? 'của ngày ' + p2(from) + '/' + p2(m) : 'của tuần ' + p2(from) + '–' + p2(to) + '/' + p2(m));
+        if (!confirm('Xóa tất cả ' + n + ' ca trực ' + scopeTxt + '?\n(Chưa lưu cho tới khi bấm 💾; có thể bấm ↶ Hoàn tác)')) return;
         pushHist();
         xl.staff.forEach(s => { const g = xl.grid[s.ten]; if (!g) return; for (let d = from; d <= to; d++) if (g[d] && !isLocked(d)) delete g[d]; });
-        xl.dirty = true; say('🗑️ Đã xóa ' + n + ' ca (chưa lưu). Bấm ↶ Hoàn tác nếu xóa nhầm.'); render();
+        xl.dirty = true; say('🗑️ Đã xóa ' + n + ' ca (chưa lưu). Bấm ↶ Hoàn tác nếu xóa nhầm.'); updBtns(); render();
     }
 
     async function xlSave() {
@@ -4280,7 +5031,10 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         xl.staff.forEach(s => { data[s.ten] = xl.grid[s.ten] || {}; });
         const r = await apiFetch('POST', 'xl_save', { thang: xl.thang, nhom: xl.nhom, data: JSON.stringify(data), so_nguoi: xl.so, user: loggedUser || '', token: loggedToken || '' });
         xl.busy = false;
-        if (r && r.success) { xl.dirty = false; say('✅ ' + r.message); } else say((r && r.message) || 'Lưu thất bại', true);
+        if (r && r.success) {
+            xl.dirty = false; updBtns(); say('✅ ' + r.message);
+            if ($('lichTrucModal')?.style.display === 'flex' && typeof loadLichTrucData === 'function') loadLichTrucData();
+        } else say((r && r.message) || 'Lưu thất bại', true);
     }
 
     async function xlXfer() {
@@ -4288,28 +5042,122 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (xl.dirty && !confirm('Lịch đang sửa chưa lưu. Chuyển quyền bây giờ sẽ không lưu được nữa (bạn sẽ mất quyền). Chuyển luôn?')) return;
         if (!confirm('Chuyển quyền xếp lịch tháng ' + xl.thang + ' cho "' + u + '"?' + (xl.isAdmin ? '' : '\nBạn sẽ không còn xếp được nữa.'))) return;
         const r = await apiFetch('POST', 'xl_chuyen', { thang: xl.thang, nhom: xl.nhom, nguoi_moi: u, user: loggedUser || '', token: loggedToken || '' });
-        if (r && r.success) { xl.dirty = false; await xlLoad(); say('✅ ' + r.message); } else say((r && r.message) || 'Chuyển quyền thất bại', true);
+        if (r && r.success) { xl.dirty = false; xlPermCache = null; await xlLoad(true); syncBtn(true); say('✅ ' + r.message); } else say((r && r.message) || 'Chuyển quyền thất bại', true);
     }
 
-    // Nút Xếp lịch nằm trong màn xem Lịch Trực; chỉ hiện khi đã đăng nhập (quyền xếp cụ thể do server quyết định)
-    const syncBtn = () => { const b = $('btnShowXepLich'); if (b) b.style.display = (loggedUser && loggedToken) ? '' : 'none'; };
+    // Kiểm tra quyền xếp lịch trực của tài khoản hiện tại (dùng cho nút ở màn Lịch Trực)
+    let xlPermCache = null, xlPermSeq = 0, xlPendingFromLichTruc = false;
+    function nextWeekTarget() {
+        const n = new Date(), dw = n.getDay(), nm = new Date(n.getFullYear(), n.getMonth(), n.getDate() - ((dw + 6) % 7) + 7);   // thứ 2 của tuần kế tiếp
+        return { thang: nm.getFullYear() + '-' + p2(nm.getMonth() + 1), day: nm.getDate() };
+    }
+    async function checkXlPerm(force) {
+        if (!isLoggedIn()) return { logged: false, canBS: false, canDD: false, canAny: false, defaultNhom: '' };
+        if (isAdminActive()) return { logged: true, canBS: true, canDD: true, canAny: true, defaultNhom: 'BS' };
+        const { thang } = nextWeekTarget();
+        const key = `${loggedUser}|${loggedToken}|${thang}`;
+        if (!force && xlPermCache && xlPermCache.key === key) return xlPermCache.res;
+        try {
+            const [rBS, rDD] = await Promise.all([
+                apiFetch('GET', 'xl_get', { thang, nhom: 'BS', user: loggedUser, token: loggedToken }).catch(() => null),
+                apiFetch('GET', 'xl_get', { thang, nhom: 'DD', user: loggedUser, token: loggedToken }).catch(() => null)
+            ]);
+            const canBS = !!(rBS && rBS.success && rBS.canEdit);
+            const canDD = !!(rDD && rDD.success && rDD.canEdit);
+            const res = { logged: true, canBS, canDD, canAny: canBS || canDD, defaultNhom: canBS ? 'BS' : (canDD ? 'DD' : '') };
+            xlPermCache = { key, res };
+            return res;
+        } catch (e) {
+            return { logged: true, canBS: false, canDD: false, canAny: false, defaultNhom: '' };
+        }
+    }
+    // Nút ở màn Lịch Trực: chưa đăng nhập -> "👤 Đăng nhập để xếp lịch"; đã đăng nhập & có quyền -> "🗓️ Xếp lịch"; đã đăng nhập nhưng không có quyền -> ẩn
+    async function syncBtn(force) {
+        const b = $('btnShowXepLich');
+        const seq = ++xlPermSeq;
+        if (!isLoggedIn()) {
+            if (b) {
+                b.style.display = '';
+                b.textContent = '👤 Đăng nhập để xếp lịch';
+                b.style.background = '#7c3aed';
+                b.style.color = '#fff';
+                b.style.borderColor = '#7c3aed';
+                b.title = 'Đăng nhập để xếp lịch trực (nếu tài khoản có quyền)';
+                b.dataset.mode = 'login';
+                b.dataset.nhom = '';
+            }
+            return { logged: false, canBS: false, canDD: false, canAny: false, defaultNhom: '' };
+        }
+        if (b && !isAdminActive()) {
+            // Đang kiểm tra quyền tài khoản nhân viên: tạm ẩn để tránh hiện nhầm khi không có quyền
+            const { thang } = nextWeekTarget();
+            const key = `${loggedUser}|${loggedToken}|${thang}`;
+            if (force || !xlPermCache || xlPermCache.key !== key) b.style.display = 'none';
+        }
+        const perm = await checkXlPerm(force);
+        if (seq !== xlPermSeq || !b) return perm;
+        if (perm.canAny) {
+            b.style.display = '';
+            b.textContent = '🗓️ Xếp lịch';
+            b.style.background = '#f5f3ff';
+            b.style.color = '#7c3aed';
+            b.style.borderColor = '#7c3aed';
+            const nhomList = [perm.canBS ? 'Bác sĩ' : '', perm.canDD ? 'Điều dưỡng' : ''].filter(Boolean).join(', ');
+            b.title = 'Chuyển sang xếp lịch trực (' + nhomList + ')';
+            b.dataset.mode = 'open';
+            b.dataset.nhom = perm.defaultNhom;
+        } else {
+            b.style.display = 'none';
+            b.dataset.mode = 'none';
+            b.dataset.nhom = '';
+        }
+        return perm;
+    }
     function openXepLichModal(nhom) {
         if (nhom) $('xlNhom').value = nhom;
-        const n = new Date(), dw = n.getDay(), nm = new Date(n.getFullYear(), n.getMonth(), n.getDate() - ((dw + 6) % 7) + 7);   // thứ 2 của tuần kế tiếp
-        $('xlThang').value = nm.getFullYear() + '-' + p2(nm.getMonth() + 1);
-        xl.goDay = nm.getDate(); xl.view = 'tuan';
+        const { thang, day } = nextWeekTarget();
+        $('xlThang').value = thang;
+        xl.goDay = day; xl.view = 'tuan'; xl.lastBrushNhom = '';
+        if ($('xlChotBox')) $('xlChotBox').style.display = 'none';
         syncXlLoginBtn();
         $('xepLichModal').style.display = 'flex';
         xlLoad();
     }
-    $('btnShowLichTruc')?.addEventListener('click', syncBtn);
-    $('btnShowXepLich')?.addEventListener('click', () => openXepLichModal());
-    $('xlClose')?.addEventListener('click', () => { if (xl.dirty && !confirm('Lịch chưa lưu, đóng và bỏ thay đổi?')) return; xl.dirty = false; $('xepLichModal').style.display = 'none'; });
-    $('xlNhom')?.addEventListener('change', xlLoad);
-    $('xlThang')?.addEventListener('change', () => { xl.seg = 0; xlLoad(); });
+    $('btnHeaderXepLich')?.addEventListener('click', async () => {
+        if (isLoggedIn()) {
+            const perm = await checkXlPerm(false);
+            openXepLichModal(perm && perm.defaultNhom ? perm.defaultNhom : undefined);
+        } else {
+            openXepLichModal();
+        }
+    });
+    $('btnShowLichTruc')?.addEventListener('click', () => syncBtn(false));
+    $('btnCloseLoginModal')?.addEventListener('click', () => { xlPendingFromLichTruc = false; });
+    $('btnShowXepLich')?.addEventListener('click', async () => {
+        if (!isLoggedIn()) {
+            xlPendingFromLichTruc = true;
+            openXlLogin(true);
+            return;
+        }
+        const perm = await checkXlPerm(false);
+        if (perm.canAny) {
+            openXepLichModal(perm.defaultNhom || undefined);
+        } else {
+            syncBtn(true);
+            alert('Tài khoản "' + loggedUser + '" hiện chưa có quyền xếp lịch trực.');
+        }
+    });
+    $('xlClose')?.addEventListener('click', () => { if (xl.dirty && !confirm('Lịch chưa lưu, đóng và bỏ thay đổi?')) return; xl.dirty = false; xl.lastBrushNhom = ''; if ($('xlChotBox')) $('xlChotBox').style.display = 'none'; $('xepLichModal').style.display = 'none'; });
+    $('xlNhom')?.addEventListener('change', () => xlLoad(true));
+    $('xlThang')?.addEventListener('change', () => { xl.seg = 0; xl.selDay = 1; xlLoad(); });
     $('xlPrev')?.addEventListener('click', () => nav(-1));
     $('xlNext')?.addEventListener('click', () => nav(1));
-    $('xlView')?.addEventListener('click', () => { xl.view = xl.view === 'thang' ? 'tuan' : 'thang'; render(); });
+    $('xlViewTabs')?.addEventListener('click', e => {
+        const b = e.target.closest('.xl-vt'); if (!b || b.dataset.v === xl.view) return;
+        xl.view = b.dataset.v;
+        if (xl.view === 'ngay') ensureSelDayInSeg();
+        render();
+    });
     $('xlSave')?.addEventListener('click', xlSave);
     $('xlUndo')?.addEventListener('click', undo);
     $('xlRedo')?.addEventListener('click', redo);
@@ -4320,13 +5168,302 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const k = e.key.toLowerCase();
         if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
     });
-    $('xlSo')?.addEventListener('change', () => { xl.so = +$('xlSo').value || 1; xl.dirty = true; const b = badDays(); say(b.length ? '⚠ Ngày ' + b.join(', ') + ' đang vượt ' + xl.so + ' người/tua, cần sửa trước khi lưu.' : 'Đã đổi số người/tua, nhớ bấm Lưu', b.length > 0); render(); });
+    $('xlSo')?.addEventListener('change', () => { xl.so = +$('xlSo').value || 1; xl.dirty = true; updBtns(); const b = badDays(); say(b.length ? '⚠ Ngày ' + b.join(', ') + ' đang vượt ' + xl.so + ' người/tua, cần sửa trước khi lưu.' : 'Đã đổi số người/tua, nhớ bấm Lưu', b.length > 0); render(); });
     $('xlXferBtn')?.addEventListener('click', xlXfer);
     $('xlBrush')?.addEventListener('click', e => {
         const b = e.target.closest('.xl-b'); if (!b) return;
-        xl.brush = b.dataset.ca; document.querySelectorAll('#xlBrush .xl-b').forEach(x => x.classList.toggle('on', x === b));
+        setBrush(b.dataset.ca);
     });
-    $('xlGrid')?.addEventListener('click', e => paint(e.target.closest('td.c')));
+    // ================= ADMIN CÀI ĐẶT NGÀY GIỜ CHỐT LỊCH TRỰC =================
+    function chotPopulateWeeks(preferMon) {
+        const sel = $('xlChotWeek'); if (!sel || !xl.thang) return;
+        const y = +xl.thang.slice(0, 4), m = +xl.thang.slice(5, 7), sg = segs();
+        const curSeg = sg[Math.min(xl.seg, sg.length - 1)];
+        const curMon = weekMonIso(y, m, curSeg ? curSeg[0] : 1);
+        sel.innerHTML = sg.map((s, idx) => {
+            const mon = weekMonIso(y, m, s[0]);
+            const li = lockInfoForMon(mon);
+            const mark = li.source === 'custom' ? ' ★' : '';
+            return `<option value="${mon}">Tuần ${idx + 1} (${p2(s[0])}–${p2(s[1])}/${p2(m)})${mark}</option>`;
+        }).join('');
+        const pick = (preferMon && [...sel.options].some(o => o.value === preferMon)) ? preferMon : curMon;
+        sel.value = pick;
+    }
+    function chotFillFromWeek() {
+        const mon = $('xlChotWeek')?.value; if (!mon) return;
+        const li = lockInfoForMon(mon);
+        $('xlChotDate').value = li.ngay;
+        $('xlChotTime').value = li.gio;
+        $('xlChotReset').style.display = li.source === 'custom' ? '' : 'none';
+        const hint = $('xlChotHint');
+        if (li.source === 'custom') {
+            hint.textContent = `★ Tuần này đang dùng mốc Admin đã cài (${li.when}). Các tuần sau nếu chưa cài riêng sẽ tự động cộng thêm 7 ngày/tuần theo mốc này.`;
+        } else if (li.source === 'inherited') {
+            hint.textContent = `↪ Đang tự động kế thừa từ tuần ${xlDm(li.fromWeek)} (+7 ngày/tuần → ${li.when}). Lưu mốc mới nếu muốn đổi từ tuần này trở đi.`;
+        } else {
+            hint.textContent = `Mặc định 14:00 T6 tuần trước (${li.when}). Khi Admin lưu mốc mới, các tuần sau chưa cài sẽ tự động cộng thêm 7 ngày theo mốc này.`;
+        }
+    }
+    function chotRefreshForm(preferMon) {
+        chotPopulateWeeks(preferMon);
+        chotFillFromWeek();
+    }
+    function jumpToOpenWeek() {
+        const n = new Date();
+        let mon = weekMonIso(n.getFullYear(), n.getMonth() + 1, n.getDate());
+        for (let i = 0; i < 8; i++) {
+            if (!lockInfoForMon(mon).past) break;
+            mon = addDaysIso(mon, 7);
+        }
+        const ym = mon.slice(0, 7), day = +mon.slice(8, 10);
+        if (ym === xl.thang) {
+            xl.selDay = day; syncSegForDay(day); render();
+        } else {
+            $('xlThang').value = ym; xl.goDay = day; xlLoad();
+        }
+    }
+    $('xlLock')?.addEventListener('click', e => {
+        if (e.target.closest('#xlJumpOpen')) { jumpToOpenWeek(); return; }
+        if (!e.target.closest('#xlChotToggle') || !xl.isAdmin) return;
+        const box = $('xlChotBox');
+        const show = box.style.display === 'none';
+        box.style.display = show ? 'flex' : 'none';
+        if (show) chotRefreshForm();
+    });
+    $('xlChotClose')?.addEventListener('click', () => { $('xlChotBox').style.display = 'none'; });
+    $('xlChotWeek')?.addEventListener('change', chotFillFromWeek);
+    async function chotSave(isClear) {
+        const tuan = $('xlChotWeek').value, ngay = $('xlChotDate').value, gio = $('xlChotTime').value;
+        const both = $('xlChotBoth')?.checked ? '1' : '0';
+        if (!isClear && (!ngay || !gio)) { say('⚠️ Chọn đủ ngày chốt và giờ chốt.', true); return; }
+        if (isClear && !confirm('Bỏ mốc cài riêng cho tuần này để tự động kế thừa theo tuần trước?')) return;
+        const btn = isClear ? $('xlChotReset') : $('xlChotSave');
+        btn.disabled = true;
+        try {
+            const r = await apiFetch('POST', 'xl_chot_save', { tuan, nhom: xl.nhom, both, ngay, gio, clear: isClear ? '1' : '0', user: loggedUser || '', token: loggedToken || '' });
+            if (r && r.success) {
+                xl.chotRules = r.chotRules || [];
+                say('✅ ' + r.message);
+                render();
+                chotRefreshForm(tuan);
+            } else {
+                say((r && r.message) || 'Không lưu được mốc chốt.', true);
+            }
+        } catch (err) {
+            say('❌ Lỗi: ' + err.message, true);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+    $('xlChotSave')?.addEventListener('click', () => chotSave(false));
+    $('xlChotReset')?.addEventListener('click', () => chotSave(true));
+
+    $('xlGrid')?.addEventListener('click', e => {
+        const dp = e.target.closest('.xl-dp');
+        if (dp) { xl.selDay = +dp.dataset.day; render(); return; }
+        const dnJump = e.target.closest('.xl-dn-edit-jump, td.dn-cell');
+        if (dnJump && dnJump.dataset.dnId) {
+            openDnModal(dnJump.dataset.dnId);
+            return;
+        }
+        const cb = e.target.closest('.xl-ca-btn');
+        if (cb && !cb.disabled) { setCaDirect(+cb.dataset.i, +cb.dataset.d, cb.dataset.ca); return; }
+        const tdC = e.target.closest('td.c');
+        if (tdC) { paint(tdC); return; }
+        const tdLk = e.target.closest('td.lk');
+        if (tdLk && tdLk.dataset.d && xl.canEdit) {
+            const d = +tdLk.dataset.d;
+            say('🔒 Ngày ' + d + ' thuộc tuần đã chốt lúc ' + lockInfo(d).when + '. Bấm ▶ (hoặc "▶ Sang tuần chưa chốt") để xếp tuần tiếp theo.', true);
+        }
+    });
+
+    // ================= LỊCH DÀI NGÀY (Tăng cường, Hậu sản, Nghỉ phép, Đi học, Công tác... Từ ngày → Đến ngày) =================
+    function dnFindKyHieuCode(preset) {
+        const list = Object.values(KY_HIEU || {}).filter(i => i && i.ma);
+        const byExact = list.find(i => String(i.ma).toUpperCase() === preset.defMa.toUpperCase());
+        if (byExact) return byExact.ma;
+        const byLabel = list.find(i => preset.re.test(gbNorm(i.label || '')));
+        if (byLabel) return byLabel.ma;
+        return preset.defMa;
+    }
+    function dnFillFormSelects() {
+        // Nhân viên trong nhóm hiện tại
+        const tenSel = $('xlDnTen'), oldTen = tenSel.value;
+        tenSel.innerHTML = xl.staff.map(s => `<option value="${esc(s.ten)}">${esc(s.ten)}${s.ddhc ? ' (ĐDHC)' : (s.hl ? ' (HL)' : '')}</option>`).join('') || '<option value="">— Chưa có nhân viên —</option>';
+        if (oldTen && [...tenSel.options].some(o => o.value === oldTen)) tenSel.value = oldTen;
+
+        // Ký hiệu chấm công (lấy từ sheet KyHieu bỏ ký hiệu trực/làm ngày, ưu tiên các loại dài ngày + thêm mặc định nếu sheet chưa có)
+        const maSel = $('xlDnMa'), oldMa = maSel.value;
+        const skip = new Set(['+', 'X', 'T', 'TN', 'TĐ', 'TL', 'TT', '+/N', 'N/+']);
+        const opts = [], seen = new Set();
+        DN_PRESETS.forEach(pr => {
+            const code = dnFindKyHieuCode(pr), u = code.toUpperCase();
+            if (seen.has(u)) return; seen.add(u);
+            const kh = KY_HIEU[code] || Object.values(KY_HIEU || {}).find(i => i && String(i.ma).toUpperCase() === u);
+            opts.push({ ma: code, label: kh ? `${code} · ${kh.label}` : `${code} · ${pr.label} (chưa có ở KyHieu)`, inKh: !!kh });
+        });
+        Object.values(KY_HIEU || {}).forEach(it => {
+            if (!it || !it.ma) return;
+            const u = String(it.ma).toUpperCase();
+            if (seen.has(u) || skip.has(u) || isDutySym(it.ma)) return;
+            seen.add(u);
+            opts.push({ ma: it.ma, label: `${it.ma} · ${it.label || ''}`, inKh: true });
+        });
+        maSel.innerHTML = opts.map(o => `<option value="${esc(o.ma)}">${esc(o.label)}</option>`).join('');
+        if (oldMa && [...maSel.options].some(o => o.value.toUpperCase() === oldMa.toUpperCase())) {
+            maSel.value = [...maSel.options].find(o => o.value.toUpperCase() === oldMa.toUpperCase()).value;
+        }
+        dnSyncPresetHighlight();
+    }
+    function dnSyncPresetHighlight() {
+        const ma = $('xlDnMa').value, sp = xlSpecInfo(ma);
+        document.querySelectorAll('#xlDnPresets .xl-dn-p').forEach(b => b.classList.toggle('on', b.dataset.kind === sp.kind));
+        const inKh = !!trucCodeOf(ma);
+        const hint = $('xlDnKhHint');
+        if (hint) {
+            if (ma && !inKh) {
+                hint.style.display = '';
+                hint.textContent = `ℹ️ Mã "${ma}" chưa có trong sheet KyHieu nên sẽ hiện trên Xếp lịch & Lịch trực, nhưng chưa tự điền vào Chấm công cho tới khi thêm mã "${ma}" vào sheet KyHieu.`;
+            } else hint.style.display = 'none';
+        }
+    }
+    function dnUpdateDaysCount() {
+        const tu = $('xlDnTu').value, den = $('xlDnDen').value, el = $('xlDnDaysCnt');
+        if (!el) return;
+        if (!tu || !den) { el.textContent = ''; return; }
+        const diff = Math.round((new Date(den + 'T00:00:00') - new Date(tu + 'T00:00:00')) / 86400000) + 1;
+        el.textContent = diff > 0 ? `(${diff} ngày)` : '(ngày không hợp lệ)';
+        el.style.color = diff > 0 ? '#1d4ed8' : '#dc2626';
+    }
+    function dnResetForm() {
+        $('xlDnEditId').value = '';
+        $('xlDnNote').value = '';
+        const baseDay = xl.view === 'ngay' ? xlIso(xl.selDay) : (xl.thang === curMonth() ? todayStr() : xl.thang + '-01');
+        $('xlDnTu').value = baseDay;
+        $('xlDnDen').value = baseDay;
+        $('xlDnSubmit').textContent = '➕ Thêm lịch dài ngày';
+        $('xlDnCancelEdit').style.display = 'none';
+        dnUpdateDaysCount();
+        dnSyncPresetHighlight();
+    }
+    function dnLoadToForm(rec) {
+        if (!rec || !xl.canEdit) return;
+        $('xlDnEditId').value = rec.id;
+        if (![...$('xlDnTen').options].some(o => o.value === rec.ten)) {
+            $('xlDnTen').insertAdjacentHTML('afterbegin', `<option value="${esc(rec.ten)}">${esc(rec.ten)}</option>`);
+        }
+        $('xlDnTen').value = rec.ten;
+        if (![...$('xlDnMa').options].some(o => o.value.toUpperCase() === rec.ma.toUpperCase())) {
+            $('xlDnMa').insertAdjacentHTML('beforeend', `<option value="${esc(rec.ma)}">${esc(rec.ma)}</option>`);
+        }
+        $('xlDnMa').value = [...$('xlDnMa').options].find(o => o.value.toUpperCase() === rec.ma.toUpperCase()).value;
+        $('xlDnTu').value = rec.tu;
+        $('xlDnDen').value = rec.den;
+        $('xlDnNote').value = rec.ghichu || '';
+        $('xlDnSubmit').textContent = '💾 Cập nhật lịch';
+        $('xlDnCancelEdit').style.display = '';
+        dnUpdateDaysCount();
+        dnSyncPresetHighlight();
+    }
+    function dnRenderList() {
+        const onlyMonth = $('xlDnOnlyMonth')?.checked;
+        const mFrom = xl.thang + '-01', mTo = xl.thang + '-' + p2(xl.days);
+        const arr = onlyMonth ? xl.daiNgay.filter(x => x.tu <= mTo && x.den >= mFrom) : xl.daiNgay;
+        const nhomTxt = xl.nhom === 'BS' ? 'Bác sĩ' : 'Điều dưỡng';
+        $('xlDnListHead').textContent = `Danh sách ${nhomTxt} (${arr.length}${onlyMonth ? ' trong T' + (+xl.thang.slice(5, 7)) : ''})`;
+        if (!arr.length) {
+            $('xlDnList').innerHTML = '<div style="padding:18px; text-align:center; color:#64748b; font-size:.8rem;">Chưa có lịch dài ngày nào' + (onlyMonth ? ' trong tháng này.' : '.') + '</div>';
+            return;
+        }
+        $('xlDnList').innerHTML = arr.map(x => {
+            const sp = xlSpecInfo(x.ma);
+            const days = Math.max(1, Math.round((new Date(x.den + 'T00:00:00') - new Date(x.tu + 'T00:00:00')) / 86400000) + 1);
+            return `<div class="xl-dn-item"><div class="xl-dn-item-l"><div><span class="lt-dn-tag xl-lt-${sp.kind}">${sp.icon} ${esc(x.ma)}</span><b>${esc(x.ten)}</b> <span style="color:#64748b;">· ${esc(sp.label)}</span></div><div style="font-size:.73rem; color:#334155; margin-top:2px;">📅 ${xlDmy(x.tu)} → ${xlDmy(x.den)} <b>(${days} ngày)</b>${x.ghichu ? ' · ' + esc(x.ghichu) : ''}</div></div>${xl.canEdit ? `<div class="xl-dn-item-acts"><button type="button" class="edit" data-id="${esc(x.id)}" title="Sửa">✏️</button><button type="button" class="del" data-id="${esc(x.id)}" title="Xóa">🗑️</button></div>` : ''}</div>`;
+        }).join('');
+    }
+    function openDnModal(editId) {
+        const nhomTxt = xl.nhom === 'BS' ? 'Bác sĩ' : 'Điều dưỡng';
+        $('xlDnTitle').textContent = `📋 Lịch dài ngày · ${nhomTxt}`;
+        $('xlDnFormWrap').style.display = xl.canEdit ? 'flex' : 'none';
+        $('xlDnMsg').textContent = '';
+        dnFillFormSelects();
+        dnResetForm();
+        if (editId) {
+            const rec = xl.daiNgay.find(x => x.id === editId);
+            if (rec && xl.canEdit) dnLoadToForm(rec);
+        }
+        dnRenderList();
+        $('xlDnModal').style.display = 'flex';
+    }
+    $('xlDnOpenBtn')?.addEventListener('click', () => openDnModal(''));
+    $('xlDnClose')?.addEventListener('click', () => { $('xlDnModal').style.display = 'none'; });
+    $('xlDnCloseTop')?.addEventListener('click', () => { $('xlDnModal').style.display = 'none'; });
+    $('xlDnOnlyMonth')?.addEventListener('change', dnRenderList);
+    $('xlDnTu')?.addEventListener('change', () => {
+        if ($('xlDnTu').value && (!$('xlDnDen').value || $('xlDnDen').value < $('xlDnTu').value)) $('xlDnDen').value = $('xlDnTu').value;
+        dnUpdateDaysCount();
+    });
+    $('xlDnDen')?.addEventListener('change', dnUpdateDaysCount);
+    $('xlDnMa')?.addEventListener('change', dnSyncPresetHighlight);
+    $('xlDnPresets')?.addEventListener('click', e => {
+        const b = e.target.closest('.xl-dn-p'); if (!b) return;
+        const pr = DN_PRESETS.find(p => p.kind === b.dataset.kind); if (!pr) return;
+        const code = dnFindKyHieuCode(pr);
+        const opt = [...$('xlDnMa').options].find(o => o.value.toUpperCase() === code.toUpperCase());
+        if (opt) $('xlDnMa').value = opt.value;
+        dnSyncPresetHighlight();
+    });
+    $('xlDnQDur')?.addEventListener('click', e => {
+        const b = e.target.closest('button[data-add]'); if (!b) return;
+        const tu = $('xlDnTu').value || todayStr(); $('xlDnTu').value = tu;
+        const d = new Date(tu + 'T00:00:00'); d.setDate(d.getDate() + (+b.dataset.add) - 1);
+        $('xlDnDen').value = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+        dnUpdateDaysCount();
+    });
+    $('xlDnCancelEdit')?.addEventListener('click', dnResetForm);
+    $('xlDnSubmit')?.addEventListener('click', async function () {
+        const ten = $('xlDnTen').value, ma = $('xlDnMa').value, tu = $('xlDnTu').value, den = $('xlDnDen').value, ghichu = $('xlDnNote').value.trim(), id = $('xlDnEditId').value;
+        const msg = $('xlDnMsg');
+        const sayDn = (t, ok) => { msg.style.color = ok ? '#16a34a' : '#dc2626'; msg.textContent = t; };
+        if (!ten || !ma || !tu || !den) return sayDn('⚠️ Nhập đủ nhân viên, ký hiệu và Từ ngày / Đến ngày.', false);
+        if (tu > den) return sayDn('⚠️ Từ ngày phải nhỏ hơn hoặc bằng Đến ngày.', false);
+        this.disabled = true; const oldTxt = this.textContent; this.textContent = '⏳ Đang lưu…';
+        try {
+            const r = await apiFetch('POST', 'xl_dn_save', { id, nhom: xl.nhom, ten, ma, tu, den, ghichu, user: loggedUser || '', token: loggedToken || '' });
+            if (r && r.success) {
+                xl.daiNgay = r.daiNgay || xl.daiNgay;
+                sayDn('✅ ' + r.message, true);
+                dnResetForm(); dnRenderList(); syncDnBadge();
+                // Tải lại lưới Xếp lịch (nếu có xóa ca trùng) + làm mới Lịch Trực / Chấm công nếu đang mở
+                if (xl.dirty) render(); else xlLoad(true);
+                if ($('lichTrucModal')?.style.display === 'flex' && typeof loadLichTrucData === 'function') loadLichTrucData();
+                if (loadedDay && loadedDay >= tu && loadedDay <= den && typeof applyTrucSchedule === 'function') applyTrucSchedule(loadedDay);
+            } else sayDn('⚠️ ' + ((r && r.message) || 'Lưu thất bại.'), false);
+        } catch (err) { sayDn('❌ Lỗi: ' + err.message, false); }
+        finally { this.disabled = false; this.textContent = oldTxt; }
+    });
+    $('xlDnList')?.addEventListener('click', async e => {
+        const btn = e.target.closest('button[data-id]'); if (!btn) return;
+        const rec = xl.daiNgay.find(x => x.id === btn.dataset.id); if (!rec) return;
+        if (btn.classList.contains('edit')) { dnLoadToForm(rec); return; }
+        if (btn.classList.contains('del')) {
+            if (!confirm(`Xóa lịch ${rec.ma} của ${rec.ten} (${xlDmy(rec.tu)} → ${xlDmy(rec.den)})?`)) return;
+            btn.disabled = true; btn.textContent = '⏳';
+            const r = await apiFetch('POST', 'xl_dn_del', { id: rec.id, nhom: xl.nhom, user: loggedUser || '', token: loggedToken || '' });
+            const msg = $('xlDnMsg');
+            if (r && r.success) {
+                xl.daiNgay = r.daiNgay || xl.daiNgay.filter(x => x.id !== rec.id);
+                msg.style.color = '#16a34a'; msg.textContent = '✅ ' + r.message;
+                if ($('xlDnEditId').value === rec.id) dnResetForm();
+                dnRenderList(); syncDnBadge(); render();
+                if ($('lichTrucModal')?.style.display === 'flex' && typeof loadLichTrucData === 'function') loadLichTrucData();
+                if (loadedDay && loadedDay >= rec.tu && loadedDay <= rec.den && typeof applyTrucSchedule === 'function') applyTrucSchedule(loadedDay);
+            } else {
+                msg.style.color = '#dc2626'; msg.textContent = '⚠️ ' + ((r && r.message) || 'Xóa thất bại.');
+                btn.disabled = false; btn.textContent = '🗑️';
+            }
+        }
+    });
 
     // ----- Nút đăng nhập trong màn Xếp lịch & đồng bộ sau khi đăng nhập / đăng xuất -----
     function syncXlLoginBtn() {
@@ -4334,15 +5471,15 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const fb = $('xlLoginFooterBtn');
         if (b) {
             if (isAdminActive()) {
-                b.innerHTML = '👑 Admin: ' + esc(loggedUser);
+                b.innerHTML = '👑 ' + esc(loggedUser);
                 b.style.background = '#eab308';
-                b.title = 'Tài khoản đang đăng nhập (bấm để quản lý / đăng xuất)';
+                b.title = 'Tài khoản Admin đang đăng nhập (bấm để quản lý / đăng xuất)';
             } else if (isLoggedIn()) {
                 b.innerHTML = '👤 ' + esc(loggedUser);
                 b.style.background = '#0ea5e9';
                 b.title = 'Tài khoản đang đăng nhập (bấm để đổi mật khẩu / đăng xuất)';
             } else {
-                b.innerHTML = '👤 Đăng nhập để xếp lịch';
+                b.innerHTML = '👤 Đăng nhập';
                 b.style.background = '#7c3aed';
                 b.title = 'Đăng nhập tài khoản để có quyền xếp lịch trực';
             }
@@ -4352,7 +5489,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
                 fb.style.display = 'none';
             } else if (isLoggedIn()) {
                 fb.style.display = '';
-                fb.textContent = '🔁 Đổi tài khoản để xếp lịch';
+                fb.textContent = '🔁 Đổi tài khoản xếp lịch';
                 fb.style.background = '#64748b';
             } else {
                 fb.style.display = '';
@@ -4376,9 +5513,22 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     $('xlLoginBtn')?.addEventListener('click', () => openXlLogin(false));
     $('xlLoginFooterBtn')?.addEventListener('click', () => openXlLogin(true));
     syncXlLoginBtn();
-    window.xlRefreshAuth = () => {
-        syncBtn();
+    syncBtn(false);
+    window.xlRefreshAuth = async () => {
+        xlPermCache = null;
         syncXlLoginBtn();
+        const perm = await syncBtn(true);
+        if (xlPendingFromLichTruc) {
+            xlPendingFromLichTruc = false;
+            if (isLoggedIn()) {
+                if (perm && perm.canAny) {
+                    openXepLichModal(perm.defaultNhom || undefined);
+                    return;
+                } else {
+                    alert('Tài khoản "' + loggedUser + '" hiện chưa có quyền xếp lịch trực.');
+                }
+            }
+        }
         if ($('xepLichModal').style.display === 'flex') {
             if (!isLoggedIn()) xl.dirty = false;
             xlLoad(true);
@@ -4397,7 +5547,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (!m) return;
         const nhom = m[1] ? m[1].toUpperCase() : '';
         if ($('xepLichModal').style.display === 'flex') {
-            if (nhom && $('xlNhom').value !== nhom) { $('xlNhom').value = nhom; xlLoad(); }
+            if (nhom && $('xlNhom').value !== nhom) { $('xlNhom').value = nhom; xlLoad(true); }
             return;
         }
         const loadingScreen = $('appLoading');
