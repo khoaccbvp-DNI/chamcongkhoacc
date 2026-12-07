@@ -4683,7 +4683,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         }
         const s = segs(), ns = xl.seg + dir;
         if (ns < 0) return shiftMonth(-1, true);
-        if (ns >= s.length) { xl.seg = 0; return shiftMonth(1); }
+        if (ns >= s.length) { xl.seg = 0; return shiftMonth(1, false, 1); }
         xl.seg = ns; ensureSelDayInSeg(); render();
     }
     function syncViewTabs() {
@@ -4697,7 +4697,10 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const keep = keepSeg === true;
         if (xl.dirty && !confirm('Lịch đang sửa chưa lưu, bỏ thay đổi và tải lại?')) { $('xlThang').value = xl.thang; $('xlNhom').value = xl.nhom; return; }
         const seq = ++xlLoadSeq;
-        xl.thang = $('xlThang').value || curMonth(); xl.nhom = $('xlNhom').value;
+        const nwDef = nextWeekTarget();
+        xl.thang = $('xlThang').value || nwDef.thang;
+        if (!$('xlThang').value) $('xlThang').value = xl.thang;
+        xl.nhom = $('xlNhom').value;
         $('xlGrid').innerHTML = '<div style="padding:24px; text-align:center; color:#64748b;">⏳ Đang tải lịch trực…</div>'; say('');
         const r = await apiFetch('GET', 'xl_get', { thang: xl.thang, nhom: xl.nhom, user: loggedUser || '', token: loggedToken || '' });
         if (seq !== xlLoadSeq) return;
@@ -4711,8 +4714,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         xl.staff = xl.staff.filter(s => !s.hl).concat(xl.staff.filter(s => s.hl));   // hộ lý xuống cuối bảng
         const names = new Set(xl.staff.map(s => s.ten));
         Object.keys(xl.grid).forEach(t => { if (!names.has(t)) xl.staff.push({ ten: t, cd: '(ngoài danh sách)' }); });
-        // tuần mặc định: tuần chứa hôm nay nếu đang xem tháng hiện tại, ngược lại tuần đầu (hoặc tuần cuối khi lùi từ tháng sau)
-        const sg = segs(), now = new Date();
+        // tuần mặc định: tuần kế tiếp của tuần hiện tại nếu đang ở tháng chứa tuần kế tiếp, ngược lại tuần đầu (hoặc tuần cuối khi lùi từ tháng sau)
+        const sg = segs(), nw = nextWeekTarget();
         if (!keep) {
             if (xl.goDay) {
                 const targetD = Math.min(xl.goDay, xl.days);
@@ -4720,9 +4723,9 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
                 xl.selDay = targetD; xl.goDay = 0;
             } else if (xl.goLast) {
                 xl.seg = sg.length - 1; xl.selDay = sg[xl.seg][1];
-            } else if (xl.thang === curMonth()) {
-                xl.seg = Math.max(0, sg.findIndex(x => now.getDate() >= x[0] && now.getDate() <= x[1]));
-                xl.selDay = now.getDate();
+            } else if (xl.thang === nw.thang) {
+                xl.seg = Math.max(0, sg.findIndex(x => nw.day >= x[0] && nw.day <= x[1]));
+                xl.selDay = nw.day;
             } else {
                 xl.seg = Math.min(xl.seg, sg.length - 1); xl.selDay = sg[xl.seg][0];
             }
@@ -5117,7 +5120,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (nhom) $('xlNhom').value = nhom;
         const { thang, day } = nextWeekTarget();
         $('xlThang').value = thang;
-        xl.goDay = day; xl.view = 'tuan'; xl.lastBrushNhom = '';
+        xl.dirty = false; xl.goDay = day; xl.goLast = false; xl.view = 'tuan'; xl.lastBrushNhom = '';
         if ($('xlChotBox')) $('xlChotBox').style.display = 'none';
         syncXlLoginBtn();
         $('xepLichModal').style.display = 'flex';
@@ -5149,7 +5152,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     });
     $('xlClose')?.addEventListener('click', () => { if (xl.dirty && !confirm('Lịch chưa lưu, đóng và bỏ thay đổi?')) return; xl.dirty = false; xl.lastBrushNhom = ''; if ($('xlChotBox')) $('xlChotBox').style.display = 'none'; $('xepLichModal').style.display = 'none'; });
     $('xlNhom')?.addEventListener('change', () => xlLoad(true));
-    $('xlThang')?.addEventListener('change', () => { xl.seg = 0; xl.selDay = 1; xlLoad(); });
+    $('xlThang')?.addEventListener('change', () => { xl.seg = 0; xl.selDay = 1; xl.goDay = 0; xl.goLast = false; xlLoad(); });
     $('xlPrev')?.addEventListener('click', () => nav(-1));
     $('xlNext')?.addEventListener('click', () => nav(1));
     $('xlViewTabs')?.addEventListener('click', e => {
@@ -5209,8 +5212,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         chotFillFromWeek();
     }
     function jumpToOpenWeek() {
-        const n = new Date();
-        let mon = weekMonIso(n.getFullYear(), n.getMonth() + 1, n.getDate());
+        const nw = nextWeekTarget();
+        let mon = nw.thang + '-' + p2(nw.day);
         for (let i = 0; i < 8; i++) {
             if (!lockInfoForMon(mon).past) break;
             mon = addDaysIso(mon, 7);
