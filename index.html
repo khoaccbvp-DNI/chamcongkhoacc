@@ -74,9 +74,23 @@
         .app-header h1 { font-size:1.05rem; font-weight:700; white-space:nowrap; }
         .tb-bar { flex:1 0 100%; min-width:0; display:flex; align-items:center; gap:6px; background:#fef3c7; color:#92400e; border-radius:8px; padding:3px 8px; font-size:.88rem; font-weight:800; }
         .tb-view { flex:1; min-width:0; overflow:hidden; }
-        .tb-track { display:inline-block; white-space:nowrap; padding-left:100%; animation:tbRun 20s linear infinite; }
+        .tb-track { display:inline-block; white-space:nowrap; min-height:1.3em; animation:tbLeft var(--d, 15s) linear both; }
+        .tb-track.k-phai { animation-name:tbRight; }
+        .tb-track.k-len, .tb-track.k-hien, .tb-track.k-nhap, .tb-track.k-yen { display:block; white-space:normal; text-align:center; overflow-wrap:anywhere; }
+        .tb-track.k-len { animation-name:tbUp; }
+        .tb-track.k-hien { animation-name:tbFade; }
+        .tb-track.k-yen { animation-name:tbStay; }
+        .tb-track.k-nhap { animation:tbStay var(--d, 8s) linear, tbBlink 1.4s ease-in-out infinite; }
         .tb-bar:hover .tb-track, .tb-bar:active .tb-track { animation-play-state:paused; }
-        @keyframes tbRun { from { transform:translateX(0); } to { transform:translateX(-100%); } }
+        @keyframes tbLeft { from { transform:translateX(var(--w, 100%)); } to { transform:translateX(-100%); } }
+        @keyframes tbRight { from { transform:translateX(-100%); } to { transform:translateX(var(--w, 100%)); } }
+        @keyframes tbUp { 0% { transform:translateY(100%); opacity:0; } 10%, 90% { transform:translateY(0); opacity:1; } 100% { transform:translateY(-100%); opacity:0; } }
+        @keyframes tbFade { 0%, 100% { opacity:0; } 15%, 85% { opacity:1; } }
+        @keyframes tbStay { from, to { transform:none; } }
+        @keyframes tbBlink { 50% { opacity:.25; } }
+        .tb-style { display:flex; gap:8px; } .tb-style > div:first-child { flex:1; }
+        #tbModal select { width:100%; border:1.5px solid var(--border); border-radius:8px; padding:5px 6px; font-size:.82rem; color:#0f172a; background:#fff; }
+        .tb-demo { min-height:30px; }
         #tbModal input[type=datetime-local] { width:100%; box-sizing:border-box; border:1.5px solid var(--border); border-radius:8px; padding:6px 8px; font:inherit; font-size:.85rem; color:#0f172a; background:#fff; }
         #tbModal label.tb-l { display:block; font-size:.76rem; font-weight:700; color:#475569; margin:6px 0 2px; }
         .tb-item { border:1px solid var(--border); border-radius:8px; padding:6px 8px; margin-top:6px; font-size:.8rem; text-align:left; overflow-wrap:anywhere; }
@@ -1465,6 +1479,14 @@
             <button type="button" data-cmd="removeFormat" title="Xóa định dạng">✖</button>
         </div>
         <div id="tbText" contenteditable="true" role="textbox" aria-label="Nội dung thông báo"></div>
+        <div class="tb-style">
+            <div><label class="tb-l" for="tbKieu">Kiểu chạy</label>
+                <select id="tbKieu"><option value="trai">⬅️ Chạy phải sang trái</option><option value="phai">➡️ Chạy trái sang phải</option><option value="len">⬆️ Trượt từ dưới lên</option><option value="hien">🌫️ Hiện mờ dần</option><option value="nhap">✨ Nhấp nháy</option><option value="yen">⏸️ Đứng yên</option></select></div>
+            <div><label class="tb-l" for="tbToc">Tốc độ</label>
+                <select id="tbToc"><option value="cham">Chậm</option><option value="vua" selected>Vừa</option><option value="nhanh">Nhanh</option></select></div>
+        </div>
+        <label class="tb-l">Xem thử</label>
+        <div class="tb-bar tb-demo"><div class="tb-view"><div class="tb-track" id="tbDemo"></div></div></div>
         <label class="tb-l" for="tbFrom">Bắt đầu phát</label><input type="datetime-local" id="tbFrom">
         <label class="tb-l" for="tbTo">Kết thúc phát</label><input type="datetime-local" id="tbTo">
         <div id="tbMsg" style="font-size:.78rem; font-weight:700; margin-top:6px;"></div>
@@ -3973,7 +3995,7 @@ async function loadLichTrucData() {
 // ===== THÔNG BÁO CHẠY TRÊN ĐẦU MÀN HÌNH (máy chủ: ThongBao.gs) =====
 (function () {
     const $ = id => document.getElementById(id);
-    let data = { active: [], items: [] }, offset = 0, editId = '', shown = '', who = null, lastFetch = 0, seq = 0;
+    let data = { active: [], items: [] }, offset = 0, editId = '', who = null, lastFetch = 0, seq = 0;
     const local = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
     const now = () => local(new Date(Date.now() + offset));   // theo giờ máy chủ
     const vn = t => `${t.slice(11, 16)} ${t.slice(8, 10)}/${t.slice(5, 7)}/${t.slice(0, 4)}`;
@@ -4024,12 +4046,35 @@ async function loadLichTrucData() {
         }).join('');
     }
     const plain = html => runs(html).map(r => r.t).join('').trim();
+    // Bộ chạy: lần lượt từng thông báo theo kiểu và tốc độ riêng, hết vòng thì quay lại
+    function player(track) {
+        let list = [], i = 0, sig = '';
+        function run() {
+            const x = list[i];
+            track.style.animation = 'none';
+            if (!x) { track.innerHTML = ''; return; }
+            const kieu = x.kieu || 'trai', toc = x.toc || 'vua', w = track.parentNode.clientWidth;
+            track.className = 'tb-track k-' + kieu;
+            track.innerHTML = clean(x.noidung);
+            const dur = (kieu === 'trai' || kieu === 'phai')
+                ? (w + track.scrollWidth) / ({ cham: 45, vua: 75, nhanh: 125 }[toc] || 75)             // px/giây
+                : Math.max(5, track.textContent.length / 12) * ({ cham: 1.5, vua: 1, nhanh: .7 }[toc] || 1);
+            track.style.setProperty('--w', w + 'px');
+            track.style.setProperty('--d', dur + 's');
+            void track.offsetWidth; track.style.animation = '';                                          // chạy lại từ đầu
+        }
+        track.addEventListener('animationend', e => { if (e.target === track && e.animationName !== 'tbBlink') { i = (i + 1) % list.length; run(); } });
+        return (items, force) => { const s = JSON.stringify(items); if (s === sig && !force) return; sig = s; list = items; i = 0; run(); };
+    }
+    const playBar = player($('tbTrack')), playDemo = player($('tbDemo'));
     function renderBar() {
-        const t = now(), text = (data.active || []).filter(x => x.tu <= t && t < x.den).map(x => clean(x.noidung)).join('&nbsp;&nbsp;&nbsp;★&nbsp;&nbsp;&nbsp;');
-        $('tbBar').style.display = text ? 'flex' : 'none';
-        if (text === shown) return;
-        shown = text; $('tbTrack').innerHTML = text;
-        if (text) requestAnimationFrame(() => { $('tbTrack').style.animationDuration = Math.max(12, $('tbTrack').scrollWidth / 70) + 's'; });   // ~70px/giây
+        const t = now(), items = (data.active || []).filter(x => x.tu <= t && t < x.den);
+        $('tbBar').style.display = items.length ? 'flex' : 'none';
+        playBar(items.map(x => ({ noidung: x.noidung, kieu: x.kieu, toc: x.toc })));
+    }
+    function renderDemo() {
+        const html = $('tbText').innerHTML;
+        playDemo(plain(html) ? [{ noidung: clean(html), kieu: $('tbKieu').value, toc: $('tbToc').value }] : [], true);
     }
     function renderModal() {
         const t = now();
@@ -4051,7 +4096,7 @@ async function loadLichTrucData() {
         return !!(res && res.success);
     }
     function resetForm() {
-        editId = ''; $('tbText').innerHTML = ''; const t = now();
+        editId = ''; $('tbText').innerHTML = ''; $('tbKieu').value = 'trai'; $('tbToc').value = 'vua'; renderDemo(); const t = now();
         $('tbFrom').value = t; $('tbTo').value = t.slice(0, 10) + 'T23:59'; $('tbSave').textContent = '💾 Lưu & phát';
     }
     async function act(btn, op, extra) {
@@ -4074,7 +4119,10 @@ async function loadLichTrucData() {
         $('tbText').focus();
         document.execCommand('styleWithCSS', false, false);
         document.execCommand(b.dataset.cmd, false, b.dataset.val || null);
+        renderDemo();
     });
+    ['tbKieu', 'tbToc'].forEach(id => $(id).addEventListener('change', renderDemo));
+    $('tbText').addEventListener('input', renderDemo);
     const insertPlain = t => document.execCommand('insertText', false, String(t || '').replace(/\s+/g, ' '));
     $('tbText').addEventListener('paste', e => { e.preventDefault(); insertPlain(e.clipboardData.getData('text/plain')); });
     $('tbText').addEventListener('drop', e => e.preventDefault());
@@ -4082,7 +4130,7 @@ async function loadLichTrucData() {
     $('tbClose').addEventListener('click', () => $('tbModal').style.display = 'none');
     $('tbNew').addEventListener('click', () => { resetForm(); say(''); });
     $('tbSave').addEventListener('click', async function () {
-        if (await act(this, 'save', { id: editId, noidung: plain($('tbText').innerHTML) ? clean($('tbText').innerHTML) : '', tu: $('tbFrom').value, den: $('tbTo').value })) resetForm();
+        if (await act(this, 'save', { id: editId, noidung: plain($('tbText').innerHTML) ? clean($('tbText').innerHTML) : '', tu: $('tbFrom').value, den: $('tbTo').value, kieu: $('tbKieu').value, toc: $('tbToc').value })) resetForm();
     });
     $('tbPermSave').addEventListener('click', function () {
         act(this, 'perm', { users: JSON.stringify([...document.querySelectorAll('#tbUsers input:checked')].map(i => i.value)) });
@@ -4090,7 +4138,7 @@ async function loadLichTrucData() {
     $('tbList').addEventListener('click', async e => {
         const b = e.target.closest('button'); if (!b) return;
         const x = (data.items || []).find(i => i.id === (b.dataset.edit || b.dataset.del)); if (!x) return;
-        if (b.dataset.edit) { editId = x.id; $('tbText').innerHTML = clean(x.noidung, true); $('tbFrom').value = x.tu; $('tbTo').value = x.den; $('tbSave').textContent = '💾 Lưu thay đổi'; $('tbText').focus(); }
+        if (b.dataset.edit) { editId = x.id; $('tbText').innerHTML = clean(x.noidung, true); $('tbKieu').value = x.kieu || 'trai'; $('tbToc').value = x.toc || 'vua'; renderDemo(); $('tbFrom').value = x.tu; $('tbTo').value = x.den; $('tbSave').textContent = '💾 Lưu thay đổi'; $('tbText').focus(); }
         else if (confirm('Xóa thông báo này?')) { if (await act(b, 'del', { id: x.id }) && editId === x.id) resetForm(); }
     });
     // đổi đăng nhập hoặc quá 3 phút thì tải lại; bật/tắt đúng giờ kiểm tra mỗi 2 giây
