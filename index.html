@@ -5001,8 +5001,22 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         xl.grid = {};
         Object.keys(r.grid || {}).forEach(t => { xl.grid[t] = Object.assign({}, r.grid[t]); });
         xl.staff = xl.staff.filter(s => !s.hl).concat(xl.staff.filter(s => s.hl));   // hộ lý xuống cuối bảng
-        const names = new Set(xl.staff.map(s => s.ten));
-        Object.keys(xl.grid).forEach(t => { if (!names.has(t)) xl.staff.push({ ten: t, cd: '(ngoài danh sách)' }); });
+        // Chống hiện THỪA TÊN: gộp tên chỉ khác chữ hoa/thường, khoảng trắng; ẩn tên cũ không còn trong danh sách và không có ca nào
+        const tenKey = t => String(t || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+        const byKey = new Map();
+        xl.staff = xl.staff.filter(s => { const k = tenKey(s.ten); if (byKey.has(k)) return false; byKey.set(k, s); return true; });
+        xl.ghost = {};   // tên trùng đã gộp -> khi Lưu sẽ xóa ca ở dòng tên cũ
+        Object.keys(xl.grid).forEach(t => {
+            const m = byKey.get(tenKey(t));
+            if (m && m.ten === t) return;
+            const g = xl.grid[t];
+            if (m) {
+                const dst = xl.grid[m.ten] = xl.grid[m.ten] || {};
+                Object.keys(g).forEach(d => { if (!dst[d] && !isLocked(+d) && !(m.ckDays && m.ckDays[d])) dst[d] = g[d]; });
+                xl.ghost[t] = g; delete xl.grid[t];
+            } else if (Object.keys(g).length) xl.staff.push({ ten: t, cd: '(ngoài danh sách)' });   // còn ca: vẫn hiện để xóa ca
+            else delete xl.grid[t];
+        });
         // tuần mặc định: tuần kế tiếp của tuần hiện tại nếu đang ở tháng chứa tuần kế tiếp, ngược lại tuần đầu (hoặc tuần cuối khi lùi từ tháng sau)
         const sg = segs(), nw = nextWeekTarget();
         if (!keep) {
@@ -5321,6 +5335,9 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (xl.busy) return; xl.busy = true; say('Đang lưu…');
         const data = {};
         xl.staff.forEach(s => { data[s.ten] = xl.grid[s.ten] || {}; });
+        Object.entries(xl.ghost || {}).forEach(([t, g]) => {   // dọn dòng tên trùng (giữ nguyên ngày đã chốt nếu không phải Admin)
+            data[t] = Object.fromEntries(Object.entries(g).filter(([d]) => isLocked(+d)));
+        });
         const r = await apiFetch('POST', 'xl_save', { thang: xl.thang, nhom: xl.nhom, data: JSON.stringify(data), so_nguoi: xl.so, user: loggedUser || '', token: loggedToken || '' });
         xl.busy = false;
         if (r && r.success) {
