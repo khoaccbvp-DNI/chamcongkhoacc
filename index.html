@@ -324,8 +324,12 @@
         #gbTip .h { font-weight:800; color:#93c5fd; margin-bottom:3px; }
         #gbTip .r { display:flex; justify-content:space-between; gap:14px; padding:1px 0; }
         #gbTip .r.tot { border-top:1px solid #475569; margin-top:3px; padding-top:3px; font-weight:800; }
-        #bcGb { margin-bottom:8px; overflow:auto; max-height:30vh; flex-shrink:0; }
-        #bcGb:empty { display:none; }
+        .bc-tabs { display:flex; gap:6px; justify-content:center; margin-bottom:8px; }
+        .bc-tabs button { padding:6px 18px; border:1.5px solid var(--border); border-radius:999px; background:#f8fafc; font-size:.85rem; font-weight:700; color:#475569; cursor:pointer; }
+        .bc-tabs button.on { background:#1e40af; border-color:#1e40af; color:#fff; }
+        #bcPaneCc { display:flex; flex-direction:column; flex:1; min-height:0; }
+        #bcPaneGb { flex:1; min-height:0; overflow:auto; border:1px solid var(--border); border-radius:8px; padding:8px 10px; }
+        #bcGb { overflow:visible; }
         #bcGb .bc-gb-title { font-size:.8rem; font-weight:800; color:#1e40af; margin-bottom:3px; }
         /* Khoa chuyển tới: thu nhỏ ô chọn khoa vừa với chữ */
         .gb-row.r12 { grid-template-columns:repeat(2,minmax(0,1fr)) max-content repeat(9,minmax(0,1fr)); }
@@ -1461,9 +1465,14 @@
             <button id="btnBcLoad" class="btn btn-green" type="button" style="padding:6px 14px;">🔍 Xem báo cáo</button>
         </div>
         <div id="bcInfo" style="text-align:center; font-size:.8rem; font-weight:600; color:#475569; margin-bottom:6px;"></div>
-        <div id="bcGb"></div>
-        <div class="bc-sum" id="bcSum"></div>
-        <div class="bc-wrap" id="bcContent"><div style="padding:30px; text-align:center; color:#94a3b8;">Chọn kỳ báo cáo rồi bấm "Xem báo cáo".</div></div>
+        <div class="bc-tabs" id="bcTabs"><button type="button" class="on" data-tab="cc">👥 Chấm công</button><button type="button" data-tab="gb">📋 Giao ban</button></div>
+        <div id="bcPaneCc">
+            <div class="bc-sum" id="bcSum"></div>
+            <div class="bc-wrap" id="bcContent"><div style="padding:30px; text-align:center; color:#94a3b8;">Chọn kỳ báo cáo rồi bấm "Xem báo cáo".</div></div>
+        </div>
+        <div id="bcPaneGb" style="display:none">
+            <div id="bcGb"><div style="padding:30px; text-align:center; color:#94a3b8;">Chọn kỳ báo cáo rồi bấm "Xem báo cáo".</div></div>
+        </div>
         <div class="print-modal-actions">
             <button id="btnBcClose" class="btn-ghost-light" type="button">Đóng</button>
             <button id="btnBcExcel" class="btn btn-green" type="button" disabled>⬇️ Tải Excel</button>
@@ -2992,12 +3001,18 @@ function duHtml(ten) { // "Dư" (dư tháng trước) - ẩn nếu trống hoặ
     if (isNaN(t) || t === 0) return '';
     return `<span class="du-truoc" title="Số ngày dư chuyển từ tháng trước">Dư trước: ${fmtSo(t)}</span>`;
 }
+// "Còn" chỉ tính đến thời điểm hiện tại: lấy số ở sheet rồi trừ phần các ngày chấm trước (sau hôm nay)
+function conValue(row) {
+    if (!row || row.du === undefined || row.du === null || String(row.du).trim() === '') return null;
+    const n = Number(String(row.du).replace(',', '.')); if (isNaN(n)) return null;
+    const adj = ((currentTrucStats || {})[row.ten] || {}).futAdj || 0;
+    return Math.round((n - adj) * 100) / 100;
+}
 function conHtml(ten) { // "Còn": âm -> "Âm" đỏ; đúng 0 -> đỏ đậm, to; còn lại -> xanh
     const row = currentData.find(r => r.ten === ten); if (!row) return '';
-    if (row.du === undefined || row.du === null || String(row.du).trim() === '') return '';
-    const n = Number(String(row.du).replace(',', '.')); if (isNaN(n)) return '';
-    if (n < 0) return `<span class="bu-neg" title="Đang nợ ngày nghỉ bù">Âm: ${fmtSo(Math.abs(n))}</span>`;
-    return `<span class="${n === 0 ? 'bu-low' : 'bu-ok'}" title="Số ngày nghỉ bù còn lại trong tháng">Còn: ${fmtSo(n)}</span>`;
+    const n = conValue(row); if (n === null) return '';
+    if (n < 0) return `<span class="bu-neg" title="Đang nợ ngày nghỉ bù (chỉ tính đến hiện tại, không tính ngày chấm trước)">Âm: ${fmtSo(Math.abs(n))}</span>`;
+    return `<span class="${n === 0 ? 'bu-low' : 'bu-ok'}" title="Số ngày nghỉ bù còn lại, chỉ tính đến hiện tại (không tính ngày chấm trước)">Còn: ${fmtSo(n)}</span>`;
 }
 function buHtml(ten) { // dòng phía trên tên: Dư · Còn
     return [duHtml(ten), conHtml(ten)].filter(Boolean).join('<span class="truc-sep"> · </span>');
@@ -3070,10 +3085,15 @@ function tinhTrucThang(res, year, month) {
         const h = holidaysData[`${year}-${pad(month)}-${pad(d)}`];
         type[d] = h === 'le' ? 'le' : (h === 'nghi_bu' || (h !== 'lam_bu' && (dow === 0 || dow === 6))) ? 't7cn' : 'thuong';
     }
-    const stats = {};
+    const stats = {}, nowD = new Date(), todayIso = `${nowD.getFullYear()}-${pad(nowD.getMonth() + 1)}-${pad(nowD.getDate())}`;
     (res.employees || res.data || []).forEach(nv => {
-        const dd = nv.days || nv.chamcong || {}; const st = { le: 0, thuong: 0, t7cn: 0, tong: 0, nghiBu: 0 };
+        const dd = nv.days || nv.chamcong || {}; const st = { le: 0, thuong: 0, t7cn: 0, tong: 0, nghiBu: 0, futAdj: 0 };
         for (let d = 1; d <= daysInMonth; d++) {
+            // Ngày SAU hôm nay (chấm trước): không tính vào số ngày bù còn -> futAdj = (bù được hưởng − bù đã dùng) của các ngày đó, sẽ trừ khỏi "Còn"
+            if (dd[d] && `${year}-${pad(month)}-${pad(d)}` > todayIso) {
+                const credit = dutyBuDays(dd[d], type[d] === 'le'), used = (bcWeight(dd[d]) || {}).bu || 0;
+                st.futAdj += credit - used;
+            }
             if (isDutySym(dd[d])) {
                 const w = dutyW(dd[d]), isLe = isLeSym(dd[d]) || type[d] === 'le';
                 st[isLe ? 'le' : type[d]] += w; st.tong += w;
@@ -3111,13 +3131,13 @@ function renderGrid() {
         if (color) card.style.setProperty('--card-color', color);
         
         let duHtml = '';
-        if (row.du !== undefined && row.du !== null && String(row.du).trim() !== '') {
-            const duNum = Number(String(row.du).replace(',', '.'));
-            if (!isNaN(duNum)) {
+        {
+            const duNum = conValue(row);
+            if (duNum !== null) {
                 const duAbs = Math.abs(duNum).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
                 const duTxt = duNum < 0 ? '-' + duAbs : duAbs;
                 const duCls = duNum < 0 ? ' neg' : (duNum === 0 ? ' zero' : '');
-                duHtml = `<div class="nv-du${duCls}" title="Số ngày nghỉ bù còn lại trong tháng">${duTxt}</div>`;
+                duHtml = `<div class="nv-du${duCls}" title="Số ngày nghỉ bù còn lại, chỉ tính đến hiện tại (không tính ngày chấm trước)">${duTxt}</div>`;
             }
         }
         card.innerHTML = `
@@ -4557,6 +4577,13 @@ function bcRange() {
     const a = parseNgay(f), b = parseNgay(e); if (a > b) return null;
     return { from: a, to: b, label: `Từ ${pad(a.getDate())}/${pad(a.getMonth()+1)}/${a.getFullYear()} đến ${pad(b.getDate())}/${pad(b.getMonth()+1)}/${b.getFullYear()}` };
 }
+function bcSetTab(t) {
+    document.querySelectorAll('#bcTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+    document.getElementById('bcPaneCc').style.display = t === 'cc' ? 'flex' : 'none';
+    document.getElementById('bcPaneGb').style.display = t === 'gb' ? '' : 'none';
+    ['bcGroup', 'bcEmpBox', 'bcSymBox'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = t === 'cc' ? '' : 'none'; });   // bộ lọc nhân viên / ký hiệu chỉ dành cho chấm công
+}
+document.getElementById('bcTabs')?.addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) bcSetTab(b.dataset.tab); });
 function bcSyncFields() { const t = document.getElementById('bcType').value; document.querySelectorAll('#baoCaoModal .bc-f').forEach(el => el.style.display = el.dataset.t.split(' ').includes(t) ? '' : 'none'); }
 async function bcFetchMonth(mStr) {
     if (bcMonthCache[mStr]) return bcMonthCache[mStr];
@@ -4582,7 +4609,7 @@ async function bcLoadGiaoBan(rg, months) {
         const total = gbSumRows(days);
         bcGbLast = { days, perMonth, total };
         const tr = (label, n, v) => `<tr><td class="name">${label}</td><td>${n}</td>${v.map(x => `<td>${x}</td>`).join('')}</tr>`;
-        el.innerHTML = `<div class="bc-gb-title">📋 Báo cáo giao ban – Bệnh nhân</div><table class="bc-table"><thead><tr><th class="name">Kỳ</th><th>Số ngày có số liệu</th>${GB_TONG.map(x => `<th>${x[0]}</th>`).join('')}</tr></thead><tbody>${perMonth.map(p => tr(p.label, p.n, p.v)).join('')}</tbody>${months.length > 1 ? `<tfoot>${tr('Tổng cộng', days.length, total)}</tfoot>` : ''}</table>` + bcGbSummaryHtml(days, months, total);
+        el.innerHTML = `<div class="bc-gb-title">📋 Báo cáo giao ban – Bệnh nhân</div><table class="bc-table"><thead><tr><th class="name">Kỳ</th><th>Số ngày có số liệu</th>${GB_TONG.map(x => `<th>${x[0]}</th>`).join('')}</tr></thead><tbody>${perMonth.map(p => tr(p.label, p.n, p.v)).join('')}</tbody>${months.length > 1 ? `<tfoot>${tr('Tổng cộng', days.length, total)}</tfoot>` : ''}</table>` + bcGbSummaryHtml(days, months, total) + bcGbDailyHtml(days, total);
     } catch (e) { if (seq === bcGbSeq) el.textContent = '⚠️ ' + e.message; }
 }
 // Phần tổng hợp: (1) tổng cả kỳ dạng thẻ  (2) bảng khoa chuyển tới theo từng tháng
@@ -4598,6 +4625,19 @@ function bcGbSummaryHtml(days, months, total) {
         ks.map(k => `<tr><td class="name">${gbEsc(k[0])}</td>${perM.map(a => `<td>${get(a, k[0])}</td>`).join('')}${months.length > 1 ? `<td><b>${k[1]}</b></td>` : ''}</tr>`).join('') +
         `</tbody><tfoot><tr><td class="name">Tổng</td>${perM.map(a => `<td>${a.reduce((x, y) => x + y[1], 0)}</td>`).join('')}${months.length > 1 ? `<td>${ks.reduce((x, y) => x + y[1], 0)}</td>` : ''}</tr></tfoot></table>`;
     return h;
+}
+// Báo cáo giao ban theo từng ngày (mỗi ngày 1 dòng) + dòng tổng; rê chuột vào "Khoa chuyển tới" để xem từng khoa
+function bcGbDailyHtml(days, total) {
+    let h = `<details open style="margin-top:8px"><summary class="bc-gb-title" style="cursor:pointer">📅 Báo cáo giao ban theo ngày (${days.length} ngày)</summary>`;
+    if (!days.length) return h + '<div style="font-size:.74rem;color:#64748b;padding:4px 0">Chưa có số liệu giao ban trong kỳ.</div></details>';
+    const cells = r => GB_TONG.map(x => {
+        const v = x[1](r);
+        if (x[0] !== 'Khoa chuyển tới' || !v) return `<td>${v}</td>`;
+        const ks = gbKhoaOf(r), tip = ks.map(k => `<div class="r"><span>${gbEsc(k[0])}</span><b>${k[1]}</b></div>`).join('') + `<div class="r tot"><span>Tổng</span><b>${v}</b></div>`;
+        return `<td class="gb-tipk" data-tip="${gbEsc(tip)}" style="cursor:help;text-decoration:underline dotted">${v}</td>`;
+    }).join('');
+    const rows = days.map(r => `<tr><td class="name">${r.ngay.split('-').reverse().join('/')}</td>${cells(r)}<td><b>${gbN(r, 'hien_dien')}</b></td><td>${gbN(r, 'cs1')}</td><td>${gbN(r, 'cs2')}</td><td>${gbN(r, 'cs3')}</td><td style="text-align:left">${gbEsc(r.nguoi_gui || '')}</td></tr>`).join('');
+    return h + `<div style="overflow-x:auto"><table class="bc-table"><thead><tr><th class="name">Ngày</th>${GB_TONG.map(x => `<th>${x[0]}</th>`).join('')}<th>Hiện diện</th><th>CS I</th><th>CS II</th><th>CS III</th><th>Người báo cáo</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="name">Tổng cộng</td>${total.map(v => `<td>${v}</td>`).join('')}<td></td><td></td><td></td><td></td><td></td></tr></tfoot></table></div></details>`;
 }
 // Thêm tờ "Giao ban" (từng ngày + tổng) vào file Excel báo cáo
 function bcGiaoBanSheet(label) {
@@ -4707,7 +4747,7 @@ document.getElementById('btnShowBaoCao')?.addEventListener('click', () => {
         document.getElementById('bcFrom').value = formatNgayInput(new Date(d.getFullYear(), d.getMonth(), 1));
         document.getElementById('bcTo').value = formatNgayInput(d);
     }
-    bcFillEmployees(); bcFillSymbols(); bcSyncFields(); document.getElementById('baoCaoModal').style.display = 'flex';
+    bcFillEmployees(); bcFillSymbols(); bcSyncFields(); bcSetTab('cc'); document.getElementById('baoCaoModal').style.display = 'flex';
 });
 document.getElementById('bcType')?.addEventListener('change', bcSyncFields);
 document.getElementById('btnBcLoad')?.addEventListener('click', loadBaoCao);
