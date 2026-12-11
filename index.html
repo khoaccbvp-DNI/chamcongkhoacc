@@ -5017,6 +5017,9 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             } else if (Object.keys(g).length) xl.staff.push({ ten: t, cd: '(ngoài danh sách)' });   // còn ca: vẫn hiện để xóa ca
             else delete xl.grid[t];
         });
+        // TÊN CẦN ẨN khỏi bảng Xếp lịch (thêm tên vào danh sách nếu cần). Chỉ ẩn khi người đó không có ca nào trong tháng.
+        const XL_AN_TEN = ['ĐÀM THỊ NGỌC ANH'].map(tenKey);
+        xl.staff = xl.staff.filter(s => !XL_AN_TEN.includes(tenKey(s.ten)) || Object.keys(xl.grid[s.ten] || {}).length > 0);
         // tuần mặc định: tuần kế tiếp của tuần hiện tại nếu đang ở tháng chứa tuần kế tiếp, ngược lại tuần đầu (hoặc tuần cuối khi lùi từ tháng sau)
         const sg = segs(), nw = nextWeekTarget();
         if (!keep) {
