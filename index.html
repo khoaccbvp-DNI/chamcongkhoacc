@@ -91,6 +91,28 @@
         .tb-style { display:flex; gap:8px; } .tb-style > div:first-child { flex:1; }
         #tbModal select { width:100%; border:1.5px solid var(--border); border-radius:8px; padding:5px 6px; font-size:.82rem; color:#0f172a; background:#fff; }
         .tb-demo { min-height:30px; }
+        #gbKtTip { position:fixed; z-index:900; max-width:330px; max-height:60vh; overflow:auto; background:#0f172a; color:#f8fafc; border-radius:8px; box-shadow:0 8px 24px rgba(15,23,42,.35); padding:8px 12px; font-size:.8rem; pointer-events:none; text-align:left; }
+        #gbKtTip .tt { color:#93c5fd; display:block; margin-bottom:4px; }
+        #gbKtTip table { width:100%; border-collapse:collapse; }
+        #gbKtTip td { padding:2px 0; } #gbKtTip td:last-child { text-align:right; padding-left:18px; }
+        #gbKtTip tr.sum td { border-top:1px solid #334155; padding-top:4px; }
+        .bc-tabs { display:flex; justify-content:center; gap:8px; margin-bottom:6px; }
+        .bc-tabs button { padding:6px 16px; border:1px solid var(--border); border-radius:999px; background:#f8fafc; color:#0f172a; font-weight:700; font-size:.85rem; cursor:pointer; }
+        .bc-tabs button.on { background:#1e3a8a; color:#fff; border-color:#1e3a8a; }
+        #baoCaoModal[data-tab="gb"] .bc-cc { display:none !important; }
+        #baoCaoModal[data-tab="cc"] #bcGb { display:none !important; }
+        #baoCaoModal[data-tab="gb"] #bcGb { max-height:none; flex:1 1 auto; min-height:0; }
+        #bcGb .bc-gb-title { font-size:.9rem; margin:10px 0 4px; }
+        #bcGb .bc-gb-title:first-child { margin-top:0; }
+        #bcGb .bc-chips { display:flex; flex-wrap:wrap; gap:4px 6px; font-size:.78rem; }
+        #bcGb .bc-chips span { background:#eff6ff; border:1px solid #bfdbfe; border-radius:999px; padding:1px 9px; white-space:nowrap; }
+        #bcGb details > summary { cursor:pointer; font-size:.9rem; font-weight:800; color:#1e40af; margin:10px 0 4px; }
+        #bcGb td.l, #bcGb th.l { text-align:left; }
+        .gb-month span.kt, #bcGb .kt { cursor:pointer; text-decoration:underline dotted; background:#dbeafe; }
+        #gbKtBody table { width:100%; border-collapse:collapse; font-size:.8rem; margin-top:4px; }
+        #gbKtBody th, #gbKtBody td { border:1px solid var(--border); padding:3px 6px; text-align:left; }
+        #gbKtBody th { background:#eff6ff; }
+        #gbKtBody h4 { margin:8px 0 0; font-size:.82rem; color:#1e40af; text-align:left; }
         body.guest #bulkBar, body.guest #btnGbLoad, body.guest #btnGbAcc, body.guest #btnGbRetry, body.guest #gbAccBox, body.guest #gbAccLine { display:none !important; }
         #tbModal input[type=datetime-local] { width:100%; box-sizing:border-box; border:1.5px solid var(--border); border-radius:8px; padding:6px 8px; font:inherit; font-size:.85rem; color:#0f172a; background:#fff; }
         #tbModal label.tb-l { display:block; font-size:.76rem; font-weight:700; color:#475569; margin:6px 0 2px; }
@@ -354,7 +376,7 @@
         .gb-month b.t { color:#1e40af; }
         .gb-month span { background:#eff6ff; border:1px solid #bfdbfe; border-radius:999px; padding:0 7px; white-space:nowrap; }
         .gb-month span b { color:#0f172a; }
-        #bcGb { margin-bottom:8px; overflow:auto; max-height:30vh; flex-shrink:0; }
+        #bcGb { margin-bottom:8px; overflow:auto; max-height:40vh; flex-shrink:0; min-height:fit-content; }
         #bcGb:empty { display:none; }
         #bcGb .bc-gb-title { font-size:.8rem; font-weight:800; color:#1e40af; margin-bottom:3px; }
         /* Khoa chuyển tới: thu nhỏ ô chọn khoa vừa với chữ */
@@ -467,7 +489,7 @@
             <input type="date" id="ngay">
             <button id="btnNextDay" title="Ngày hôm sau">▶</button>
         </div>
-        <button id="btnHeaderXepLich" class="btn-login" type="button" style="background:#7c3aed;" title="Mở Xếp lịch trực Bác sĩ / Điều dưỡng">🗓️ Xếp lịch</button>
+        <button id="btnHeaderXepLich" class="btn-login" type="button" style="background:#7c3aed; display:none;" title="Mở Xếp lịch trực Bác sĩ / Điều dưỡng">🗓️ Xếp lịch</button>
         <button id="btnThongBao" class="btn-login" type="button" style="display:none; background:#d97706;" title="Phát thông báo chạy trên màn hình">📢 Thông báo</button>
         <button id="btnOpenLogin" class="btn-login">👤 Đăng nhập</button>
     </div>
@@ -1457,6 +1479,14 @@
     </div>
 </div>
 
+<div id="gbKtModal" class="print-modal-overlay" style="display:none">
+    <div class="print-modal print-modal-small" style="max-height:88vh; overflow:auto;">
+        <h3 style="margin-top:0" id="gbKtTitle">Khoa chuyển tới</h3>
+        <div id="gbKtBody"></div>
+        <div class="print-modal-actions"><button id="gbKtClose" class="btn-ghost-light" type="button">Đóng</button></div>
+    </div>
+</div>
+
 <div id="tbModal" class="print-modal-overlay" style="display:none">
     <div class="print-modal print-modal-small" style="max-height:92vh; overflow:auto;">
         <h3 style="margin-top:0">📢 Phát thông báo</h3>
@@ -1505,7 +1535,7 @@
     </div>
 </div>
 
-<div id="baoCaoModal" class="print-modal-overlay" style="display:none">
+<div id="baoCaoModal" class="print-modal-overlay" style="display:none" data-tab="cc">
     <div class="print-modal">
         <h3>📊 Báo cáo tổng hợp chấm công</h3>
         <div class="bc-controls">
@@ -1519,19 +1549,19 @@
             <span class="bc-f" data-t="quarter"><select id="bcQuarter"><option value="1">Quý I</option><option value="2">Quý II</option><option value="3">Quý III</option><option value="4">Quý IV</option></select></span>
             <span class="bc-f" data-t="quarter year"><input type="number" id="bcYear" min="2000" max="2100" title="Năm"></span>
             <span class="bc-f" data-t="range"><label>Từ</label> <input type="date" id="bcFrom"> <label>đến</label> <input type="date" id="bcTo"></span>
-            <select id="bcGroup" title="Nhóm chức danh">
+            <select id="bcGroup" class="bc-cc" title="Nhóm chức danh">
                 <option value="">Tất cả nhân viên</option>
                 <option value="BS">Bác sĩ</option>
                 <option value="DD">Điều dưỡng</option>
                 <option value="HL">Hộ lý</option>
             </select>
-            <details class="bc-emp" id="bcEmpBox"><summary id="bcEmpSummary">👥 Tất cả nhân viên</summary>
+            <details class="bc-emp bc-cc" id="bcEmpBox"><summary id="bcEmpSummary">👥 Tất cả nhân viên</summary>
                 <div class="bc-emp-panel">
                     <div class="bc-emp-tools"><button type="button" id="bcEmpAll">Chọn tất cả</button><button type="button" id="bcEmpNone">Bỏ chọn</button></div>
                     <div id="bcEmpList"></div>
                 </div>
             </details>
-            <details class="bc-emp" id="bcSymBox"><summary id="bcSymSummary">🔣 Tất cả ký hiệu</summary>
+            <details class="bc-emp bc-cc" id="bcSymBox"><summary id="bcSymSummary">🔣 Tất cả ký hiệu</summary>
                 <div class="bc-emp-panel" style="width:320px">
                     <div class="bc-emp-tools" style="flex-wrap:wrap"><button type="button" id="bcSymAll">Tất cả</button><button type="button" id="bcSymNone">Bỏ chọn</button></div>
                     <div class="bc-emp-tools" style="flex-wrap:wrap" id="bcSymGroups"></div>
@@ -1541,9 +1571,10 @@
             <button id="btnBcLoad" class="btn btn-green" type="button" style="padding:6px 14px;">🔍 Xem báo cáo</button>
         </div>
         <div id="bcInfo" style="text-align:center; font-size:.8rem; font-weight:600; color:#475569; margin-bottom:6px;"></div>
+        <div class="bc-tabs" id="bcTabs"><button type="button" data-tab="cc" class="on">👥 Chấm công</button><button type="button" data-tab="gb">📋 Giao ban</button></div>
         <div id="bcGb"></div>
-        <div class="bc-sum" id="bcSum"></div>
-        <div class="bc-wrap" id="bcContent"><div style="padding:30px; text-align:center; color:#94a3b8;">Chọn kỳ báo cáo rồi bấm "Xem báo cáo".</div></div>
+        <div class="bc-sum bc-cc" id="bcSum"></div>
+        <div class="bc-wrap bc-cc" id="bcContent"><div style="padding:30px; text-align:center; color:#94a3b8;">Chọn kỳ báo cáo rồi bấm "Xem báo cáo".</div></div>
         <div class="print-modal-actions">
             <button id="btnBcClose" class="btn-ghost-light" type="button">Đóng</button>
             <button id="btnBcExcel" class="btn btn-green" type="button" disabled>⬇️ Tải Excel</button>
@@ -2670,7 +2701,6 @@ async function gbPrevFromReport(ngay) {
 // Các mục tổng: [tên hiển thị, cách tính từ 1 bản ghi ngày]
 const gbN = (r, k) => parseInt(r[k], 10) || 0;
 const GB_TONG = [
-    ['BN nhập khoa', r => gbN(r, 'nhap_vien') + gbN(r, 'chuyen_toi')],
     ['Nhập viện', r => gbN(r, 'nhap_vien')],
     ['Khoa chuyển tới', r => gbN(r, 'chuyen_toi')],
     ['Xuất viện', r => gbN(r, 'xuat_vien')],
@@ -2683,6 +2713,60 @@ const GB_TONG = [
     ['TV ngoại viện', r => gbN(r, 'tu_vong_ngoai_vien')],
     ['XV ngoại viện', r => gbN(r, 'xuat_vien_ngoai_vien')]
 ];
+const GB_KT_IDX = GB_TONG.findIndex(x => x[0] === 'Khoa chuyển tới');
+// Tách chuỗi "Khoa B (1), Khoa Phổi (2)" của từng ngày thành từng khoa
+function gbKhoaCuaNgay(r) {
+    const out = [], txt = String(r.khoa_chuyen_toi || ''), re = /([^,()]+?)\s*\((\d+)\)/g;
+    let m; while ((m = re.exec(txt))) out.push({ khoa: m[1].trim(), so: +m[2] });
+    if (!out.length && gbN(r, 'chuyen_toi') > 0) out.push({ khoa: txt.trim() || '(không ghi khoa)', so: gbN(r, 'chuyen_toi') });
+    return out;
+}
+function gbKtHtml(list) {
+    const byKhoa = {}, rows = [];
+    list.forEach(r => gbKhoaCuaNgay(r).forEach(k => { byKhoa[k.khoa] = (byKhoa[k.khoa] || 0) + k.so; rows.push({ ngay: r.ngay.split('-').reverse().join('/'), khoa: k.khoa, so: k.so }); }));
+    const tong = rows.reduce((a, x) => a + x.so, 0);
+    return !rows.length ? '<div style="text-align:left;font-size:.85rem;">Không có bệnh nhân khoa khác chuyển tới.</div>'
+        : `<table><thead><tr><th>Khoa chuyển tới</th><th>Số BN</th></tr></thead><tbody>${Object.keys(byKhoa).sort((a, b) => byKhoa[b] - byKhoa[a]).map(k => `<tr><td>${esc(k)}</td><td><b>${byKhoa[k]}</b></td></tr>`).join('')}<tr><th>Tổng</th><th>${tong}</th></tr></tbody></table>`
+        + `<h4>Chi tiết theo ngày</h4><table><thead><tr><th>Ngày</th><th>Khoa</th><th>Số BN</th></tr></thead><tbody>${rows.map(x => `<tr><td>${x.ngay}</td><td>${esc(x.khoa)}</td><td>${x.so}</td></tr>`).join('')}</tbody></table>`;
+}
+function gbShowKhoaToi(list, label) {   // bấm (điện thoại): mở popup
+    document.getElementById('gbKtTitle').textContent = 'Khoa chuyển tới — ' + label;
+    document.getElementById('gbKtBody').innerHTML = gbKtHtml(list);
+    document.getElementById('gbKtModal').style.display = 'flex';
+}
+function gbKhoaTong(list) { const by = {}; list.forEach(r => gbKhoaCuaNgay(r).forEach(k => { by[k.khoa] = (by[k.khoa] || 0) + k.so; })); return by; }
+function gbKtTipHtml(list) {
+    const by = gbKhoaTong(list), ks = Object.keys(by).sort((a, b) => by[b] - by[a]);
+    return '<b class="tt">Khoa chuyển tới – chi tiết</b>' + (ks.length
+        ? `<table>${ks.map(k => `<tr><td>${esc(k)}</td><td><b>${by[k]}</b></td></tr>`).join('')}<tr class="sum"><td><b>Tổng</b></td><td><b>${ks.reduce((a, k) => a + by[k], 0)}</b></td></tr></table>`
+        : '<div>Không có BN khoa khác chuyển tới.</div>');
+}
+// Ô "Khoa chuyển tới": lấy danh sách ngày và nhãn tương ứng
+function gbKtSource(el) {
+    const sp = el.closest('#gbMonth span.kt');
+    if (sp) return { list: gbMonthCache.list, label: 'tháng ' + gbMonthCache.nhan };
+    const kd = el.closest('#bcGb .kt');
+    if (kd && bcGbLast && kd.dataset.d) return { list: bcGbLast.days.filter(r => r.ngay === kd.dataset.d), label: 'ngày ' + kd.dataset.d.split('-').reverse().join('/') };
+    const td = kd;
+    if (td && bcGbLast) { const mi = +td.dataset.m; return { list: mi < 0 ? bcGbLast.days : bcGbLast.days.filter(r => r.ngay.slice(0, 7) === bcGbLast.months[mi]), label: mi < 0 ? 'cả kỳ báo cáo' : bcGbLast.perMonth[mi].label.toLowerCase() }; }
+    return null;
+}
+// Rê chuột tới ô thì hiện khung xem nhanh, rời chuột thì tắt
+(function () {
+    const tip = document.createElement('div'); tip.id = 'gbKtTip'; tip.style.display = 'none'; document.body.appendChild(tip);
+    document.addEventListener('mouseover', e => {
+        const el = e.target.closest && e.target.closest('#gbMonth span.kt, #bcGb .kt'); if (!el) return;
+        const src = gbKtSource(el); if (!src) return;
+        tip.innerHTML = gbKtTipHtml(src.list);
+        tip.style.display = 'block';
+        const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+        tip.style.left = Math.max(6, Math.min(r.left, innerWidth - w - 6)) + 'px';
+        tip.style.top = (r.bottom + 6 + h > innerHeight ? Math.max(6, r.top - h - 6) : r.bottom + 6) + 'px';
+    });
+    document.addEventListener('mouseout', e => { if (e.target.closest && e.target.closest('#gbMonth span.kt, #bcGb .kt')) tip.style.display = 'none'; });
+})();
+document.getElementById('gbKtClose')?.addEventListener('click', () => document.getElementById('gbKtModal').style.display = 'none');
+let gbMonthCache = { list: [], nhan: '' };
 const gbSumRows = list => GB_TONG.map(x => list.reduce((a, r) => a + x[1](r), 0));
 async function gbFetchMonth(thang) {
     const res = await apiFetch('GET', 'get_giao_ban', { thang });
@@ -2697,9 +2781,11 @@ async function gbLoadMonth(ngay) {
     try {
         const list = await gbFetchMonth(thang);
         if (seq !== gbMonthSeq) return;
-        el.innerHTML = `<b class="t">Tổng tháng ${nhan} (${list.length} ngày có số liệu):</b>` + gbSumRows(list).map((v, i) => `<span>${GB_TONG[i][0]}: <b>${v}</b></span>`).join('');
+        gbMonthCache = { list, nhan };
+        el.innerHTML = `<b class="t">Tổng tháng ${nhan} (${list.length} ngày có số liệu):</b>` + gbSumRows(list).map((v, i) => `<span${i === GB_KT_IDX ? ' class="kt" title="Rê chuột / bấm để xem khoa nào chuyển tới"' : ''}>${GB_TONG[i][0]}: <b>${v}</b>${i === GB_KT_IDX ? ' ⓘ' : ''}</span>`).join('');
     } catch (e) { if (seq === gbMonthSeq) el.textContent = '⚠️ ' + e.message; }
 }
+document.getElementById('gbMonth')?.addEventListener('click', e => { const s = gbKtSource(e.target); if (s) gbShowKhoaToi(s.list, s.label); });
 async function loadGiaoBan(ngay) {
     gbLoadMonth(ngay);
     const seq = ++gbLoadSeq; gbPushFailed = false; document.getElementById('btnGbRetry').style.display = 'none';
@@ -4771,34 +4857,82 @@ function bcCanonSymbol(v) {
     const k = Object.keys(KY_HIEU).find(x => x.toUpperCase() === v.toUpperCase()); return k || v;
 }
 let bcGbLast = null, bcGbSeq = 0;
+document.getElementById('bcGb')?.addEventListener('click', e => { const s = gbKtSource(e.target); if (s) gbShowKhoaToi(s.list, s.label); });
+function bcMonthsOf(rg) { const ms = [], d = new Date(rg.from.getFullYear(), rg.from.getMonth(), 1); while (d <= rg.to) { ms.push(`${d.getFullYear()}-${pad(d.getMonth() + 1)}`); d.setMonth(d.getMonth() + 1); } return ms; }
+let bcTab = 'cc';
+function bcSyncExcel() { document.getElementById('btnBcExcel').disabled = bcTab === 'gb' ? !bcGbLast : !bcLast; }
+function bcSetTab(t) {
+    bcTab = t; document.getElementById('baoCaoModal').dataset.tab = t;
+    document.querySelectorAll('#bcTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+    const g = document.getElementById('bcGb');
+    if (t === 'gb' && !bcGbLast && !g.innerHTML.trim()) g.innerHTML = '<div style="padding:30px; text-align:center; color:#94a3b8;">Chọn kỳ báo cáo rồi bấm "Xem báo cáo".</div>';
+    bcSyncExcel();
+}
+document.getElementById('bcTabs')?.addEventListener('click', e => { const b = e.target.closest('button'); if (b) bcSetTab(b.dataset.tab); });
+const bcMLabel = m => `T${+m.slice(5)}/${m.slice(0, 4)}`;
 async function bcLoadGiaoBan(rg, months) {
-    const el = document.getElementById('bcGb'), seq = ++bcGbSeq; bcGbLast = null;
-    el.textContent = '⏳ Đang tổng hợp giao ban…';
+    const el = document.getElementById('bcGb'), seq = ++bcGbSeq; bcGbLast = null; bcSyncExcel();
+    const title = t => `<div class="bc-gb-title">${t}</div>`;
+    el.innerHTML = title('📋 Báo cáo giao ban – Bệnh nhân') + '<div style="font-size:.8rem">⏳ Đang tổng hợp giao ban…</div>';
     try {
         const all = await Promise.all(months.map(gbFetchMonth));
         if (seq !== bcGbSeq) return;
         const from = formatNgayInput(rg.from), to = formatNgayInput(rg.to);
-        const days = all.flat().filter(r => r.ngay >= from && r.ngay <= to);
+        const days = all.flat().filter(r => r.ngay >= from && r.ngay <= to).sort((a, b) => a.ngay < b.ngay ? -1 : 1);
         const perMonth = months.map(m => { const l = days.filter(r => r.ngay.slice(0, 7) === m); return { label: `Tháng ${+m.slice(5)}/${m.slice(0, 4)}`, n: l.length, v: gbSumRows(l) }; });
         const total = gbSumRows(days);
-        bcGbLast = { days, perMonth, total };
-        const tr = (label, n, v) => `<tr><td class="name">${label}</td><td>${n}</td>${v.map(x => `<td>${x}</td>`).join('')}</tr>`;
-        el.innerHTML = `<div class="bc-gb-title">📋 Báo cáo giao ban – Bệnh nhân</div><table class="bc-table"><thead><tr><th class="name">Kỳ</th><th>Số ngày có số liệu</th>${GB_TONG.map(x => `<th>${x[0]}</th>`).join('')}</tr></thead><tbody>${perMonth.map(p => tr(p.label, p.n, p.v)).join('')}</tbody>${months.length > 1 ? `<tfoot>${tr('Tổng cộng', days.length, total)}</tfoot>` : ''}</table>`;
-    } catch (e) { if (seq === bcGbSeq) el.textContent = '⚠️ ' + e.message; }
+        bcGbLast = { days, perMonth, total, months };
+        const KT = mi => ` class="kt" data-m="${mi}" title="Rê chuột / bấm để xem khoa chuyển tới"`;
+        // 1) theo kỳ
+        const tr = (label, n, v, mi) => `<tr><td class="name">${label}</td><td>${n}</td>${v.map((x, i) => `<td${i === GB_KT_IDX ? KT(mi) : ''}>${x}</td>`).join('')}</tr>`;
+        let h = title('📋 Báo cáo giao ban – Bệnh nhân') + `<table class="bc-table"><thead><tr><th class="name">Kỳ</th><th>Số ngày có số liệu</th>${GB_TONG.map(x => `<th>${x[0]}</th>`).join('')}</tr></thead><tbody>${perMonth.map((p, mi) => tr(p.label, p.n, p.v, mi)).join('')}</tbody>${months.length > 1 ? `<tfoot>${tr('Tổng cộng', days.length, total, -1)}</tfoot>` : ''}</table>`;
+        // 2) tổng cả kỳ
+        h += title(`📊 Tổng hợp giao ban cả kỳ (${days.length} ngày có số liệu)`) + `<div class="bc-chips">${total.map((v, i) => `<span${i === GB_KT_IDX ? KT(-1) : ''}>${GB_TONG[i][0]}: <b>${v}</b>${i === GB_KT_IDX ? ' ⓘ' : ''}</span>`).join('')}</div>`;
+        // 3) khoa chuyển tới theo từng khoa
+        const byM = months.map(m => gbKhoaTong(days.filter(r => r.ngay.slice(0, 7) === m))), names = {};
+        byM.forEach(o => Object.keys(o).forEach(k => names[k] = (names[k] || 0) + o[k]));
+        const ks = Object.keys(names).sort((a, b) => names[b] - names[a]), multi = months.length > 1;
+        h += title('🏥 Khoa chuyển tới – theo từng khoa') + (ks.length
+            ? `<table class="bc-table"><thead><tr><th class="name">Khoa chuyển tới</th>${months.map(m => `<th>${bcMLabel(m)}</th>`).join('')}${multi ? '<th>Tổng</th>' : ''}</tr></thead><tbody>${ks.map(k => `<tr><td class="name">${esc(k)}</td>${byM.map(o => `<td>${o[k] || 0}</td>`).join('')}${multi ? `<td class="tot">${names[k]}</td>` : ''}</tr>`).join('')}</tbody><tfoot><tr><td class="name">Tổng</td>${byM.map(o => `<td>${Object.values(o).reduce((a, x) => a + x, 0)}</td>`).join('')}${multi ? `<td>${ks.reduce((a, k) => a + names[k], 0)}</td>` : ''}</tr></tfoot></table>`
+            : '<div style="font-size:.8rem;color:#475569">Không có bệnh nhân khoa khác chuyển tới trong kỳ.</div>');
+        // 4) theo ngày
+        const dr = r => { const ng = r.ngay.split('-').reverse().join('/'); return `<tr><td class="name">${ng}</td>${GB_TONG.map((x, i) => { const v = x[1](r); return `<td${i === GB_KT_IDX && v > 0 ? ` class="kt" data-d="${r.ngay}"` : ''}>${v}</td>`; }).join('')}<td class="tot">${gbN(r, 'hien_dien')}</td><td>${gbN(r, 'cs1')}</td><td>${gbN(r, 'cs2')}</td><td>${gbN(r, 'cs3')}</td><td class="l">${esc(r.nguoi_gui || '')}</td></tr>`; };
+        h += `<details open><summary>📅 Báo cáo giao ban theo ngày (${days.length} ngày)</summary><div style="overflow:auto"><table class="bc-table"><thead><tr><th class="name">Ngày</th>${GB_TONG.map(x => `<th>${x[0]}</th>`).join('')}<th>Hiện diện</th><th>CS I</th><th>CS II</th><th>CS III</th><th>Người báo cáo</th></tr></thead><tbody>${days.map(dr).join('')}</tbody><tfoot><tr><td class="name">Tổng cộng</td>${total.map(v => `<td>${v}</td>`).join('')}<td></td><td></td><td></td><td></td><td></td></tr></tfoot></table></div></details>`;
+        el.innerHTML = h;
+        bcSyncExcel();
+    } catch (e) { if (seq === bcGbSeq) { el.innerHTML = title('📋 Báo cáo giao ban – Bệnh nhân') + `<div style="font-size:.8rem;color:#dc2626">⚠️ ${esc(e.message)} <button type="button" id="bcGbRetry">Thử lại</button></div>`; document.getElementById('bcGbRetry').onclick = () => bcLoadGiaoBan(rg, months); } }
 }
-// Thêm tờ "Giao ban" (từng ngày + tổng) vào file Excel báo cáo
-function bcGiaoBanSheet(label) {
-    const head = ['Ngày', ...GB_TONG.map(x => x[0]), 'Hiện diện'];
-    const rows = bcGbLast.days.map(r => [r.ngay.split('-').reverse().join('/'), ...GB_TONG.map(x => x[1](r)), gbN(r, 'hien_dien')]);
-    const aoa = [['BÁO CÁO GIAO BAN - BỆNH NHÂN - KHOA CẤP CỨU'], [label], [], head, ...rows, ['Tổng cộng', ...bcGbLast.total, '']];
+// Tờ Excel "Giao ban" (từng ngày + tổng) và "Khoa chuyen toi"
+function bcStyleSheet(aoa, headRow, ncol, widths) {
     const ws = XLSX.utils.aoa_to_sheet(aoa), thin = { style: 'thin', color: { rgb: '000000' } };
-    for (let r = 3; r < aoa.length; r++) for (let c = 0; c < head.length; c++) {
+    for (let r = headRow; r < aoa.length; r++) for (let c = 0; c < ncol; c++) {
         const cell = ws[XLSX.utils.encode_cell({ r, c })]; if (!cell) continue;
-        cell.s = { font: { name: 'Times New Roman', sz: 12, bold: r === 3 || r === aoa.length - 1 }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: { top: thin, bottom: thin, left: thin, right: thin } };
+        cell.s = { font: { name: 'Times New Roman', sz: 12, bold: r === headRow || r === aoa.length - 1 }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: { top: thin, bottom: thin, left: thin, right: thin } };
     }
-    ws['!merges'] = [0, 1].map(r => ({ s: { r, c: 0 }, e: { r, c: head.length - 1 } }));
-    ws['!cols'] = head.map((h, i) => ({ wch: i ? 12 : 13 }));
+    ws['!merges'] = [0, 1].map(r => ({ s: { r, c: 0 }, e: { r, c: ncol - 1 } }));
+    ws['!cols'] = widths;
     return ws;
+}
+function bcGiaoBanSheet(label) {
+    const head = ['Ngày', ...GB_TONG.map(x => x[0]), 'Hiện diện', 'CS I', 'CS II', 'CS III', 'Người báo cáo'];
+    const rows = bcGbLast.days.map(r => [r.ngay.split('-').reverse().join('/'), ...GB_TONG.map(x => x[1](r)), gbN(r, 'hien_dien'), gbN(r, 'cs1'), gbN(r, 'cs2'), gbN(r, 'cs3'), r.nguoi_gui || '']);
+    const aoa = [['BÁO CÁO GIAO BAN - BỆNH NHÂN - KHOA CẤP CỨU'], [label], [], head, ...rows, ['Tổng cộng', ...bcGbLast.total, '', '', '', '', '']];
+    return bcStyleSheet(aoa, 3, head.length, head.map((h, i) => ({ wch: i === head.length - 1 ? 24 : (i ? 12 : 13) })));
+}
+function bcKhoaSheet(label) {
+    const ms = bcGbLast.months, byM = ms.map(m => gbKhoaTong(bcGbLast.days.filter(r => r.ngay.slice(0, 7) === m))), names = {};
+    byM.forEach(o => Object.keys(o).forEach(k => names[k] = (names[k] || 0) + o[k]));
+    const ks = Object.keys(names).sort((a, b) => names[b] - names[a]), head = ['Khoa chuyển tới', ...ms.map(bcMLabel), 'Tổng'];
+    const aoa = [['KHOA CHUYỂN TỚI - THEO TỪNG KHOA'], [label], [], head, ...ks.map(k => [k, ...byM.map(o => o[k] || 0), names[k]]), ['Tổng', ...byM.map(o => Object.values(o).reduce((a, x) => a + x, 0)), ks.reduce((a, k) => a + names[k], 0)]];
+    return bcStyleSheet(aoa, 3, head.length, head.map((h, i) => ({ wch: i ? 12 : 28 })));
+}
+function exportGiaoBanExcel() {
+    if (!bcGbLast || typeof XLSX === 'undefined') return;
+    const rg = bcRange(); if (!rg) return;
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, bcGiaoBanSheet(rg.label), 'Giao ban');
+    XLSX.utils.book_append_sheet(wb, bcKhoaSheet(rg.label), 'Khoa chuyen toi');
+    XLSX.writeFile(wb, `BaoCao_GiaoBan_${formatNgayInput(rg.from)}_den_${formatNgayInput(rg.to)}.xlsx`);
 }
 async function loadBaoCao() {
     const rg = bcRange(); const info = document.getElementById('bcInfo');
@@ -4858,11 +4992,12 @@ async function loadBaoCao() {
         const body = rows.map((e, i) => `<tr><td>${i+1}</td><td class="name">${esc(e.ten)}</td><td>${esc(e.cd)}</td>${syms.map(k => e.counts[k] ? `<td>${e.counts[k]}</td>` : '<td class="zero">0</td>').join('')}<td class="tot">${e.total}</td><td class="${e.trucLe ? 'le' : 'zero'}">${fmtSo(e.trucLe)}</td><td class="${e.nghiBu ? 'bu' : 'zero'}">${fmtSo(e.nghiBu)}</td><td class="${e.nghiBuDuoc ? 'bu' : 'zero'}" style="color:#0f766e">${fmtSo(e.nghiBuDuoc)}</td>${EXC.map(x => e.ex[x.k] ? `<td style="font-weight:700">${fmtSo(e.ex[x.k])}</td>` : '<td class="zero">0</td>').join('')}</tr>`).join('');
         document.getElementById('bcContent').innerHTML = `<table class="bc-table"><thead><tr><th>STT</th><th class="name">Họ và tên</th><th>Chức danh</th>${th}<th>Tổng</th><th style="color:#dc2626">Trực lễ</th><th style="color:#16a34a">Nghỉ bù lễ ×${HE_SO_BU_LE}</th><th style="color:#0f766e" title="Trực 24h: 1 thường / 2 lễ · Trực 12h (TN, TĐ): 0,5 thường / 1 lễ">Nghỉ bù được hưởng</th>${EXC.map(x => `<th style="color:${x.c}">${esc(x.t)}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot><tr><td></td><td class="name" style="background:#f1f5f9">Tổng cộng</td><td></td>${syms.map(k => `<td>${totals[k]}</td>`).join('')}<td class="tot">${grand}</td><td class="le">${fmtSo(totLe)}</td><td class="bu">${fmtSo(totBu)}</td><td class="bu" style="color:#0f766e">${fmtSo(totBuDuoc)}</td>${EXC.map(x => `<td>${fmtSo(exTot[x.k])}</td>`).join('')}</tr></tfoot></table>`;
         await gbDone;
-        document.getElementById('btnBcExcel').disabled = false;
+        bcSyncExcel();
     } catch (e) { info.innerHTML = `<span style="color:#dc2626">⚠️ Lỗi: ${esc(e.message)}</span>`; }
     finally { btn.disabled = false; btn.textContent = '🔍 Xem báo cáo'; }
 }
 function exportBaoCaoExcel() {
+    if (bcTab === 'gb') return exportGiaoBanExcel();
     if (!bcLast || typeof XLSX === 'undefined') return;
     const { rg, rows, syms, totals, grand, groupLabel, totLe, totBu, totBuDuoc, exTot } = bcLast; const EXC = bcLast.exCols || BC_EXTRA; const NX = EXC.length;
     const thin = { style: 'thin', color: { rgb: '000000' } }; const B = { top: thin, bottom: thin, left: thin, right: thin };
@@ -4893,6 +5028,7 @@ document.getElementById('btnShowBaoCao')?.addEventListener('click', () => {
         document.getElementById('bcTo').value = formatNgayInput(d);
     }
     bcFillEmployees(); bcFillSymbols(); bcSyncFields(); document.getElementById('baoCaoModal').style.display = 'flex';
+    bcSetTab(bcTab);
 });
 document.getElementById('bcType')?.addEventListener('change', bcSyncFields);
 document.getElementById('btnBcLoad')?.addEventListener('click', loadBaoCao);
@@ -5777,31 +5913,23 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     }
     // Nút ở màn Lịch Trực: chưa đăng nhập -> "👤 Đăng nhập để xếp lịch"; đã đăng nhập & có quyền -> "🗓️ Xếp lịch"; đã đăng nhập nhưng không có quyền -> ẩn
     async function syncBtn(force) {
-        const b = $('btnShowXepLich');
+        const b = $('btnShowXepLich'), hb = $('btnHeaderXepLich');
         const seq = ++xlPermSeq;
+        const showBtns = v => { if (b) b.style.display = v ? '' : 'none'; if (hb) hb.style.display = v ? '' : 'none'; };   // cả 2 nút Xếp lịch chỉ hiện khi có quyền
         if (!isLoggedIn()) {
-            if (b) {
-                b.style.display = '';
-                b.textContent = '👤 Đăng nhập để xếp lịch';
-                b.style.background = '#7c3aed';
-                b.style.color = '#fff';
-                b.style.borderColor = '#7c3aed';
-                b.title = 'Đăng nhập để xếp lịch trực (nếu tài khoản có quyền)';
-                b.dataset.mode = 'login';
-                b.dataset.nhom = '';
-            }
+            showBtns(false);
             return { logged: false, canBS: false, canDD: false, canAny: false, defaultNhom: '' };
         }
         if (b && !isAdminActive()) {
             // Đang kiểm tra quyền tài khoản nhân viên: tạm ẩn để tránh hiện nhầm khi không có quyền
             const { thang } = nextWeekTarget();
             const key = `${loggedUser}|${loggedToken}|${thang}`;
-            if (force || !xlPermCache || xlPermCache.key !== key) b.style.display = 'none';
+            if (force || !xlPermCache || xlPermCache.key !== key) showBtns(false);
         }
         const perm = await checkXlPerm(force);
         if (seq !== xlPermSeq || !b) return perm;
+        showBtns(!!perm.canAny);
         if (perm.canAny) {
-            b.style.display = '';
             b.textContent = '🗓️ Xếp lịch';
             b.style.background = '#f5f3ff';
             b.style.color = '#7c3aed';
