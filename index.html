@@ -91,6 +91,7 @@
         .tb-style { display:flex; gap:8px; } .tb-style > div:first-child { flex:1; }
         #tbModal select { width:100%; border:1.5px solid var(--border); border-radius:8px; padding:5px 6px; font-size:.82rem; color:#0f172a; background:#fff; }
         .tb-demo { min-height:30px; }
+        body.guest #bulkBar, body.guest #btnGbLoad, body.guest #btnGbAcc, body.guest #btnGbRetry, body.guest #gbAccBox, body.guest #gbAccLine { display:none !important; }
         #tbModal input[type=datetime-local] { width:100%; box-sizing:border-box; border:1.5px solid var(--border); border-radius:8px; padding:6px 8px; font:inherit; font-size:.85rem; color:#0f172a; background:#fff; }
         #tbModal label.tb-l { display:block; font-size:.76rem; font-weight:700; color:#475569; margin:6px 0 2px; }
         .tb-item { border:1px solid var(--border); border-radius:8px; padding:6px 8px; margin-top:6px; font-size:.8rem; text-align:left; overflow-wrap:anywhere; }
@@ -1620,6 +1621,7 @@ function esc(s) { const d = document.createElement('div'); d.textContent = s ?? 
 function escAttr(s) { return esc(s).replace(/"/g, '&quot;'); }
 
 function checkLoginUI() {
+    document.body.classList.toggle('guest', !isLoggedIn());   // chưa đăng nhập: chỉ xem
     if(isAdminActive()) { 
         if(btnOpenLogin) { btnOpenLogin.innerHTML = '👑 Admin: ' + loggedUser; btnOpenLogin.style.background = '#eab308'; }
         if(document.getElementById('btnForceAutoChia')) document.getElementById('btnForceAutoChia').style.display = 'block';
@@ -2460,7 +2462,7 @@ function gbRecalc() {
     document.getElementById('gbSum').textContent = (flow || csAny) ? `Hiện diện: ${d.hien_dien}` + (csAny ? ` (I:${d.cs1} · II:${d.cs2} · III:${d.cs3})` : '') : '';
 }
 function gbApplyLock() {
-    const lock = monthLockedNow || (isLocked && !gbPushFailed);
+    const lock = !isLoggedIn() || monthLockedNow || (isLocked && !gbPushFailed);
     GB_FIELDS.forEach(n => gbEl(n).disabled = lock);
     document.querySelectorAll('#gbTtList select, #gbTtList input, #gbTtList button').forEach(e => e.disabled = lock);
 }
@@ -2893,7 +2895,7 @@ function updateWorkCount() {
 
 function processDayData(data, sheetName, sheetGid, isLocked24h, lockInfo) {
     monthLockedNow = !!(lockInfo && lockInfo.locked); monthLockInfoNow = lockInfo || null;
-    currentData = data || []; isLocked = monthLockedNow || currentData.some(r => r.kyhieu && String(r.kyhieu).trim() !== '');
+    currentData = data || []; isLocked = monthLockedNow || !isLoggedIn() || currentData.some(r => r.kyhieu && String(r.kyhieu).trim() !== '');
     isLocked24hStatus = isLocked24h;
     
     sheetInfo.innerHTML = `<span class="sheet-tag"> ${esc(sheetName||'')}</span>&nbsp;${currentData.filter(r => !r.ck).length} nhân sự${roleCountHtml(currentData.filter(r => !r.ck))}${currentData.some(r => r.ck) ? `<span class="sheet-tag" style="background:#fee2e2;color:#b91c1c;margin-left:6px" title="Nhân viên đã chuyển khoa (không tính vào số nhân sự)">🔁 ${currentData.filter(r => r.ck).length} chuyển khoa</span>` : ''}<span id="workCount"></span>${monthLockedNow ? `<span class="sheet-tag" style="background:#fee2e2;color:#b91c1c;margin-left:6px" title="${escAttr((lockInfo.by ? 'Chốt bởi ' + lockInfo.by : '') + (lockInfo.at ? ' lúc ' + lockInfo.at : ''))}">🔒 Tháng đã chốt</span>` : ''}`;
@@ -2907,7 +2909,7 @@ function processDayData(data, sheetName, sheetGid, isLocked24h, lockInfo) {
     loadTrucStats(ngayInput.value || todayStr(), pendingTrucRefresh); pendingTrucRefresh = false;
     
     // Đã bỏ tính năng khóa sau 24h
-    btnSaveBottom.disabled = monthLockedNow; btnSaveBottom.textContent = monthLockedNow ? '🔒 Tháng đã chốt' : (isLocked ? '✏️ Bấm để sửa' : 'Gửi báo công');
+    btnSaveBottom.disabled = monthLockedNow; btnSaveBottom.textContent = monthLockedNow ? '🔒 Tháng đã chốt' : (!isLoggedIn() ? '👤 Đăng nhập để chấm công' : (isLocked ? '✏️ Bấm để sửa' : 'Gửi báo công'));
     gbApplyLock(); gbOnDayLoaded();
     applyTrucSchedule(ngayInput.value || todayStr());
     setTimeout(() => prefetchMonth(ngayInput.value || todayStr()), 1200);
@@ -3378,6 +3380,7 @@ document.getElementById('btnCopyPrevDay')?.addEventListener('click', async funct
 });
 
 btnSaveBottom?.addEventListener('click', async () => {
+    if (!isLoggedIn()) { btnOpenLogin?.click(); return; }   // chưa đăng nhập: chỉ được xem
     if (monthLockedNow) return setMsg(saveMessage, lockedMessage(), 'msg-error');
     if (isLocked) {
         isLocked = false; document.querySelectorAll('.nv-select').forEach(s => s.disabled = false); syncBulkBar(); gbApplyLock();
