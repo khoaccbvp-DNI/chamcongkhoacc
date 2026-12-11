@@ -3005,7 +3005,7 @@ function duHtml(ten) { // "Dư" (dư tháng trước) - ẩn nếu trống hoặ
 function conValue(row) {
     if (!row || row.du === undefined || row.du === null || String(row.du).trim() === '') return null;
     const n = Number(String(row.du).replace(',', '.')); if (isNaN(n)) return null;
-    const adj = ((currentTrucStats || {})[row.ten] || {}).futAdj || 0;
+    const adj = row.duTG ? 0 : (((currentTrucStats || {})[row.ten] || {}).futAdj || 0);   // duTG: công thức trong sheet đã tự tính theo giờ -> không trừ lần nữa
     return Math.round((n - adj) * 100) / 100;
 }
 function conHtml(ten) { // "Còn": âm -> "Âm" đỏ; đúng 0 -> đỏ đậm, to; còn lại -> xanh
