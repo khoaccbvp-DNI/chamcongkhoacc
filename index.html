@@ -72,6 +72,18 @@
 
         .app-header { background:var(--primary); color:#fff; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; position:sticky; top:0; z-index:100; box-shadow:0 2px 8px rgba(0,0,0,.18); }
         .app-header h1 { font-size:1.05rem; font-weight:700; white-space:nowrap; }
+        .tb-bar { flex:1 0 100%; min-width:0; display:flex; align-items:center; gap:6px; background:#fef3c7; color:#92400e; border-radius:8px; padding:3px 8px; font-size:.88rem; font-weight:800; }
+        .tb-view { flex:1; min-width:0; overflow:hidden; }
+        .tb-track { display:inline-block; white-space:nowrap; padding-left:100%; animation:tbRun 20s linear infinite; }
+        .tb-bar:hover .tb-track, .tb-bar:active .tb-track { animation-play-state:paused; }
+        @keyframes tbRun { from { transform:translateX(0); } to { transform:translateX(-100%); } }
+        #tbModal textarea, #tbModal input[type=datetime-local] { width:100%; box-sizing:border-box; border:1.5px solid var(--border); border-radius:8px; padding:6px 8px; font:inherit; font-size:.85rem; color:#0f172a; background:#fff; }
+        #tbModal label.tb-l { display:block; font-size:.76rem; font-weight:700; color:#475569; margin:6px 0 2px; }
+        .tb-item { border:1px solid var(--border); border-radius:8px; padding:6px 8px; margin-top:6px; font-size:.8rem; text-align:left; overflow-wrap:anywhere; }
+        .tb-item small { display:block; color:#475569; margin:2px 0 4px; }
+        .tb-item button { padding:2px 10px; margin-right:6px; border:1px solid var(--border); border-radius:6px; background:#f1f5f9; color:#0f172a; font-weight:700; cursor:pointer; }
+        .tb-users label { display:block; font-size:.8rem; padding:2px 0; text-align:left; }
+        .tb-users { max-height:130px; overflow:auto; }
         .header-right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
         .date-display { font-size:.88rem; font-weight:700; color:#fde68a; white-space:nowrap; }
         
@@ -320,16 +332,8 @@
         .gb-month b.t { color:#1e40af; }
         .gb-month span { background:#eff6ff; border:1px solid #bfdbfe; border-radius:999px; padding:0 7px; white-space:nowrap; }
         .gb-month span b { color:#0f172a; }
-        #gbTip { position:fixed; z-index:99999; display:none; max-width:260px; background:#1e293b; color:#fff; border-radius:8px; padding:7px 10px; font-size:.74rem; box-shadow:0 6px 18px rgba(0,0,0,.3); pointer-events:none; }
-        #gbTip .h { font-weight:800; color:#93c5fd; margin-bottom:3px; }
-        #gbTip .r { display:flex; justify-content:space-between; gap:14px; padding:1px 0; }
-        #gbTip .r.tot { border-top:1px solid #475569; margin-top:3px; padding-top:3px; font-weight:800; }
-        .bc-tabs { display:flex; gap:6px; justify-content:center; margin-bottom:8px; }
-        .bc-tabs button { padding:6px 18px; border:1.5px solid var(--border); border-radius:999px; background:#f8fafc; font-size:.85rem; font-weight:700; color:#475569; cursor:pointer; }
-        .bc-tabs button.on { background:#1e40af; border-color:#1e40af; color:#fff; }
-        #bcPaneCc { display:flex; flex-direction:column; flex:1; min-height:0; }
-        #bcPaneGb { flex:1; min-height:0; overflow:auto; border:1px solid var(--border); border-radius:8px; padding:8px 10px; }
-        #bcGb { overflow:visible; }
+        #bcGb { margin-bottom:8px; overflow:auto; max-height:30vh; flex-shrink:0; }
+        #bcGb:empty { display:none; }
         #bcGb .bc-gb-title { font-size:.8rem; font-weight:800; color:#1e40af; margin-bottom:3px; }
         /* Khoa chuyển tới: thu nhỏ ô chọn khoa vừa với chữ */
         .gb-row.r12 { grid-template-columns:repeat(2,minmax(0,1fr)) max-content repeat(9,minmax(0,1fr)); }
@@ -432,6 +436,7 @@
 </div>
 
 <header class="app-header">
+    <div class="tb-bar" id="tbBar" style="display:none;" role="status"><span class="tb-ic">📢</span><div class="tb-view"><div class="tb-track" id="tbTrack"></div></div></div>
     <h1>Chấm công khoa Cấp cứu</h1>
     <div class="header-right">
         <span class="date-display" id="dateDisplay"></span>
@@ -441,6 +446,7 @@
             <button id="btnNextDay" title="Ngày hôm sau">▶</button>
         </div>
         <button id="btnHeaderXepLich" class="btn-login" type="button" style="background:#7c3aed;" title="Mở Xếp lịch trực Bác sĩ / Điều dưỡng">🗓️ Xếp lịch</button>
+        <button id="btnThongBao" class="btn-login" type="button" style="display:none; background:#d97706;" title="Phát thông báo chạy trên màn hình">📢 Thông báo</button>
         <button id="btnOpenLogin" class="btn-login">👤 Đăng nhập</button>
     </div>
 </header>
@@ -1429,6 +1435,28 @@
     </div>
 </div>
 
+<div id="tbModal" class="print-modal-overlay" style="display:none">
+    <div class="print-modal print-modal-small" style="max-height:92vh; overflow:auto;">
+        <h3 style="margin-top:0">📢 Phát thông báo</h3>
+        <label class="tb-l" for="tbText">Nội dung (tối đa 500 ký tự)</label>
+        <textarea id="tbText" rows="3" maxlength="500"></textarea>
+        <label class="tb-l" for="tbFrom">Bắt đầu phát</label><input type="datetime-local" id="tbFrom">
+        <label class="tb-l" for="tbTo">Kết thúc phát</label><input type="datetime-local" id="tbTo">
+        <div id="tbMsg" style="font-size:.78rem; font-weight:700; margin-top:6px;"></div>
+        <div class="print-modal-actions">
+            <button id="tbClose" class="btn-ghost-light" type="button">Đóng</button>
+            <button id="tbNew" class="btn-ghost-light" type="button">Soạn mới</button>
+            <button id="tbSave" class="btn btn-green" type="button">💾 Lưu & phát</button>
+        </div>
+        <div id="tbList"></div>
+        <div id="tbPerm" style="display:none; margin-top:12px; border-top:1px dashed var(--border); padding-top:8px;">
+            <div style="font-size:.82rem; font-weight:800;">👥 Người được phát thông báo (Admin luôn được phát)</div>
+            <div class="tb-users" id="tbUsers"></div>
+            <button id="tbPermSave" class="btn btn-green" type="button" style="padding:5px 12px; margin-top:4px;">Lưu quyền</button>
+        </div>
+    </div>
+</div>
+
 <div id="baoCaoModal" class="print-modal-overlay" style="display:none">
     <div class="print-modal">
         <h3>📊 Báo cáo tổng hợp chấm công</h3>
@@ -1465,14 +1493,9 @@
             <button id="btnBcLoad" class="btn btn-green" type="button" style="padding:6px 14px;">🔍 Xem báo cáo</button>
         </div>
         <div id="bcInfo" style="text-align:center; font-size:.8rem; font-weight:600; color:#475569; margin-bottom:6px;"></div>
-        <div class="bc-tabs" id="bcTabs"><button type="button" class="on" data-tab="cc">👥 Chấm công</button><button type="button" data-tab="gb">📋 Giao ban</button></div>
-        <div id="bcPaneCc">
-            <div class="bc-sum" id="bcSum"></div>
-            <div class="bc-wrap" id="bcContent"><div style="padding:30px; text-align:center; color:#94a3b8;">Chọn kỳ báo cáo rồi bấm "Xem báo cáo".</div></div>
-        </div>
-        <div id="bcPaneGb" style="display:none">
-            <div id="bcGb"><div style="padding:30px; text-align:center; color:#94a3b8;">Chọn kỳ báo cáo rồi bấm "Xem báo cáo".</div></div>
-        </div>
+        <div id="bcGb"></div>
+        <div class="bc-sum" id="bcSum"></div>
+        <div class="bc-wrap" id="bcContent"><div style="padding:30px; text-align:center; color:#94a3b8;">Chọn kỳ báo cáo rồi bấm "Xem báo cáo".</div></div>
         <div class="print-modal-actions">
             <button id="btnBcClose" class="btn-ghost-light" type="button">Đóng</button>
             <button id="btnBcExcel" class="btn btn-green" type="button" disabled>⬇️ Tải Excel</button>
@@ -2126,7 +2149,7 @@ function getDeviceId() {
 }
 function logHistory(action, params) {
     try {
-        if (action === 'backup_status' || action === 'nhatky' || action === 'list_keys') return; // chỉ đọc, không ghi lịch sử
+        if (action === 'backup_status' || action === 'nhatky' || action === 'list_keys' || params.tb) return; // chỉ đọc, không ghi lịch sử
         const isAcc = isAdminActive();
         const entry = { action, actor: isAcc ? loggedUser : 'Khách', actorType: isAcc ? 'account' : 'guest', deviceId: getDeviceId(), target: params.ngay || params.thang || '', summary: '' };
         if (action === 'login') { entry.actor = params.user || ''; entry.actorType = 'account'; entry.summary = 'Đăng nhập'; }
@@ -2598,6 +2621,7 @@ async function gbPrevFromReport(ngay) {
 // Các mục tổng: [tên hiển thị, cách tính từ 1 bản ghi ngày]
 const gbN = (r, k) => parseInt(r[k], 10) || 0;
 const GB_TONG = [
+    ['BN nhập khoa', r => gbN(r, 'nhap_vien') + gbN(r, 'chuyen_toi')],
     ['Nhập viện', r => gbN(r, 'nhap_vien')],
     ['Khoa chuyển tới', r => gbN(r, 'chuyen_toi')],
     ['Xuất viện', r => gbN(r, 'xuat_vien')],
@@ -2611,44 +2635,11 @@ const GB_TONG = [
     ['XV ngoại viện', r => gbN(r, 'xuat_vien_ngoai_vien')]
 ];
 const gbSumRows = list => GB_TONG.map(x => list.reduce((a, r) => a + x[1](r), 0));
-// Tách "Khoa B (1), Khoa Phổi (2)" -> {tên khoa: số BN}. Bản ghi cũ chỉ có tên khoa (không kèm số) thì gán cả số chuyen_toi cho khoa đó.
-function gbKhoaOf(r) {
-    const total = gbN(r, 'chuyen_toi'), out = []; if (!total) return out;
-    const txt = String(r.khoa_chuyen_toi || ''); let sum = 0, m; const re = /([^,()]+?)\s*\((\d+)\)/g;
-    while ((m = re.exec(txt))) { const n = parseInt(m[2], 10) || 0; if (n > 0) { out.push([m[1].replace(/\s+/g, ' ').trim(), n]); sum += n; } }
-    if (!out.length && txt.trim()) { out.push([txt.replace(/\s+/g, ' ').trim(), total]); sum = total; }
-    if (sum < total) out.push(['Không rõ khoa', total - sum]);
-    return out;
-}
-// Cộng theo khoa -> [[tên khoa, tổng]] xếp giảm dần (gộp không phân biệt hoa/thường)
-function gbKhoaSum(list) {
-    const map = {};
-    list.forEach(r => gbKhoaOf(r).forEach(([k, n]) => { const key = k.toLowerCase(); (map[key] = map[key] || [k, 0])[1] += n; }));
-    return Object.keys(map).map(k => map[k]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'vi'));
-}
-const gbEsc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 async function gbFetchMonth(thang) {
     const res = await apiFetch('GET', 'get_giao_ban', { thang });
     if (res && res.success && Array.isArray(res.list)) return res.list;
     throw new Error('Chưa đọc được tổng hợp tháng (kiểm tra đã cập nhật và triển khai lại GiaoBan.gs).');
 }
-// Popup chi tiết "Khoa chuyển tới": rê chuột (máy tính) hoặc chạm (điện thoại) vào mục để xem
-(function () {
-    let tip = null, cur = null;
-    function box() { if (!tip) { tip = document.createElement('div'); tip.id = 'gbTip'; document.body.appendChild(tip); } return tip; }
-    function show(el) {
-        const t = box(); t.innerHTML = '<div class="h">Khoa chuyển tới – chi tiết</div>' + el.getAttribute('data-tip'); t.style.display = 'block'; cur = el;
-        const r = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
-        let x = Math.min(Math.max(6, r.left), window.innerWidth - w - 6), y = r.top - h - 6; if (y < 6) y = r.bottom + 6;
-        t.style.left = x + 'px'; t.style.top = y + 'px';
-    }
-    function hide() { if (tip) tip.style.display = 'none'; cur = null; }
-    const find = e => e.target.closest && e.target.closest('.gb-tipk');
-    document.addEventListener('mouseover', e => { const el = find(e); if (el) show(el); });
-    document.addEventListener('mouseout', e => { if (find(e)) hide(); });
-    document.addEventListener('click', e => { const el = find(e); if (el && cur !== el) show(el); else hide(); });
-    window.addEventListener('scroll', hide, true);
-})();
 let gbMonthSeq = 0;
 async function gbLoadMonth(ngay) {
     const el = document.getElementById('gbMonth'); if (!el) return;
@@ -2657,13 +2648,7 @@ async function gbLoadMonth(ngay) {
     try {
         const list = await gbFetchMonth(thang);
         if (seq !== gbMonthSeq) return;
-        el.innerHTML = `<b class="t">Tổng tháng ${nhan} (${list.length} ngày có số liệu):</b>` + gbSumRows(list).map((v, i) => {
-            if (GB_TONG[i][0] !== 'Khoa chuyển tới') return `<span>${GB_TONG[i][0]}: <b>${v}</b></span>`;
-            const ks = gbKhoaSum(list);
-            if (!ks.length) return `<span>Khoa chuyển tới: <b>${v}</b></span>`;
-            const tip = ks.map(k => `<div class="r"><span>${gbEsc(k[0])}</span><b>${k[1]}</b></div>`).join('') + `<div class="r tot"><span>Tổng</span><b>${v}</b></div>`;
-            return `<span class="gb-tipk" data-tip="${gbEsc(tip)}" style="cursor:help">Khoa chuyển tới: <b>${v}</b> ⓘ</span>`;
-        }).join('');
+        el.innerHTML = `<b class="t">Tổng tháng ${nhan} (${list.length} ngày có số liệu):</b>` + gbSumRows(list).map((v, i) => `<span>${GB_TONG[i][0]}: <b>${v}</b></span>`).join('');
     } catch (e) { if (seq === gbMonthSeq) el.textContent = '⚠️ ' + e.message; }
 }
 async function loadGiaoBan(ngay) {
@@ -3001,18 +2986,12 @@ function duHtml(ten) { // "Dư" (dư tháng trước) - ẩn nếu trống hoặ
     if (isNaN(t) || t === 0) return '';
     return `<span class="du-truoc" title="Số ngày dư chuyển từ tháng trước">Dư trước: ${fmtSo(t)}</span>`;
 }
-// "Còn" chỉ tính đến thời điểm hiện tại: lấy số ở sheet rồi trừ phần các ngày chấm trước (sau hôm nay)
-function conValue(row) {
-    if (!row || row.du === undefined || row.du === null || String(row.du).trim() === '') return null;
-    const n = Number(String(row.du).replace(',', '.')); if (isNaN(n)) return null;
-    const adj = row.duTG ? 0 : (((currentTrucStats || {})[row.ten] || {}).futAdj || 0);   // duTG: công thức trong sheet đã tự tính theo giờ -> không trừ lần nữa
-    return Math.round((n - adj) * 100) / 100;
-}
 function conHtml(ten) { // "Còn": âm -> "Âm" đỏ; đúng 0 -> đỏ đậm, to; còn lại -> xanh
     const row = currentData.find(r => r.ten === ten); if (!row) return '';
-    const n = conValue(row); if (n === null) return '';
-    if (n < 0) return `<span class="bu-neg" title="Đang nợ ngày nghỉ bù (chỉ tính đến hiện tại, không tính ngày chấm trước)">Âm: ${fmtSo(Math.abs(n))}</span>`;
-    return `<span class="${n === 0 ? 'bu-low' : 'bu-ok'}" title="Số ngày nghỉ bù còn lại, chỉ tính đến hiện tại (không tính ngày chấm trước)">Còn: ${fmtSo(n)}</span>`;
+    if (row.du === undefined || row.du === null || String(row.du).trim() === '') return '';
+    const n = Number(String(row.du).replace(',', '.')); if (isNaN(n)) return '';
+    if (n < 0) return `<span class="bu-neg" title="Đang nợ ngày nghỉ bù">Âm: ${fmtSo(Math.abs(n))}</span>`;
+    return `<span class="${n === 0 ? 'bu-low' : 'bu-ok'}" title="Số ngày nghỉ bù còn lại trong tháng">Còn: ${fmtSo(n)}</span>`;
 }
 function buHtml(ten) { // dòng phía trên tên: Dư · Còn
     return [duHtml(ten), conHtml(ten)].filter(Boolean).join('<span class="truc-sep"> · </span>');
@@ -3077,14 +3056,6 @@ function warnDutyFallbackOnce() {
     if (_dutyWarned || getDutyRules().fromSheet) return; _dutyWarned = true;
     alert('ℹ️ Sheet KyHieu chưa có cột "Trực" / "Trực lễ" (Apps Script chưa được cập nhật).\nTạm dùng T, TL, TT làm ký hiệu trực. Hãy dán Codechamcong.gs mới vào Apps Script và Deploy lại để đọc ký hiệu trực từ sheet.');
 }
-// Ca trực đã được TÍNH nghỉ bù chưa (theo giờ thực tế): TN 07h-19h tính từ 19h cùng ngày · TĐ 19h-07h tính từ 7h sáng hôm sau · ca 24h và các ca khác tính theo ngày (từ ngày hôm nay trở về trước)
-function dutyDone(sym, iso, now) {
-    now = now || new Date();
-    const u = String(sym || '').trim().toUpperCase(), p = String(iso).split('-').map(Number);
-    if (u === 'TN') return now >= new Date(p[0], p[1] - 1, p[2], 19, 0, 0);
-    if (u === 'TĐ') return now >= new Date(p[0], p[1] - 1, p[2] + 1, 7, 0, 0);
-    return iso <= `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
 function tinhTrucThang(res, year, month) {
     const daysInMonth = res.daysInMonth || new Date(year, month, 0).getDate();
     const type = {};
@@ -3093,16 +3064,10 @@ function tinhTrucThang(res, year, month) {
         const h = holidaysData[`${year}-${pad(month)}-${pad(d)}`];
         type[d] = h === 'le' ? 'le' : (h === 'nghi_bu' || (h !== 'lam_bu' && (dow === 0 || dow === 6))) ? 't7cn' : 'thuong';
     }
-    const stats = {}, nowD = new Date(), todayIso = `${nowD.getFullYear()}-${pad(nowD.getMonth() + 1)}-${pad(nowD.getDate())}`;
+    const stats = {};
     (res.employees || res.data || []).forEach(nv => {
-        const dd = nv.days || nv.chamcong || {}; const st = { le: 0, thuong: 0, t7cn: 0, tong: 0, nghiBu: 0, futAdj: 0 };
+        const dd = nv.days || nv.chamcong || {}; const st = { le: 0, thuong: 0, t7cn: 0, tong: 0, nghiBu: 0 };
         for (let d = 1; d <= daysInMonth; d++) {
-            // futAdj = phần chấm trước (ca chưa kết thúc / nghỉ bù ngày sau hôm nay) sẽ trừ khỏi "Còn"
-            if (dd[d]) {
-                const iso = `${year}-${pad(month)}-${pad(d)}`, credit = dutyBuDays(dd[d], type[d] === 'le'), used = (bcWeight(dd[d]) || {}).bu || 0;
-                if (credit && !dutyDone(dd[d], iso, nowD)) st.futAdj += credit;   // ca trực chưa kết thúc: chưa được cộng nghỉ bù
-                if (used && iso > todayIso) st.futAdj -= used;                    // nghỉ bù chấm cho ngày sau hôm nay: chưa trừ
-            }
             if (isDutySym(dd[d])) {
                 const w = dutyW(dd[d]), isLe = isLeSym(dd[d]) || type[d] === 'le';
                 st[isLe ? 'le' : type[d]] += w; st.tong += w;
@@ -3140,13 +3105,13 @@ function renderGrid() {
         if (color) card.style.setProperty('--card-color', color);
         
         let duHtml = '';
-        {
-            const duNum = conValue(row);
-            if (duNum !== null) {
+        if (row.du !== undefined && row.du !== null && String(row.du).trim() !== '') {
+            const duNum = Number(String(row.du).replace(',', '.'));
+            if (!isNaN(duNum)) {
                 const duAbs = Math.abs(duNum).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
                 const duTxt = duNum < 0 ? '-' + duAbs : duAbs;
                 const duCls = duNum < 0 ? ' neg' : (duNum === 0 ? ' zero' : '');
-                duHtml = `<div class="nv-du${duCls}" title="Số ngày nghỉ bù còn lại, chỉ tính đến hiện tại (không tính ngày chấm trước)">${duTxt}</div>`;
+                duHtml = `<div class="nv-du${duCls}" title="Số ngày nghỉ bù còn lại trong tháng">${duTxt}</div>`;
             }
         }
         card.innerHTML = `
@@ -3980,6 +3945,81 @@ async function loadLichTrucData() {
     document.getElementById('lichTrucContent').innerHTML = html;
 }
 
+// ===== THÔNG BÁO CHẠY TRÊN ĐẦU MÀN HÌNH (máy chủ: ThongBao.gs) =====
+(function () {
+    const $ = id => document.getElementById(id);
+    let data = { active: [], items: [] }, offset = 0, editId = '', shown = '', who = null, lastFetch = 0, seq = 0;
+    const local = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const now = () => local(new Date(Date.now() + offset));   // theo giờ máy chủ
+    const vn = t => `${t.slice(11, 16)} ${t.slice(8, 10)}/${t.slice(5, 7)}/${t.slice(0, 4)}`;
+    const say = (t, err) => { $('tbMsg').textContent = t || ''; $('tbMsg').style.color = err ? '#dc2626' : '#15803d'; };
+    const call = (op, extra) => apiFetch('POST', 'save_giao_ban', Object.assign({ tb: '1', op, user: loggedUser, token: loggedToken }, extra || {}));
+
+    function renderBar() {
+        const t = now(), text = (data.active || []).filter(x => x.tu <= t && t < x.den).map(x => x.noidung).join('     ★     ');
+        $('tbBar').style.display = text ? 'flex' : 'none';
+        if (text === shown) return;
+        shown = text; $('tbTrack').textContent = text;
+        if (text) requestAnimationFrame(() => { $('tbTrack').style.animationDuration = Math.max(12, $('tbTrack').scrollWidth / 70) + 's'; });   // ~70px/giây
+    }
+    function renderModal() {
+        const t = now();
+        $('tbList').innerHTML = (data.items || []).map(x => `<div class="tb-item">${esc(x.noidung)}<small>${t >= x.den ? '⚪ Đã kết thúc' : (t >= x.tu ? '🟢 Đang phát' : '🕒 Chờ phát')} · ${vn(x.tu)} → ${vn(x.den)} · ${esc(x.by)}</small><button type="button" data-edit="${escAttr(x.id)}">Sửa</button><button type="button" data-del="${escAttr(x.id)}">Xóa</button></div>`).join('');
+        $('tbPerm').style.display = data.isAdmin ? '' : 'none';
+    }
+    function renderUsers() {
+        $('tbUsers').innerHTML = (data.accounts || []).map(a => `<label><input type="checkbox" value="${escAttr(a.user)}"${(data.users || []).includes(a.user) ? ' checked' : ''}> ${esc(a.user)}${a.ten ? ' — ' + esc(a.ten) : ''}</label>`).join('') || '<div style="font-size:.78rem; color:#475569;">Chưa có tài khoản nhân viên.</div>';
+    }
+    async function refresh() {
+        const n = ++seq; lastFetch = Date.now(); who = loggedUser + loggedToken;
+        const res = await call('list');
+        if (n !== seq) return false;
+        if (res && res.success) {
+            data = res; offset = new Date(res.now).getTime() - new Date(local(new Date())).getTime();
+        } else data = { active: data.active, items: [], error: (res && res.message) || 'lỗi' };
+        $('btnThongBao').style.display = (data.canPost || isAdminActive()) ? '' : 'none';
+        renderBar();
+        return !!(res && res.success);
+    }
+    function resetForm() {
+        editId = ''; $('tbText').value = ''; const t = now();
+        $('tbFrom').value = t; $('tbTo').value = t.slice(0, 10) + 'T23:59'; $('tbSave').textContent = '💾 Lưu & phát';
+    }
+    async function act(btn, op, extra) {
+        btn.disabled = true; say('⏳ Đang lưu...');
+        const res = await call(op, extra);
+        btn.disabled = false;
+        if (!res || !res.success) { say('⚠️ ' + ((res && res.message) || 'Không thực hiện được.'), true); return false; }
+        await refresh(); renderModal(); say('✅ ' + res.message);
+        return true;
+    }
+    $('btnThongBao').addEventListener('click', async () => {
+        $('tbModal').style.display = 'flex'; say('⏳ Đang tải...');
+        const ok = await refresh(); resetForm(); renderModal(); renderUsers();
+        say(ok ? '' : '⚠️ Chưa dùng được (' + data.error + '). Kiểm tra đã thêm ThongBao.gs, cập nhật GiaoBan.gs và triển khai phiên bản mới.', !ok);
+    });
+    $('tbClose').addEventListener('click', () => $('tbModal').style.display = 'none');
+    $('tbNew').addEventListener('click', () => { resetForm(); say(''); });
+    $('tbSave').addEventListener('click', async function () {
+        if (await act(this, 'save', { id: editId, noidung: $('tbText').value, tu: $('tbFrom').value, den: $('tbTo').value })) resetForm();
+    });
+    $('tbPermSave').addEventListener('click', function () {
+        act(this, 'perm', { users: JSON.stringify([...document.querySelectorAll('#tbUsers input:checked')].map(i => i.value)) });
+    });
+    $('tbList').addEventListener('click', async e => {
+        const b = e.target.closest('button'); if (!b) return;
+        const x = (data.items || []).find(i => i.id === (b.dataset.edit || b.dataset.del)); if (!x) return;
+        if (b.dataset.edit) { editId = x.id; $('tbText').value = x.noidung; $('tbFrom').value = x.tu; $('tbTo').value = x.den; $('tbSave').textContent = '💾 Lưu thay đổi'; $('tbText').focus(); }
+        else if (confirm('Xóa thông báo này?')) { if (await act(b, 'del', { id: x.id }) && editId === x.id) resetForm(); }
+    });
+    // đổi đăng nhập hoặc quá 3 phút thì tải lại; bật/tắt đúng giờ kiểm tra mỗi 2 giây
+    setInterval(() => {
+        if (who !== loggedUser + loggedToken || (!document.hidden && Date.now() - lastFetch > 180000)) refresh();
+        else renderBar();
+    }, 2000);
+    refresh();
+})();
+
 // ===== CHỤP LỊCH TRỰC GỬI ZALO (dùng chung cho Lịch Trực và Xếp lịch) =====
 async function chupLichGuiZalo(btn, box, width, fileName) {
     const oldText = btn.innerHTML;
@@ -4586,13 +4626,6 @@ function bcRange() {
     const a = parseNgay(f), b = parseNgay(e); if (a > b) return null;
     return { from: a, to: b, label: `Từ ${pad(a.getDate())}/${pad(a.getMonth()+1)}/${a.getFullYear()} đến ${pad(b.getDate())}/${pad(b.getMonth()+1)}/${b.getFullYear()}` };
 }
-function bcSetTab(t) {
-    document.querySelectorAll('#bcTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-    document.getElementById('bcPaneCc').style.display = t === 'cc' ? 'flex' : 'none';
-    document.getElementById('bcPaneGb').style.display = t === 'gb' ? '' : 'none';
-    ['bcGroup', 'bcEmpBox', 'bcSymBox'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = t === 'cc' ? '' : 'none'; });   // bộ lọc nhân viên / ký hiệu chỉ dành cho chấm công
-}
-document.getElementById('bcTabs')?.addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) bcSetTab(b.dataset.tab); });
 function bcSyncFields() { const t = document.getElementById('bcType').value; document.querySelectorAll('#baoCaoModal .bc-f').forEach(el => el.style.display = el.dataset.t.split(' ').includes(t) ? '' : 'none'); }
 async function bcFetchMonth(mStr) {
     if (bcMonthCache[mStr]) return bcMonthCache[mStr];
@@ -4618,49 +4651,20 @@ async function bcLoadGiaoBan(rg, months) {
         const total = gbSumRows(days);
         bcGbLast = { days, perMonth, total };
         const tr = (label, n, v) => `<tr><td class="name">${label}</td><td>${n}</td>${v.map(x => `<td>${x}</td>`).join('')}</tr>`;
-        el.innerHTML = `<div class="bc-gb-title">📋 Báo cáo giao ban – Bệnh nhân</div><table class="bc-table"><thead><tr><th class="name">Kỳ</th><th>Số ngày có số liệu</th>${GB_TONG.map(x => `<th>${x[0]}</th>`).join('')}</tr></thead><tbody>${perMonth.map(p => tr(p.label, p.n, p.v)).join('')}</tbody>${months.length > 1 ? `<tfoot>${tr('Tổng cộng', days.length, total)}</tfoot>` : ''}</table>` + bcGbSummaryHtml(days, months, total) + bcGbDailyHtml(days, total);
+        el.innerHTML = `<div class="bc-gb-title">📋 Báo cáo giao ban – Bệnh nhân</div><table class="bc-table"><thead><tr><th class="name">Kỳ</th><th>Số ngày có số liệu</th>${GB_TONG.map(x => `<th>${x[0]}</th>`).join('')}</tr></thead><tbody>${perMonth.map(p => tr(p.label, p.n, p.v)).join('')}</tbody>${months.length > 1 ? `<tfoot>${tr('Tổng cộng', days.length, total)}</tfoot>` : ''}</table>`;
     } catch (e) { if (seq === bcGbSeq) el.textContent = '⚠️ ' + e.message; }
-}
-// Phần tổng hợp: (1) tổng cả kỳ dạng thẻ  (2) bảng khoa chuyển tới theo từng tháng
-function bcGbSummaryHtml(days, months, total) {
-    const chip = (t, v) => `<span style="display:inline-block;background:#eff6ff;border:1px solid #bfdbfe;border-radius:999px;padding:1px 9px;margin:2px 3px 0 0;white-space:nowrap">${t}: <b>${v}</b></span>`;
-    let h = `<div class="bc-gb-title" style="margin-top:8px">📊 Tổng hợp giao ban cả kỳ (${days.length} ngày có số liệu)</div><div style="font-size:.74rem">` + GB_TONG.map((x, i) => chip(x[0], total[i])).join('') + '</div>';
-    const ks = gbKhoaSum(days);
-    h += `<div class="bc-gb-title" style="margin-top:8px">🏥 Khoa chuyển tới – theo từng khoa</div>`;
-    if (!ks.length) return h + '<div style="font-size:.74rem;color:#64748b">Không có BN khoa khác chuyển tới trong kỳ.</div>';
-    const perM = months.map(m => gbKhoaSum(days.filter(r => r.ngay.slice(0, 7) === m)));
-    const get = (arr, k) => (arr.find(x => x[0].toLowerCase() === k.toLowerCase()) || [0, 0])[1];
-    h += `<table class="bc-table"><thead><tr><th class="name">Khoa chuyển tới</th>${months.map(m => `<th>T${+m.slice(5)}/${m.slice(0, 4)}</th>`).join('')}${months.length > 1 ? '<th>Tổng</th>' : ''}</tr></thead><tbody>` +
-        ks.map(k => `<tr><td class="name">${gbEsc(k[0])}</td>${perM.map(a => `<td>${get(a, k[0])}</td>`).join('')}${months.length > 1 ? `<td><b>${k[1]}</b></td>` : ''}</tr>`).join('') +
-        `</tbody><tfoot><tr><td class="name">Tổng</td>${perM.map(a => `<td>${a.reduce((x, y) => x + y[1], 0)}</td>`).join('')}${months.length > 1 ? `<td>${ks.reduce((x, y) => x + y[1], 0)}</td>` : ''}</tr></tfoot></table>`;
-    return h;
-}
-// Báo cáo giao ban theo từng ngày (mỗi ngày 1 dòng) + dòng tổng; rê chuột vào "Khoa chuyển tới" để xem từng khoa
-function bcGbDailyHtml(days, total) {
-    let h = `<details open style="margin-top:8px"><summary class="bc-gb-title" style="cursor:pointer">📅 Báo cáo giao ban theo ngày (${days.length} ngày)</summary>`;
-    if (!days.length) return h + '<div style="font-size:.74rem;color:#64748b;padding:4px 0">Chưa có số liệu giao ban trong kỳ.</div></details>';
-    const cells = r => GB_TONG.map(x => {
-        const v = x[1](r);
-        if (x[0] !== 'Khoa chuyển tới' || !v) return `<td>${v}</td>`;
-        const ks = gbKhoaOf(r), tip = ks.map(k => `<div class="r"><span>${gbEsc(k[0])}</span><b>${k[1]}</b></div>`).join('') + `<div class="r tot"><span>Tổng</span><b>${v}</b></div>`;
-        return `<td class="gb-tipk" data-tip="${gbEsc(tip)}" style="cursor:help;text-decoration:underline dotted">${v}</td>`;
-    }).join('');
-    const rows = days.map(r => `<tr><td class="name">${r.ngay.split('-').reverse().join('/')}</td>${cells(r)}<td><b>${gbN(r, 'hien_dien')}</b></td><td>${gbN(r, 'cs1')}</td><td>${gbN(r, 'cs2')}</td><td>${gbN(r, 'cs3')}</td><td style="text-align:left">${gbEsc(r.nguoi_gui || '')}</td></tr>`).join('');
-    return h + `<div style="overflow-x:auto"><table class="bc-table"><thead><tr><th class="name">Ngày</th>${GB_TONG.map(x => `<th>${x[0]}</th>`).join('')}<th>Hiện diện</th><th>CS I</th><th>CS II</th><th>CS III</th><th>Người báo cáo</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="name">Tổng cộng</td>${total.map(v => `<td>${v}</td>`).join('')}<td></td><td></td><td></td><td></td><td></td></tr></tfoot></table></div></details>`;
 }
 // Thêm tờ "Giao ban" (từng ngày + tổng) vào file Excel báo cáo
 function bcGiaoBanSheet(label) {
     const head = ['Ngày', ...GB_TONG.map(x => x[0]), 'Hiện diện'];
     const rows = bcGbLast.days.map(r => [r.ngay.split('-').reverse().join('/'), ...GB_TONG.map(x => x[1](r)), gbN(r, 'hien_dien')]);
-    const ks = gbKhoaSum(bcGbLast.days), nMain = 4 + rows.length + 1;
     const aoa = [['BÁO CÁO GIAO BAN - BỆNH NHÂN - KHOA CẤP CỨU'], [label], [], head, ...rows, ['Tổng cộng', ...bcGbLast.total, '']];
-    if (ks.length) { aoa.push([], ['KHOA CHUYỂN TỚI - THEO TỪNG KHOA'], ['Khoa', 'Số BN'], ...ks.map(k => [k[0], k[1]]), ['Tổng', ks.reduce((a, k) => a + k[1], 0)]); }
     const ws = XLSX.utils.aoa_to_sheet(aoa), thin = { style: 'thin', color: { rgb: '000000' } };
     for (let r = 3; r < aoa.length; r++) for (let c = 0; c < head.length; c++) {
         const cell = ws[XLSX.utils.encode_cell({ r, c })]; if (!cell) continue;
-        cell.s = { font: { name: 'Times New Roman', sz: 12, bold: r === 3 || r === nMain - 1 || (ks.length && (r === nMain + 1 || r === nMain + 2 || r === aoa.length - 1)) }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: { top: thin, bottom: thin, left: thin, right: thin } };
+        cell.s = { font: { name: 'Times New Roman', sz: 12, bold: r === 3 || r === aoa.length - 1 }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: { top: thin, bottom: thin, left: thin, right: thin } };
     }
-    ws['!merges'] = [0, 1].map(r => ({ s: { r, c: 0 }, e: { r, c: head.length - 1 } })).concat(ks.length ? [{ s: { r: nMain + 1, c: 0 }, e: { r: nMain + 1, c: 1 } }] : []);
+    ws['!merges'] = [0, 1].map(r => ({ s: { r, c: 0 }, e: { r, c: head.length - 1 } }));
     ws['!cols'] = head.map((h, i) => ({ wch: i ? 12 : 13 }));
     return ws;
 }
@@ -4696,10 +4700,8 @@ async function loadBaoCao() {
                         const isoDay = `${yy}-${pad(mm)}-${pad(day)}`;
                         const isLeDay = bcIsTrucLe(k) || holidaysData[isoDay] === 'le';
                         const dw = dutyW(k); // 24h = 1; 12h (TN, TĐ) = 0.5
-                        if (dutyDone(k, isoDay)) {   // chỉ tính ca đã kết thúc theo giờ thực tế (không tính ca chấm trước)
-                            e.nghiBuDuoc += isLeDay ? dw * HE_SO_BU_LE : dw;
-                            if (isLeDay) { e.trucLe += dw; e.nghiBu += dw * HE_SO_BU_LE; }
-                        }
+                        e.nghiBuDuoc += isLeDay ? dw * HE_SO_BU_LE : dw;
+                        if (isLeDay) { e.trucLe += dw; e.nghiBu += dw * HE_SO_BU_LE; }
                     }
                     e.counts[k] = (e.counts[k] || 0) + 1; e.total++; symTotal[k] = (symTotal[k] || 0) + 1;
                 }
@@ -4718,7 +4720,7 @@ async function loadBaoCao() {
         bcLast = { rg, rows, syms, totals, grand, groupLabel, totLe, totBu, totBuDuoc, exTot, exCols: EXC, nMonths: months.length };
         const days = Math.round((rg.to - rg.from) / 86400000) + 1;
         info.innerHTML = `<b>${esc(rg.label)}</b> · ${months.length} tháng · ${days} ngày · ${rows.length} nhân viên (${esc(groupLabel)})` + (selSym ? ` · ký hiệu: <b>${esc([...selSym].join(', ') || 'không chọn')}</b>` : '') + (missing ? ` · <span style="color:#ea580c">⚠️ ${missing} tháng chưa có dữ liệu</span>` : '');
-        document.getElementById('bcSum').innerHTML = `<div class="bc-chip" style="--c:#0f766e" title="Trực 24h: 1 thường / 2 lễ · Trực 12h (TN, TĐ): 0,5 thường / 1 lễ (×2) · Chỉ tính ca đã kết thúc: TN từ 19h, TĐ từ 7h sáng hôm sau, ca 24h theo ngày"><b>${fmtSo(totBuDuoc)}</b>Nghỉ bù được hưởng</div><div class="bc-chip" style="--c:#dc2626"><b>${fmtSo(totLe)}</b>Trực lễ (quy đổi 24h)</div><div class="bc-chip" style="--c:#16a34a"><b>${fmtSo(totBu)}</b>Nghỉ bù lễ (×${HE_SO_BU_LE})</div>` + EXC.filter(x => x.k !== 'thang').map(x => `<div class="bc-chip" style="--c:${x.c}"><b>${fmtSo(exTot[x.k])}</b>${esc(x.t)}</div>`).join('') + syms.map(k => { const c = KY_HIEU[k]?.color || ''; return `<div class="bc-chip"${c ? ` style="--c:${escAttr(c)}"` : ''}><b>${totals[k]}</b>${esc(k)} · ${esc(KY_HIEU[k]?.label || 'Khác')}</div>`; }).join('');
+        document.getElementById('bcSum').innerHTML = `<div class="bc-chip" style="--c:#0f766e" title="Trực 24h: 1 thường / 2 lễ · Trực 12h (TN, TĐ): 0,5 thường / 1 lễ (×2)"><b>${fmtSo(totBuDuoc)}</b>Nghỉ bù được hưởng</div><div class="bc-chip" style="--c:#dc2626"><b>${fmtSo(totLe)}</b>Trực lễ (quy đổi 24h)</div><div class="bc-chip" style="--c:#16a34a"><b>${fmtSo(totBu)}</b>Nghỉ bù lễ (×${HE_SO_BU_LE})</div>` + EXC.filter(x => x.k !== 'thang').map(x => `<div class="bc-chip" style="--c:${x.c}"><b>${fmtSo(exTot[x.k])}</b>${esc(x.t)}</div>`).join('') + syms.map(k => { const c = KY_HIEU[k]?.color || ''; return `<div class="bc-chip"${c ? ` style="--c:${escAttr(c)}"` : ''}><b>${totals[k]}</b>${esc(k)} · ${esc(KY_HIEU[k]?.label || 'Khác')}</div>`; }).join('');
         if (!rows.length) { document.getElementById('bcContent').innerHTML = '<div style="padding:30px; text-align:center; color:#94a3b8;">Không có dữ liệu chấm công trong kỳ này.</div>'; return; }
         const th = syms.map(k => `<th title="${escAttr(KY_HIEU[k]?.label || '')}"${KY_HIEU[k]?.color ? ` style="color:${escAttr(KY_HIEU[k].color)}"` : ''}>${esc(k)}</th>`).join('');
         const body = rows.map((e, i) => `<tr><td>${i+1}</td><td class="name">${esc(e.ten)}</td><td>${esc(e.cd)}</td>${syms.map(k => e.counts[k] ? `<td>${e.counts[k]}</td>` : '<td class="zero">0</td>').join('')}<td class="tot">${e.total}</td><td class="${e.trucLe ? 'le' : 'zero'}">${fmtSo(e.trucLe)}</td><td class="${e.nghiBu ? 'bu' : 'zero'}">${fmtSo(e.nghiBu)}</td><td class="${e.nghiBuDuoc ? 'bu' : 'zero'}" style="color:#0f766e">${fmtSo(e.nghiBuDuoc)}</td>${EXC.map(x => e.ex[x.k] ? `<td style="font-weight:700">${fmtSo(e.ex[x.k])}</td>` : '<td class="zero">0</td>').join('')}</tr>`).join('');
@@ -4758,7 +4760,7 @@ document.getElementById('btnShowBaoCao')?.addEventListener('click', () => {
         document.getElementById('bcFrom').value = formatNgayInput(new Date(d.getFullYear(), d.getMonth(), 1));
         document.getElementById('bcTo').value = formatNgayInput(d);
     }
-    bcFillEmployees(); bcFillSymbols(); bcSyncFields(); bcSetTab('cc'); document.getElementById('baoCaoModal').style.display = 'flex';
+    bcFillEmployees(); bcFillSymbols(); bcSyncFields(); document.getElementById('baoCaoModal').style.display = 'flex';
 });
 document.getElementById('bcType')?.addEventListener('change', bcSyncFields);
 document.getElementById('btnBcLoad')?.addEventListener('click', loadBaoCao);
