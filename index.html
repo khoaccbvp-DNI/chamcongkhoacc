@@ -315,13 +315,21 @@
             .giay-signer { margin-top: 25px; text-align: right; font-size: 14px; padding-right: 20px; }
         }
     
+        .gb-month { display:flex; flex-wrap:wrap; align-items:center; gap:3px 5px; font-size:.68rem; color:#334155; border-top:1px dashed #bfdbfe; padding-top:3px; }
+        .gb-month:empty { display:none; }
+        .gb-month b.t { color:#1e40af; }
+        .gb-month span { background:#eff6ff; border:1px solid #bfdbfe; border-radius:999px; padding:0 7px; white-space:nowrap; }
+        .gb-month span b { color:#0f172a; }
+        #bcGb { margin-bottom:8px; overflow:auto; max-height:30vh; flex-shrink:0; }
+        #bcGb:empty { display:none; }
+        #bcGb .bc-gb-title { font-size:.8rem; font-weight:800; color:#1e40af; margin-bottom:3px; }
         /* Khoa chuyển tới: thu nhỏ ô chọn khoa vừa với chữ */
         .gb-row.r12 { grid-template-columns:repeat(2,minmax(0,1fr)) max-content repeat(9,minmax(0,1fr)); }
         .gb-tt-list { align-items:flex-start; }
         .gb-tt-row select { flex:0 0 auto !important; width:auto !important; min-width:0; max-width:100%; font-size:.72rem !important; padding:0 2px !important; }
         @media(max-width:650px){ .gb-row.r12 { grid-template-columns:repeat(4, minmax(0,1fr)); } }
         /* ===== GIAO BAN: 1 hàng duy nhất, nhỏ gọn, dùng hết bề ngang ===== */
-        .gb-row.r15 { grid-template-columns:repeat(2,minmax(0,1fr)) max-content repeat(12,minmax(0,1fr)); gap:3px; max-width:none; width:100%; align-items:end; }
+        .gb-row.r15 { grid-template-columns:repeat(2,minmax(0,1fr)) max-content repeat(13,minmax(0,1fr)); gap:3px; max-width:none; width:100%; align-items:end; }
         .gb-row.r15 .gb-f { gap:0; }
         .gb-row.r15 .gb-f label { font-size:.58rem !important; line-height:1.15; letter-spacing:-.1px; }
         .gb-row.r15 .gb-f input:not([type=hidden]) { height:20px; font-size:.78rem !important; padding:0 1px !important; border-radius:5px; }
@@ -333,7 +341,7 @@
         .gb-foot { gap:4px !important; } .gb-foot button { padding:2px 7px !important; font-size:.68rem !important; }
         .gb-hint, #gbMsg { font-size:.66rem !important; line-height:1.2 !important; }
         .gb-f label .ls { display:none; }
-        @media(max-width:900px){ .gb-f label .lf { display:none; } .gb-f label .ls { display:inline; } .gb-row.r15 { grid-template-columns:repeat(6,minmax(0,1fr)); } .gb-row.r15 .gb-f.gb-tt { grid-column:span 4; } .gb-row.r15 .gb-f.sep { border-left:none; padding-left:0; } }
+        @media(max-width:900px){ .gb-f label .lf { display:none; } .gb-f label .ls { display:inline; } .gb-row.r15 { grid-template-columns:repeat(7,minmax(0,1fr)); } .gb-row.r15 .gb-f.gb-tt { grid-column:span 5; } .gb-row.r15 .gb-f.sep { border-left:none; padding-left:0; } }
 </style>
 
     <style id="pmStyle">
@@ -444,6 +452,7 @@
             <div class="gb-f out" title="Chuyển tuyến"><label for="gb_chuyen_tuyen">C.tuyến</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_chuyen_tuyen" data-gb="chuyen_tuyen" placeholder="0"></div>
             <div class="gb-f out" title="Chuyển địa phương"><label for="gb_chuyen_dia_phuong">C.ĐP</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_chuyen_dia_phuong" data-gb="chuyen_dia_phuong" placeholder="0"></div>
             <div class="gb-f out" title="Xin về (XV theo YC)"><label for="gb_xin_ve">Xin về</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_xin_ve" data-gb="xin_ve" placeholder="0"></div>
+            <div class="gb-f out" title="Bệnh nặng xin về — được cộng vào cùng Xin về (trừ khỏi số hiện diện)"><label for="gb_nang_xin_ve">Nặng XV</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_nang_xin_ve" data-gb="nang_xin_ve" placeholder="0"></div>
             <div class="gb-f out" title="Bệnh nhân tử vong tại khoa (trừ khỏi số hiện diện)"><label for="gb_tu_vong">T.vong</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_tu_vong" data-gb="tu_vong" placeholder="0"></div>
             <div class="gb-f out sep" title="Tử vong ngoại viện — TRỪ vào số hiện diện"><label for="gb_tu_vong_ngoai_vien"><span class="lf">TV ngoại viện</span><span class="ls">TV ngoại</span></label><input type="number" inputmode="numeric" min="0" step="1" id="gb_tu_vong_ngoai_vien" data-gb="tu_vong_ngoai_vien" placeholder="0"></div>
             <div class="gb-f ngv" title="Xuất viện ngoại viện — chỉ báo cáo, KHÔNG tính vào số hiện diện"><label for="gb_xuat_vien_ngoai_vien"><span class="lf">XV ngoại viện</span><span class="ls">XV ngoại</span></label><input type="number" inputmode="numeric" min="0" step="1" id="gb_xuat_vien_ngoai_vien" data-gb="xuat_vien_ngoai_vien" placeholder="0"></div>
@@ -452,6 +461,7 @@
             <div class="gb-f cs" title="Chăm sóc III"><label for="gb_cs3">CS III</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_cs3" data-gb="cs3" placeholder="0"></div>
             <div class="gb-f" title="Tổng hiện diện"><label for="gb_hien_dien">Hiện diện</label><input type="number" id="gb_hien_dien" class="gb-total" readonly tabindex="-1" placeholder="0"></div>
         </div>
+        <div class="gb-month" id="gbMonth"></div>
         <div class="gb-foot"><span id="gbMsg"></span><span class="gb-hint" id="gbHint" style="flex:1 1 200px;"></span><button type="button" id="btnGbRetry" style="display:none;">🔁 Gửi lại giao ban</button><span class="gb-hint" id="gbAccLine"></span><button type="button" id="btnGbLoad" style="background:#0284c7;" title="Lấy số liệu đã gửi lên báo cáo P. Điều dưỡng của ngày đang chọn đổ vào các ô này">⬇️ Tải từ báo cáo</button><button type="button" id="btnGbAcc" style="background:#475569;">🔑 Tài khoản báo cáo P. Điều dưỡng</button></div>
         <div class="gb-foot" id="gbAccBox" style="display:none;">
             <input type="text" id="gbAccUser" placeholder="Tài khoản báo cáo P. Điều dưỡng" autocomplete="off" autocapitalize="off" style="border:1.5px solid var(--border) !important; flex:1 1 130px; min-width:0; color:#000;">
@@ -1447,6 +1457,7 @@
             <button id="btnBcLoad" class="btn btn-green" type="button" style="padding:6px 14px;">🔍 Xem báo cáo</button>
         </div>
         <div id="bcInfo" style="text-align:center; font-size:.8rem; font-weight:600; color:#475569; margin-bottom:6px;"></div>
+        <div id="bcGb"></div>
         <div class="bc-sum" id="bcSum"></div>
         <div class="bc-wrap" id="bcContent"><div style="padding:30px; text-align:center; color:#94a3b8;">Chọn kỳ báo cáo rồi bấm "Xem báo cáo".</div></div>
         <div class="print-modal-actions">
@@ -2263,7 +2274,7 @@ async function loadDay(ngay) {
 }
 
 // ================= GIAO BAN BENH NHAN (đẩy sang trang báo cáo index) =================
-const GB_FIELDS = ['benh_cu','nhap_vien','chuyen_toi','xuat_vien','chuyen_khoa','chuyen_tuyen','chuyen_dia_phuong','xin_ve','tu_vong','cs1','cs2','cs3','tu_vong_ngoai_vien','xuat_vien_ngoai_vien'];
+const GB_FIELDS = ['benh_cu','nhap_vien','chuyen_toi','xuat_vien','chuyen_khoa','chuyen_tuyen','chuyen_dia_phuong','xin_ve','nang_xin_ve','tu_vong','cs1','cs2','cs3','tu_vong_ngoai_vien','xuat_vien_ngoai_vien'];
 // "Xuất viện ngoại viện" chỉ để báo cáo: KHÔNG tham gia tính số hiện diện. (Tử vong ngoại viện thì CÓ trừ vào hiện diện)
 const GB_NGOAI_VIEN = ['xuat_vien_ngoai_vien'];
 const gbEl = n => document.getElementById('gb_' + n);
@@ -2321,14 +2332,14 @@ function gbRaw() { const o = {}; GB_FIELDS.forEach(n => o[n] = gbEl(n).value); o
 function gbNum(n) { const v = gbEl(n).value; return v === '' ? 0 : Math.max(0, parseInt(v, 10) || 0); }
 function gbHasAny() { return GB_FIELDS.some(n => gbEl(n).value !== ''); }
 function gbHasCensus() { return GB_FIELDS.some(n => !GB_NGOAI_VIEN.includes(n) && gbEl(n).value !== ''); }   // có nhập số liệu bệnh nhân đang nằm (không tính 2 ô ngoại viện)
-const GB_FLOW = ['benh_cu','nhap_vien','chuyen_toi','xuat_vien','chuyen_khoa','chuyen_tuyen','chuyen_dia_phuong','xin_ve','tu_vong','tu_vong_ngoai_vien'];
+const GB_FLOW = ['benh_cu','nhap_vien','chuyen_toi','xuat_vien','chuyen_khoa','chuyen_tuyen','chuyen_dia_phuong','xin_ve','nang_xin_ve','tu_vong','tu_vong_ngoai_vien'];
 function gbFlowAny() { return GB_FLOW.some(n => gbEl(n).value !== ''); }
 // Hiện diện = Bệnh cũ + Nhập viện + Khoa chuyển tới − (Xuất viện + Chuyển khoa + Chuyển tuyến + Chuyển địa phương + Xin về + Tử vong + Tử vong ngoại viện). Xuất viện NGOẠI VIỆN không tính. Chưa nhập biến động nào thì lấy CS I+II+III như cũ.
 function gbCollect() {
     const o = {}; GB_FIELDS.forEach(n => o[n] = gbNum(n));
     o.chuyen_toi_ds = gbTtRows().filter(r => (parseInt(r.n, 10) || 0) > 0).map(r => ({ khoa: r.k, so: parseInt(r.n, 10) || 0 }));
     o.khoa_chuyen_toi = o.chuyen_toi_ds.map(r => `${r.khoa} (${r.so})`).join(', ');
-    o.ra = o.xuat_vien + o.chuyen_khoa + o.chuyen_tuyen + o.chuyen_dia_phuong + o.xin_ve + o.tu_vong + o.tu_vong_ngoai_vien;
+    o.ra = o.xuat_vien + o.chuyen_khoa + o.chuyen_tuyen + o.chuyen_dia_phuong + o.xin_ve + o.nang_xin_ve + o.tu_vong + o.tu_vong_ngoai_vien;
     o.exp = o.benh_cu + o.nhap_vien + o.chuyen_toi - o.ra;
     o.cs = o.cs1 + o.cs2 + o.cs3;
     o.hien_dien = gbFlowAny() ? Math.max(0, o.exp) : o.cs;
@@ -2570,7 +2581,42 @@ async function gbPrevFromReport(ngay) {
     }
     return null;
 }
+// ----- TỔNG HỢP GIAO BAN THEO THÁNG (từ ngày 01 đến hết tháng) -----
+// Các mục tổng: [tên hiển thị, cách tính từ 1 bản ghi ngày]
+const gbN = (r, k) => parseInt(r[k], 10) || 0;
+const GB_TONG = [
+    ['BN nhập khoa', r => gbN(r, 'nhap_vien') + gbN(r, 'chuyen_toi')],
+    ['Nhập viện', r => gbN(r, 'nhap_vien')],
+    ['Khoa chuyển tới', r => gbN(r, 'chuyen_toi')],
+    ['Xuất viện', r => gbN(r, 'xuat_vien')],
+    ['Chuyển khoa', r => gbN(r, 'chuyen_khoa')],
+    ['Chuyển tuyến', r => gbN(r, 'chuyen_tuyen')],
+    ['Chuyển ĐP', r => gbN(r, 'chuyen_dia_phuong')],
+    ['Xin về (gồm BN nặng)', r => gbN(r, 'xin_ve') + gbN(r, 'nang_xin_ve')],
+    ['Bệnh nặng xin về', r => gbN(r, 'nang_xin_ve')],
+    ['Tử vong', r => gbN(r, 'tu_vong')],
+    ['TV ngoại viện', r => gbN(r, 'tu_vong_ngoai_vien')],
+    ['XV ngoại viện', r => gbN(r, 'xuat_vien_ngoai_vien')]
+];
+const gbSumRows = list => GB_TONG.map(x => list.reduce((a, r) => a + x[1](r), 0));
+async function gbFetchMonth(thang) {
+    const res = await apiFetch('GET', 'get_giao_ban', { thang });
+    if (res && res.success && Array.isArray(res.list)) return res.list;
+    throw new Error('Chưa đọc được tổng hợp tháng (kiểm tra đã cập nhật và triển khai lại GiaoBan.gs).');
+}
+let gbMonthSeq = 0;
+async function gbLoadMonth(ngay) {
+    const el = document.getElementById('gbMonth'); if (!el) return;
+    const seq = ++gbMonthSeq, thang = String(ngay).slice(0, 7), nhan = thang.slice(5, 7) + '/' + thang.slice(0, 4);
+    el.textContent = '⏳ Đang tính tổng tháng ' + nhan + '…';
+    try {
+        const list = await gbFetchMonth(thang);
+        if (seq !== gbMonthSeq) return;
+        el.innerHTML = `<b class="t">Tổng tháng ${nhan} (${list.length} ngày có số liệu):</b>` + gbSumRows(list).map((v, i) => `<span>${GB_TONG[i][0]}: <b>${v}</b></span>`).join('');
+    } catch (e) { if (seq === gbMonthSeq) el.textContent = '⚠️ ' + e.message; }
+}
 async function loadGiaoBan(ngay) {
+    gbLoadMonth(ngay);
     const seq = ++gbLoadSeq; gbPushFailed = false; document.getElementById('btnGbRetry').style.display = 'none';
     gbSay('⏳ Đang tải giao ban...', 'msg-loading');
     const res = await apiFetch('GET', 'get_giao_ban', { ngay });
@@ -2630,6 +2676,8 @@ async function gbPushInner(ngay) {
     ]);   // lưu lịch sử + gợi ý "Bệnh cũ" (cần GiaoBan.gs; không có cũng không sao)
     if (own && own.monthLocked) { btn.disabled = false; gbPushFailed = true; btn.style.display = ''; gbApplyLock(); gbSay('⚠️ ' + own.message, 'msg-error'); return { ok: false, message: own.message }; }
     btn.disabled = false;
+    if (own && own.success) gbLoadMonth(ngayInput.value || ngay);
+    const oldGs = !!(own && own.success && d && d.nang_xin_ve > 0 && own.data && own.data.nang_xin_ve === undefined);
     if (idx.ok) {
         gbPushFailed = false; btn.style.display = 'none'; if (ngayInput.value === ngay) gbBaseline = JSON.stringify(gbRaw());
         const nl = idx.nl, fmt = x => String(Math.round(x * 100) / 100), warn = [];
@@ -2640,6 +2688,7 @@ async function gbPushInner(ngay) {
             if (nl.chuaCham.length) warn.push(`${nl.chuaCham.length} người chưa chấm`);
         } else warn.push('không thấy ĐD/NHS/KTV nào trong bảng chấm công nên số nhân sự chưa được cập nhật');
         if (hasCensus) m += ` · giao ban: hiện diện ${d.hien_dien}` + ((own && own.success) ? '' : ' (chưa lưu được lịch sử nội bộ)');
+        if (oldGs) warn.push('CHƯA lưu được "bệnh nặng xin về": cần cập nhật GiaoBan.gs và triển khai lại');
         gbSay(m + (warn.length ? ' ⚠️ ' + warn.join('; ') : '') + '.', 'msg-success'); return { ok: true };
     }
     gbPushFailed = true; btn.style.display = ''; gbApplyLock();
@@ -4478,6 +4527,36 @@ function bcCanonSymbol(v) {
     if (KY_HIEU[v]) return v;
     const k = Object.keys(KY_HIEU).find(x => x.toUpperCase() === v.toUpperCase()); return k || v;
 }
+let bcGbLast = null, bcGbSeq = 0;
+async function bcLoadGiaoBan(rg, months) {
+    const el = document.getElementById('bcGb'), seq = ++bcGbSeq; bcGbLast = null;
+    el.textContent = '⏳ Đang tổng hợp giao ban…';
+    try {
+        const all = await Promise.all(months.map(gbFetchMonth));
+        if (seq !== bcGbSeq) return;
+        const from = formatNgayInput(rg.from), to = formatNgayInput(rg.to);
+        const days = all.flat().filter(r => r.ngay >= from && r.ngay <= to);
+        const perMonth = months.map(m => { const l = days.filter(r => r.ngay.slice(0, 7) === m); return { label: `Tháng ${+m.slice(5)}/${m.slice(0, 4)}`, n: l.length, v: gbSumRows(l) }; });
+        const total = gbSumRows(days);
+        bcGbLast = { days, perMonth, total };
+        const tr = (label, n, v) => `<tr><td class="name">${label}</td><td>${n}</td>${v.map(x => `<td>${x}</td>`).join('')}</tr>`;
+        el.innerHTML = `<div class="bc-gb-title">📋 Báo cáo giao ban – Bệnh nhân</div><table class="bc-table"><thead><tr><th class="name">Kỳ</th><th>Số ngày có số liệu</th>${GB_TONG.map(x => `<th>${x[0]}</th>`).join('')}</tr></thead><tbody>${perMonth.map(p => tr(p.label, p.n, p.v)).join('')}</tbody>${months.length > 1 ? `<tfoot>${tr('Tổng cộng', days.length, total)}</tfoot>` : ''}</table>`;
+    } catch (e) { if (seq === bcGbSeq) el.textContent = '⚠️ ' + e.message; }
+}
+// Thêm tờ "Giao ban" (từng ngày + tổng) vào file Excel báo cáo
+function bcGiaoBanSheet(label) {
+    const head = ['Ngày', ...GB_TONG.map(x => x[0]), 'Hiện diện'];
+    const rows = bcGbLast.days.map(r => [r.ngay.split('-').reverse().join('/'), ...GB_TONG.map(x => x[1](r)), gbN(r, 'hien_dien')]);
+    const aoa = [['BÁO CÁO GIAO BAN - BỆNH NHÂN - KHOA CẤP CỨU'], [label], [], head, ...rows, ['Tổng cộng', ...bcGbLast.total, '']];
+    const ws = XLSX.utils.aoa_to_sheet(aoa), thin = { style: 'thin', color: { rgb: '000000' } };
+    for (let r = 3; r < aoa.length; r++) for (let c = 0; c < head.length; c++) {
+        const cell = ws[XLSX.utils.encode_cell({ r, c })]; if (!cell) continue;
+        cell.s = { font: { name: 'Times New Roman', sz: 12, bold: r === 3 || r === aoa.length - 1 }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: { top: thin, bottom: thin, left: thin, right: thin } };
+    }
+    ws['!merges'] = [0, 1].map(r => ({ s: { r, c: 0 }, e: { r, c: head.length - 1 } }));
+    ws['!cols'] = head.map((h, i) => ({ wch: i ? 12 : 13 }));
+    return ws;
+}
 async function loadBaoCao() {
     const rg = bcRange(); const info = document.getElementById('bcInfo');
     if (!rg) { info.innerHTML = '<span style="color:#dc2626">⚠️ Kỳ báo cáo không hợp lệ.</span>'; return; }
@@ -4487,6 +4566,7 @@ async function loadBaoCao() {
         const months = []; const d = new Date(rg.from.getFullYear(), rg.from.getMonth(), 1);
         while (d <= rg.to) { months.push(`${d.getFullYear()}-${pad(d.getMonth()+1)}`); d.setMonth(d.getMonth() + 1); }
         info.textContent = `⏳ Đang tải ${months.length} tháng...`;
+        const gbDone = bcLoadGiaoBan(rg, months);
         const results = await Promise.all(months.map(m => bcFetchMonth(m).catch(() => null)));
         const cdNow = {}; currentData.forEach(r => cdNow[r.ten] = r.chucdanh || '');
         const selSym = bcSymSelected(); const emp = {}; const order = []; const symTotal = {}; let missing = 0;
@@ -4534,6 +4614,7 @@ async function loadBaoCao() {
         const th = syms.map(k => `<th title="${escAttr(KY_HIEU[k]?.label || '')}"${KY_HIEU[k]?.color ? ` style="color:${escAttr(KY_HIEU[k].color)}"` : ''}>${esc(k)}</th>`).join('');
         const body = rows.map((e, i) => `<tr><td>${i+1}</td><td class="name">${esc(e.ten)}</td><td>${esc(e.cd)}</td>${syms.map(k => e.counts[k] ? `<td>${e.counts[k]}</td>` : '<td class="zero">0</td>').join('')}<td class="tot">${e.total}</td><td class="${e.trucLe ? 'le' : 'zero'}">${fmtSo(e.trucLe)}</td><td class="${e.nghiBu ? 'bu' : 'zero'}">${fmtSo(e.nghiBu)}</td><td class="${e.nghiBuDuoc ? 'bu' : 'zero'}" style="color:#0f766e">${fmtSo(e.nghiBuDuoc)}</td>${EXC.map(x => e.ex[x.k] ? `<td style="font-weight:700">${fmtSo(e.ex[x.k])}</td>` : '<td class="zero">0</td>').join('')}</tr>`).join('');
         document.getElementById('bcContent').innerHTML = `<table class="bc-table"><thead><tr><th>STT</th><th class="name">Họ và tên</th><th>Chức danh</th>${th}<th>Tổng</th><th style="color:#dc2626">Trực lễ</th><th style="color:#16a34a">Nghỉ bù lễ ×${HE_SO_BU_LE}</th><th style="color:#0f766e" title="Trực 24h: 1 thường / 2 lễ · Trực 12h (TN, TĐ): 0,5 thường / 1 lễ">Nghỉ bù được hưởng</th>${EXC.map(x => `<th style="color:${x.c}">${esc(x.t)}</th>`).join('')}</tr></thead><tbody>${body}</tbody><tfoot><tr><td></td><td class="name" style="background:#f1f5f9">Tổng cộng</td><td></td>${syms.map(k => `<td>${totals[k]}</td>`).join('')}<td class="tot">${grand}</td><td class="le">${fmtSo(totLe)}</td><td class="bu">${fmtSo(totBu)}</td><td class="bu" style="color:#0f766e">${fmtSo(totBuDuoc)}</td>${EXC.map(x => `<td>${fmtSo(exTot[x.k])}</td>`).join('')}</tr></tfoot></table>`;
+        await gbDone;
         document.getElementById('btnBcExcel').disabled = false;
     } catch (e) { info.innerHTML = `<span style="color:#dc2626">⚠️ Lỗi: ${esc(e.message)}</span>`; }
     finally { btn.disabled = false; btn.textContent = '🔍 Xem báo cáo'; }
@@ -4556,6 +4637,7 @@ function exportBaoCaoExcel() {
     ws['!rows'] = [{ hpt: 22 }, {}, {}, { hpt: 42 }];
     ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: fr, c: ncol - 1 } });
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Bao cao');
+    if (bcGbLast) XLSX.utils.book_append_sheet(wb, bcGiaoBanSheet(rg.label), 'Giao ban');
     XLSX.writeFile(wb, `BaoCao_ChamCong_${formatNgayInput(rg.from)}_den_${formatNgayInput(rg.to)}.xlsx`);
 }
 document.getElementById('btnShowBaoCao')?.addEventListener('click', () => {
