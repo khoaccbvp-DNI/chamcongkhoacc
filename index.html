@@ -3077,6 +3077,14 @@ function warnDutyFallbackOnce() {
     if (_dutyWarned || getDutyRules().fromSheet) return; _dutyWarned = true;
     alert('ℹ️ Sheet KyHieu chưa có cột "Trực" / "Trực lễ" (Apps Script chưa được cập nhật).\nTạm dùng T, TL, TT làm ký hiệu trực. Hãy dán Codechamcong.gs mới vào Apps Script và Deploy lại để đọc ký hiệu trực từ sheet.');
 }
+// Ca trực đã được TÍNH nghỉ bù chưa (theo giờ thực tế): TN 07h-19h tính từ 19h cùng ngày · TĐ 19h-07h tính từ 7h sáng hôm sau · ca 24h và các ca khác tính theo ngày (từ ngày hôm nay trở về trước)
+function dutyDone(sym, iso, now) {
+    now = now || new Date();
+    const u = String(sym || '').trim().toUpperCase(), p = String(iso).split('-').map(Number);
+    if (u === 'TN') return now >= new Date(p[0], p[1] - 1, p[2], 19, 0, 0);
+    if (u === 'TĐ') return now >= new Date(p[0], p[1] - 1, p[2] + 1, 7, 0, 0);
+    return iso <= `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
 function tinhTrucThang(res, year, month) {
     const daysInMonth = res.daysInMonth || new Date(year, month, 0).getDate();
     const type = {};
@@ -3089,10 +3097,11 @@ function tinhTrucThang(res, year, month) {
     (res.employees || res.data || []).forEach(nv => {
         const dd = nv.days || nv.chamcong || {}; const st = { le: 0, thuong: 0, t7cn: 0, tong: 0, nghiBu: 0, futAdj: 0 };
         for (let d = 1; d <= daysInMonth; d++) {
-            // Ngày SAU hôm nay (chấm trước): không tính vào số ngày bù còn -> futAdj = (bù được hưởng − bù đã dùng) của các ngày đó, sẽ trừ khỏi "Còn"
-            if (dd[d] && `${year}-${pad(month)}-${pad(d)}` > todayIso) {
-                const credit = dutyBuDays(dd[d], type[d] === 'le'), used = (bcWeight(dd[d]) || {}).bu || 0;
-                st.futAdj += credit - used;
+            // futAdj = phần chấm trước (ca chưa kết thúc / nghỉ bù ngày sau hôm nay) sẽ trừ khỏi "Còn"
+            if (dd[d]) {
+                const iso = `${year}-${pad(month)}-${pad(d)}`, credit = dutyBuDays(dd[d], type[d] === 'le'), used = (bcWeight(dd[d]) || {}).bu || 0;
+                if (credit && !dutyDone(dd[d], iso, nowD)) st.futAdj += credit;   // ca trực chưa kết thúc: chưa được cộng nghỉ bù
+                if (used && iso > todayIso) st.futAdj -= used;                    // nghỉ bù chấm cho ngày sau hôm nay: chưa trừ
             }
             if (isDutySym(dd[d])) {
                 const w = dutyW(dd[d]), isLe = isLeSym(dd[d]) || type[d] === 'le';
@@ -4687,8 +4696,10 @@ async function loadBaoCao() {
                         const isoDay = `${yy}-${pad(mm)}-${pad(day)}`;
                         const isLeDay = bcIsTrucLe(k) || holidaysData[isoDay] === 'le';
                         const dw = dutyW(k); // 24h = 1; 12h (TN, TĐ) = 0.5
-                        e.nghiBuDuoc += isLeDay ? dw * HE_SO_BU_LE : dw;
-                        if (isLeDay) { e.trucLe += dw; e.nghiBu += dw * HE_SO_BU_LE; }
+                        if (dutyDone(k, isoDay)) {   // chỉ tính ca đã kết thúc theo giờ thực tế (không tính ca chấm trước)
+                            e.nghiBuDuoc += isLeDay ? dw * HE_SO_BU_LE : dw;
+                            if (isLeDay) { e.trucLe += dw; e.nghiBu += dw * HE_SO_BU_LE; }
+                        }
                     }
                     e.counts[k] = (e.counts[k] || 0) + 1; e.total++; symTotal[k] = (symTotal[k] || 0) + 1;
                 }
@@ -4707,7 +4718,7 @@ async function loadBaoCao() {
         bcLast = { rg, rows, syms, totals, grand, groupLabel, totLe, totBu, totBuDuoc, exTot, exCols: EXC, nMonths: months.length };
         const days = Math.round((rg.to - rg.from) / 86400000) + 1;
         info.innerHTML = `<b>${esc(rg.label)}</b> · ${months.length} tháng · ${days} ngày · ${rows.length} nhân viên (${esc(groupLabel)})` + (selSym ? ` · ký hiệu: <b>${esc([...selSym].join(', ') || 'không chọn')}</b>` : '') + (missing ? ` · <span style="color:#ea580c">⚠️ ${missing} tháng chưa có dữ liệu</span>` : '');
-        document.getElementById('bcSum').innerHTML = `<div class="bc-chip" style="--c:#0f766e" title="Trực 24h: 1 thường / 2 lễ · Trực 12h (TN, TĐ): 0,5 thường / 1 lễ (×2)"><b>${fmtSo(totBuDuoc)}</b>Nghỉ bù được hưởng</div><div class="bc-chip" style="--c:#dc2626"><b>${fmtSo(totLe)}</b>Trực lễ (quy đổi 24h)</div><div class="bc-chip" style="--c:#16a34a"><b>${fmtSo(totBu)}</b>Nghỉ bù lễ (×${HE_SO_BU_LE})</div>` + EXC.filter(x => x.k !== 'thang').map(x => `<div class="bc-chip" style="--c:${x.c}"><b>${fmtSo(exTot[x.k])}</b>${esc(x.t)}</div>`).join('') + syms.map(k => { const c = KY_HIEU[k]?.color || ''; return `<div class="bc-chip"${c ? ` style="--c:${escAttr(c)}"` : ''}><b>${totals[k]}</b>${esc(k)} · ${esc(KY_HIEU[k]?.label || 'Khác')}</div>`; }).join('');
+        document.getElementById('bcSum').innerHTML = `<div class="bc-chip" style="--c:#0f766e" title="Trực 24h: 1 thường / 2 lễ · Trực 12h (TN, TĐ): 0,5 thường / 1 lễ (×2) · Chỉ tính ca đã kết thúc: TN từ 19h, TĐ từ 7h sáng hôm sau, ca 24h theo ngày"><b>${fmtSo(totBuDuoc)}</b>Nghỉ bù được hưởng</div><div class="bc-chip" style="--c:#dc2626"><b>${fmtSo(totLe)}</b>Trực lễ (quy đổi 24h)</div><div class="bc-chip" style="--c:#16a34a"><b>${fmtSo(totBu)}</b>Nghỉ bù lễ (×${HE_SO_BU_LE})</div>` + EXC.filter(x => x.k !== 'thang').map(x => `<div class="bc-chip" style="--c:${x.c}"><b>${fmtSo(exTot[x.k])}</b>${esc(x.t)}</div>`).join('') + syms.map(k => { const c = KY_HIEU[k]?.color || ''; return `<div class="bc-chip"${c ? ` style="--c:${escAttr(c)}"` : ''}><b>${totals[k]}</b>${esc(k)} · ${esc(KY_HIEU[k]?.label || 'Khác')}</div>`; }).join('');
         if (!rows.length) { document.getElementById('bcContent').innerHTML = '<div style="padding:30px; text-align:center; color:#94a3b8;">Không có dữ liệu chấm công trong kỳ này.</div>'; return; }
         const th = syms.map(k => `<th title="${escAttr(KY_HIEU[k]?.label || '')}"${KY_HIEU[k]?.color ? ` style="color:${escAttr(KY_HIEU[k].color)}"` : ''}>${esc(k)}</th>`).join('');
         const body = rows.map((e, i) => `<tr><td>${i+1}</td><td class="name">${esc(e.ten)}</td><td>${esc(e.cd)}</td>${syms.map(k => e.counts[k] ? `<td>${e.counts[k]}</td>` : '<td class="zero">0</td>').join('')}<td class="tot">${e.total}</td><td class="${e.trucLe ? 'le' : 'zero'}">${fmtSo(e.trucLe)}</td><td class="${e.nghiBu ? 'bu' : 'zero'}">${fmtSo(e.nghiBu)}</td><td class="${e.nghiBuDuoc ? 'bu' : 'zero'}" style="color:#0f766e">${fmtSo(e.nghiBuDuoc)}</td>${EXC.map(x => e.ex[x.k] ? `<td style="font-weight:700">${fmtSo(e.ex[x.k])}</td>` : '<td class="zero">0</td>').join('')}</tr>`).join('');
