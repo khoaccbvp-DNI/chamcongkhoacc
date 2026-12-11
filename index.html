@@ -320,6 +320,10 @@
         .gb-month b.t { color:#1e40af; }
         .gb-month span { background:#eff6ff; border:1px solid #bfdbfe; border-radius:999px; padding:0 7px; white-space:nowrap; }
         .gb-month span b { color:#0f172a; }
+        #gbTip { position:fixed; z-index:99999; display:none; max-width:260px; background:#1e293b; color:#fff; border-radius:8px; padding:7px 10px; font-size:.74rem; box-shadow:0 6px 18px rgba(0,0,0,.3); pointer-events:none; }
+        #gbTip .h { font-weight:800; color:#93c5fd; margin-bottom:3px; }
+        #gbTip .r { display:flex; justify-content:space-between; gap:14px; padding:1px 0; }
+        #gbTip .r.tot { border-top:1px solid #475569; margin-top:3px; padding-top:3px; font-weight:800; }
         #bcGb { margin-bottom:8px; overflow:auto; max-height:30vh; flex-shrink:0; }
         #bcGb:empty { display:none; }
         #bcGb .bc-gb-title { font-size:.8rem; font-weight:800; color:#1e40af; margin-bottom:3px; }
@@ -2619,6 +2623,23 @@ async function gbFetchMonth(thang) {
     if (res && res.success && Array.isArray(res.list)) return res.list;
     throw new Error('Chưa đọc được tổng hợp tháng (kiểm tra đã cập nhật và triển khai lại GiaoBan.gs).');
 }
+// Popup chi tiết "Khoa chuyển tới": rê chuột (máy tính) hoặc chạm (điện thoại) vào mục để xem
+(function () {
+    let tip = null, cur = null;
+    function box() { if (!tip) { tip = document.createElement('div'); tip.id = 'gbTip'; document.body.appendChild(tip); } return tip; }
+    function show(el) {
+        const t = box(); t.innerHTML = '<div class="h">Khoa chuyển tới – chi tiết</div>' + el.getAttribute('data-tip'); t.style.display = 'block'; cur = el;
+        const r = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
+        let x = Math.min(Math.max(6, r.left), window.innerWidth - w - 6), y = r.top - h - 6; if (y < 6) y = r.bottom + 6;
+        t.style.left = x + 'px'; t.style.top = y + 'px';
+    }
+    function hide() { if (tip) tip.style.display = 'none'; cur = null; }
+    const find = e => e.target.closest && e.target.closest('.gb-tipk');
+    document.addEventListener('mouseover', e => { const el = find(e); if (el) show(el); });
+    document.addEventListener('mouseout', e => { if (find(e)) hide(); });
+    document.addEventListener('click', e => { const el = find(e); if (el && cur !== el) show(el); else hide(); });
+    window.addEventListener('scroll', hide, true);
+})();
 let gbMonthSeq = 0;
 async function gbLoadMonth(ngay) {
     const el = document.getElementById('gbMonth'); if (!el) return;
@@ -2630,7 +2651,9 @@ async function gbLoadMonth(ngay) {
         el.innerHTML = `<b class="t">Tổng tháng ${nhan} (${list.length} ngày có số liệu):</b>` + gbSumRows(list).map((v, i) => {
             if (GB_TONG[i][0] !== 'Khoa chuyển tới') return `<span>${GB_TONG[i][0]}: <b>${v}</b></span>`;
             const ks = gbKhoaSum(list);
-            return `<span>Khoa chuyển tới: <b>${v}</b></span>` + ks.map(k => `<span>↳ ${gbEsc(k[0])}: <b>${k[1]}</b></span>`).join('');
+            if (!ks.length) return `<span>Khoa chuyển tới: <b>${v}</b></span>`;
+            const tip = ks.map(k => `<div class="r"><span>${gbEsc(k[0])}</span><b>${k[1]}</b></div>`).join('') + `<div class="r tot"><span>Tổng</span><b>${v}</b></div>`;
+            return `<span class="gb-tipk" data-tip="${gbEsc(tip)}" style="cursor:help">Khoa chuyển tới: <b>${v}</b> ⓘ</span>`;
         }).join('');
     } catch (e) { if (seq === gbMonthSeq) el.textContent = '⚠️ ' + e.message; }
 }
