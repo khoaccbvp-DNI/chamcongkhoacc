@@ -77,13 +77,20 @@
         .tb-track { display:inline-block; white-space:nowrap; padding-left:100%; animation:tbRun 20s linear infinite; }
         .tb-bar:hover .tb-track, .tb-bar:active .tb-track { animation-play-state:paused; }
         @keyframes tbRun { from { transform:translateX(0); } to { transform:translateX(-100%); } }
-        #tbModal textarea, #tbModal input[type=datetime-local] { width:100%; box-sizing:border-box; border:1.5px solid var(--border); border-radius:8px; padding:6px 8px; font:inherit; font-size:.85rem; color:#0f172a; background:#fff; }
+        #tbModal input[type=datetime-local] { width:100%; box-sizing:border-box; border:1.5px solid var(--border); border-radius:8px; padding:6px 8px; font:inherit; font-size:.85rem; color:#0f172a; background:#fff; }
         #tbModal label.tb-l { display:block; font-size:.76rem; font-weight:700; color:#475569; margin:6px 0 2px; }
         .tb-item { border:1px solid var(--border); border-radius:8px; padding:6px 8px; margin-top:6px; font-size:.8rem; text-align:left; overflow-wrap:anywhere; }
         .tb-item small { display:block; color:#475569; margin:2px 0 4px; }
         .tb-item button { padding:2px 10px; margin-right:6px; border:1px solid var(--border); border-radius:6px; background:#f1f5f9; color:#0f172a; font-weight:700; cursor:pointer; }
         .tb-users label { display:block; font-size:.8rem; padding:2px 0; text-align:left; }
         .tb-users { max-height:130px; overflow:auto; }
+        .tb-tools { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-bottom:4px; }
+        .tb-tools button { min-width:30px; height:30px; border:1px solid var(--border); border-radius:6px; background:#f1f5f9; color:#0f172a; cursor:pointer; }
+        .tb-tools button.tb-c { min-width:24px; width:24px; height:24px; border-radius:50%; }
+        .tb-sep { width:1px; height:22px; background:var(--border); margin:0 2px; }
+        #tbText { min-height:64px; max-height:160px; overflow:auto; border:1.5px solid var(--border); border-radius:8px; padding:6px 8px; background:#fef3c7; color:#92400e; font-size:14px; text-align:left; overflow-wrap:anywhere; }
+        #tbText font[size="2"] { font-size:12px; } #tbText font[size="3"] { font-size:14px; } #tbText font[size="5"] { font-size:20px; } #tbText font[size="6"] { font-size:24px; }
+        .tb-item .tb-body { background:#fef3c7; color:#92400e; border-radius:6px; padding:3px 6px; font-size:14px; }
         .header-right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
         .date-display { font-size:.88rem; font-weight:700; color:#fde68a; white-space:nowrap; }
         
@@ -1438,8 +1445,26 @@
 <div id="tbModal" class="print-modal-overlay" style="display:none">
     <div class="print-modal print-modal-small" style="max-height:92vh; overflow:auto;">
         <h3 style="margin-top:0">📢 Phát thông báo</h3>
-        <label class="tb-l" for="tbText">Nội dung (tối đa 500 ký tự)</label>
-        <textarea id="tbText" rows="3" maxlength="500"></textarea>
+        <label class="tb-l">Nội dung (tối đa 500 ký tự) — bôi chọn chữ rồi bấm nút định dạng</label>
+        <div class="tb-tools" id="tbTools">
+            <button type="button" data-cmd="bold" title="Tô đậm"><b>B</b></button>
+            <button type="button" data-cmd="italic" title="Nghiêng"><i>I</i></button>
+            <button type="button" data-cmd="underline" title="Gạch dưới"><u>U</u></button>
+            <span class="tb-sep"></span>
+            <button type="button" data-cmd="fontSize" data-val="2" title="Chữ nhỏ" style="font-size:.68rem">A</button>
+            <button type="button" data-cmd="fontSize" data-val="3" title="Chữ vừa" style="font-size:.85rem">A</button>
+            <button type="button" data-cmd="fontSize" data-val="5" title="Chữ lớn" style="font-size:1.05rem">A</button>
+            <button type="button" data-cmd="fontSize" data-val="6" title="Chữ rất lớn" style="font-size:1.25rem">A</button>
+            <span class="tb-sep"></span>
+            <button type="button" class="tb-c" data-cmd="foreColor" data-val="#dc2626" title="Đỏ" style="background:#dc2626"></button>
+            <button type="button" class="tb-c" data-cmd="foreColor" data-val="#1d4ed8" title="Xanh dương" style="background:#1d4ed8"></button>
+            <button type="button" class="tb-c" data-cmd="foreColor" data-val="#15803d" title="Xanh lá" style="background:#15803d"></button>
+            <button type="button" class="tb-c" data-cmd="foreColor" data-val="#7c3aed" title="Tím" style="background:#7c3aed"></button>
+            <button type="button" class="tb-c" data-cmd="foreColor" data-val="#000000" title="Đen" style="background:#000000"></button>
+            <button type="button" class="tb-c" data-cmd="foreColor" data-val="#92400e" title="Nâu (màu mặc định)" style="background:#92400e"></button>
+            <button type="button" data-cmd="removeFormat" title="Xóa định dạng">✖</button>
+        </div>
+        <div id="tbText" contenteditable="true" role="textbox" aria-label="Nội dung thông báo"></div>
         <label class="tb-l" for="tbFrom">Bắt đầu phát</label><input type="datetime-local" id="tbFrom">
         <label class="tb-l" for="tbTo">Kết thúc phát</label><input type="datetime-local" id="tbTo">
         <div id="tbMsg" style="font-size:.78rem; font-weight:700; margin-top:6px;"></div>
@@ -3955,16 +3980,60 @@ async function loadLichTrucData() {
     const say = (t, err) => { $('tbMsg').textContent = t || ''; $('tbMsg').style.color = err ? '#dc2626' : '#15803d'; };
     const call = (op, extra) => apiFetch('POST', 'save_giao_ban', Object.assign({ tb: '1', op, user: loggedUser, token: loggedToken }, extra || {}));
 
+    // Lọc nội dung định dạng: chỉ giữ chữ + đậm / nghiêng / gạch dưới / màu / cỡ (chống chèn mã độc)
+    const SIZE = { 2: 12, 3: 14, 5: 20, 6: 24 };
+    const hex = c => {
+        c = String(c || '').trim().toLowerCase();
+        if (/^#[0-9a-f]{6}$/.test(c)) return c;
+        const m = c.match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
+        return m ? '#' + m.slice(1).map(n => (+n).toString(16).padStart(2, '0')).join('') : '';
+    };
+    function runs(html) {
+        const out = [];
+        const walk = (node, st) => {
+            if (node.nodeType === 3) {
+                const key = JSON.stringify(st), last = out[out.length - 1];
+                if (last && last.key === key) last.t += node.textContent; else out.push({ t: node.textContent, st, key });
+                return;
+            }
+            if (node.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(node.tagName)) return;
+            const s = Object.assign({}, st), tag = node.tagName, css = node.style;
+            if (tag === 'B' || tag === 'STRONG' || /bold|[6-9]00/.test(css.fontWeight)) s.b = 1;
+            if (tag === 'I' || tag === 'EM' || css.fontStyle === 'italic') s.i = 1;
+            if (tag === 'U' || /underline/.test(css.textDecoration)) s.u = 1;
+            const c = hex(css.color) || (tag === 'FONT' ? hex(node.getAttribute('color')) : '');
+            if (c) s.c = c;
+            const z = SIZE[tag === 'FONT' ? node.getAttribute('size') : 0] || Object.values(SIZE).find(v => css.fontSize === v + 'px');
+            if (z) s.s = z;
+            if (/^(BR|DIV|P)$/.test(tag)) out.push({ t: ' ', st: {}, key: '{}' });
+            node.childNodes.forEach(n => walk(n, s));
+        };
+        walk(new DOMParser().parseFromString(String(html || ''), 'text/html').body, {});   // tài liệu rời: không chạy mã
+        return out;
+    }
+    // forEditor = true: xuất thẻ <font> để các nút định dạng sửa lại được
+    function clean(html, forEditor) {
+        return runs(html).map(({ t, st }) => {
+            let h = esc(t);
+            if (st.u) h = `<u>${h}</u>`;
+            if (st.i) h = `<i>${h}</i>`;
+            if (st.b) h = `<b>${h}</b>`;
+            if (!st.c && !st.s) return h;
+            if (forEditor) return `<font${st.c ? ` color="${st.c}"` : ''}${st.s ? ` size="${Object.keys(SIZE).find(k => SIZE[k] === st.s)}"` : ''}>${h}</font>`;
+            return `<span style="${st.c ? `color:${st.c};` : ''}${st.s ? `font-size:${st.s}px` : ''}">${h}</span>`;
+        }).join('');
+    }
+    const plain = html => runs(html).map(r => r.t).join('').trim();
     function renderBar() {
-        const t = now(), text = (data.active || []).filter(x => x.tu <= t && t < x.den).map(x => x.noidung).join('     ★     ');
+        const t = now(), text = (data.active || []).filter(x => x.tu <= t && t < x.den).map(x => clean(x.noidung)).join('&nbsp;&nbsp;&nbsp;★&nbsp;&nbsp;&nbsp;');
         $('tbBar').style.display = text ? 'flex' : 'none';
         if (text === shown) return;
-        shown = text; $('tbTrack').textContent = text;
+        shown = text; $('tbTrack').innerHTML = text;
         if (text) requestAnimationFrame(() => { $('tbTrack').style.animationDuration = Math.max(12, $('tbTrack').scrollWidth / 70) + 's'; });   // ~70px/giây
     }
     function renderModal() {
         const t = now();
-        $('tbList').innerHTML = (data.items || []).map(x => `<div class="tb-item">${esc(x.noidung)}<small>${t >= x.den ? '⚪ Đã kết thúc' : (t >= x.tu ? '🟢 Đang phát' : '🕒 Chờ phát')} · ${vn(x.tu)} → ${vn(x.den)} · ${esc(x.by)}</small><button type="button" data-edit="${escAttr(x.id)}">Sửa</button><button type="button" data-del="${escAttr(x.id)}">Xóa</button></div>`).join('');
+        $('tbList').innerHTML = (data.items || []).map(x => `<div class="tb-item"><div class="tb-body">${clean(x.noidung)}</div><small>${t >= x.den ? '⚪ Đã kết thúc' : (t >= x.tu ? '🟢 Đang phát' : '🕒 Chờ phát')} · ${vn(x.tu)} → ${vn(x.den)} · ${esc(x.by)}</small><button type="button" data-edit="${escAttr(x.id)}">Sửa</button><button type="button" data-del="${escAttr(x.id)}">Xóa</button></div>`).join('');
         $('tbPerm').style.display = data.isAdmin ? '' : 'none';
     }
     function renderUsers() {
@@ -3982,7 +4051,7 @@ async function loadLichTrucData() {
         return !!(res && res.success);
     }
     function resetForm() {
-        editId = ''; $('tbText').value = ''; const t = now();
+        editId = ''; $('tbText').innerHTML = ''; const t = now();
         $('tbFrom').value = t; $('tbTo').value = t.slice(0, 10) + 'T23:59'; $('tbSave').textContent = '💾 Lưu & phát';
     }
     async function act(btn, op, extra) {
@@ -3998,10 +4067,22 @@ async function loadLichTrucData() {
         const ok = await refresh(); resetForm(); renderModal(); renderUsers();
         say(ok ? '' : '⚠️ Chưa dùng được (' + data.error + '). Kiểm tra đã thêm ThongBao.gs, cập nhật GiaoBan.gs và triển khai phiên bản mới.', !ok);
     });
+    // Thanh định dạng: giữ nguyên vùng chữ đang chọn khi bấm nút
+    $('tbTools').addEventListener('mousedown', e => e.preventDefault());
+    $('tbTools').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        $('tbText').focus();
+        document.execCommand('styleWithCSS', false, false);
+        document.execCommand(b.dataset.cmd, false, b.dataset.val || null);
+    });
+    const insertPlain = t => document.execCommand('insertText', false, String(t || '').replace(/\s+/g, ' '));
+    $('tbText').addEventListener('paste', e => { e.preventDefault(); insertPlain(e.clipboardData.getData('text/plain')); });
+    $('tbText').addEventListener('drop', e => e.preventDefault());
+    $('tbText').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });   // thông báo chạy 1 dòng
     $('tbClose').addEventListener('click', () => $('tbModal').style.display = 'none');
     $('tbNew').addEventListener('click', () => { resetForm(); say(''); });
     $('tbSave').addEventListener('click', async function () {
-        if (await act(this, 'save', { id: editId, noidung: $('tbText').value, tu: $('tbFrom').value, den: $('tbTo').value })) resetForm();
+        if (await act(this, 'save', { id: editId, noidung: plain($('tbText').innerHTML) ? clean($('tbText').innerHTML) : '', tu: $('tbFrom').value, den: $('tbTo').value })) resetForm();
     });
     $('tbPermSave').addEventListener('click', function () {
         act(this, 'perm', { users: JSON.stringify([...document.querySelectorAll('#tbUsers input:checked')].map(i => i.value)) });
@@ -4009,7 +4090,7 @@ async function loadLichTrucData() {
     $('tbList').addEventListener('click', async e => {
         const b = e.target.closest('button'); if (!b) return;
         const x = (data.items || []).find(i => i.id === (b.dataset.edit || b.dataset.del)); if (!x) return;
-        if (b.dataset.edit) { editId = x.id; $('tbText').value = x.noidung; $('tbFrom').value = x.tu; $('tbTo').value = x.den; $('tbSave').textContent = '💾 Lưu thay đổi'; $('tbText').focus(); }
+        if (b.dataset.edit) { editId = x.id; $('tbText').innerHTML = clean(x.noidung, true); $('tbFrom').value = x.tu; $('tbTo').value = x.den; $('tbSave').textContent = '💾 Lưu thay đổi'; $('tbText').focus(); }
         else if (confirm('Xóa thông báo này?')) { if (await act(b, 'del', { id: x.id }) && editId === x.id) resetForm(); }
     });
     // đổi đăng nhập hoặc quá 3 phút thì tải lại; bật/tắt đúng giờ kiểm tra mỗi 2 giây
