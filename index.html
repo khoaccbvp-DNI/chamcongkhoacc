@@ -469,6 +469,7 @@
         </div>
         <button id="btnHeaderXepLich" class="btn-login" type="button" style="background:#7c3aed;" title="Mở Xếp lịch trực Bác sĩ / Điều dưỡng">🗓️ Xếp lịch</button>
         <button id="btnThongBao" class="btn-login" type="button" style="display:none; background:#d97706;" title="Phát thông báo chạy trên màn hình">📢 Thông báo</button>
+        <button id="btnHeaderLichTruc" class="btn-login" type="button" style="background:#d946ef;" title="Xem Lịch trực tuần">📅 Lịch trực</button>
         <button id="btnOpenLogin" class="btn-login">👤 Đăng nhập</button>
     </div>
 </header>
@@ -3841,6 +3842,7 @@ document.getElementById('btnPhanGiuongThangSave')?.addEventListener('click', asy
 });
 
 // ================= CÁC MODAL TIỆN ÍCH KHÁC =================
+document.getElementById('btnHeaderLichTruc')?.addEventListener('click', () => document.getElementById('btnShowLichTruc')?.click());
 document.getElementById('btnShowLichTruc')?.addEventListener('click', () => { document.getElementById('lichTrucDate').value = ngayInput.value ? formatNgayInput(parseNgay(ngayInput.value)) : formatNgayInput(new Date()); document.getElementById('lichTrucModal').style.display = 'flex'; loadLichTrucData(); });
 document.getElementById('btnLichTrucClose')?.addEventListener('click', () => { document.getElementById('lichTrucModal').style.display = 'none'; });
 document.getElementById('btnPrevWeek')?.addEventListener('click', () => { const d = parseNgay(document.getElementById('lichTrucDate').value); d.setDate(d.getDate() - 7); document.getElementById('lichTrucDate').value = formatNgayInput(d); loadLichTrucData(); });
@@ -5265,6 +5267,10 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         xl.brush = ca;
         document.querySelectorAll('#xlBrush .xl-b').forEach(x => x.classList.toggle('on', x.dataset.ca === ca));
     }
+    // Ghi nhớ lần chọn gần nhất (ca 12h/24h + số người/tua) theo từng nhóm BS / DD, lưu trên máy
+    const XL_PREF_KEY = 'xl_pref_';
+    function getXlPref(nhom) { try { return JSON.parse(localStorage.getItem(XL_PREF_KEY + nhom) || '{}') || {}; } catch (e) { return {}; } }
+    function setXlPref(nhom, patch) { try { localStorage.setItem(XL_PREF_KEY + nhom, JSON.stringify(Object.assign(getXlPref(nhom), patch))); } catch (e) {} }
     const DN_PRESETS = [
         { kind: 'P',  defMa: 'P',  icon: '🏖️', short: 'Phép',       label: 'Nghỉ phép',  re: /PHEP/ },
         { kind: 'PS', defMa: 'P/+', icon: '🌅', short: 'Nghỉ sáng',  label: 'Sáng phép / Chiều làm',  re: /SANG PHEP/ },
@@ -5416,8 +5422,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const r = await apiFetch('GET', 'xl_get', { thang: xl.thang, nhom: xl.nhom, user: loggedUser || '', token: loggedToken || '' });
         if (seq !== xlLoadSeq) return;
         if (!r || !r.success) { $('xlGrid').innerHTML = ''; say((r && r.message) || 'Không tải được lịch trực', true); return; }
-        xl.days = r.days; xl.so = r.soNguoi || (xl.nhom === 'DD' ? 2 : 1); $('xlSo').value = String(xl.so); $('xlSo').disabled = !r.canEdit; xl.staff = r.staff || []; xl.daiNgay = r.daiNgay || []; xl.chotRules = r.chotRules || []; xl.canEdit = !!r.canEdit; xl.isAdmin = !!r.isAdmin; xl.dirty = false; hist.u = []; hist.r = [];
-        if (xl.lastBrushNhom !== xl.nhom) { setBrush(r.defaultCa || defaultBrushFor(xl.nhom)); xl.lastBrushNhom = xl.nhom; }
+        xl.days = r.days; const xlPref = getXlPref(xl.nhom); xl.so = r.soNguoi || (r.canEdit && +xlPref.so >= 1 && +xlPref.so <= 6 ? +xlPref.so : (xl.nhom === 'DD' ? 2 : 1)); $('xlSo').value = String(xl.so); $('xlSo').disabled = !r.canEdit; xl.staff = r.staff || []; xl.daiNgay = r.daiNgay || []; xl.chotRules = r.chotRules || []; xl.canEdit = !!r.canEdit; xl.isAdmin = !!r.isAdmin; xl.dirty = false; hist.u = []; hist.r = [];
+        if (xl.lastBrushNhom !== xl.nhom) { setBrush((xlPref.ca === '12' || xlPref.ca === '24') ? xlPref.ca : (r.defaultCa || defaultBrushFor(xl.nhom))); xl.lastBrushNhom = xl.nhom; }
         if (!xl.isAdmin && $('xlChotBox')) $('xlChotBox').style.display = 'none';
         updBtns(); syncDnBadge();
         xl.grid = {};
@@ -5902,11 +5908,12 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const k = e.key.toLowerCase();
         if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
     });
-    $('xlSo')?.addEventListener('change', () => { xl.so = +$('xlSo').value || 1; xl.dirty = true; updBtns(); const b = badDays(); say(b.length ? '⚠ Ngày ' + b.join(', ') + ' đang vượt ' + xl.so + ' người/tua, cần sửa trước khi lưu.' : 'Đã đổi số người/tua, nhớ bấm Lưu', b.length > 0); render(); });
+    $('xlSo')?.addEventListener('change', () => { xl.so = +$('xlSo').value || 1; setXlPref(xl.nhom, { so: xl.so }); xl.dirty = true; updBtns(); const b = badDays(); say(b.length ? '⚠ Ngày ' + b.join(', ') + ' đang vượt ' + xl.so + ' người/tua, cần sửa trước khi lưu.' : 'Đã đổi số người/tua, nhớ bấm Lưu', b.length > 0); render(); });
     $('xlXferBtn')?.addEventListener('click', xlXfer);
     $('xlBrush')?.addEventListener('click', e => {
         const b = e.target.closest('.xl-b'); if (!b) return;
         setBrush(b.dataset.ca);
+        if (b.dataset.ca === '12' || b.dataset.ca === '24') setXlPref(xl.nhom, { ca: b.dataset.ca });
     });
     // ================= ADMIN CÀI ĐẶT NGÀY GIỜ CHỐT LỊCH TRỰC =================
     function chotPopulateWeeks(preferMon) {
