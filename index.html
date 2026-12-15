@@ -553,6 +553,7 @@
         <button class="btn-tool tool-in" id="btnShowNhatKy" type="button" title="Ai sửa ký hiệu nào, lúc nào, từ gì sang gì">📜 Nhật ký</button>
         <button class="btn-tool tool-bc" id="btnShowBaoCao" type="button">📊 Báo cáo</button>
         <a class="btn-tool tool-in" id="btnSheet" href="#" target="_blank">📊 Mở Sheet</a>
+<a class="btn-tool tool-in" id="btnPhep" href="#" style="display:none">🏖️ Phép năm</a>
         <button class="btn-tool tool-in" id="btnPrint" type="button">🖨️ In</button>
     </div>
 </div>
@@ -957,7 +958,7 @@
 <div id="lichTrucModal" class="print-modal-overlay" style="display:none;">
     <div class="print-modal" style="max-width: 900px;">
         <h3 style="margin-bottom:8px; display:flex; justify-content:center; align-items:center; gap:10px;">
-            📅 Lịch Trực Tuần <span id="lichTrucWeekText" style="font-size: 0.9rem; color: var(--muted); font-weight: normal;"></span>
+            📅 Lịch Trực <span id="lichTrucWeekText" style="font-size: 0.9rem; color: var(--muted); font-weight: normal;"></span>
             <button id="btnCopyLichTrucLink" style="background:none; border:none; cursor:pointer; font-size:1.2rem; outline:none; transition:transform 0.2s;" title="Copy link Lịch trực">🔗</button>
         </h3>
         <div id="lichTrucHeaderUI" style="display:flex; justify-content:center; gap: 6px; margin-bottom: 10px; align-items:center; flex-wrap:wrap;">
@@ -1648,7 +1649,8 @@ function escAttr(s) { return esc(s).replace(/"/g, '&quot;'); }
 
 function checkLoginUI() {
     document.body.classList.toggle('guest', !isLoggedIn());   // chưa đăng nhập: chỉ xem
-    const sheetBtn = document.getElementById('btnSheet'); if (sheetBtn) sheetBtn.style.display = isAdminActive() ? '' : 'none';   // chỉ Admin thấy nút Mở Sheet
+    const sheetBtn = document.getElementById('btnSheet'); if (sheetBtn) sheetBtn.style.display = isAdminActive() ? '' : 'none';
+    const phepBtn = document.getElementById('btnPhep'); if (phepBtn) phepBtn.style.display = isAdminActive() ? '' : 'none';   // chỉ Admin thấy nút Mở Sheet
     if(isAdminActive()) { 
         if(btnOpenLogin) { btnOpenLogin.innerHTML = '👑 Admin: ' + loggedUser; btnOpenLogin.style.background = '#eab308'; }
         if(document.getElementById('btnForceAutoChia')) document.getElementById('btnForceAutoChia').style.display = 'block';
@@ -6829,6 +6831,187 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'TaiKhoan');
         XLSX.writeFile(wb, `DanhSach_TaiKhoan_Moi_${todayStr()}.xlsx`);
     });
+})();
+</script>
+<style>
+.phep-tag{margin-top:4px;font-size:.7rem;font-weight:700;color:#0e7490}.phep-tag.over{color:#dc2626}
+#phepModal{display:none;position:fixed;inset:0;z-index:8000;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:8px}
+#phepBox{background:#fff;color:#0f172a;border-radius:12px;padding:12px;width:min(720px,100%);max-height:92vh;overflow:auto;font-size:.78rem}
+#phepBox input{border:1px solid #cbd5e1;border-radius:6px;padding:4px;font-size:.78rem}#phepBox input[type=number]{width:56px}
+#phepBox button{border:0;border-radius:7px;padding:6px 10px;font-weight:700;background:#0e7490;color:#fff;cursor:pointer}
+.phep-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+#phepBox table{border-collapse:collapse;width:100%}#phepBox td,#phepBox th{border-bottom:1px solid #e2e8f0;padding:4px;text-align:left;white-space:nowrap}
+</style>
+<div id="phepModal"><div id="phepBox">
+<div class="phep-row" style="justify-content:space-between"><b style="font-size:.95rem">🏖️ Phép năm</b><button id="phepClose" type="button">✕</button></div>
+<div class="phep-row">Năm <input type="number" id="phNam" style="width:70px"> Tính từ <input type="date" id="phTu"> đến <input type="date" id="phDen"></div>
+<div class="phep-row">Phép dồn dùng đến <input type="date" id="phHan"> Dồn tối đa <input type="number" id="phMax" min="0"></div>
+<div class="phep-row">Đột xuất tối đa <input type="number" id="phDxLan" min="0"> lần/năm, <input type="number" id="phDxNgay" min="0"> ngày/lần <span style="color:#64748b">(0 = không giới hạn)</span></div>
+<div class="phep-row" style="background:#ecfeff;border-radius:8px;padding:6px">Người đã chọn: Tổng phép <input type="number" id="phBTong" step="0.5"> Dồn <input type="number" id="phBDon" step="0.5"> Khoa khác đã dùng <input type="number" id="phBKhac" step="0.5"><button id="phApply" type="button">Áp dụng</button></div>
+<div style="overflow-x:auto"><table><thead><tr><th><input type="checkbox" id="phAll"></th><th>Họ tên</th><th>Tổng</th><th>Dồn</th><th>Khoa khác</th><th>Đã nghỉ</th><th>Còn</th><th>Đột xuất</th></tr></thead><tbody id="phBody"></tbody></table></div>
+<div class="phep-row"><button id="phPrev" type="button">Lấy phép dồn từ năm trước</button><button id="phSave" type="button">💾 Lưu</button><b id="phMsg"></b></div>
+</div></div>
+<script>
+(function () {
+    const $ = i => document.getElementById(i), so = v => String(Math.round(v * 10) / 10).replace('.', ',');
+    let info = {}, cfg = {}, seq = 0, timer = 0;
+    const call = p => apiFetch('POST', 'phep', Object.assign({ user: loggedUser || '', token: loggedToken || '' }, p));
+    const quaDx = x => (cfg.dxLan && x.dxLan > cfg.dxLan) || (cfg.dxNgay && x.dxDaiNhat > cfg.dxNgay);
+    function decorate() {
+        document.querySelectorAll('.phep-tag').forEach(e => e.remove());
+        document.querySelectorAll('select.nv-select[data-ten]').forEach(s => {
+            const x = info[normNameSimple(s.dataset.ten)], card = s.closest('.nv-card');
+            if (!x || !card || !(x.tong || x.dung || x.khac)) return;
+            const over = quaDx(x) || (x.tong && x.con < 0);
+            card.insertAdjacentHTML('beforeend', `<div class="phep-tag${over ? ' over' : ''}">${over ? '⚠️ ' : '🏖️ '}Phép còn ${x.tong ? so(x.con) : '—'} · ĐX ${x.dxLan} lần (${so(x.dxSo)} ngày)${quaDx(x) ? ' · quá giới hạn' : ''}</div>`);
+        });
+    }
+    async function refresh() {
+        const n = ++seq;
+        if (!isLoggedIn() || !loadedDay) { info = {}; return decorate(); }
+        let r = null; try { r = await call({ op: 'get', ngay: loadedDay }); } catch (e) {}
+        if (n !== seq) return;
+        info = {}; if (r && r.success) { cfg = r.cfg; r.list.forEach(x => info[normNameSimple(x.ten)] = x); }
+        decorate();
+    }
+    const grid = document.querySelector('select.nv-select')?.closest('.nv-card')?.parentElement || gridCC;
+    new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(refresh, 600); }).observe(grid, { childList: true });
+    // báo ngay khi người dùng tự chọn phép / đột xuất vượt giới hạn (bỏ qua ô app tự điền)
+    document.addEventListener('change', e => {
+        const s = e.target; if (!e.isTrusted || !s.matches?.('select.nv-select')) return;
+        const x = info[normNameSimple(s.dataset.ten)], parts = s.value.toUpperCase().split('/'); if (!x) return;
+        const loi = [];
+        if (parts.includes('DX')) {
+            if (cfg.dxLan && x.neuLan > cfg.dxLan) loi.push(`đột xuất lần thứ ${x.neuLan} (tối đa ${cfg.dxLan} lần/năm)`);
+            if (cfg.dxNgay && x.neuNgay > cfg.dxNgay) loi.push(`đợt này ${x.neuNgay} ngày (tối đa ${cfg.dxNgay} ngày/lần)`);
+        }
+        if ((parts.includes('P') || parts.includes('DX')) && x.tong && x.con <= 0) loi.push(`đã hết phép (còn ${so(x.con)})`);
+        if (loi.length) alert('⚠️ ' + s.dataset.ten + ': ' + loi.join('; '));
+    });
+    async function load(nam) {
+        $('phMsg').textContent = '⏳ Đang tải…'; $('phBody').innerHTML = ''; $('phSave').disabled = true;
+        const r = await call({ op: 'get', nam });
+        if (!r || !r.success) { $('phMsg').textContent = '⚠️ ' + ((r && r.message) || 'Lỗi tải') + ' (kiểm tra đã thêm PhepNam.gs và triển khai)'; return; }
+        const c = r.cfg; $('phNam').value = r.nam; $('phTu').value = c.tu; $('phDen').value = c.den; $('phHan').value = c.han; $('phMax').value = c.toiDa; $('phDxLan').value = c.dxLan; $('phDxNgay').value = c.dxNgay;
+        cfg = c;
+        const nv = (k, v) => `<td><input type="number" step="0.5" data-k="${k}" value="${v}"></td>`;
+        $('phBody').innerHTML = r.list.sort((a, b) => a.ten.localeCompare(b.ten, 'vi')).map(x => `<tr data-ten="${escAttr(x.ten)}"><td><input type="checkbox"></td><td>${esc(x.ten)}</td>${nv('tong', x.tong)}${nv('don', x.don)}${nv('khac', x.khac)}<td>${so(x.dung)}</td><td style="color:${x.con < 0 ? '#dc2626' : 'inherit'}"><b>${so(x.con)}</b></td><td style="color:${quaDx(x) ? '#dc2626' : 'inherit'}">${x.dxLan} lần · ${so(x.dxSo)} ngày${quaDx(x) ? ' ⚠️' : ''}</td></tr>`).join('');
+        $('phMsg').textContent = ''; $('phSave').disabled = false; $('phAll').checked = false;
+    }
+    const rows = () => [...$('phBody').querySelectorAll('tr')];
+    $('btnPhep').addEventListener('click', e => { e.preventDefault(); $('phepModal').style.display = 'flex'; load((loadedDay || '').slice(0, 4)); });
+    $('phepClose').onclick = () => { $('phepModal').style.display = 'none'; refresh(); };
+    $('phNam').onchange = () => load($('phNam').value);
+    $('phAll').onchange = e => rows().forEach(tr => tr.querySelector('input[type=checkbox]').checked = e.target.checked);
+    $('phApply').onclick = () => rows().filter(tr => tr.querySelector('input[type=checkbox]').checked).forEach(tr => [['tong', 'phBTong'], ['don', 'phBDon'], ['khac', 'phBKhac']].forEach(([k, id]) => { if ($(id).value !== '') tr.querySelector(`[data-k=${k}]`).value = $(id).value; }));
+    $('phPrev').onclick = async () => {
+        const r = await call({ op: 'get', nam: +$('phNam').value - 1 });
+        if (!r || !r.success) return void ($('phMsg').textContent = '⚠️ Không tải được năm trước.');
+        const prev = {}, max = +$('phMax').value; r.list.forEach(x => { if (x.tong) prev[normNameSimple(x.ten)] = Math.max(0, max ? Math.min(max, x.con) : x.con); });
+        let n = 0; rows().forEach(tr => { const v = prev[normNameSimple(tr.dataset.ten)]; if (v !== undefined) { tr.querySelector('[data-k=don]').value = v; n++; } });
+        $('phMsg').textContent = `Đã điền phép dồn cho ${n} người, bấm Lưu để ghi.`;
+    };
+    $('phSave').onclick = async () => {
+        const data = rows().map(tr => { const o = { ten: tr.dataset.ten }; tr.querySelectorAll('[data-k]').forEach(i => o[i.dataset.k] = +i.value || 0); return o; });
+        const c = { tu: $('phTu').value, den: $('phDen').value, han: $('phHan').value, toiDa: +$('phMax').value, dxLan: +$('phDxLan').value, dxNgay: +$('phDxNgay').value };
+        $('phSave').disabled = true; $('phMsg').textContent = '⏳ Đang lưu…';
+        const r = await call({ op: 'save', nam: $('phNam').value, cfg: JSON.stringify(c), data: JSON.stringify(data) });
+        if (r && r.success) { await load($('phNam').value); $('phMsg').textContent = '✅ ' + r.message; }
+        else { $('phMsg').textContent = '⚠️ ' + ((r && r.message) || 'Lưu thất bại'); $('phSave').disabled = false; }
+    };
+    refresh();
+})();
+</script>
+<style>
+#ltModes{display:flex;gap:6px;justify-content:center;margin-bottom:8px}
+#ltModes button{border:1px solid #0f766e;background:#fff;color:#0f766e;border-radius:999px;padding:4px 12px;font-weight:700;cursor:pointer}
+#ltModes button.on{background:#0f766e;color:#fff}
+#ltRange{display:none}#ltRange .lt-pick{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-bottom:8px;font-size:.8rem}
+#ltRange input[type=date],#ltRange input[type=month]{border:1px solid #cbd5e1;border-radius:6px;padding:4px 6px;font-weight:700}
+#ltRangeBody{max-height:60vh;overflow:auto}
+</style>
+<script>
+(function () {
+    const box = document.getElementById('lichTrucContent'), head = document.getElementById('lichTrucHeaderUI');
+    if (!box || !head) return;
+    head.insertAdjacentHTML('beforebegin', '<div id="ltModes"><button type="button" data-m="week" class="on">Tuần</button><button type="button" data-m="month">Tháng</button><button type="button" data-m="range">Khoảng tự chọn</button></div>');
+    box.insertAdjacentHTML('afterend', '<div id="ltRange"><div class="lt-pick"><span id="ltPickM"><button type="button" id="ltPrevM">◀</button> <input type="month" id="ltMonth"> <button type="button" id="ltNextM">▶</button></span><span id="ltPickR">Từ <input type="date" id="ltFrom"> đến <input type="date" id="ltTo"></span></div><div id="ltRangeBody"></div></div>');
+    const $ = i => document.getElementById(i), DAY = 86400000, ms = s => Date.parse(s + 'T00:00:00Z'), iso = t => new Date(t).toISOString().slice(0, 10);
+    let mode = 'week', seq = 0, cache = {}; const XL_FROM = '2026-12-14';
+    async function draw() {
+        const n = ++seq, body = $('ltRangeBody');
+        let from = $('ltFrom').value, to = $('ltTo').value;
+        if (mode === 'month') { const [y, m] = $('ltMonth').value.split('-').map(Number); if (!y) return; from = $('ltMonth').value + '-01'; to = iso(Date.UTC(y, m, 0)); }
+        if (!from || !to || from > to) return void (body.textContent = 'Chọn khoảng ngày hợp lệ.');
+        if (ms(to) - ms(from) > 92 * DAY) return void (body.textContent = 'Chỉ xem tối đa 3 tháng một lần.');
+        body.textContent = '⏳ Đang tải lịch…';
+        const mon = t => t - ((new Date(t).getUTCDay() + 6) % 7) * DAY, weeks = [];
+        for (let t = mon(ms(from)); t <= ms(to); t += 7 * DAY) if (t >= ms(XL_FROM)) weeks.push(iso(t));
+        try {
+            for (let i = 0; i < weeks.length; i += 4) await Promise.all(weeks.slice(i, i + 4).map(async w => {
+                if (cache[w]) return;
+                const r = await apiFetch('GET', 'xl_tuan', { date: w });
+                if (!r || !r.success) throw new Error((r && r.message) || 'Lỗi tải lịch');
+                cache[w] = r;
+            }));
+        } catch (e) { if (n === seq) body.textContent = '⚠️ ' + e.message; return; }
+        if (n !== seq) return;
+        const dm = t => iso(t).slice(8) + '/' + iso(t).slice(5, 7), dnAll = new Map();
+        const band = (r, key, title, cls, bandCls, inR) => {
+            const arr = (r[key] || []), maxK = Math.max(0, ...arr.map((a, i) => inR(i) ? (a || []).length : 0));
+            let h = `<tr><td colspan="7" class="lt-band ${bandCls}">${title}</td></tr>`;
+            if (!maxK) return h + '<tr><td colspan="7" class="cell-empty" style="color:var(--muted); font-weight:600; padding:8px;">Chưa xếp lịch trong tuần này</td></tr>';
+            for (let k = 0; k < maxK; k++) {
+                h += '<tr>';
+                for (let c = 0; c < 7; c++) {
+                    const it = inR(c) && arr[c] && arr[c][k], wk = c > 4 ? 'weekend-cell ' : '';
+                    if (!it) { h += `<td class="${wk}${cls} cell-empty"></td>`; continue; }
+                    const base = it.ca === 'N' || it.ca === 'D' || it.ca === '24';
+                    const sp = base ? null : (window.xlSpecInfo ? window.xlSpecInfo(it.ca) : { kind: it.ca === 'P' ? 'P' : 'OT', short: it.ca });
+                    const txt = it.ca === '24' ? '' : it.ca === 'N' ? 'Ngày' : it.ca === 'D' ? 'Đêm' : sp.short;
+                    const tip = it.note ? ` title="${escAttr(it.ten + ' · ' + txt + ' — ' + it.note)}"` : '';
+                    h += `<td class="${wk}${cls} cell-has-val"><span class="xl-lt xl-lt-${base ? it.ca : sp.kind}"${tip}>${esc(trucShort(it.ten))}${txt ? `<small>${esc(txt)}</small>` : ''}</span></td>`;
+                }
+                h += '</tr>';
+            }
+            return h;
+        };
+        let html = '';
+        for (let w = mon(ms(from)); w <= ms(to); w += 7 * DAY) {
+            const r = cache[iso(w)], inR = i => { const d = iso(w + i * DAY); return d >= from && d <= to; };
+            html += `<div style="font-weight:800; font-size:.8rem; margin:4px 0;">Tuần ${dm(w)} - ${dm(w + 6 * DAY)}</div>`;
+            if (w < ms(XL_FROM) || !r) { html += '<div style="color:var(--muted); font-size:.75rem; margin-bottom:10px;">Trước 14/12/2026: xem ở chế độ Tuần</div>'; continue; }
+            (r.dn || []).forEach(x => { if (x.tu <= to && x.den >= from) dnAll.set(x.id, x); });
+            html += '<div class="table-wrapper"><table class="lich-truc-table"><thead><tr>' + ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((t, i) => `<th class="${i > 4 ? 'weekend-header' : ''}">${t}<br><span style="font-size:0.65rem; font-weight:normal;">(${dm(w + i * DAY)})</span></th>`).join('') + '</tr></thead><tbody>';
+            html += band(r, 'bs', '🩺 Bác sĩ trực', 'cell-bs', '', inR) + band(r, 'dd', '👩‍⚕️ Điều dưỡng trực', '', 'lt-band-dd', inR);
+            if (r.has && r.has.hl && r.hl) html += band(r, 'hl', '🧹 Hộ lý trực (24h)', '', 'lt-band-dd', inR);
+            html += '</tbody></table></div>';
+        }
+        const fmtD = d => String(d).slice(8, 10) + '/' + String(d).slice(5, 7);
+        if (dnAll.size) html += '<div class="lt-dn-box"><b class="t">📋 Lịch dài ngày (Tăng cường · Hậu sản · Phép · …)</b>' + [...dnAll.values()].map(x => {
+            const sp = window.xlSpecInfo ? window.xlSpecInfo(x.ma) : { kind: 'OT', icon: '', label: x.ma };
+            return `<div><span class="lt-dn-tag xl-lt-${sp.kind}">${sp.icon} ${esc(x.ma)}</span><b>${esc(x.ten)}</b> · ${esc(sp.label)} (${fmtD(x.tu)} → ${fmtD(x.den)})${x.ghichu ? ' · <span style="opacity:.85">' + esc(x.ghichu) + '</span>' : ''}</div>`;
+        }).join('') + '</div>';
+        body.innerHTML = html;
+    }
+    function setMode(m) {
+        mode = m;
+        document.querySelectorAll('#ltModes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+        const week = m === 'week'; $('lichTrucWeekText').style.display = week ? '' : 'none';
+        box.style.display = week ? '' : 'none'; head.style.display = week ? 'flex' : 'none';
+        $('ltRange').style.display = week ? 'none' : 'block';
+        $('ltPickM').style.display = m === 'month' ? '' : 'none'; $('ltPickR').style.display = m === 'range' ? '' : 'none';
+        if (week) return;
+        const base = $('lichTrucDate').value || iso(Date.now());
+        if (!$('ltMonth').value) $('ltMonth').value = base.slice(0, 7);
+        if (!$('ltFrom').value) { $('ltFrom').value = base; $('ltTo').value = iso(ms(base) + 13 * DAY); }
+        cache = {}; draw();   // đổi chế độ thì tải lại để thấy lịch mới sửa
+    }
+    $('ltModes').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); };
+    ['ltMonth', 'ltFrom', 'ltTo'].forEach(id => $(id).onchange = draw);
+    const step = k => { const [y, m] = $('ltMonth').value.split('-').map(Number); $('ltMonth').value = iso(Date.UTC(y, m - 1 + k, 1)).slice(0, 7); draw(); };
+    $('ltPrevM').onclick = () => step(-1); $('ltNextM').onclick = () => step(1);
+    $('btnLichTrucClose').addEventListener('click', () => setMode('week'));
 })();
 </script>
 </body>
