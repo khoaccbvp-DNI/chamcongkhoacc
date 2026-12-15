@@ -6866,9 +6866,9 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         document.querySelectorAll('.phep-tag').forEach(e => e.remove());
         document.querySelectorAll('select.nv-select[data-ten]').forEach(s => {
             const x = info[normNameSimple(s.dataset.ten)], card = s.closest('.nv-card');
-            if (!x || !card || !(x.dung || x.dxLan)) return;
+            if (!x || !card || !(x.daNghi || x.dxLan)) return;
             const over = quaDx(x);
-            card.insertAdjacentHTML('beforeend', `<div class="phep-tag${over ? ' over' : ''}">${over ? '⚠️ ' : '🏖️ '}Đã nghỉ ${so(x.dung)} ngày · ĐX ${x.dxLan} lần${quaDx(x) ? ' · quá giới hạn' : ''}</div>`);
+            card.insertAdjacentHTML('beforeend', `<div class="phep-tag${over ? ' over' : ''}">${over ? '⚠️ ' : '🏖️ '}Phép đã nghỉ ${so(x.daNghi ?? x.dung)} ngày · ĐX ${x.dxLan} lần${quaDx(x) ? ' · quá giới hạn' : ''}</div>`);
         });
     }
     async function refresh() {
