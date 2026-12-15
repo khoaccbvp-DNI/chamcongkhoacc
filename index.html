@@ -107,6 +107,11 @@
         #tbText font[size="2"] { font-size:12px; } #tbText font[size="3"] { font-size:14px; } #tbText font[size="5"] { font-size:20px; } #tbText font[size="6"] { font-size:24px; }
         .tb-item .tb-body { background:#fef3c7; color:#92400e; border-radius:6px; padding:3px 6px; font-size:14px; }
         .header-right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+        /* Thông báo chạy: nằm giữa thanh tiêu đề; thiếu chỗ thì tự đẩy lên hàng trên (class tb-mid do JS bật/tắt) */
+        .app-header.tb-mid { flex-wrap:nowrap; }
+        .app-header.tb-mid h1 { order:1; flex:none; }
+        .app-header.tb-mid .tb-bar { order:2; flex:1 1 200px; min-width:200px; }
+        .app-header.tb-mid .header-right { order:3; flex:none; flex-wrap:nowrap; }
         .date-display { font-size:.88rem; font-weight:700; color:#fde68a; white-space:nowrap; }
         
         .date-picker-group { display:flex; align-items:center; background:rgba(255,255,255,0.15); border-radius:7px; overflow:hidden; }
@@ -7012,6 +7017,27 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     const step = k => { const [y, m] = $('ltMonth').value.split('-').map(Number); $('ltMonth').value = iso(Date.UTC(y, m - 1 + k, 1)).slice(0, 7); draw(); };
     $('ltPrevM').onclick = () => step(-1); $('ltNextM').onclick = () => step(1);
     $('btnLichTrucClose').addEventListener('click', () => setMode('week'));
+})();
+</script>
+<script>
+// Thông báo chạy nằm giữa thanh tiêu đề; không đủ chỗ (>= 200px) thì đẩy lên hàng riêng phía trên
+(function () {
+    const hd = document.querySelector('.app-header'), bar = document.getElementById('tbBar'), h1 = hd && hd.querySelector('h1'), right = hd && hd.querySelector('.header-right');
+    if (!hd || !bar || !h1 || !right) return;
+    let raf = 0;
+    function fit() {
+        raf = 0;
+        if (bar.style.display === 'none') { hd.classList.remove('tb-mid'); return; }
+        hd.classList.add('tb-mid');
+        const cs = getComputedStyle(hd), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), gap = parseFloat(cs.columnGap) || 10;
+        if (h1.offsetWidth + right.offsetWidth + 200 + gap * 2 + pad > hd.clientWidth) hd.classList.remove('tb-mid');
+    }
+    const q = () => { if (!raf) raf = requestAnimationFrame(fit); };
+    new MutationObserver(q).observe(bar, { attributes: true, attributeFilter: ['style'] });
+    new MutationObserver(q).observe(right, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class'] });
+    window.addEventListener('resize', q);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(q);
+    q();
 })();
 </script>
 </body>
