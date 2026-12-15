@@ -91,6 +91,12 @@
         .tb-style { display:flex; gap:8px; } .tb-style > div:first-child { flex:1; }
         #tbModal select { width:100%; border:1.5px solid var(--border); border-radius:8px; padding:5px 6px; font-size:.82rem; color:#0f172a; background:#fff; }
         .tb-demo { min-height:30px; }
+        /* Ẩn nút theo quyền tài khoản (Admin luôn thấy hết): nq-<quyền> = tài khoản Nhân viên KHÔNG được cấp quyền đó */
+        body.nq-cham_cong #bulkBar { display:none !important; }
+        body.nq-cham_cong.nq-giao_ban #btnSaveBottom { display:none !important; }
+        body.nq-giao_ban #btnGbLoad, body.nq-giao_ban #btnGbAcc, body.nq-giao_ban #btnGbRetry, body.nq-giao_ban #gbAccBox, body.nq-giao_ban #gbAccLine { display:none !important; }
+        body.nq-chot_thang #lockMonthBox, body.guest #lockMonthBox { display:none !important; }
+        body.nonadmin #btnUnlockMonth { display:none !important; }
         body.guest #bulkBar, body.guest #btnGbLoad, body.guest #btnGbAcc, body.guest #btnGbRetry, body.guest #gbAccBox, body.guest #gbAccLine { display:none !important; }
         #tbModal input[type=datetime-local] { width:100%; box-sizing:border-box; border:1.5px solid var(--border); border-radius:8px; padding:6px 8px; font:inherit; font-size:.85rem; color:#0f172a; background:#fff; }
         #tbModal label.tb-l { display:block; font-size:.76rem; font-weight:700; color:#475569; margin:6px 0 2px; }
@@ -477,7 +483,7 @@
             <input type="date" id="ngay">
             <button id="btnNextDay" title="Ngày hôm sau">▶</button>
         </div>
-        <button id="btnHeaderXepLich" class="btn-login" type="button" style="background:#7c3aed;" title="Mở Xếp lịch trực Bác sĩ / Điều dưỡng">🗓️ Xếp lịch</button>
+        <button id="btnHeaderXepLich" class="btn-login" type="button" style="display:none; background:#7c3aed;" title="Mở Xếp lịch trực Bác sĩ / Điều dưỡng">🗓️ Xếp lịch</button>
         <button id="btnThongBao" class="btn-login" type="button" style="display:none; background:#d97706;" title="Phát thông báo chạy trên màn hình">📢 Thông báo</button>
         <button id="btnHeaderLichTruc" class="btn-login" type="button" style="background:#0f766e;" title="Xem lịch trực tuần">📅 Lịch trực</button>
         <button id="btnOpenLogin" class="btn-login">👤 Đăng nhập</button>
@@ -1472,7 +1478,7 @@
         <h3 style="margin-top:0">📅 Xuất / In bảng chấm công tháng</h3>
         <div class="print-modal-row"><label>Từ tháng:</label><input type="month" id="thangExportFrom"></div>
         <div class="print-modal-row"><label>Đến tháng:</label><input type="month" id="thangExportTo"></div>
-        <div style="border-top:1px solid var(--border); margin:2px 0 8px; padding-top:8px;">
+        <div id="lockMonthBox" style="border-top:1px solid var(--border); margin:2px 0 8px; padding-top:8px;">
             <div style="font-weight:700; font-size:.85rem; margin-bottom:6px;">🔒 Chốt tháng (khóa sửa công)</div>
             <div class="print-modal-row" style="margin-bottom:6px;"><label>Tháng:</label><input type="month" id="thangLockInput"></div>
             <div id="monthLockStatus" style="font-size:.8rem; margin-bottom:6px; color:#475569;"></div>
@@ -1653,6 +1659,7 @@ function esc(s) { const d = document.createElement('div'); d.textContent = s ?? 
 function escAttr(s) { return esc(s).replace(/"/g, '&quot;'); }
 
 function checkLoginUI() {
+    if (typeof applyQuyen === 'function') setTimeout(applyQuyen, 0);
     document.body.classList.toggle('guest', !isLoggedIn());   // chưa đăng nhập: chỉ xem
     const sheetBtn = document.getElementById('btnSheet'); if (sheetBtn) sheetBtn.style.display = isAdminActive() ? '' : 'none';
     const phepBtn = document.getElementById('btnPhep'); if (phepBtn) phepBtn.style.display = isAdminActive() ? '' : 'none';   // chỉ Admin thấy nút Mở Sheet
@@ -1674,6 +1681,19 @@ function checkLoginUI() {
     }
 }
 checkLoginUI();
+
+// Quyền sử dụng của tài khoản (my_perms): thiếu quyền nào thì ẩn nút thuộc quyền đó. Lỗi/không đọc được => không ẩn (máy chủ vẫn kiểm tra khi thực hiện)
+let quyenSeq = 0;
+async function applyQuyen() {
+    const b = document.body, seq = ++quyenSeq;
+    ['cham_cong', 'giao_ban', 'chot_thang'].forEach(k => b.classList.remove('nq-' + k));
+    b.classList.toggle('nonadmin', isLoggedIn() && !isAdminActive());
+    if (!isLoggedIn() || isAdminActive()) return;
+    let r = null; try { r = await apiFetch('POST', 'my_perms', { user: loggedUser, token: loggedToken }); } catch (e) {}
+    if (seq !== quyenSeq || !r || !r.success || !r.quyen) return;
+    Object.keys(r.quyen).forEach(k => { if (!r.quyen[k]) b.classList.add('nq-' + k); });
+}
+setTimeout(applyQuyen, 0);
 
 btnOpenLogin?.addEventListener('click', () => {
     if(isLoggedIn()) { 
@@ -5884,7 +5904,9 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     async function syncBtn(force) {
         const b = $('btnShowXepLich');
         const seq = ++xlPermSeq;
+        const hb = $('btnHeaderXepLich');   // nút Xếp lịch ở thanh tiêu đề: chỉ hiện khi tài khoản được cấp quyền xếp lịch
         if (!isLoggedIn()) {
+            if (hb) hb.style.display = 'none';
             if (b) {
                 b.style.display = '';
                 b.textContent = '👤 Đăng nhập để xếp lịch';
@@ -5901,10 +5923,12 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             // Đang kiểm tra quyền tài khoản nhân viên: tạm ẩn để tránh hiện nhầm khi không có quyền
             const { thang } = nextWeekTarget();
             const key = `${loggedUser}|${loggedToken}|${thang}`;
-            if (force || !xlPermCache || xlPermCache.key !== key) b.style.display = 'none';
+            if (force || !xlPermCache || xlPermCache.key !== key) { b.style.display = 'none'; if (hb) hb.style.display = 'none'; }
         }
         const perm = await checkXlPerm(force);
-        if (seq !== xlPermSeq || !b) return perm;
+        if (seq !== xlPermSeq) return perm;
+        if (hb) hb.style.display = perm.canAny ? '' : 'none';
+        if (!b) return perm;
         if (perm.canAny) {
             b.style.display = '';
             b.textContent = '🗓️ Xếp lịch';
