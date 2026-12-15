@@ -91,6 +91,8 @@
         .tb-style { display:flex; gap:8px; } .tb-style > div:first-child { flex:1; }
         #tbModal select { width:100%; border:1.5px solid var(--border); border-radius:8px; padding:5px 6px; font-size:.82rem; color:#0f172a; background:#fff; }
         .tb-demo { min-height:30px; }
+        .perm-hide { display:none !important; }
+        body.perm-no-cc #bulkBar { display:none !important; }
         body.guest #bulkBar, body.guest #btnGbLoad, body.guest #btnGbAcc, body.guest #btnGbRetry, body.guest #gbAccBox, body.guest #gbAccLine { display:none !important; }
         #tbModal input[type=datetime-local] { width:100%; box-sizing:border-box; border:1.5px solid var(--border); border-radius:8px; padding:6px 8px; font:inherit; font-size:.85rem; color:#0f172a; background:#fff; }
         #tbModal label.tb-l { display:block; font-size:.76rem; font-weight:700; color:#475569; margin:6px 0 2px; }
@@ -472,7 +474,7 @@
             <input type="date" id="ngay">
             <button id="btnNextDay" title="Ngày hôm sau">▶</button>
         </div>
-        <button id="btnHeaderXepLich" class="btn-login" type="button" style="background:#7c3aed;" title="Mở Xếp lịch trực Bác sĩ / Điều dưỡng">🗓️ Xếp lịch</button>
+        <button id="btnHeaderXepLich" class="btn-login" type="button" style="display:none; background:#7c3aed;" title="Mở Xếp lịch trực Bác sĩ / Điều dưỡng">🗓️ Xếp lịch</button>
         <button id="btnThongBao" class="btn-login" type="button" style="display:none; background:#d97706;" title="Phát thông báo chạy trên màn hình">📢 Thông báo</button>
         <button id="btnHeaderLichTruc" class="btn-login" type="button" style="background:#0f766e;" title="Xem lịch trực tuần">📅 Lịch trực</button>
         <button id="btnOpenLogin" class="btn-login">👤 Đăng nhập</button>
@@ -1642,6 +1644,30 @@ const btnOpenLogin = document.getElementById('btnOpenLogin');
 function isLoggedIn() { return (loggedUser !== '' && loggedToken !== ''); }
 function isAdminActive() { return isLoggedIn() && loggedRole === 'admin'; } // tài khoản Nhân viên đăng nhập nhưng không có quyền Admin
 
+// ===== QUYỀN SỬ DỤNG theo tài khoản (Admin cấp ở Bảng điều khiển > Tài khoản): tài khoản Nhân viên chỉ thấy chức năng được cấp =====
+// myPerms = null (khách / chưa tải xong / lỗi mạng) => không ẩn gì; máy chủ vẫn kiểm tra quyền khi thực hiện.
+let myPerms = null;
+function hasPerm(k) { return !isLoggedIn() || loggedRole === 'admin' || !myPerms || !!myPerms[k]; }
+function applyPermUI() {
+    [['cham_cong', ['btnSaveBottom', 'btnToggleBulk']], ['giao_ban', ['gbPanel']], ['chot_thang', ['btnLockMonth']]].forEach(([k, ids]) =>
+        ids.forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('perm-hide', !hasPerm(k)); }));
+    document.body.classList.toggle('perm-no-cc', !hasPerm('cham_cong'));
+}
+async function refreshMyPerms() {
+    myPerms = null;
+    if (isLoggedIn() && loggedRole !== 'admin') {
+        try { const c = JSON.parse(localStorage.getItem('admin_perms') || 'null'); if (c && c.user === loggedUser && c.q) myPerms = c.q; } catch (e) {}   // dùng bản đã lưu trong lúc chờ máy chủ
+        applyPermUI();
+        const seqUser = loggedUser;
+        try {
+            const r = await apiFetch('POST', 'my_perms', { user: loggedUser, token: loggedToken });
+            if (seqUser !== loggedUser) return;   // đã đổi tài khoản trong lúc chờ
+            if (r && r.success && r.quyen) { myPerms = r.quyen; try { localStorage.setItem('admin_perms', JSON.stringify({ user: loggedUser, q: r.quyen })); } catch (e) {} }
+        } catch (e) {}
+    }
+    applyPermUI();
+}
+
 function setMsg(el, t, cls) { if(el) { el.textContent = t; el.className = cls || ''; } }
 function clearMsg(el) { if(el) { el.textContent = ''; el.className = ''; } }
 function esc(s) { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; }
@@ -1649,6 +1675,7 @@ function escAttr(s) { return esc(s).replace(/"/g, '&quot;'); }
 
 function checkLoginUI() {
     document.body.classList.toggle('guest', !isLoggedIn());   // chưa đăng nhập: chỉ xem
+    refreshMyPerms();   // ẩn / hiện chức năng theo quyền của tài khoản
     const sheetBtn = document.getElementById('btnSheet'); if (sheetBtn) sheetBtn.style.display = isAdminActive() ? '' : 'none';
     const phepBtn = document.getElementById('btnPhep'); if (phepBtn) phepBtn.style.display = isAdminActive() ? '' : 'none';   // chỉ Admin thấy nút Mở Sheet
     if(isAdminActive()) { 
@@ -2240,7 +2267,7 @@ function getDeviceId() {
 }
 function logHistory(action, params) {
     try {
-        if (action === 'backup_status' || action === 'nhatky' || action === 'list_keys' || params.tb) return; // chỉ đọc, không ghi lịch sử
+        if (action === 'backup_status' || action === 'nhatky' || action === 'list_keys' || action === 'my_perms' || (action === 'phep' && params.op !== 'save') || params.tb) return; // chỉ đọc, không ghi lịch sử
         const isAcc = isAdminActive();
         const entry = { action, actor: isAcc ? loggedUser : 'Khách', actorType: isAcc ? 'account' : 'guest', deviceId: getDeviceId(), target: params.ngay || params.thang || '', summary: '' };
         if (action === 'login') { entry.actor = params.user || ''; entry.actorType = 'account'; entry.summary = 'Đăng nhập'; }
@@ -2261,6 +2288,7 @@ function logHistory(action, params) {
         else if (action === 'save_settings') entry.summary = 'Lưu cài đặt khoa';
         else if (action === 'backup_save_config') entry.summary = 'Cấu hình sao lưu';
         else if (action === 'backup_run') entry.summary = 'Sao lưu thủ công';
+        else if (action === 'phep') entry.summary = 'Lưu phép năm ' + (params.nam || '');
         else if (action === 'lock_month') entry.summary = (params.lock === '0' ? 'Mở khóa tháng ' : 'Chốt tháng ') + (params.thang || '');
         else entry.summary = action === 'save_phan_giuong' ? 'Lưu mẫu phân giường tháng' : 'Lưu phân giường ngày';
         fetch('/api/history', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry), keepalive: true }).catch(() => {});
@@ -4054,9 +4082,12 @@ async function loadLichTrucData() {
     if (!useXlBs && (!bs || !bs.success)) html += `<div style="font-size:0.72rem; color:#b45309; text-align:center; margin-bottom:6px; line-height:1.4;">⚠️ Chưa tải được lịch trực bác sĩ: ${esc((bs && bs.message) || 'máy chủ không phản hồi action lichtruc_bs (kiểm tra đã dán code LichTrucBS và triển khai lại)')}</div>`;
     else if (!useXlBs && bs && bs.warning) html += `<div style="font-size:0.68rem; color:#b45309; text-align:center; margin-bottom:6px;">ℹ️ ${esc(bs.warning)}</div>`;
     
-    if (xlw && xlw.success && Array.isArray(xlw.dn) && xlw.dn.length) {
+    const _sun = new Date(weekMon + 'T00:00:00'); _sun.setDate(_sun.getDate() + 6);
+    const weekSun = _sun.getFullYear() + '-' + pad(_sun.getMonth() + 1) + '-' + pad(_sun.getDate());
+    const dnInWeek = (xlw && xlw.success && Array.isArray(xlw.dn)) ? xlw.dn.filter(x => x && x.tu <= weekSun && x.den >= weekMon) : [];   // lịch dài ngày không còn ngày nào trong tuần này thì ẩn
+    if (dnInWeek.length) {
         const fmtD = iso => { const p = String(iso || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}` : iso; };
-        html += `<div class="lt-dn-box"><b class="t">📋 Lịch dài ngày trong tuần (Tăng cường · Hậu sản · Phép · …)</b>` + xlw.dn.map(x => {
+        html += `<div class="lt-dn-box"><b class="t">📋 Lịch dài ngày trong tuần (Tăng cường · Hậu sản · Phép · …)</b>` + dnInWeek.map(x => {
             const sp = window.xlSpecInfo ? window.xlSpecInfo(x.ma) : { kind: 'OT', icon: '📌', label: x.ma };
             return `<div><span class="lt-dn-tag xl-lt-${sp.kind}">${sp.icon} ${esc(x.ma)}</span><b>${esc(x.ten)}</b> · ${esc(sp.label)} (${fmtD(x.tu)} → ${fmtD(x.den)})${x.ghichu ? ' · <span style="opacity:.85">' + esc(x.ghichu) + '</span>' : ''}</div>`;
         }).join('') + `</div>`;
@@ -5368,12 +5399,12 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         }
         return found;
     }
-    function dnMonthItems(ten) {
-        const nk = trucNorm(ten), mFrom = xl.thang + '-01', mTo = xl.thang + '-' + p2(xl.days);
+    function dnMonthItems(ten, dFrom, dTo) {   // dFrom/dTo: ngày đầu/cuối của khoảng đang xem (mặc định cả tháng)
+        const nk = trucNorm(ten), mFrom = xl.thang + '-' + p2(dFrom || 1), mTo = xl.thang + '-' + p2(dTo || xl.days);
         return xl.daiNgay.filter(x => trucNorm(x.ten) === nk && x.tu <= mTo && x.den >= mFrom);
     }
-    function dnNoteHtml(ten) {
-        const arr = dnMonthItems(ten);
+    function dnNoteHtml(ten, dFrom, dTo) {
+        const arr = dnMonthItems(ten, dFrom, dTo);
         if (!arr.length) return '';
         return arr.map(x => {
             const sp = xlSpecInfo(x.ma);
@@ -5678,7 +5709,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         h += '<th class="col-tot">Tổng tháng</th></tr></thead><tbody>';
         xl.staff.forEach((s, i) => {
             if (s.hl && !(xl.staff[i - 1] && xl.staff[i - 1].hl)) h += `<tr><td colspan="${to - from + 3}" style="background:#fce7f3; color:#9d174d; font-weight:800; text-align:left; padding:4px 8px;">🧹 Hộ lý — mỗi ngày 1 người, trực 24h</td></tr>`;
-            const totStr = totalOf(s.ten), dnStr = dnNoteHtml(s.ten);
+            const totStr = totalOf(s.ten), dnStr = dnNoteHtml(s.ten, from, to);
             h += `<tr><td class="nm" title="${esc(s.ten)} — ${esc(s.cd)}"><div>${esc(s.ten)}${s.hl ? ' <span style="color:#9d174d; font-size:.62rem;">(HL)</span>' : ''}${s.ddhc ? '<span class="xl-ddhc-tag">ĐDHC</span>' : ''}</div><div class="xl-nm-tot">${totStr}</div>${(s.ck || []).length ? `<div style="color:#b45309; font-size:.58rem; font-weight:700;">${ckNote(s)}</div>` : ''}${dnStr ? `<div class="xl-dn-note">${dnStr}</div>` : ''}</td>`;
             for (let d = from; d <= to; d++) {
                 const cs = ckAt(s, d);
@@ -5878,8 +5909,10 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     // Nút ở màn Lịch Trực: chưa đăng nhập -> "👤 Đăng nhập để xếp lịch"; đã đăng nhập & có quyền -> "🗓️ Xếp lịch"; đã đăng nhập nhưng không có quyền -> ẩn
     async function syncBtn(force) {
         const b = $('btnShowXepLich');
+        const hb = $('btnHeaderXepLich');   // nút 🗓️ Xếp lịch trên thanh đầu trang: chỉ hiện với người có quyền xếp
         const seq = ++xlPermSeq;
         if (!isLoggedIn()) {
+            if (hb) hb.style.display = 'none';
             if (b) {
                 b.style.display = '';
                 b.textContent = '👤 Đăng nhập để xếp lịch';
@@ -5896,10 +5929,12 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             // Đang kiểm tra quyền tài khoản nhân viên: tạm ẩn để tránh hiện nhầm khi không có quyền
             const { thang } = nextWeekTarget();
             const key = `${loggedUser}|${loggedToken}|${thang}`;
-            if (force || !xlPermCache || xlPermCache.key !== key) b.style.display = 'none';
+            if (force || !xlPermCache || xlPermCache.key !== key) { b.style.display = 'none'; if (hb) hb.style.display = 'none'; }
         }
         const perm = await checkXlPerm(force);
-        if (seq !== xlPermSeq || !b) return perm;
+        if (seq !== xlPermSeq) return perm;
+        if (hb) hb.style.display = perm.canAny ? '' : 'none';
+        if (!b) return perm;
         if (perm.canAny) {
             b.style.display = '';
             b.textContent = '🗓️ Xếp lịch';
