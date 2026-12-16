@@ -3575,7 +3575,8 @@ btnSaveBottom?.addEventListener('click', async () => {
             delete monthDataCache[ngayInput.value.slice(0, 7)];
             const gbDay = ngayInput.value;
             // Đẩy giao ban chạy NỀN, không bắt người dùng chờ; xong sẽ cập nhật dòng thông báo
-            const gbPromise = gbPush(gbDay).then(r => { gbApplyLock(); return r; });
+            const gbPast = gbDay < todayStr();   // gửi báo công cho ngày đã qua: KHÔNG đẩy báo cáo giao ban / báo cáo P. Điều dưỡng
+            const gbPromise = gbPast ? Promise.resolve({ ok: true, skipped: true }) : gbPush(gbDay).then(r => { gbApplyLock(); return r; });
             const saved = {}; entries.forEach(e => saved[e.ten] = e.kyhieu); currentData.forEach(r => { if (r.ten in saved) r.kyhieu = saved[r.ten]; });
             
             document.getElementById('phanGiuongNgayDate').value = ngayInput.value;
@@ -3586,12 +3587,13 @@ btnSaveBottom?.addEventListener('click', async () => {
             loadDay(ngayInput.value);
             setTimeout(() => checkReminders(true), 1500);
             const dtTxt = (res.doiTruc && res.doiTruc.length) ? ` 🔄 Đổi trực so với lịch: ${res.doiTruc.map(x => trucShort(x.ten) + ' (' + (x.lich || '—') + '→' + x.thuc + ')').join(', ')}.` : '';
-            setMsg(saveMessage, '✅ ' + res.message + dtTxt + ' <span style="opacity:.8">⏳ đang đẩy báo cáo...</span>', 'msg-success');
+            setMsg(saveMessage, '✅ ' + res.message + dtTxt + (gbPast ? ' <span style="opacity:.8">(ngày đã qua: không gửi báo cáo giao ban)</span>' : ' <span style="opacity:.8">⏳ đang đẩy báo cáo...</span>'), 'msg-success');
             if (!res.isAdmin && res.toiDa) {   // cảnh báo số lượt sửa còn lại sau MỖI lần gửi (Admin không giới hạn)
                 const con = Math.max(0, res.toiDa - res.luotSua);
                 alert(`⚠️ ${res.guest ? 'Bạn đang chấm công KHÔNG đăng nhập tài khoản.\n\n' : ''}Đã dùng ${res.luotSua}/${res.toiDa} lần sửa bảng công ngày ${ngayInput.value.split('-').reverse().join('/')}.\n` + (con > 0 ? `Còn ${con} lần. Hãy kiểm tra kỹ trước khi gửi lần sau.` : `ĐÃ HẾT LƯỢT — muốn sửa thêm phải liên hệ Admin.`));
             }
             gbPromise.then(gbRes => {
+                if (gbRes && gbRes.skipped) { setMsg(saveMessage, '✅ ' + res.message + dtTxt + ' <span style="opacity:.8">(ngày đã qua: không gửi báo cáo giao ban)</span>', 'msg-success'); return; }
                 const warn = (gbRes && !gbRes.ok) ? ' — ⚠️ nhưng báo cáo P. Điều dưỡng chưa đẩy được, bấm "Gửi lại giao ban".' : '';
                 setMsg(saveMessage, '✅ ' + res.message + dtTxt + warn, warn ? 'msg-error' : 'msg-success');
             });
