@@ -1114,6 +1114,7 @@
         <label style="display:flex; align-items:center; gap:6px; font-size:.78rem; margin-bottom:8px; cursor:pointer;"><input type="checkbox" id="gpCaTuan" style="width:auto;"> Tính cả T7, CN, ngày lễ (mặc định bỏ qua)</label>
         <label style="display:flex; align-items:center; gap:6px; font-size:.78rem; margin-bottom:6px; cursor:pointer;"><input type="checkbox" id="gpAutoNghi" style="width:auto;" checked> Tự động lấy số ngày nghỉ phép trong năm</label>
         <div class="print-modal-row"><label>Đã nghỉ trong năm:</label><input type="number" id="gpDaNghi" min="0" step="0.5" placeholder="ngày (sửa được)"></div>
+        <div id="gpPhepInfo" style="display:none; font-size:.73rem; font-weight:700; margin:-2px 0 6px; line-height:1.4;"></div>
         <div class="print-modal-row"><label>Khổ giấy in:</label><select id="gpKho"><option value="A5" selected>A5 (ngang) – mặc định</option><option value="A4">A4 (ngang)</option></select></div>
         <div class="print-modal-row"><label>Lý do:</label><select id="gpLyDo"></select></div>
         <input type="text" id="gpLyDoText" maxlength="150" placeholder="Lý do nghỉ phép (chọn ở trên hoặc tự ghi)" style="width:100%; margin-bottom:6px;">
@@ -6684,8 +6685,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         return map;
     }
     const gpPrior = (st, tu) => Object.values(gpPriorMap(st, tu)).reduce((t, v) => t + v, 0);
-    async function gpPriorAsync(st, tu) {
-        if (!st || !tu) return 0;
+    async function gpPriorMapAsync(st, tu) {   // map { 'yyyy-mm-dd': số ngày } đã nghỉ trong năm trước ngày tu (Lịch dài ngày + Chấm công), chỉ đến hôm nay
+        if (!st || !tu) return {};
         const map = gpPriorMap(st, tu), yr = tu.slice(0, 4), mEnd = +tu.slice(5, 7), nk = trucNorm(st.ten), months = [];
         for (let m = 1; m <= mEnd; m++) months.push(yr + '-' + p2(m));
         const results = await Promise.all(months.map(gpFetchMonth));
@@ -6701,8 +6702,74 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
                 if (w && w.phep) map[iso] = Math.max(map[iso] || 0, w.phep);
             }
         });
+        return map;
+    }
+    async function gpPriorAsync(st, tu) {
+        if (!st || !tu) return 0;
+        const map = await gpPriorMapAsync(st, tu);
         gpPriorDetailTxt = gpPriorDetail(map);
         return Object.values(map).reduce((t, v) => t + v, 0);
+    }
+
+    // ===== Phép năm: được nghỉ tới hết quý I năm sau bằng phép dồn; hết phép dồn thì tính phép năm mới = tổng phép năm / 12 × số tháng công tác =====
+    const gpPhepCache = {};
+    async function gpPhepYear(nam) {
+        const c = gpPhepCache[nam]; if (c && Date.now() - c.t < 120000) return c.r;
+        let r = null; try { r = await apiFetch('POST', 'phep', { user: loggedUser || '', token: loggedToken || '', op: 'get', nam: String(nam) }); } catch (e) {}
+        if (r && r.success) { gpPhepCache[nam] = { t: Date.now(), r }; return r; }
+        return null;
+    }
+    function gpReqDays(pl) {   // các ngày phép của tờ này: [{iso, w}] (nửa buổi = 0,5)
+        const out = [];
+        (pl.ranges || []).forEach(r => r.segs.forEach(sg => { const w = [gpCode('PS'), gpCode('PC')].includes(sg.ma) ? 0.5 : 1; gpEachDay(sg.tu, sg.den, iso => out.push({ iso, w })); }));
+        return out.sort((a, b) => a.iso.localeCompare(b.iso));
+    }
+    async function gpPhepCalc(st, pl) {
+        if (!st || !pl || pl.err || !pl.ranges) return null;
+        const days = gpReqDays(pl); if (!days.length) return null;
+        const nk = trucNorm(st.ten), find = r => r && (r.list || []).find(x => trucNorm(x.ten) === nk), years = [], f1 = n => String(Math.round(n * 10) / 10).replace('.', ',');
+        let over = false;
+        for (const Y of [...new Set(days.map(d => +d.iso.slice(0, 4)))]) {
+            const rz = await gpPhepYear(Y), rp = await gpPhepYear(Y - 1), xz = find(rz), xp = find(rp);
+            if (!xz || !(+xz.tong)) continue;   // chưa nhập tổng phép năm này -> không đánh giá
+            const q1 = Y + '-03-31', mine = days.filter(d => +d.iso.slice(0, 4) === Y);
+            let carry = +xz.don > 0 ? +xz.don : (xp && +xp.con > 0 ? +xp.con : 0);
+            const toiDa = rz.cfg && +rz.cfg.toiDa; if (toiDa > 0) carry = Math.min(carry, toiDa);
+            const prior = await gpPriorMapAsync(st, mine[0].iso);
+            let takenQ1 = 0, takenRest = 0; Object.keys(prior).forEach(k => { if (k <= q1) takenQ1 += prior[k]; else takenRest += prior[k]; });
+            const carryPrior = Math.min(carry, takenQ1); let carryLeft = carry - carryPrior;
+            let quotaUsed = takenRest + (takenQ1 - carryPrior) + (+xz.khac || 0), carryUsed = 0, quotaReq = 0, short = 0;
+            mine.forEach(d => {
+                let w = d.w;
+                if (d.iso <= q1 && carryLeft > 0) { const u = Math.min(w, carryLeft); carryLeft -= u; carryUsed += u; w -= u; }
+                if (w > 0) {
+                    const avail = Math.max(0, (+xz.tong) / 12 * (+d.iso.slice(5, 7)) - quotaUsed);   // phép mới đã tích lũy đến tháng của ngày nghỉ
+                    if (w > avail + 1e-9) short += w - avail;
+                    quotaUsed += w; quotaReq += w;
+                }
+            });
+            const mEnd = +mine[mine.length - 1].iso.slice(5, 7), accr = (+xz.tong) / 12 * mEnd;
+            if (short > 1e-9) over = true;
+            years.push({ Y, tong: +xz.tong, carry, carryUsed, quotaReq, short, mEnd, accr, text:
+                `Phép ${Y}: tổng ${f1(+xz.tong)} → tích lũy đến T${mEnd} là ${f1(accr)} ngày (${f1(+xz.tong)}/12×${mEnd})` +
+                (carry > 0 ? ` · phép dồn từ ${Y - 1}: ${f1(carry)} (dùng đến 31/03/${Y})` : '') +
+                ` · đợt này: ${carryUsed ? f1(carryUsed) + ' ngày trừ phép dồn' + (quotaReq ? ' + ' : '') : ''}${quotaReq || !carryUsed ? f1(quotaReq) + ' ngày trừ phép ' + Y : ''}` +
+                (short > 1e-9 ? ` · ⚠️ vượt ${f1(short)} ngày` : '') });
+        }
+        return years.length ? { years, over } : null;
+    }
+    let gpPhepSeq = 0, gpPhepTimer = 0;
+    function gpPhepUpdate() {
+        const el = $('gpPhepInfo'); if (!el) return;
+        clearTimeout(gpPhepTimer); const seq = ++gpPhepSeq;
+        gpPhepTimer = setTimeout(async () => {
+            const st = gpCur(), pl = gpPlan(); let c = null;
+            if (st && !pl.err && pl.total) { try { c = await gpPhepCalc(st, pl); } catch (e) { c = null; } }
+            if (seq !== gpPhepSeq) return;
+            el.style.display = c ? '' : 'none'; if (!c) { el.innerHTML = ''; return; }
+            el.style.color = c.over ? '#dc2626' : '#0e7490';
+            el.innerHTML = c.years.map(y => esc(y.text)).join('<br>');
+        }, 450);
     }
     let gpPriorDetailTxt = '';
     function gpPriorDetail(map) {   // gom các ngày đã tính thành đoạn: "05/01–09/01 (5)"
@@ -6729,6 +6796,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         el.style.color = pl.total ? '#1d4ed8' : '#dc2626';
         el.textContent = pl.total ? (pl.ranges.length > 1 ? pl.ranges.map((r, i) => `Đợt ${i + 1}: ${gpNum(r.total)} ngày`).join(' · ') + ' — ' : '') + `Tổng ${gpNum(pl.total)} ngày` : 'Các đợt này toàn T7 / CN / lễ — tích "Tính cả T7, CN, ngày lễ" nếu vẫn muốn nghỉ.';
         if ($('gpAutoNghi').checked) gpFillPrior();
+        gpPhepUpdate();
         return pl;
     }
     function gpCountRec(x) {   // số ngày phép của 1 bản ghi (bỏ T7/CN/lễ; nếu toàn ngày nghỉ thì tính hết)
@@ -6948,6 +7016,10 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         const nk = trucNorm(st.ten);
         const trung = (gpDn[st.nhom] || []).filter(x => x.id !== gpEditId && trucNorm(x.ten) === nk && pl.ranges.some(r => x.tu <= r.den && x.den >= r.tu));
         if (trung.length && !confirm(`${st.ten} đã có lịch dài ngày trùng các khoảng này:\n` + trung.map(x => `• ${x.ma}: ${xlDmy(x.tu)} → ${xlDmy(x.den)}`).join('\n') + '\n\nVẫn lưu thêm và xuất?')) return;
+        try {
+            const pc = await gpPhepCalc(st, pl);
+            if (pc && pc.over && !confirm(`${st.ten}: đợt nghỉ này vượt số phép hiện có.\n\n` + pc.years.map(y => y.text).join('\n') + '\n\nVẫn lưu và xuất?')) return;
+        } catch (e) {}
         if ($('gpAutoNghi').checked) { say('⏳ Đang lấy số ngày đã nghỉ trong năm…', true); await gpFillPrior(); }
         const daNghi = $('gpDaNghi').value === '' ? '' : +$('gpDaNghi').value;
         let win = null; if (mode === 'print') { try { win = window.open('', '_blank'); } catch (e) { win = null; } }   // mở sẵn khi bấm để không bị chặn popup
@@ -7630,7 +7702,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
             if (cfg.dxLan && x.neuLan > cfg.dxLan) loi.push(`đột xuất lần thứ ${x.neuLan} (tối đa ${cfg.dxLan} lần/năm)`);
             if (cfg.dxNgay && x.neuNgay > cfg.dxNgay) loi.push(`đợt này ${x.neuNgay} ngày (tối đa ${cfg.dxNgay} ngày/lần)`);
         }
-        if ((parts.includes('P') || parts.includes('DX')) && x.tong && x.con <= 0) loi.push(`đã hết phép (còn ${so(x.con)})`);
+        if ((parts.includes('P') || parts.includes('DX')) && x.tong) { const cl = x.conHienTai !== undefined ? x.conHienTai : x.con; if (cl <= 0) loi.push(`đã hết phép được dùng đến tháng ${x.thangCT || ''} (còn ${so(cl)}; phép mới ${so(x.tichLuy ?? x.tong)} = tổng/12×${x.thangCT || 12} tháng + phép dồn còn hiệu lực)`); }
         if (loi.length) alert('⚠️ ' + s.dataset.ten + ': ' + loi.join('; '));
     });
     async function load(nam) {
@@ -7640,7 +7712,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         const c = r.cfg; $('phNam').value = r.nam; $('phTu').value = c.tu; $('phDen').value = c.den; $('phHan').value = c.han; $('phMax').value = c.toiDa; $('phDxLan').value = c.dxLan; $('phDxNgay').value = c.dxNgay;
         cfg = c;
         const nv = (k, v) => `<td><input type="number" step="0.5" data-k="${k}" value="${v}"></td>`;
-        $('phBody').innerHTML = r.list.sort((a, b) => a.ten.localeCompare(b.ten, 'vi')).map(x => `<tr data-ten="${escAttr(x.ten)}"><td><input type="checkbox"></td><td>${esc(x.ten)}</td>${nv('tong', x.tong)}${nv('don', x.don)}${nv('khac', x.khac)}<td>${so(x.dung)}</td><td style="color:${x.con < 0 ? '#dc2626' : 'inherit'}"><b>${so(x.con)}</b></td><td style="color:${quaDx(x) ? '#dc2626' : 'inherit'}">${x.dxLan} lần · ${so(x.dxSo)} ngày${quaDx(x) ? ' ⚠️' : ''}</td></tr>`).join('');
+        $('phBody').innerHTML = r.list.sort((a, b) => a.ten.localeCompare(b.ten, 'vi')).map(x => `<tr data-ten="${escAttr(x.ten)}"><td><input type="checkbox"></td><td>${esc(x.ten)}</td>${nv('tong', x.tong)}${nv('don', x.don)}${nv('khac', x.khac)}<td>${so(x.dung)}</td><td title="Còn cả năm. Được dùng đến tháng ${x.thangCT || 12}: ${so(x.conHienTai ?? x.con)} ngày (phép mới tích lũy ${so(x.tichLuy ?? x.tong)} = tổng/12×${x.thangCT || 12} tháng, cộng phép dồn còn hiệu lực, trừ đã dùng)" style="color:${x.con < 0 ? '#dc2626' : 'inherit'}"><b>${so(x.con)}</b></td><td style="color:${quaDx(x) ? '#dc2626' : 'inherit'}">${x.dxLan} lần · ${so(x.dxSo)} ngày${quaDx(x) ? ' ⚠️' : ''}</td></tr>`).join('');
         $('phMsg').textContent = ''; $('phSave').disabled = false; $('phAll').checked = false;
     }
     const rows = () => [...$('phBody').querySelectorAll('tr')];
