@@ -1084,6 +1084,7 @@
             </details>
         </div>
         <div id="xlGrid" class="xl-grid-wrap"></div>
+        <div id="xlPhepBox"></div>
         <details id="xlXferBox" class="xl-xfer-wrap" style="display:none;">
             <summary>🔁 Chuyển quyền xếp lịch tháng này</summary>
             <div class="xl-xfer-inner">
@@ -1248,6 +1249,8 @@
 .xl-lt-B { background:#ffedd5; color:#9a3412; border:1px solid #fdba74; }
 .xl-lt-OT { background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; }
 .lt-dn-box { margin:8px 0; padding:8px 10px; border:1px solid #bae6fd; background:#f0f9ff; border-radius:8px; font-size:.75rem; color:#0c4a6e; line-height:1.55; }
+.xl-phep-box { margin:6px 0; padding:6px 10px; border:1px solid #fed7aa; background:#fff7ed; border-radius:8px; font-size:.75rem; color:#7c2d12; line-height:1.55; }
+.xl-phep-box b.t { display:block; margin-bottom:2px; color:#c2410c; }
 .lt-dn-box b.t { display:block; margin-bottom:3px; color:#0369a1; }
 .lt-dn-tag { display:inline-block; padding:0 6px; border-radius:999px; font-weight:800; font-size:.68rem; margin-right:4px; }
 /* ===== XẾP LỊCH TRỰC (Desktop + Tối ưu Mobile) ===== */
@@ -1714,6 +1717,7 @@ function escAttr(s) { return esc(s).replace(/"/g, '&quot;'); }
 
 function checkLoginUI() {
     if (typeof applyQuyen === 'function') setTimeout(applyQuyen, 0);
+    const gpBtn = document.getElementById('btnGiayPhep'); if (gpBtn) gpBtn.style.display = isLoggedIn() ? '' : 'none';   // Giấy phép nghỉ: mọi tài khoản đăng nhập đều thấy
     document.body.classList.toggle('guest', !isLoggedIn());   // chưa đăng nhập: chỉ xem
     const sheetBtn = document.getElementById('btnSheet'); if (sheetBtn) sheetBtn.style.display = isAdminActive() ? '' : 'none';
     const phepBtn = document.getElementById('btnPhep'); if (phepBtn) phepBtn.style.display = isAdminActive() ? '' : 'none';   // chỉ Admin thấy nút Mở Sheet
@@ -4216,12 +4220,8 @@ async function loadLichTrucData() {
     if (!useXlBs && (!bs || !bs.success)) html += `<div style="font-size:0.72rem; color:#b45309; text-align:center; margin-bottom:6px; line-height:1.4;">⚠️ Chưa tải được lịch trực bác sĩ: ${esc((bs && bs.message) || 'máy chủ không phản hồi action lichtruc_bs (kiểm tra đã dán code LichTrucBS và triển khai lại)')}</div>`;
     else if (!useXlBs && bs && bs.warning) html += `<div style="font-size:0.68rem; color:#b45309; text-align:center; margin-bottom:6px;">ℹ️ ${esc(bs.warning)}</div>`;
     
-    if (xlw && xlw.success && Array.isArray(xlw.dn) && xlw.dn.length) {
-        const fmtD = iso => { const p = String(iso || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}` : iso; };
-        html += `<div class="lt-dn-box"><b class="t">📋 Lịch dài ngày trong tuần (Tăng cường · Hậu sản · Phép · …)</b>` + xlw.dn.map(x => {
-            const sp = window.xlSpecInfo ? window.xlSpecInfo(x.ma) : { kind: 'OT', icon: '📌', label: x.ma };
-            return `<div><span class="lt-dn-tag xl-lt-${sp.kind}">${sp.icon} ${esc(x.ma)}</span><b>${esc(x.ten)}</b> · ${esc(sp.label)} (${fmtD(x.tu)} → ${fmtD(x.den)})${x.ghichu ? ' · <span style="opacity:.85">' + esc(x.ghichu) + '</span>' : ''}</div>`;
-        }).join('') + `</div>`;
+    if (xlw && xlw.success && Array.isArray(xlw.dn) && xlw.dn.length && window.ltDnBoxes) {
+        html += window.ltDnBoxes(xlw.dn, iso => { const p = String(iso || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}` : iso; }, 'trong tuần ');
     }
     if (dt && dt.success && Array.isArray(dt.list) && dt.list.length) {
         html += `<div class="lt-doitruc"><b class="t">🔄 Đổi trực trong tuần (${dt.list.length})</b>` + dt.list.map(x => {
@@ -5799,6 +5799,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const prevTop = gridEl.scrollTop, prevLeft = gridEl.scrollLeft;
         const y = +xl.thang.slice(0, 4), m = +xl.thang.slice(5, 7), sg = segs(), seg = sg[Math.min(xl.seg, sg.length - 1)];
         const from = xl.view === 'thang' ? 1 : seg[0], to = xl.view === 'thang' ? xl.days : seg[1];
+        renderPhepBox(from, to);
         const wt = $('xlWeekTxt');
         if (xl.view === 'ngay') {
             ensureSelDayInSeg();
@@ -6042,7 +6043,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const b = $('btnShowXepLich');
         const seq = ++xlPermSeq;
         const hb0 = $('btnHeaderXepLich'), gp = $('btnGiayPhep');   // nút Xếp lịch ở thanh tiêu đề + nút Giấy phép nghỉ: chỉ hiện khi tài khoản được cấp quyền xếp lịch
-        const hb = { style: { set display(v) { if (hb0) hb0.style.display = v; if (gp) gp.style.display = v; } } };
+        const hb = { style: { set display(v) { if (hb0) hb0.style.display = v; } } };
+        if (gp) gp.style.display = isLoggedIn() ? '' : 'none';   // Giấy phép nghỉ: mọi tài khoản đã đăng nhập đều vào được (không phụ thuộc quyền xếp lịch)
         if (!isLoggedIn()) {
             if (hb) hb.style.display = 'none';
             if (b) {
@@ -6532,6 +6534,18 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     const GP_CV = ['Bác sĩ', 'Điều dưỡng', 'Điều dưỡng trưởng', 'Điều dưỡng hành chính', 'Hộ lý', 'Kỹ thuật viên', 'Trưởng khoa', 'Phó trưởng khoa'];
     let gpStaff = [], gpDn = { BS: [], DD: [] }, gpBusy = false, gpEditId = '', gpRanges = [];
     const gpCode = kind => dnFindKyHieuCode(DN_PRESETS.find(p => p.kind === kind));
+    // Giới hạn: sửa/xóa giấy phép tối đa 3 lần / 1 người / 1 tuần (tuần tính từ Thứ 2). Chỉ Admin không giới hạn; khoacc cũng bị giới hạn như mọi người.
+    // Số lần đếm lưu trên máy này (localStorage).
+    const GP_MAX_CHANGE = 3;
+    const GP_ALL_USERS = ['khoacc'];   // tài khoản vào được giấy phép của tất cả nhân viên
+    const gpWeekKey = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return gpIsoOf(d); };   // ngày Thứ 2 của tuần hiện tại
+    const gpChgKey = st => 'gp_chg_' + trucNorm(st.ten).replace(/\s+/g, '_') + '_w' + gpWeekKey();
+    const gpChgGet = st => { try { return +localStorage.getItem(gpChgKey(st)) || 0; } catch (e) { return 0; } };
+    const gpChgAdd = st => { try { localStorage.setItem(gpChgKey(st), String(gpChgGet(st) + 1)); } catch (e) {} };
+    const gpIsAdm = () => (typeof isAdminActive === 'function' && isAdminActive()) || !!xl.isAdmin;
+    const gpIsAll = () => gpIsAdm() || GP_ALL_USERS.includes(String(loggedUser || '').trim().toLowerCase());   // Admin / khoacc: xem tất cả + không giới hạn sửa/xóa
+    const gpChgLeft = st => gpIsAdm() ? Infinity : Math.max(0, GP_MAX_CHANGE - gpChgGet(st));
+    const gpChgMsg = st => `⚠️ ${st.ten} đã sửa/xóa đủ ${GP_MAX_CHANGE} lần trong tuần này, không sửa/xóa thêm được. Tuần sau (từ Thứ 2) sẽ được sửa/xóa lại, hoặc liên hệ Admin.`;
     const gpNum = n => { n = +n; const t = String(n).replace('.', ','); return (n < 10 && (n >= 1 || Number.isInteger(n))) ? '0' + t : t; };   // < 10 thêm số 0 phía trước: 03, 04,5
     const gpIsoOf = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
     const gpTodayIso = () => gpIsoOf(new Date());
@@ -6647,7 +6661,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (!st) { box.innerHTML = ''; head.textContent = ''; $('gpListBar').style.display = 'none'; return; }
         const nk = trucNorm(st.ten), yr = String(new Date().getFullYear() - 1);
         const arr = (gpDn[st.nhom] || []).filter(x => trucNorm(x.ten) === nk && gpIsLeave(x) && x.den.slice(0, 4) >= yr).sort((a, b) => b.tu.localeCompare(a.tu));
-        head.textContent = `Các đợt phép đã lưu của ${st.ten} (${arr.length}) — tích chọn để in / xuất lại, hoặc sửa / xóa`;
+        head.textContent = `Các đợt phép đã lưu của ${st.ten} (${arr.length}) — tích chọn để in / xuất lại, hoặc sửa / xóa` + (gpIsAdm() ? '' : ` · tuần này đã sửa/xóa ${gpChgGet(st)}/${GP_MAX_CHANGE} lần`);
         $('gpListBar').style.display = arr.length ? 'flex' : 'none';
         box.innerHTML = arr.length ? arr.map(x => {
             const half = [gpCode('PS'), gpCode('PC')].includes(x.ma), n = gpCountRec(x);
@@ -6676,11 +6690,19 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if ($('lichTrucModal')?.style.display === 'flex' && typeof loadLichTrucData === 'function') loadLichTrucData();
         if (loadedDay && loadedDay >= tu && loadedDay <= den && typeof applyTrucSchedule === 'function') applyTrucSchedule(loadedDay);
     }
+    async function gpMyKey() {   // tên nhân viên được gán cho tài khoản đang đăng nhập (rỗng = máy chủ không trả về)
+        try {
+            const r = await apiFetch('POST', 'my_perms', { user: loggedUser, token: loggedToken });
+            const nv = r && (r.nhanVien || r.nhanvien || r.nhan_vien); if (nv) return trucNorm(nv);
+        } catch (e) {}
+        return '';
+    }
     async function gpOpen() {
         if (!isLoggedIn()) { alert('Vui lòng đăng nhập để lập giấy phép nghỉ.'); return; }
         const sel = $('gpTen'), msg = $('gpMsg');
         msg.style.color = '#64748b'; msg.textContent = '⏳ Đang tải danh sách nhân viên…';
         $('gpModal').style.display = 'flex';
+        const gpOnly = gpIsAll() ? '' : await gpMyKey();   // khoacc / Admin: tất cả nhân viên; tài khoản khác: chỉ người được gán (nếu máy chủ trả về)
         $('gpLyDo').innerHTML = '<option value="">— Chọn lý do nhanh —</option>' + GP_LY_DO.map(x => `<option>${esc(x)}</option>`).join('') + '<option value="__other">Lý do khác (tự ghi bên dưới)</option>';
         const thang = curMonth();   // tháng hiện tại (không phụ thuộc tháng đang xem ở Xếp lịch)
         const [res, ros] = await Promise.all([
@@ -6693,7 +6715,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         gpStaff = []; gpDn = { BS: [], DD: [] };
         const seen = new Set(), grp = { BS: '', DD: '' }, canBy = { BS: false, DD: false };
         const add = (n, ten, cd, hl) => {
-            const k = trucNorm(ten); if (!k || seen.has(k) || ckOut.has(k)) return; seen.add(k);
+            const k = trucNorm(ten); if (!k || seen.has(k) || ckOut.has(k)) return; if (gpOnly && k !== gpOnly) return; seen.add(k);
             cd = cd || rosCd[k] || (hl ? 'Hộ lý' : n === 'BS' ? 'Bác sĩ' : 'Điều dưỡng');
             const idx = gpStaff.push({ ten, cd, nhom: n, canEdit: canBy[n] }) - 1;
             grp[n] += `<option value="${idx}">${esc(ten)} — ${esc(cd)}</option>`;
@@ -6709,7 +6731,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         });
         const groups = (grp.BS ? `<optgroup label="Bác sĩ">${grp.BS}</optgroup>` : '') + (grp.DD ? `<optgroup label="Điều dưỡng / Hộ lý">${grp.DD}</optgroup>` : '');
         sel.innerHTML = groups || '<option value="">— Chưa có nhân viên —</option>';
-        if (!gpStaff.length) { msg.style.color = '#dc2626'; msg.textContent = '⚠️ Không tải được danh sách nhân viên. Kiểm tra kết nối / đăng nhập.'; return; }
+        if (!gpStaff.length) { msg.style.color = '#dc2626'; msg.textContent = gpOnly ? '⚠️ Không tìm thấy nhân viên được gán cho tài khoản này trong danh sách khoa.' : '⚠️ Không tải được danh sách nhân viên. Kiểm tra kết nối / đăng nhập.'; return; }
         msg.textContent = '';
         gpSetCv(gpCur()); gpResetForm();
     }
@@ -6723,9 +6745,9 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         let tg;
         if (pl.ranges.length === 1) {
             const r = pl.ranges[0];
-            tg = `<p class="ln">Thời gian xin nghỉ phép : <b>${gpNum(pl.total)}</b> ngày${bt(r.buoi)}, từ ngày: ${dp(r.tu)}</p><p class="ln ind">đến hết ngày : ${dp(r.den)}</p>`;
+            tg = `<p class="ln">Thời gian xin nghỉ phép : ${gpNum(pl.total)} ngày${bt(r.buoi)}, từ ngày: ${dp(r.tu)}</p><p class="ln ind">đến hết ngày : ${dp(r.den)}</p>`;
         } else {
-            tg = `<p class="ln">Thời gian xin nghỉ phép : <b>${gpNum(pl.total)}</b> ngày, gồm ${pl.ranges.length} đợt:</p>` + pl.ranges.map((r, i) => `<p class="ln ind2">Đợt ${i + 1}: từ ngày ${ds(r.tu)} đến hết ngày ${ds(r.den)} (${gpNum(r.total)} ngày${bt(r.buoi).replace(' (', ', ').replace(')', '')})</p>`).join('');
+            tg = `<p class="ln">Thời gian xin nghỉ phép : ${gpNum(pl.total)} ngày, gồm ${pl.ranges.length} đợt:</p>` + pl.ranges.map((r, i) => `<p class="ln ind2">Đợt ${i + 1}: từ ngày ${ds(r.tu)} đến hết ngày ${ds(r.den)} (${gpNum(r.total)} ngày${bt(r.buoi).replace(' (', ', ').replace(')', '')})</p>`).join('');
         }
         return `<table class="hd"><tr><td class="l">SỞ Y TẾ ĐỒNG NAI<br><b class="u">BỆNH VIỆN PHỔI</b></td><td class="r">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span class="u">Độc lập – Tự do – Hạnh phúc</span></td></tr></table>
 <h1>ĐƠN XIN NGHỈ PHÉP</h1>
@@ -6812,11 +6834,12 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         const msg = $('gpMsg'), say = (t, ok) => { msg.style.color = ok ? '#16a34a' : '#dc2626'; msg.textContent = t; };
         const st = gpCur(), pl = gpPlan(), lyDo = $('gpLyDoText').value.trim(), cv = $('gpCvText').value.trim();
         if (!st) return say('⚠️ Chọn nhân viên.', false);
+        if (gpEditId && gpChgLeft(st) <= 0) return say(gpChgMsg(st), false);
         if (pl.err) return say('⚠️ ' + pl.err, false);
         if (!pl.total) return say('⚠️ Các đợt này toàn T7 / CN / lễ, không có ngày nghỉ phép nào.', false);
         if (!cv) return say('⚠️ Nhập hoặc chọn chức vụ.', false);
         if (!lyDo) return say('⚠️ Nhập hoặc chọn lý do nghỉ phép.', false);
-        if (!st.canEdit) return say('⚠️ Tài khoản chưa có quyền xếp lịch nhóm ' + (st.nhom === 'BS' ? 'Bác sĩ' : 'Điều dưỡng') + ' nên không ghi được Lịch dài ngày / chấm công.', false);
+        // (không chặn theo quyền xếp lịch ở máy khách: mọi tài khoản được lập giấy phép; máy chủ báo lỗi nếu không cho ghi)
         const nk = trucNorm(st.ten);
         const trung = (gpDn[st.nhom] || []).filter(x => x.id !== gpEditId && trucNorm(x.ten) === nk && pl.ranges.some(r => x.tu <= r.den && x.den >= r.tu));
         if (trung.length && !confirm(`${st.ten} đã có lịch dài ngày trùng các khoảng này:\n` + trung.map(x => `• ${x.ma}: ${xlDmy(x.tu)} → ${xlDmy(x.den)}`).join('\n') + '\n\nVẫn lưu thêm và xuất?')) return;
@@ -6847,10 +6870,32 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         try { await gpOutput(mode, st, cv, pl, lyDo, daNghi, win); } catch (ex) { outErr = ex.message || 'Xuất file lỗi.'; }
         gpBusy = false; btns.forEach((b, i) => { b.disabled = false; b.textContent = old[i]; });
         const upd = !!gpEditId;
+        if (upd) gpChgAdd(st);
         if (outErr) { say(`✅ Đã lưu ${gpNum(pl.total)} ngày phép nhưng ⚠️ ${outErr}`, false); gpRenderList(); return; }
         gpResetForm();
         say(`✅ Đã ${upd ? 'cập nhật' : 'ghi'} ${gpNum(pl.total)} ngày phép của ${st.ten} vào Lịch dài ngày & Chấm công, ${gpOutTxt[mode]}`, true);
     }
+    // ----- Hiển thị lịch nghỉ phép cho người xếp lịch (Xếp lịch + Lịch trực) -----
+    const gpHalfTxt = x => x.ma === gpCode('PS') ? ' (sáng)' : x.ma === gpCode('PC') ? ' (chiều)' : '';
+    const gpLeaveLine = (x, fmtD) => `<div>🏖️ <b>${esc(x.ten)}</b> · ${fmtD(x.tu)} → ${fmtD(x.den)}${gpHalfTxt(x)} · ${gpNum(gpCountRec(x))} ngày${x.ghichu ? ' · <span style="opacity:.85">' + esc(x.ghichu) + '</span>' : ''}</div>`;
+    function renderPhepBox(from, to) {
+        const el = $('xlPhepBox'); if (!el) return;
+        const a = xl.thang + '-' + p2(from), b = xl.thang + '-' + p2(to);
+        const list = (xl.daiNgay || []).filter(x => x.tu <= b && x.den >= a && xlSpecInfo(x.ma).kind === 'P').sort((p, q) => p.tu.localeCompare(q.tu));
+        const fmt = iso => xlDm(iso), per = (from === 1 && to === xl.days) ? 'trong tháng' : 'trong tuần';
+        el.innerHTML = list.length ? `<div class="xl-phep-box"><b class="t">🏖️ Lịch nghỉ phép ${per} (${list.length}) — người xếp lịch lưu ý, các ngày này đã được ghi P trong lưới</b>${list.map(x => gpLeaveLine(x, fmt)).join('')}</div>` : '';
+    }
+    // dùng cho Lịch trực (tuần / tháng): tách riêng khung "Lịch nghỉ phép" và khung "Lịch dài ngày" khác
+    window.ltDnBoxes = (list, fmtD, per) => {
+        const isP = x => xlSpecInfo(x.ma).kind === 'P', leave = list.filter(isP), other = list.filter(x => !isP(x));
+        let h = '';
+        if (leave.length) h += `<div class="lt-dn-box" style="background:#fff7ed; border-color:#fed7aa; color:#7c2d12;"><b class="t" style="color:#c2410c;">🏖️ Lịch nghỉ phép ${per}(${leave.length})</b>` + leave.map(x => gpLeaveLine(x, fmtD)).join('') + '</div>';
+        if (other.length) h += `<div class="lt-dn-box"><b class="t">📋 Lịch dài ngày ${per}(Tăng cường · Hậu sản · Đi học · …)</b>` + other.map(x => {
+            const sp = xlSpecInfo(x.ma);
+            return `<div><span class="lt-dn-tag xl-lt-${sp.kind}">${sp.icon} ${esc(x.ma)}</span><b>${esc(x.ten)}</b> · ${esc(sp.label)} (${fmtD(x.tu)} → ${fmtD(x.den)})${x.ghichu ? ' · <span style="opacity:.85">' + esc(x.ghichu) + '</span>' : ''}</div>`;
+        }).join('') + '</div>';
+        return h;
+    };
     // ----- Sự kiện -----
     $('btnGiayPhep')?.addEventListener('click', e => { e.preventDefault(); gpOpen(); });
     $('gpClose')?.addEventListener('click', () => { $('gpModal').style.display = 'none'; });
@@ -6903,13 +6948,15 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         const btn = e.target.closest('button[data-id]'); if (!btn || gpBusy) return;
         const st = gpCur(), rec = st && (gpDn[st.nhom] || []).find(x => x.id === btn.dataset.id); if (!rec) return;
         const msg = $('gpMsg'), say = (t, ok) => { msg.style.color = ok ? '#16a34a' : '#dc2626'; msg.textContent = t; };
+        if (gpChgLeft(st) <= 0) return say(gpChgMsg(st), false);
         if (btn.classList.contains('gp-ed')) { gpStartEdit(rec); say('✏️ Đang sửa 1 đợt — chỉnh xong bấm "Cập nhật & …".', true); return; }
         if (btn.classList.contains('gp-dl')) {
-            if (!confirm(`Xóa đợt phép ${xlDmy(rec.tu)} → ${xlDmy(rec.den)} của ${st.ten}? Lịch dài ngày và chấm công của các ngày này cũng bị xóa.`)) return;
+            if (!confirm(`Xóa đợt phép ${xlDmy(rec.tu)} → ${xlDmy(rec.den)} của ${st.ten}? Lịch dài ngày và chấm công của các ngày này cũng bị xóa.` + (gpIsAdm() ? '' : `\n\n(Còn ${gpChgLeft(st)}/${GP_MAX_CHANGE} lần sửa/xóa cho người này trong tuần này)`))) return;
             gpBusy = true; btn.disabled = true; btn.textContent = '⏳';
             let r = null; try { r = await apiFetch('POST', 'xl_dn_del', { id: rec.id, nhom: st.nhom, user: loggedUser || '', token: loggedToken || '' }); } catch (ex) { r = { success: false, message: ex.message }; }
             gpBusy = false;
             if (r && r.success) {
+                gpChgAdd(st);
                 gpDn[st.nhom] = r.daiNgay || gpDn[st.nhom].filter(x => x.id !== rec.id);
                 if (st.nhom === xl.nhom) xl.daiNgay = gpDn[st.nhom];
                 if (gpEditId === rec.id) gpResetForm();
@@ -7548,10 +7595,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
             html += '</tbody></table></div>';
         }
         const fmtD = d => String(d).slice(8, 10) + '/' + String(d).slice(5, 7);
-        if (dnAll.size) html += '<div class="lt-dn-box"><b class="t">📋 Lịch dài ngày (Tăng cường · Hậu sản · Phép · …)</b>' + [...dnAll.values()].map(x => {
-            const sp = window.xlSpecInfo ? window.xlSpecInfo(x.ma) : { kind: 'OT', icon: '', label: x.ma };
-            return `<div><span class="lt-dn-tag xl-lt-${sp.kind}">${sp.icon} ${esc(x.ma)}</span><b>${esc(x.ten)}</b> · ${esc(sp.label)} (${fmtD(x.tu)} → ${fmtD(x.den)})${x.ghichu ? ' · <span style="opacity:.85">' + esc(x.ghichu) + '</span>' : ''}</div>`;
-        }).join('') + '</div>';
+        if (dnAll.size && window.ltDnBoxes) html += window.ltDnBoxes([...dnAll.values()], fmtD, '');
         body.innerHTML = html;
     }
     function setMode(m) {
