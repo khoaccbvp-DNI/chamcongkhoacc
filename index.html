@@ -1117,6 +1117,8 @@
         <div class="print-modal-row"><label>Khổ giấy in:</label><select id="gpKho"><option value="A5" selected>A5 (ngang) – mặc định</option><option value="A4">A4 (ngang)</option></select></div>
         <div class="print-modal-row"><label>Lý do:</label><select id="gpLyDo"></select></div>
         <input type="text" id="gpLyDoText" maxlength="150" placeholder="Lý do nghỉ phép (chọn ở trên hoặc tự ghi)" style="width:100%; margin-bottom:6px;">
+        <div class="print-modal-row"><label>Nơi xin nghỉ phép:</label></div>
+        <input type="text" id="gpNoi" maxlength="150" placeholder="Nơi nghỉ phép (vd: Xuân Lộc, Đồng Nai) — để trống nếu muốn viết tay" autocomplete="off" style="width:100%; margin-bottom:6px;">
         <label style="display:none;"><input type="checkbox" id="gpGhi" checked></label>   <!-- luôn tự ghi vào Lịch dài ngày + chấm công (ẩn) -->
         <div id="gpMsg" style="font-size:.78rem; font-weight:700; min-height:16px; margin-bottom:6px;"></div>
         <div id="gpListHead" style="font-size:.76rem; font-weight:800; color:#334155; margin:4px 0;"></div>
@@ -6672,7 +6674,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         gpEditId = ''; $('gpEditTag').style.display = 'none'; $('gpCancelEdit').style.display = 'none';
         ['gpGo', 'gpPdf', 'gpDoc'].forEach(id => { $(id).textContent = $(id).textContent.replace('Cập nhật', 'Lưu'); });
         const t = gpTodayIso(); gpRanges = [{ tu: t, den: t, buoi: 'full' }];
-        $('gpCaTuan').checked = false; $('gpLyDoText').value = ''; $('gpLyDo').value = '';
+        $('gpCaTuan').checked = false; $('gpLyDoText').value = ''; $('gpLyDo').value = ''; if ($('gpNoi')) $('gpNoi').value = '';
         gpRenderRanges(); gpRefresh(); gpRenderList();
     }
     function gpStartEdit(rec) {
@@ -6755,7 +6757,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
 <p class="ln">Chức vụ : ${esc(cv)}</p>
 <p class="ln">Đơn vị công tác : Khoa Cấp cứu</p>
 ${tg}
-<p class="ln">Nơi xin nghỉ phép : &nbsp;</p>
+<p class="ln">Nơi xin nghỉ phép : ${(($('gpNoi') && $('gpNoi').value) || '').trim() ? esc($('gpNoi').value.trim()) : '&nbsp;'}</p>
 <p class="ln">Lý do xin nghỉ phép : ${esc(lyDo)}</p>
 <p class="ln">Tổng số ngày đã nghỉ phép trong năm : ${soNgay} ngày</p>
 <p class="dt">Đồng Nai, ngày ${nd}</p>
