@@ -6677,6 +6677,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const today = gpTodayIso(), seen = new Set(), arr = [];
         ['BS', 'DD'].forEach(n => (gpDn[n] || []).forEach(x => {
             if (!x || !x.ten || !gpIsLeave(x) || !x.den || x.den < today || seen.has(x.id)) return;
+            if (!gpIsAll() && !gpStaff.some(s => trucNorm(s.ten) === trucNorm(x.ten))) return;   // khoacc / Admin: thấy phép của TẤT CẢ nhân viên; tài khoản khác: chỉ của mình
             seen.add(x.id); arr.push(x);
         }));
         arr.sort((a, b) => a.tu.localeCompare(b.tu) || String(a.ten).localeCompare(String(b.ten), 'vi'));
