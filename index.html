@@ -6681,11 +6681,11 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             seen.add(x.id); arr.push(x);
         }));
         arr.sort((a, b) => a.tu.localeCompare(b.tu) || String(a.ten).localeCompare(String(b.ten), 'vi'));
-        head.textContent = `🏖️ Danh sách nghỉ phép từ hôm nay trở đi (${arr.length}) — bấm ✏️ để sửa, 🗑️ để xóa`;
+        head.textContent = `🏖️ Danh sách nghỉ phép từ hôm nay trở đi (${arr.length}) — bấm 🖨️ để in, ✏️ để sửa, 🗑️ để xóa`;
         box.innerHTML = arr.length ? arr.map(x => {
             const half = [gpCode('PS'), gpCode('PC')].includes(x.ma), n = gpCountRec(x), dang = x.tu <= today;
             const can = gpStaff.some(s => trucNorm(s.ten) === trucNorm(x.ten));   // người này có trong danh sách được phép thao tác
-            const btns = can ? `<div style="display:flex; gap:4px; flex:0 0 auto;"><button type="button" data-act="ed" title="Sửa">✏️</button><button type="button" data-act="dl" title="Xóa">🗑️</button></div>` : '';
+            const btns = can ? `<div style="display:flex; gap:4px; flex:0 0 auto;"><button type="button" data-act="pr" title="In đơn xin nghỉ phép">🖨️</button><button type="button" data-act="ed" title="Sửa">✏️</button><button type="button" data-act="dl" title="Xóa">🗑️</button></div>` : '';
             return `<div data-uid="${esc(x.id)}" style="display:flex; justify-content:space-between; align-items:center; gap:6px; border:1px solid #e2e8f0; border-radius:8px; padding:4px 8px; margin-bottom:4px; font-size:.76rem; ${can ? 'cursor:pointer;' : ''} ${dang ? 'background:#fff7ed;' : ''}" ${can ? 'title="Bấm để chọn người này; ✏️ sửa · 🗑️ xóa"' : ''}><div style="flex:1;"><b>${esc(x.ten)}</b>${dang ? ' <span style="color:#c2410c; font-weight:700;">· đang nghỉ</span>' : ''}<div><b>${xlDmy(x.tu)} → ${xlDmy(x.den)}</b> · ${gpNum(n)} ngày${half ? (x.ma === gpCode('PS') ? ' (sáng)' : ' (chiều)') : ''}</div>${x.ghichu ? `<div style="color:#64748b;">${esc(x.ghichu)}</div>` : ''}</div>${btns}</div>`;
         }).join('') : '<div style="color:#64748b; font-size:.76rem; padding:4px 0;">Chưa có ai đăng ký nghỉ phép từ hôm nay trở đi.</div>';
     }
@@ -7010,10 +7010,10 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     // ----- Bấm vào danh sách nghỉ phép toàn khoa: chọn đúng người rồi sửa / xóa (dùng lại logic + giới hạn 3 lần/tuần của danh sách đợt phép) -----
     function gpSelectPerson(ten) {
         const k = trucNorm(ten), idx = gpStaff.findIndex(s => trucNorm(s.ten) === k); if (idx < 0) return false;
-        if (+$('gpTen').value !== idx) { $('gpTen').value = String(idx); if (gpEditId) gpResetForm(); gpSetCv(gpCur()); gpRefresh(); gpRenderList(); }
+        if (+$('gpTen').value !== idx) { $('gpTen').value = String(idx); if ($('gpNoi')) $('gpNoi').value = ''; if (gpEditId) gpResetForm(); gpSetCv(gpCur()); gpRefresh(); gpRenderList(); }
         return true;
     }
-    $('gpUpcoming')?.addEventListener('click', e => {
+    $('gpUpcoming')?.addEventListener('click', async e => {
         if (gpBusy) return;
         const row = e.target.closest('[data-uid]'); if (!row) return;
         const msg = $('gpMsg'), say = (t, ok) => { msg.style.color = ok ? '#16a34a' : '#dc2626'; msg.textContent = t; };
@@ -7021,6 +7021,19 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         if (!gpSelectPerson(rec.ten)) return say('⚠️ Bạn không có quyền sửa / xóa giấy phép của người này.', false);
         const btn = e.target.closest('button[data-act]');
         if (!btn) { say(`Đã chọn ${rec.ten}.`, true); return; }
+        if (btn.dataset.act === 'pr') {   // in đơn của đúng đợt phép này (không tính vào giới hạn sửa/xóa)
+            const st = gpCur(), mode = 'print';
+            const r1 = { tu: rec.tu, den: rec.den, buoi: rec.ma === gpCode('PS') ? 'am' : rec.ma === gpCode('PC') ? 'pm' : 'full', total: gpCountRec(rec) };
+            const pl = { ranges: [r1], total: r1.total, tu: r1.tu, den: r1.den };
+            const lyDo = (rec.ghichu || '').trim(), cv = $('gpCvText').value.trim() || gpCvFor(st);
+            let win = null; try { win = window.open('', '_blank'); } catch (er) { win = null; }   // mở sẵn khi bấm để không bị chặn popup
+            say('⏳ Đang chuẩn bị bản in…', true);
+            try {
+                const daNghi = $('gpAutoNghi').checked ? await gpPriorAsync(st, pl.tu) : ($('gpDaNghi').value === '' ? '' : +$('gpDaNghi').value);
+                await gpOutput(mode, st, cv, pl, lyDo, daNghi, win); say(`✅ Đã mở bản in đơn của ${st.ten}.`, true);
+            } catch (ex) { if (win && !win.closed) win.close(); say('⚠️ ' + (ex.message || 'Không in được.'), false); }
+            return;
+        }
         const target = [...$('gpList').querySelectorAll(btn.dataset.act === 'ed' ? 'button.gp-ed' : 'button.gp-dl')].find(b => b.dataset.id === rec.id);
         if (!target) return say('⚠️ Không tìm thấy đợt phép này trong danh sách của người đó.', false);
         if (btn.dataset.act === 'ed') { const box = $('gpModal').querySelector('.print-modal'); if (box) box.scrollTo({ top: 0, behavior: 'smooth' }); }
