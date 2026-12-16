@@ -1125,6 +1125,8 @@
         <div id="gpListBar" style="display:none; gap:4px; flex-wrap:wrap; margin-bottom:4px; font-size:.74rem; align-items:center;"><span style="font-weight:700; color:#475569;">Đợt đã chọn:</span>
             <button type="button" data-out="print">🖨️ In</button><button type="button" data-out="pdf">📄 PDF</button><button type="button" data-out="doc">📝 Word</button></div>
         <div id="gpList" style="max-height:190px; overflow-y:auto; margin-bottom:8px;"></div>
+        <div id="gpUpHead" style="font-size:.76rem; font-weight:800; color:#c2410c; margin:6px 0 4px; border-top:1px dashed #cbd5e1; padding-top:6px;"></div>
+        <div id="gpUpcoming" style="max-height:200px; overflow-y:auto; margin-bottom:8px;"></div>
         <div class="print-modal-actions" style="flex-wrap:wrap;">
             <button id="gpClose" class="btn-ghost-light" type="button">Đóng</button>
             <button id="gpCancelEdit" class="btn-ghost-light" type="button" style="display:none;">Hủy sửa</button>
@@ -2642,7 +2644,9 @@ function gbCollect() {
 }
 // CS I + II + III phải BẰNG số hiện diện (Bệnh cũ + Nhập viện − ra viện/chuyển). Khác (cao hơn, thấp hơn hoặc chưa nhập CS) đều là lỗi.
 // Trả về nội dung lỗi, '' nếu hợp lệ.
+function gbNgayChuaToi() { try { return String(ngayInput.value || '') > todayStr(); } catch (e) { return false; } }   // ngày đang chọn SAU hôm nay: không gửi / không kiểm tra giao ban
 function gbOverCS() {
+    if (gbNgayChuaToi()) return '';   // ngày chưa tới: bỏ qua kiểm tra CS I+II+III (không chặn gửi báo công, không tô đỏ)
     if (!gbFlowAny()) return '';   // chưa nhập biến động: hiện diện chính là CS I+II+III
     const d = gbCollect();
     if (d.cs === d.hien_dien) return '';
@@ -2660,7 +2664,8 @@ function gbRecalc() {
     const csAny = ['cs1', 'cs2', 'cs3'].some(n => gbEl(n).value !== '');
     gbEl('hien_dien').value = (flow || csAny) ? d.hien_dien : '';
     const hint = document.getElementById('gbHint'), ctt = `${d.benh_cu} + ${d.nhap_vien}${d.chuyen_toi ? ' + ' + d.chuyen_toi : ''} − ${d.ra} = ${d.exp}`;
-    if (!any) { hint.textContent = ''; hint.className = 'gb-hint'; }
+    if (gbNgayChuaToi()) { hint.textContent = any ? 'Ngày chưa tới: không gửi báo cáo giao ban.' : ''; hint.className = 'gb-hint'; }
+    else if (!any) { hint.textContent = ''; hint.className = 'gb-hint'; }
     else if (!flow) { hint.textContent = 'Nhập Bệnh cũ, Nhập viện… để tự tính hiện diện.'; hint.className = 'gb-hint'; }
     else if (d.exp < 0) { hint.textContent = `⚠️ Số ra viện/chuyển/tử vong (${d.ra}) lớn hơn Bệnh cũ + Nhập viện + Khoa chuyển tới (${d.benh_cu + d.nhap_vien + d.chuyen_toi}). Kiểm tra lại.`; hint.className = 'gb-hint warn'; }
     else if (!csAny) { hint.textContent = d.hien_dien > 0 ? `❌ Hiện diện tự tính: ${ctt}. Phải nhập CS I / II / III sao cho tổng = ${d.hien_dien}.` : `Hiện diện tự tính: ${ctt}.`; hint.className = d.hien_dien > 0 ? 'gb-hint warn' : 'gb-hint'; }
@@ -2972,7 +2977,16 @@ function gbOnDayLoaded() {
 }
 // Trả về {ok, skipped, message}. Không ném lỗi.
 let gbPushing = false;
-async function gbPush(ngay) { gbPushing = true; try { return await gbPushInner(ngay); } finally { gbPushing = false; } }
+async function gbPush(ngay) {
+    // Ngày SAU hôm nay (chưa tới): KHÔNG gửi báo cáo giao ban / báo cáo nhân sự sang P. Điều dưỡng, và không coi là lỗi.
+    // Hôm nay và các ngày trước đó vẫn gửi bình thường. Chặn ở đây để mọi đường gửi (lưu công, "Gửi lại giao ban", lưu tài khoản báo cáo) thống nhất.
+    if (String(ngay || '').slice(0, 10) > todayStr()) {
+        gbPushFailed = false; const rb = document.getElementById('btnGbRetry'); if (rb) { rb.disabled = false; rb.style.display = 'none'; }
+        gbSay('', '');
+        return { ok: true, skipped: true };
+    }
+    gbPushing = true; try { return await gbPushInner(ngay); } finally { gbPushing = false; }
+}
 async function gbPushInner(ngay) {
     // Gửi báo công = báo cáo P. Điều dưỡng tự đi luôn: nhân sự tự tính từ chấm công, số bệnh nhân lấy từ giao ban (nếu đã nhập)
     const hasGb = gbHasAny(), hasCensus = gbHasCensus();   // hasGb: có gì để lưu lịch sử nội bộ; hasCensus: có số bệnh nhân để đẩy sang P. Điều dưỡng
@@ -3663,8 +3677,8 @@ btnSaveBottom?.addEventListener('click', async () => {
             delete monthDataCache[ngayInput.value.slice(0, 7)];
             const gbDay = ngayInput.value;
             // Đẩy giao ban chạy NỀN, không bắt người dùng chờ; xong sẽ cập nhật dòng thông báo
-            const gbPast = gbDay < todayStr();   // gửi báo công cho ngày đã qua: KHÔNG đẩy báo cáo giao ban / báo cáo P. Điều dưỡng
-            const gbPromise = gbPast ? Promise.resolve({ ok: true, skipped: true }) : gbPush(gbDay).then(r => { gbApplyLock(); return r; });
+            const gbFuture = gbDay > todayStr();   // chấm công cho ngày SAU hôm nay: KHÔNG đẩy báo cáo giao ban / báo cáo P. Điều dưỡng (hôm nay và ngày trước vẫn đẩy bình thường)
+            const gbPromise = gbFuture ? Promise.resolve({ ok: true, skipped: true }) : gbPush(gbDay).then(r => { gbApplyLock(); return r; });
             const saved = {}; entries.forEach(e => saved[e.ten] = e.kyhieu); currentData.forEach(r => { if (r.ten in saved) r.kyhieu = saved[r.ten]; });
             
             document.getElementById('phanGiuongNgayDate').value = ngayInput.value;
@@ -3675,13 +3689,13 @@ btnSaveBottom?.addEventListener('click', async () => {
             loadDay(ngayInput.value);
             setTimeout(() => checkReminders(true), 1500);
             const dtTxt = (res.doiTruc && res.doiTruc.length) ? ` 🔄 Đổi trực so với lịch: ${res.doiTruc.map(x => trucShort(x.ten) + ' (' + (x.lich || '—') + '→' + x.thuc + ')').join(', ')}.` : '';
-            setMsg(saveMessage, '✅ ' + res.message + dtTxt + (gbPast ? ' <span style="opacity:.8">(ngày đã qua: không gửi báo cáo giao ban)</span>' : ' <span style="opacity:.8">⏳ đang đẩy báo cáo...</span>'), 'msg-success');
+            setMsg(saveMessage, '✅ ' + res.message + dtTxt + (gbFuture ? '' : ' <span style="opacity:.8">⏳ đang đẩy báo cáo...</span>'), 'msg-success');
             if (!res.isAdmin && res.toiDa) {   // cảnh báo số lượt sửa còn lại sau MỖI lần gửi (Admin không giới hạn)
                 const con = Math.max(0, res.toiDa - res.luotSua);
                 alert(`⚠️ ${res.guest ? 'Bạn đang chấm công KHÔNG đăng nhập tài khoản.\n\n' : ''}Đã dùng ${res.luotSua}/${res.toiDa} lần sửa bảng công ngày ${ngayInput.value.split('-').reverse().join('/')}.\n` + (con > 0 ? `Còn ${con} lần. Hãy kiểm tra kỹ trước khi gửi lần sau.` : `ĐÃ HẾT LƯỢT — muốn sửa thêm phải liên hệ Admin.`));
             }
             gbPromise.then(gbRes => {
-                if (gbRes && gbRes.skipped) { setMsg(saveMessage, '✅ ' + res.message + dtTxt + ' <span style="opacity:.8">(ngày đã qua: không gửi báo cáo giao ban)</span>', 'msg-success'); return; }
+                if (gbRes && gbRes.skipped) { setMsg(saveMessage, '✅ ' + res.message + dtTxt, 'msg-success'); return; }
                 const warn = (gbRes && !gbRes.ok) ? ' — ⚠️ nhưng báo cáo P. Điều dưỡng chưa đẩy được, bấm "Gửi lại giao ban".' : '';
                 setMsg(saveMessage, '✅ ' + res.message + dtTxt + warn, warn ? 'msg-error' : 'msg-success');
             });
@@ -6658,7 +6672,24 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         gpEachDay(x.tu, x.den, iso => { b++; if (!dnIsOff(iso)) a++; });
         return (a || b) * (half ? 0.5 : 1);
     }
+    function gpRenderUpcoming() {   // danh sách TẤT CẢ người nghỉ phép từ hôm nay trở đi (đầy đủ họ tên, chỉ xem)
+        const box = $('gpUpcoming'), head = $('gpUpHead'); if (!box || !head) return;
+        const today = gpTodayIso(), seen = new Set(), arr = [];
+        ['BS', 'DD'].forEach(n => (gpDn[n] || []).forEach(x => {
+            if (!x || !x.ten || !gpIsLeave(x) || !x.den || x.den < today || seen.has(x.id)) return;
+            seen.add(x.id); arr.push(x);
+        }));
+        arr.sort((a, b) => a.tu.localeCompare(b.tu) || String(a.ten).localeCompare(String(b.ten), 'vi'));
+        head.textContent = `🏖️ Danh sách nghỉ phép từ hôm nay trở đi (${arr.length}) — bấm ✏️ để sửa, 🗑️ để xóa`;
+        box.innerHTML = arr.length ? arr.map(x => {
+            const half = [gpCode('PS'), gpCode('PC')].includes(x.ma), n = gpCountRec(x), dang = x.tu <= today;
+            const can = gpStaff.some(s => trucNorm(s.ten) === trucNorm(x.ten));   // người này có trong danh sách được phép thao tác
+            const btns = can ? `<div style="display:flex; gap:4px; flex:0 0 auto;"><button type="button" data-act="ed" title="Sửa">✏️</button><button type="button" data-act="dl" title="Xóa">🗑️</button></div>` : '';
+            return `<div data-uid="${esc(x.id)}" style="display:flex; justify-content:space-between; align-items:center; gap:6px; border:1px solid #e2e8f0; border-radius:8px; padding:4px 8px; margin-bottom:4px; font-size:.76rem; ${can ? 'cursor:pointer;' : ''} ${dang ? 'background:#fff7ed;' : ''}" ${can ? 'title="Bấm để chọn người này; ✏️ sửa · 🗑️ xóa"' : ''}><div style="flex:1;"><b>${esc(x.ten)}</b>${dang ? ' <span style="color:#c2410c; font-weight:700;">· đang nghỉ</span>' : ''}<div><b>${xlDmy(x.tu)} → ${xlDmy(x.den)}</b> · ${gpNum(n)} ngày${half ? (x.ma === gpCode('PS') ? ' (sáng)' : ' (chiều)') : ''}</div>${x.ghichu ? `<div style="color:#64748b;">${esc(x.ghichu)}</div>` : ''}</div>${btns}</div>`;
+        }).join('') : '<div style="color:#64748b; font-size:.76rem; padding:4px 0;">Chưa có ai đăng ký nghỉ phép từ hôm nay trở đi.</div>';
+    }
     function gpRenderList() {
+        gpRenderUpcoming();
         const st = gpCur(), box = $('gpList'), head = $('gpListHead');
         if (!st) { box.innerHTML = ''; head.textContent = ''; $('gpListBar').style.display = 'none'; return; }
         const nk = trucNorm(st.ten), yr = String(new Date().getFullYear() - 1);
@@ -6751,7 +6782,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         } else {
             tg = `<p class="ln">Thời gian xin nghỉ phép : ${gpNum(pl.total)} ngày, gồm ${pl.ranges.length} đợt:</p>` + pl.ranges.map((r, i) => `<p class="ln ind2">Đợt ${i + 1}: từ ngày ${ds(r.tu)} đến hết ngày ${ds(r.den)} (${gpNum(r.total)} ngày${bt(r.buoi).replace(' (', ', ').replace(')', '')})</p>`).join('');
         }
-        return `<table class="hd"><tr><td class="l">SỞ Y TẾ ĐỒNG NAI<br><b class="u">BỆNH VIỆN PHỔI</b></td><td class="r">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM<br><span class="u">Độc lập – Tự do – Hạnh phúc</span></td></tr></table>
+        return `<table class="hd"><tr><td class="l"><div style="white-space:nowrap;">SỞ Y TẾ ĐỒNG NAI</div><table class="ctr"><tr><td colspan="3" class="cq">BỆNH VIỆN PHỔI</td></tr><tr><td style="width:30%"></td><td class="sh" style="width:40%">&nbsp;</td><td style="width:30%"></td></tr></table></td><td class="r"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="ctr"><tr><td class="ul tn">Độc lập - Tự do - Hạnh phúc</td></tr></table></td></tr></table>
 <h1>ĐƠN XIN NGHỈ PHÉP</h1>
 <p class="ln">Họ và tên : <b>${esc(st.ten)}</b></p>
 <p class="ln">Chức vụ : ${esc(cv)}</p>
@@ -6772,7 +6803,14 @@ ${tg}
         const base = `* { box-sizing: border-box; }
 body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.32; color: #000; margin: 0; }
 .hd { width: 100%; border-collapse: collapse; text-align: center; } .hd td { vertical-align: top; padding: 0; }
-.hd .l { width: 42%; } .hd .r { width: 58%; font-weight: bold; } .u { text-decoration: underline; }
+.hd .l { width: 42%; font-size: 13pt; } .hd .r { width: 58%; } .u { text-decoration: underline; }
+/* Thể thức theo Nghị định 30/2020/NĐ-CP: quốc hiệu in hoa 13pt đậm; tiêu ngữ 14pt đậm, kẻ ngang dài bằng dòng chữ; tên cơ quan in hoa 13pt, kẻ ngang dài 1/3–1/2 dòng tên */
+.qh { font-size: 13pt; font-weight: bold; white-space: nowrap; }
+.tn { font-size: 14pt; font-weight: bold; white-space: nowrap; }
+.ctr { margin: 0 auto; border-collapse: collapse; text-align: center; } .ctr td { padding: 0; }
+.ctr .ul { border-bottom: 1px solid #000; padding-bottom: 1px; white-space: nowrap; }
+.cq { font-size: 13pt; font-weight: bold; white-space: nowrap; padding-bottom: 2px !important; }
+.ctr .sh { border-top: 1px solid #000; font-size: 1pt; line-height: 1pt; height: 1px; }
 h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 .ln { margin: 0; } .ind { margin-left: 52mm; } .ind2 { margin-left: 8mm; }
 .dt { text-align: right; margin: 4px 0 8px; }
@@ -6966,6 +7004,26 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
                 say('✅ ' + (r.message || 'Đã xóa.'), true);
             } else { say('⚠️ ' + ((r && r.message) || 'Xóa thất bại.'), false); gpRenderList(); }
         }
+    });
+
+    // ----- Bấm vào danh sách nghỉ phép toàn khoa: chọn đúng người rồi sửa / xóa (dùng lại logic + giới hạn 3 lần/tuần của danh sách đợt phép) -----
+    function gpSelectPerson(ten) {
+        const k = trucNorm(ten), idx = gpStaff.findIndex(s => trucNorm(s.ten) === k); if (idx < 0) return false;
+        if (+$('gpTen').value !== idx) { $('gpTen').value = String(idx); if (gpEditId) gpResetForm(); gpSetCv(gpCur()); gpRefresh(); gpRenderList(); }
+        return true;
+    }
+    $('gpUpcoming')?.addEventListener('click', e => {
+        if (gpBusy) return;
+        const row = e.target.closest('[data-uid]'); if (!row) return;
+        const msg = $('gpMsg'), say = (t, ok) => { msg.style.color = ok ? '#16a34a' : '#dc2626'; msg.textContent = t; };
+        const rec = [...(gpDn.BS || []), ...(gpDn.DD || [])].find(x => x.id === row.dataset.uid); if (!rec) return;
+        if (!gpSelectPerson(rec.ten)) return say('⚠️ Bạn không có quyền sửa / xóa giấy phép của người này.', false);
+        const btn = e.target.closest('button[data-act]');
+        if (!btn) { say(`Đã chọn ${rec.ten}.`, true); return; }
+        const target = [...$('gpList').querySelectorAll(btn.dataset.act === 'ed' ? 'button.gp-ed' : 'button.gp-dl')].find(b => b.dataset.id === rec.id);
+        if (!target) return say('⚠️ Không tìm thấy đợt phép này trong danh sách của người đó.', false);
+        if (btn.dataset.act === 'ed') { const box = $('gpModal').querySelector('.print-modal'); if (box) box.scrollTo({ top: 0, behavior: 'smooth' }); }
+        target.click();
     });
 
     // ----- Nút đăng nhập trong màn Xếp lịch & đồng bộ sau khi đăng nhập / đăng xuất -----
