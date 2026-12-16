@@ -1358,6 +1358,7 @@
 .xl-t th, .xl-t td { border:1px solid var(--border); padding:3px 2px; text-align:center; min-width:29px; background:#fff; }
 .xl-t th { background:var(--primary); color:#fff; position:sticky; top:0; z-index:2; }
 .xl-t th.we { background:#10b981; }
+.xl-t th.adj { background:#64748b !important; } .xl-t td.adj { opacity:.78; cursor:default; background-image:repeating-linear-gradient(135deg, rgba(100,116,139,.10) 0 6px, transparent 6px 12px); }
 .xl-t td.we { background:#ecfdf5; }
 .xl-t .nm { position:sticky; left:0; z-index:1; text-align:left; min-width:155px; max-width:200px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:4px 6px; font-weight:700; background:#f8fafc; box-shadow:2px 0 4px rgba(15,23,42,.06); }
 .xl-t th.nm { z-index:3; background:var(--primary); }
@@ -5809,6 +5810,41 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         return h + '</div>';
     }
 
+    // ===== Xem trọn tuần T2–CN kể cả khi tuần cắt qua tháng: các ngày của tháng kế bên hiện thêm (chỉ xem, sửa ở tháng đó) =====
+    const xlAdjCache = {};
+    function xlWeekExt(seg) {
+        const y = +xl.thang.slice(0, 4), m = +xl.thang.slice(5, 7), pre = [], post = [];
+        if (seg[0] === 1) { const n = (dow(1) + 6) % 7; if (n) { const pd = new Date(y, m - 1, 0), pl = pd.getDate(); for (let i = n - 1; i >= 0; i--) pre.push({ y: pd.getFullYear(), m: pd.getMonth() + 1, d: pl - i }); } }
+        if (seg[1] === xl.days) { const n = (7 - dow(xl.days)) % 7; if (n) { const nd = new Date(y, m, 1); for (let i = 1; i <= n; i++) post.push({ y: nd.getFullYear(), m: nd.getMonth() + 1, d: i }); } }
+        pre.concat(post).forEach(o => { o.thang = o.y + '-' + p2(o.m); o.iso = o.thang + '-' + p2(o.d); o.dw = new Date(o.y, o.m - 1, o.d).getDay(); });
+        return { pre, post, all: pre.concat(post) };
+    }
+    function xlAdjData(thang) {
+        const e = xlAdjCache[xl.nhom + '|' + thang], fresh = e && !e.loading && Date.now() - e.ts < 60000;
+        if (e && e.ok && fresh) return e;
+        if (!e || (!e.loading && !fresh)) {
+            const key = xl.nhom + '|' + thang, nhom = xl.nhom, cur = xl.thang;
+            xlAdjCache[key] = { loading: true, ts: Date.now() };
+            apiFetch('GET', 'xl_get', { thang, nhom, user: loggedUser || '', token: loggedToken || '' }).then(r => {
+                if (r && r.success) {
+                    const map = {}; Object.keys(r.grid || {}).forEach(n => { map[trucNorm(n)] = r.grid[n]; });
+                    xlAdjCache[key] = { ok: true, ts: Date.now(), map, daiNgay: r.daiNgay || [] };
+                } else xlAdjCache[key] = { ok: false, ts: Date.now() };
+                if (xl.nhom === nhom && xl.thang === cur && xl.view === 'tuan') render();
+            }).catch(() => { xlAdjCache[key] = { ok: false, ts: Date.now() }; });
+        }
+        return null;
+    }
+    function xlExtCell(s, o) {
+        const ad = xlAdjData(o.thang);
+        if (!ad) return '<td class="day-cell ro adj" style="color:#94a3b8;">…</td>';
+        const nk = trucNorm(s.ten), we = (o.dw === 0 || o.dw === 6) ? ' we' : '';
+        const dn = ad.daiNgay.find(x => trucNorm(x.ten) === nk && x.tu <= o.iso && o.iso <= x.den);
+        if (dn) { const sp = xlSpecInfo(dn.ma); return `<td class="day-cell ro adj dn-cell dn-${sp.kind}" title="${esc(sp.label + ' (' + dn.ma + ') · ' + xlDmy(dn.tu) + ' → ' + xlDmy(dn.den))}">${esc(dn.ma)}</td>`; }
+        const c = (ad.map[nk] || {})[o.d] || '';
+        return `<td class="day-cell ro adj${we} ${c ? 'c' + c : ''}" title="Ngày ${p2(o.d)}/${p2(o.m)} thuộc tháng ${o.m}/${o.y} — chỉ xem, sửa ở tháng đó">${CA_LABEL[c] || ''}</td>`;
+    }
+
     function render() {
         syncViewTabs();
         const gridEl = $('xlGrid');
@@ -5826,7 +5862,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             wt.textContent = 'Tháng ' + m + '/' + y;
         } else {
             wt.style.display = '';
-            wt.textContent = 'Tuần ' + (xl.seg + 1) + ': ' + p2(from) + '–' + p2(to) + '/' + p2(m);
+            const wx = xlWeekExt(seg), w0 = wx.pre[0], w1 = wx.post[wx.post.length - 1];
+            wt.textContent = 'Tuần ' + (xl.seg + 1) + ': ' + (w0 || w1 ? `${p2(w0 ? w0.d : from)}/${p2(w0 ? w0.m : m)}–${p2(w1 ? w1.d : to)}/${p2(w1 ? w1.m : m)}` : p2(from) + '–' + p2(to) + '/' + p2(m));
         }
         const lkEl = $('xlLock');
         const adminBtn = xl.isAdmin ? ' <button type="button" id="xlChotToggle" class="xl-lock-btn">⚙️ Cài giờ chốt</button>' : '';
@@ -5852,13 +5889,18 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         }
 
         const modeCls = xl.view === 'tuan' ? 'xl-week' : 'xl-month';
+        const ext = xl.view === 'tuan' ? xlWeekExt(seg) : { pre: [], post: [], all: [] };
+        const thExt = o => `<th class="day-col adj" title="Tháng ${o.m}/${o.y} (chỉ xem)">${p2(o.d)}/${p2(o.m)}<br><span style="font-weight:400;">${DOW_TXT[o.dw]}</span></th>`;
         let h = `<table class="xl-t ${modeCls}"><thead><tr><th class="nm">Họ tên</th>`;
+        ext.pre.forEach(o => { h += thExt(o); });
         for (let d = from; d <= to; d++) h += `<th class="day-col${dow(d) === 0 || dow(d) === 6 ? ' we' : ''}">${d}<br><span style="font-weight:400;">${DOW_TXT[dow(d)]}</span></th>`;
+        ext.post.forEach(o => { h += thExt(o); });
         h += '<th class="col-tot">Tổng tháng</th></tr></thead><tbody>';
         xl.staff.forEach((s, i) => {
-            if (s.hl && !(xl.staff[i - 1] && xl.staff[i - 1].hl)) h += `<tr><td colspan="${to - from + 3}" style="background:#fce7f3; color:#9d174d; font-weight:800; text-align:left; padding:4px 8px;">🧹 Hộ lý — mỗi ngày 1 người, trực 24h</td></tr>`;
+            if (s.hl && !(xl.staff[i - 1] && xl.staff[i - 1].hl)) h += `<tr><td colspan="${to - from + 3 + ext.all.length}" style="background:#fce7f3; color:#9d174d; font-weight:800; text-align:left; padding:4px 8px;">🧹 Hộ lý — mỗi ngày 1 người, trực 24h</td></tr>`;
             const totStr = totalOf(s.ten), dnStr = dnNoteHtml(s.ten);
             h += `<tr><td class="nm" title="${esc(s.ten)} — ${esc(s.cd)}"><div>${esc(s.ten)}${s.hl ? ' <span style="color:#9d174d; font-size:.62rem;">(HL)</span>' : ''}${s.ddhc ? '<span class="xl-ddhc-tag">ĐDHC</span>' : ''}</div><div class="xl-nm-tot">${totStr}</div>${(s.ck || []).length ? `<div style="color:#b45309; font-size:.58rem; font-weight:700;">${ckNote(s)}</div>` : ''}${dnStr ? `<div class="xl-dn-note">${dnStr}</div>` : ''}</td>`;
+            ext.pre.forEach(o => { h += xlExtCell(s, o); });
             for (let d = from; d <= to; d++) {
                 const cs = ckAt(s, d);
                 if (cs) { h += `<td class="day-cell ro lk" style="background:#e2e8f0; color:#64748b; font-size:.6rem; font-weight:700;" title="${esc(cs.st === 'den' ? 'Chưa chuyển tới khoa' : 'Đã chuyển đi ' + (cs.khoa || ''))}">${cs.st === 'den' ? 'TK' : 'CK'}</td>`; continue; }
@@ -5872,12 +5914,15 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
                 const c = (xl.grid[s.ten] || {})[d] || '';
                 h += `<td class="day-cell ${xl.canEdit && !isLocked(d) ? 'c' : 'ro'} ${isLocked(d) ? 'lk ' : ''}${dow(d) === 0 || dow(d) === 6 ? 'we ' : ''}${c ? 'c' + c : ''} ${warnAt(s.ten, d) ? 'warn' : ''} ${c && c !== 'P' && dayProblem(d) ? 'bad' : ''}" data-i="${i}" data-d="${d}">${CA_LABEL[c] || ''}</td>`;
             }
+            ext.post.forEach(o => { h += xlExtCell(s, o); });
             h += `<td class="tot">${totStr}</td></tr>`;
         });
-        if (!xl.staff.length) h += `<tr><td colspan="${to - from + 3}" style="padding:16px; color:#64748b;">Chưa có nhân viên nhóm này trong bảng chấm công tháng ${m}/${y}.</td></tr>`;
+        if (!xl.staff.length) h += `<tr><td colspan="${to - from + 3 + ext.all.length}" style="padding:16px; color:#64748b;">Chưa có nhân viên nhóm này trong bảng chấm công tháng ${m}/${y}.</td></tr>`;
         h += '</tbody><tfoot>';
         [['N', '☀️ Ngày'], ['D', '🌙 Đêm'], ['24', '⏱️ 24h']].forEach(([ca, lb]) => {
             h += `<tr><td class="nm" style="background:#f1f5f9;">${lb}</td>`;
+            const extCnt = o => { const ad = xlAdjData(o.thang); if (!ad) return '<td></td>'; const n = xl.staff.filter(s => !s.hl && ((ad.map[trucNorm(s.ten)] || {})[o.d]) === ca).length; return `<td class="adj">${n || ''}</td>`; };
+            ext.pre.forEach(o => { h += extCnt(o); });
             for (let d = from; d <= to; d++) {
                 const cntCa = xl.staff.filter(s => !s.hl && ((xl.grid[s.ten] || {})[d]) === ca).length;
                 const k = counts(d, null);
@@ -5886,23 +5931,30 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
                 else if (ca === 'D') tfCls = k.dd + k.c > xl.so ? ' tf-bad' : (k.dd + k.c === xl.so ? ' tf-ok' : '');
                 h += `<td class="${tfCls.trim()}">${cntCa || ''}</td>`;
             }
+            ext.post.forEach(o => { h += extCnt(o); });
             h += '<td class="col-tot"></td></tr>';
         });
         if (xl.staff.some(s => s.hl)) {
             h += '<tr><td class="nm" style="background:#fce7f3;">🧹 Hộ lý</td>';
+            const extHl = o => { const ad = xlAdjData(o.thang); if (!ad) return '<td></td>'; const n = xl.staff.filter(s => s.hl && ((ad.map[trucNorm(s.ten)] || {})[o.d]) === '24').length; return `<td class="adj">${n || ''}</td>`; };
+            ext.pre.forEach(o => { h += extHl(o); });
             for (let d = from; d <= to; d++) {
                 const cntHl = xl.staff.filter(s => s.hl && ((xl.grid[s.ten] || {})[d]) === '24').length;
                 h += `<td class="${cntHl > 1 ? 'tf-bad' : (cntHl === 1 ? 'tf-ok' : '')}">${cntHl || ''}</td>`;
             }
+            ext.post.forEach(o => { h += extHl(o); });
             h += '<td class="col-tot"></td></tr>';
         }
         const hasSpecial = xl.staff.some(s => { const g = xl.grid[s.ten] || {}; for (let d = from; d <= to; d++) if (g[d] === 'P' || dnAt(s.ten, d)) return true; return false; });
         if (hasSpecial) {
             h += '<tr><td class="nm" style="background:#ecfeff; color:#155e75;">📋 Phép / Dài ngày</td>';
+            const extSp = o => { const ad = xlAdjData(o.thang); if (!ad) return '<td></td>'; const n = xl.staff.filter(s => { const nk = trucNorm(s.ten); return ((ad.map[nk] || {})[o.d]) === 'P' || ad.daiNgay.some(x => trucNorm(x.ten) === nk && x.tu <= o.iso && o.iso <= x.den); }).length; return `<td class="adj" style="${n ? 'background:#cffafe; color:#155e75;' : ''}">${n || ''}</td>`; };
+            ext.pre.forEach(o => { h += extSp(o); });
             for (let d = from; d <= to; d++) {
                 const cntS = xl.staff.filter(s => ((xl.grid[s.ten] || {})[d]) === 'P' || !!dnAt(s.ten, d)).length;
                 h += `<td style="${cntS ? 'background:#cffafe; color:#155e75;' : ''}">${cntS || ''}</td>`;
             }
+            ext.post.forEach(o => { h += extSp(o); });
             h += '<td class="col-tot"></td></tr>';
         }
         gridEl.innerHTML = h + '</tfoot></table>';
@@ -6015,7 +6067,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const r = await apiFetch('POST', 'xl_save', { thang: xl.thang, nhom: xl.nhom, data: JSON.stringify(data), so_nguoi: xl.so, user: loggedUser || '', token: loggedToken || '' });
         xl.busy = false;
         if (r && r.success) {
-            xl.dirty = false; updBtns(); say('✅ ' + r.message);
+            xl.dirty = false; updBtns(); say('✅ ' + r.message); Object.keys(xlAdjCache).forEach(k => delete xlAdjCache[k]);
             if ($('lichTrucModal')?.style.display === 'flex' && typeof loadLichTrucData === 'function') loadLichTrucData();
         } else say((r && r.message) || 'Lưu thất bại', true);
     }
@@ -6621,7 +6673,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const map = {}; if (!st || !tu) return map;
         const yr = tu.slice(0, 4), from = yr + '-01-01', nk = trucNorm(st.ten);
         const pd = new Date(tu + 'T00:00:00'); pd.setDate(pd.getDate() - 1);
-        const prev = gpIsoOf(pd), half = [gpCode('PS'), gpCode('PC')];
+        const today = gpTodayIso();
+        const prev = gpIsoOf(pd) < today ? gpIsoOf(pd) : today, half = [gpCode('PS'), gpCode('PC')];   // "đã nghỉ" = trước ngày bắt đầu tờ này VÀ không quá hôm nay (phép đăng ký cho ngày chưa tới thì chưa tính)
         (gpDn[st.nhom] || []).forEach(x => {
             if (trucNorm(x.ten) !== nk || !gpIsLeave(x)) return;
             const a = x.tu > from ? x.tu : from, b = x.den < prev ? x.den : prev;
@@ -6642,12 +6695,23 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             const nv = (res.employees || res.data || []).find(e => e && e.ten && trucNorm(e.ten) === nk); if (!nv) return;
             const dd = nv.days || nv.chamcong || {};
             for (let d = 1; d <= dim; d++) {
-                const iso = months[i] + '-' + p2(d); if (iso >= tu) break;
-                const w = (typeof bcWeight === 'function' ? bcWeight(dd[d]) : null);
+                const iso = months[i] + '-' + p2(d); if (iso >= tu || iso > gpTodayIso()) break;   // chỉ tính ngày đã qua / hôm nay
+                let w = (typeof bcWeight === 'function' ? bcWeight(dd[d]) : null);
+                if (!w && String(dd[d] || '').trim().toUpperCase() === 'P/+') w = { phep: 0.5 };   // sáng phép / chiều làm
                 if (w && w.phep) map[iso] = Math.max(map[iso] || 0, w.phep);
             }
         });
+        gpPriorDetailTxt = gpPriorDetail(map);
         return Object.values(map).reduce((t, v) => t + v, 0);
+    }
+    let gpPriorDetailTxt = '';
+    function gpPriorDetail(map) {   // gom các ngày đã tính thành đoạn: "05/01–09/01 (5)"
+        const ks = Object.keys(map).sort(); if (!ks.length) return 'Chưa có ngày phép nào đã nghỉ trong năm.';
+        const out = []; let a = ks[0], b = ks[0], sum = map[ks[0]];
+        const next = iso => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + 1); return gpIsoOf(d); };
+        const push = () => out.push((a === b ? xlDm(a) : xlDm(a) + '–' + xlDm(b)) + ' (' + gpNum(sum) + ')');
+        for (let i = 1; i < ks.length; i++) { if (ks[i] === next(b)) { b = ks[i]; sum += map[ks[i]]; } else { push(); a = b = ks[i]; sum = map[ks[i]]; } }
+        push(); return 'Đã tính: ' + out.join(', ');
     }
     let gpPriorSeq = 0, gpPriorP = Promise.resolve();
     function gpFillPrior() {   // tự điền ô "Đã nghỉ trong năm" (hiện ngay số từ Lịch dài ngày, rồi cập nhật khi có Chấm công)
@@ -6655,7 +6719,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (pl.err || !st) return gpPriorP;
         $('gpDaNghi').value = String(gpPrior(st, pl.tu));
         $('gpDaNghi').title = 'Đang cập nhật từ Chấm công…';
-        gpPriorP = gpPriorAsync(st, pl.tu).then(n => { if (seq === gpPriorSeq && $('gpAutoNghi').checked) { $('gpDaNghi').value = String(n); $('gpDaNghi').title = 'Tự lấy từ Lịch dài ngày + Chấm công (ký hiệu phép)'; } }).catch(() => {});
+        gpPriorP = gpPriorAsync(st, pl.tu).then(n => { if (seq === gpPriorSeq && $('gpAutoNghi').checked) { $('gpDaNghi').value = String(n); $('gpDaNghi').title = 'Tự lấy từ Lịch dài ngày + Chấm công (chỉ ngày đã nghỉ, đến hôm nay). ' + gpPriorDetailTxt; } }).catch(() => {});
         return gpPriorP;
     }
     const gpIsLeave = x => [gpCode('P'), gpCode('PS'), gpCode('PC')].includes(x.ma) || xlSpecInfo(x.ma).kind === 'P';
