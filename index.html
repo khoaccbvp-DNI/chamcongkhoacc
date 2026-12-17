@@ -424,7 +424,8 @@
     
         /* ===== ADMIN: popup + số đơn chờ duyệt ở góc nút tài khoản ===== */
         #btnOpenLogin { position:relative; overflow:visible; }
-        #btnOpenLogin[data-pend]::after { content:attr(data-pend); position:absolute; top:-7px; right:-7px; min-width:19px; height:19px; padding:0 5px; border-radius:10px; background:#dc2626; color:#fff; font-size:.7rem; font-weight:800; line-height:19px; text-align:center; border:2px solid #fff; box-sizing:content-box; animation:reqPulse 1.8s ease-in-out infinite; pointer-events:none; }
+        .req-badge { position:absolute; top:-8px; right:-8px; min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:#dc2626; color:#fff; font-size:.72rem; font-weight:800; line-height:20px; text-align:center; border:2px solid #fff; box-sizing:content-box; cursor:pointer; animation:reqPulse 1.8s ease-in-out infinite; z-index:2; }
+        .req-badge:hover { background:#b91c1c; }
         .ntf-k-req .ntf-head { background:linear-gradient(135deg,#1d4ed8,#3b82f6); }
         .ntf-k-req .ntf-foot { display:flex; gap:8px; }
         .ntf-k-req .ntf-foot button { background:#1d4ed8; } .ntf-k-req .ntf-foot button.ghost { background:#e2e8f0; color:#334155; flex:0 0 38%; }
@@ -8334,11 +8335,23 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
             }).sort((a, b) => String(a.tu).localeCompare(String(b.tu)));
         } catch (e) { return null; }
     }
+    let badge = null;
     function setBadge() {
         if (!btn) return;
-        if (isAdm() && pending.length) { btn.setAttribute('data-pend', pending.length > 99 ? '99+' : pending.length); btn.title = pending.length + ' đơn nghỉ phép đang chờ duyệt — bấm để xử lý'; }
-        else { btn.removeAttribute('data-pend'); if (/đơn nghỉ phép đang chờ/.test(btn.title || '')) btn.removeAttribute('title'); }
+        if (isAdm() && pending.length) {
+            if (!badge) {
+                badge = document.createElement('span'); badge.className = 'req-badge'; badge.setAttribute('role', 'button'); badge.tabIndex = 0;
+                badge.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); if (pending.length) show(pending); });
+                badge.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); if (pending.length) show(pending); } });
+            }
+            badge.textContent = pending.length > 99 ? '99+' : String(pending.length);
+            badge.title = pending.length + ' đơn nghỉ phép đang chờ duyệt — bấm để xem';
+            badge.setAttribute('aria-label', badge.title);
+            if (badge.parentNode !== btn) btn.appendChild(badge);
+        } else if (badge && badge.parentNode) badge.parentNode.removeChild(badge);
     }
+    // checkLoginUI() vẽ lại nội dung nút tài khoản làm mất huy hiệu -> gắn lại
+    if (btn) new MutationObserver(() => { if (badge && isAdm() && pending.length && badge.parentNode !== btn) btn.appendChild(badge); else if (badge && badge.parentNode === btn && !(isAdm() && pending.length)) setBadge(); }).observe(btn, { childList: true });
     function show(list) {
         open = true;
         $('reqTitle').textContent = list.length === 1 ? 'Có 1 đơn nghỉ phép mới chờ duyệt' : `Có ${list.length} đơn nghỉ phép mới chờ duyệt`;
@@ -8362,8 +8375,6 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     $('reqBody').addEventListener('click', e => { if (e.target.closest('[data-go]')) { hide(); goResolve(); } });
     $('reqLater').addEventListener('click', hide); $('reqX').addEventListener('click', hide);
     document.addEventListener('keydown', e => { if (open && e.key === 'Escape') hide(); });
-    // bấm nút tài khoản khi còn đơn chờ -> nhảy thẳng tới danh sách chờ duyệt
-    btn && btn.addEventListener('click', () => { if (isAdm() && pending.length && $('adminPanelModal').style.display !== 'flex') setTimeout(goResolve, 0); });
 
     async function tick(force) {
         const w = loggedUser + '|' + loggedToken;
