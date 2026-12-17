@@ -2436,6 +2436,17 @@ function logHistory(action, params) {
     } catch (e) {}
 }
 
+// ===== DUYỆT PHÉP: dấu duyệt lưu ở đầu ô ghi chú của lịch dài ngày: "[DUYỆT admin|17/12/2026] lý do" (không cần sửa máy chủ). Duyệt xong chỉ Admin mới sửa / xóa được =====
+const dnDuyet = {};   // id lịch dài ngày -> { by, at }
+const DN_MARK_RE = /^\[DUYỆT ([^|\]]*)\|([^\]]*)\]\s*/;
+function dnMark(ghichu, dy) { const g = String(ghichu || '').replace(DN_MARK_RE, '').trim(); return dy ? ('[DUYỆT ' + dy.by + '|' + dy.at + '] ' + g).trim() : g; }
+function dnNormList(list) {
+    (list || []).forEach(x => {
+        const m = String(x.ghichu || '').match(DN_MARK_RE);
+        if (m) { x.duyet = { by: m[1], at: m[2] }; x.ghichu = String(x.ghichu).replace(DN_MARK_RE, '').trim(); dnDuyet[x.id] = x.duyet; }
+        else { x.duyet = null; delete dnDuyet[x.id]; }
+    });
+}
 async function apiFetch(method, action, params={}) {
     try {
         let q = new URLSearchParams();
@@ -2455,6 +2466,7 @@ async function apiFetch(method, action, params={}) {
         let text = await res.text();
         try {
             const out = JSON.parse(text);
+            if (out && Array.isArray(out.daiNgay)) dnNormList(out.daiNgay);   // tách dấu duyệt khỏi ghi chú
             if (method !== 'GET' && out && out.success) logHistory(action, params);
             return out;
         } catch(e) {
@@ -6467,8 +6479,11 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         dnUpdateDaysCount();
         dnSyncPresetHighlight();
     }
+    const dnLocked = x => !!(x && x.duyet) && !gpIsAdm();   // đã duyệt: chỉ Admin sửa / xóa
+    const DN_LOCK_MSG = '🔒 Phép này đã được Admin duyệt — chỉ Admin mới sửa / xóa được.';
     function dnLoadToForm(rec) {
         if (!rec || !xl.canEdit) return;
+        if (dnLocked(rec)) { alert(DN_LOCK_MSG); return; }
         dnOv = {}; dnCalOpen = null;
         $('xlDnEditId').value = rec.id;
         if (![...$('xlDnTen').options].some(o => o.value === rec.ten)) {
@@ -6500,7 +6515,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         $('xlDnList').innerHTML = arr.map(x => {
             const sp = xlSpecInfo(x.ma);
             const days = Math.max(1, Math.round((new Date(x.den + 'T00:00:00') - new Date(x.tu + 'T00:00:00')) / 86400000) + 1);
-            return `<div class="xl-dn-item"><div class="xl-dn-item-l"><div><span class="lt-dn-tag xl-lt-${sp.kind}">${sp.icon} ${esc(x.ma)}</span><b>${esc(x.ten)}</b> <span style="color:#64748b;">· ${esc(sp.label)}</span></div><div style="font-size:.73rem; color:#334155; margin-top:2px;">📅 ${xlDmy(x.tu)} → ${xlDmy(x.den)} <b>(${days} ngày)</b>${x.ghichu ? ' · ' + esc(x.ghichu) : ''}</div></div>${xl.canEdit ? `<div class="xl-dn-item-acts"><button type="button" class="edit" data-id="${esc(x.id)}" title="Sửa">✏️</button><button type="button" class="del" data-id="${esc(x.id)}" title="Xóa">🗑️</button></div>` : ''}</div>`;
+            return `<div class="xl-dn-item"><div class="xl-dn-item-l"><div><span class="lt-dn-tag xl-lt-${sp.kind}">${sp.icon} ${esc(x.ma)}</span><b>${esc(x.ten)}</b> <span style="color:#64748b;">· ${esc(sp.label)}</span></div><div style="font-size:.73rem; color:#334155; margin-top:2px;">📅 ${xlDmy(x.tu)} → ${xlDmy(x.den)} <b>(${days} ngày)</b>${x.ghichu ? ' · ' + esc(x.ghichu) : ''}${x.duyet ? ` · <b style="color:#15803d;">✅ Đã duyệt (${esc(x.duyet.by)}, ${esc(x.duyet.at)})</b>` : ''}</div></div>${xl.canEdit && !dnLocked(x) ? `<div class="xl-dn-item-acts"><button type="button" class="edit" data-id="${esc(x.id)}" title="Sửa">✏️</button><button type="button" class="del" data-id="${esc(x.id)}" title="Xóa">🗑️</button></div>` : ''}</div>`;
         }).join('');
     }
     function openDnModal(editId) {
@@ -6549,6 +6564,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const sayDn = (t, ok) => { msg.style.color = ok ? '#16a34a' : '#dc2626'; msg.textContent = t; };
         if (!ten || !ma || !tu || !den) return sayDn('⚠️ Nhập đủ nhân viên, ký hiệu và Từ ngày / Đến ngày.', false);
         if (tu > den) return sayDn('⚠️ Từ ngày phải nhỏ hơn hoặc bằng Đến ngày.', false);
+        if (id && dnLocked(xl.daiNgay.find(x => x.id === id))) return sayDn(DN_LOCK_MSG, false);
+        const dy0 = id ? (dnDuyet[id] || null) : null;   // sửa lịch đã duyệt (Admin): giữ nguyên dấu duyệt
         const segs = dnSegments();
         if (!segs.length) return sayDn('⚠️ Chưa chọn ngày nào trong bảng.' + (id ? ' Muốn bỏ cả lịch này, bấm 🗑️ trong danh sách.' : ''), false);
         this.disabled = true; const oldTxt = this.textContent; this.textContent = '⏳ Đang lưu…';
@@ -6557,7 +6574,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             for (let i = 0; i < segs.length; i++) {
                 if (segs.length > 1) this.textContent = `⏳ Đang lưu ${i + 1}/${segs.length}…`;
                 const g = segs[i];
-                const r = await apiFetch('POST', 'xl_dn_save', { id: i === 0 ? id : '', nhom: xl.nhom, ten, ma: g.ma, tu: g.tu, den: g.den, ghichu, user: loggedUser || '', token: loggedToken || '' });
+                const r = await apiFetch('POST', 'xl_dn_save', { id: i === 0 ? id : '', nhom: xl.nhom, ten, ma: g.ma, tu: g.tu, den: g.den, ghichu: dnMark(ghichu, dy0), user: loggedUser || '', token: loggedToken || '' });
                 if (!r || !r.success) { err = (r && r.message) || 'Lưu thất bại.'; break; }
                 done++; lastMsg = r.message; xl.daiNgay = r.daiNgay || xl.daiNgay;
             }
@@ -6579,6 +6596,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const rec = xl.daiNgay.find(x => x.id === btn.dataset.id); if (!rec) return;
         if (btn.classList.contains('edit')) { dnLoadToForm(rec); return; }
         if (btn.classList.contains('del')) {
+            if (dnLocked(rec)) { alert(DN_LOCK_MSG); return; }
             if (!confirm(`Xóa lịch ${rec.ma} của ${rec.ten} (${xlDmy(rec.tu)} → ${xlDmy(rec.den)})?`)) return;
             btn.disabled = true; btn.textContent = '⏳';
             const r = await apiFetch('POST', 'xl_dn_del', { id: rec.id, nhom: xl.nhom, user: loggedUser || '', token: loggedToken || '' });
@@ -6813,12 +6831,13 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             seen.add(x.id); arr.push(x);
         }));
         arr.sort((a, b) => a.tu.localeCompare(b.tu) || String(a.ten).localeCompare(String(b.ten), 'vi'));
-        head.textContent = `🏖️ Danh sách nghỉ phép từ hôm nay trở đi (${arr.length}) — bấm 🖨️ để in, ✏️ để sửa, 🗑️ để xóa`;
+        head.textContent = `🏖️ Danh sách nghỉ phép từ hôm nay trở đi (${arr.length}) — 🖨️ in · ✏️ sửa · 🗑️ xóa` + (gpIsAdm() ? ' · ✅ duyệt' : '') + ' (phép đã duyệt chỉ Admin sửa/xóa)';
         box.innerHTML = arr.length ? arr.map(x => {
             const half = [gpCode('PS'), gpCode('PC')].includes(x.ma), n = gpCountRec(x), dang = x.tu <= today;
             const can = gpStaff.some(s => trucNorm(s.ten) === trucNorm(x.ten));   // người này có trong danh sách được phép thao tác
-            const btns = can ? `<div style="display:flex; gap:4px; flex:0 0 auto;"><button type="button" data-act="pr" title="In đơn xin nghỉ phép">🖨️</button><button type="button" data-act="ed" title="Sửa">✏️</button><button type="button" data-act="dl" title="Xóa">🗑️</button></div>` : '';
-            return `<div data-uid="${esc(x.id)}" style="display:flex; justify-content:space-between; align-items:center; gap:6px; border:1px solid #e2e8f0; border-radius:8px; padding:4px 8px; margin-bottom:4px; font-size:.76rem; ${can ? 'cursor:pointer;' : ''} ${dang ? 'background:#fff7ed;' : ''}" ${can ? 'title="Bấm để chọn người này; ✏️ sửa · 🗑️ xóa"' : ''}><div style="flex:1;"><b>${esc(x.ten)}</b>${dang ? ' <span style="color:#c2410c; font-weight:700;">· đang nghỉ</span>' : ''}<div><b>${xlDmy(x.tu)} → ${xlDmy(x.den)}</b> · ${gpNum(n)} ngày${half ? (x.ma === gpCode('PS') ? ' (sáng)' : ' (chiều)') : ''}</div>${x.ghichu ? `<div style="color:#64748b;">${esc(x.ghichu)}</div>` : ''}</div>${btns}</div>`;
+            const lockedX = dnLocked(x), apBtn = gpIsAdm() ? `<button type="button" data-act="${x.duyet ? 'un' : 'ap'}" title="${x.duyet ? 'Bỏ duyệt' : 'Duyệt phép'}">${x.duyet ? '↩️' : '✅'}</button>` : '';
+            const btns = can ? `<div style="display:flex; gap:4px; flex:0 0 auto;">${apBtn}<button type="button" data-act="pr" title="In đơn xin nghỉ phép">🖨️</button>${lockedX ? '<span title="Đã duyệt: chỉ Admin sửa / xóa" style="padding:0 4px;">🔒</span>' : '<button type="button" data-act="ed" title="Sửa">✏️</button><button type="button" data-act="dl" title="Xóa">🗑️</button>'}</div>` : '';
+            return `<div data-uid="${esc(x.id)}" style="display:flex; justify-content:space-between; align-items:center; gap:6px; border:1px solid #e2e8f0; border-radius:8px; padding:4px 8px; margin-bottom:4px; font-size:.76rem; ${can ? 'cursor:pointer;' : ''} ${dang ? 'background:#fff7ed;' : ''}" ${can ? 'title="Bấm để chọn người này; ✏️ sửa · 🗑️ xóa"' : ''}><div style="flex:1;"><b>${esc(x.ten)}</b>${dang ? ' <span style="color:#c2410c; font-weight:700;">· đang nghỉ</span>' : ''}${x.duyet ? ' <span style="color:#15803d; font-weight:700;">· ✅ đã duyệt</span>' : ' <span style="color:#a16207;">· chờ duyệt</span>'}<div><b>${xlDmy(x.tu)} → ${xlDmy(x.den)}</b> · ${gpNum(n)} ngày${half ? (x.ma === gpCode('PS') ? ' (sáng)' : ' (chiều)') : ''}</div>${x.ghichu ? `<div style="color:#64748b;">${esc(x.ghichu)}</div>` : ''}</div>${btns}</div>`;
         }).join('') : '<div style="color:#64748b; font-size:.76rem; padding:4px 0;">Chưa có ai đăng ký nghỉ phép từ hôm nay trở đi.</div>';
     }
     function gpRenderList() {
@@ -6831,7 +6850,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         $('gpListBar').style.display = arr.length ? 'flex' : 'none';
         box.innerHTML = arr.length ? arr.map(x => {
             const half = [gpCode('PS'), gpCode('PC')].includes(x.ma), n = gpCountRec(x);
-            return `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; border:1px solid #e2e8f0; border-radius:8px; padding:4px 8px; margin-bottom:4px; font-size:.76rem; ${gpEditId === x.id ? 'background:#fffbeb;' : ''}"><label style="display:flex; gap:6px; align-items:flex-start; cursor:pointer; flex:1;"><input type="checkbox" class="gp-sel" data-id="${esc(x.id)}" style="width:auto; margin-top:2px;"><span><b>${xlDmy(x.tu)} → ${xlDmy(x.den)}</b> · ${gpNum(n)} ngày${half ? (x.ma === gpCode('PS') ? ' (sáng)' : ' (chiều)') : ''}<div style="color:#64748b;">${esc(x.ghichu || '')}</div></span></label><div style="display:flex; gap:4px; flex:0 0 auto;"><button type="button" class="gp-ed" data-id="${esc(x.id)}" title="Sửa">✏️</button><button type="button" class="gp-dl" data-id="${esc(x.id)}" title="Xóa">🗑️</button></div></div>`;
+            return `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; border:1px solid #e2e8f0; border-radius:8px; padding:4px 8px; margin-bottom:4px; font-size:.76rem; ${gpEditId === x.id ? 'background:#fffbeb;' : ''}"><label style="display:flex; gap:6px; align-items:flex-start; cursor:pointer; flex:1;"><input type="checkbox" class="gp-sel" data-id="${esc(x.id)}" style="width:auto; margin-top:2px;"><span><b>${xlDmy(x.tu)} → ${xlDmy(x.den)}</b> · ${gpNum(n)} ngày${half ? (x.ma === gpCode('PS') ? ' (sáng)' : ' (chiều)') : ''}${x.duyet ? ` <b style="color:#15803d;">✅ Đã duyệt (${esc(x.duyet.by)}, ${esc(x.duyet.at)})</b>` : ''}<div style="color:#64748b;">${esc(x.ghichu || '')}</div></span></label><div style="display:flex; gap:4px; flex:0 0 auto;">${gpIsAdm() ? `<button type="button" class="${x.duyet ? 'gp-un' : 'gp-ap'}" data-id="${esc(x.id)}" title="${x.duyet ? 'Bỏ duyệt' : 'Duyệt phép'}">${x.duyet ? '↩️' : '✅'}</button>` : ''}${dnLocked(x) ? '<span title="Đã duyệt: chỉ Admin sửa / xóa" style="padding:0 4px;">🔒</span>' : `<button type="button" class="gp-ed" data-id="${esc(x.id)}" title="Sửa">✏️</button><button type="button" class="gp-dl" data-id="${esc(x.id)}" title="Xóa">🗑️</button>`}</div></div>`;
         }).join('') : '<div style="color:#64748b; font-size:.76rem; padding:4px 0;">Chưa có giấy phép nào.</div>';
     }
     function gpResetForm() {
@@ -7007,6 +7026,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         const msg = $('gpMsg'), say = (t, ok) => { msg.style.color = ok ? '#16a34a' : '#dc2626'; msg.textContent = t; };
         const st = gpCur(), pl = gpPlan(), lyDo = $('gpLyDoText').value.trim(), cv = $('gpCvText').value.trim();
         if (!st) return say('⚠️ Chọn nhân viên.', false);
+        if (gpEditId && dnLocked((gpDn[st.nhom] || []).find(x => x.id === gpEditId))) return say(DN_LOCK_MSG, false);   // phép đã duyệt: chỉ Admin sửa
         if (gpEditId && gpChgLeft(st) <= 0) return say(gpChgMsg(st), false);
         if (pl.err) return say('⚠️ ' + pl.err, false);
         if (!pl.total) return say('⚠️ Các đợt này toàn T7 / CN / lễ, không có ngày nghỉ phép nào.', false);
@@ -7024,12 +7044,13 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         const daNghi = $('gpDaNghi').value === '' ? '' : +$('gpDaNghi').value;
         let win = null; if (mode === 'print') { try { win = window.open('', '_blank'); } catch (e) { win = null; } }   // mở sẵn khi bấm để không bị chặn popup
         gpBusy = true; const btns = ['gpGo', 'gpPdf', 'gpDoc'].map($), old = btns.map(b => b.textContent); btns.forEach(b => b.disabled = true);
+        const dyKeep = gpEditId ? (dnDuyet[gpEditId] || null) : null;   // Admin sửa đợt đã duyệt: giữ dấu duyệt
         const segs = pl.ranges.flatMap(r => r.segs); let err = '', done = 0, first = true;
         try {
             for (let i = 0; i < segs.length; i++) {
                 say(`⏳ Đang lưu ${i + 1}/${segs.length}…`, true);
                 const g = segs[i];
-                const r = await apiFetch('POST', 'xl_dn_save', { id: first ? gpEditId : '', nhom: st.nhom, ten: st.ten, ma: g.ma, tu: g.tu, den: g.den, ghichu: lyDo, user: loggedUser || '', token: loggedToken || '' });
+                const r = await apiFetch('POST', 'xl_dn_save', { id: first ? gpEditId : '', nhom: st.nhom, ten: st.ten, ma: g.ma, tu: g.tu, den: g.den, ghichu: dnMark(lyDo, dyKeep), user: loggedUser || '', token: loggedToken || '' });
                 first = false;
                 if (!r || !r.success) { err = (r && r.message) || 'Lưu thất bại.'; break; }
                 done++;
@@ -7125,6 +7146,8 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         const btn = e.target.closest('button[data-id]'); if (!btn || gpBusy) return;
         const st = gpCur(), rec = st && (gpDn[st.nhom] || []).find(x => x.id === btn.dataset.id); if (!rec) return;
         const msg = $('gpMsg'), say = (t, ok) => { msg.style.color = ok ? '#16a34a' : '#dc2626'; msg.textContent = t; };
+        if (btn.classList.contains('gp-ap') || btn.classList.contains('gp-un')) { await gpDuyet(st, rec, btn.classList.contains('gp-ap'), say); return; }
+        if (dnLocked(rec)) return say(DN_LOCK_MSG, false);
         if (gpChgLeft(st) <= 0) return say(gpChgMsg(st), false);
         if (btn.classList.contains('gp-ed')) { gpStartEdit(rec); say('✏️ Đang sửa 1 đợt — chỉnh xong bấm "Cập nhật & …".', true); return; }
         if (btn.classList.contains('gp-dl')) {
@@ -7149,6 +7172,17 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         if (+$('gpTen').value !== idx) { $('gpTen').value = String(idx); if ($('gpNoi')) $('gpNoi').value = ''; if (gpEditId) gpResetForm(); gpSetCv(gpCur()); gpRefresh(); gpRenderList(); }
         return true;
     }
+    async function gpDuyet(st, rec, on, say) {   // Admin duyệt / bỏ duyệt 1 đợt phép
+        if (!gpIsAdm()) return say('⚠️ Chỉ Admin mới duyệt được phép.', false);
+        if (gpBusy) return; gpBusy = true; say(on ? '⏳ Đang duyệt…' : '⏳ Đang bỏ duyệt…', true);
+        const d = new Date(), dy = on ? { by: loggedUser || 'admin', at: p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() } : null;
+        let r = null; try { r = await apiFetch('POST', 'xl_dn_save', { id: rec.id, nhom: st.nhom, ten: rec.ten, ma: rec.ma, tu: rec.tu, den: rec.den, ghichu: dnMark(rec.ghichu, dy), user: loggedUser || '', token: loggedToken || '' }); } catch (ex) { r = { success: false, message: ex.message }; }
+        gpBusy = false;
+        if (r && r.success) {
+            gpDn[st.nhom] = r.daiNgay || gpDn[st.nhom]; if (st.nhom === xl.nhom) xl.daiNgay = gpDn[st.nhom];
+            gpRenderList(); say(on ? `✅ Đã duyệt phép của ${rec.ten} (${xlDmy(rec.tu)} → ${xlDmy(rec.den)}). Từ giờ chỉ Admin sửa / xóa được.` : `↩️ Đã bỏ duyệt phép của ${rec.ten}.`, true);
+        } else say('⚠️ ' + ((r && r.message) || 'Không lưu được.'), false);
+    }
     $('gpUpcoming')?.addEventListener('click', async e => {
         if (gpBusy) return;
         const row = e.target.closest('[data-uid]'); if (!row) return;
@@ -7157,6 +7191,8 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         if (!gpSelectPerson(rec.ten)) return say('⚠️ Bạn không có quyền sửa / xóa giấy phép của người này.', false);
         const btn = e.target.closest('button[data-act]');
         if (!btn) { say(`Đã chọn ${rec.ten}.`, true); return; }
+        if (btn.dataset.act === 'ap' || btn.dataset.act === 'un') { await gpDuyet(gpCur(), rec, btn.dataset.act === 'ap', say); return; }
+        if ((btn.dataset.act === 'ed' || btn.dataset.act === 'dl') && dnLocked(rec)) return say(DN_LOCK_MSG, false);
         if (btn.dataset.act === 'pr') {   // in đơn của đúng đợt phép này (không tính vào giới hạn sửa/xóa)
             const st = gpCur(), mode = 'print';
             const r1 = { tu: rec.tu, den: rec.den, buoi: rec.ma === gpCode('PS') ? 'am' : rec.ma === gpCode('PC') ? 'pm' : 'full', total: gpCountRec(rec) };
