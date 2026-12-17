@@ -625,6 +625,7 @@
         <div class="adm-tabs" id="admTabs">
             <button type="button" class="adm-tab active" data-tab="settings">⚙️ Cài đặt</button>
             <button type="button" class="adm-tab" data-tab="emp">👥 Nhân viên</button>
+            <button type="button" class="adm-tab" data-tab="leave">🏖️ Nghỉ phép</button>
             <button type="button" class="adm-tab" data-tab="acc">🔑 Tài khoản</button>
             <button type="button" class="adm-tab" data-tab="backup">💾 Sao lưu</button>
             <button type="button" class="adm-tab" data-tab="pw">🔒 Mật khẩu</button>
@@ -846,6 +847,18 @@
             <div id="arLast" class="emp-hint" style="margin-top:6px;"></div>
         </div>
         </div></div>
+        <div class="adm-pane" id="admPane_leave" style="display:none;">
+            <div id="admPhepSum" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; font-size:.74rem; font-weight:700;"></div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px;">
+                <input type="text" id="admPhepQ" placeholder="🔍 Tìm theo họ tên…" autocomplete="off" style="flex:1; min-width:140px; border:1px solid var(--border); padding:5px 8px; border-radius:6px;">
+                <select id="admPhepRange" style="border:1px solid var(--border); padding:5px; border-radius:6px;"><option value="up">Từ hôm nay trở đi</option><option value="year">Cả năm nay</option><option value="all">Tất cả</option></select>
+                <select id="admPhepGrp" style="border:1px solid var(--border); padding:5px; border-radius:6px;"><option value="">Mọi nhóm</option><option value="BS">Bác sĩ</option><option value="DD">Điều dưỡng / Hộ lý</option></select>
+                <select id="admPhepSt" style="border:1px solid var(--border); padding:5px; border-radius:6px;"><option value="">Mọi trạng thái</option><option value="cho">⏳ Chờ duyệt</option><option value="duyet">✅ Đã duyệt / vào lịch</option><option value="tuchoi">❌ Bị từ chối</option></select>
+                <button type="button" id="admPhepReload" style="padding:5px 10px; border:1px solid var(--border); border-radius:6px; background:#fff; cursor:pointer;">🔄 Tải lại</button>
+            </div>
+            <div id="admPhepMsg" style="font-size:.78rem; font-weight:600; min-height:1.1em; margin-bottom:4px;"></div>
+            <div id="admPhepList" style="max-height:52vh; overflow:auto; border:1px solid #e2e8f0; border-radius:8px;"></div>
+        </div>
         <div class="adm-pane" id="admPane_pw" style="display:none;">
         <div style="background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:10px;">
             <div style="font-weight:700; font-size:0.85rem; margin-bottom:6px; color:#0f172a;">Thay đổi mật khẩu</div>
@@ -1884,6 +1897,7 @@ function showAdminTab(name) {
     document.querySelectorAll('#adminPanelModal .adm-pane').forEach(p => p.style.display = (p.id === 'admPane_' + name) ? 'block' : 'none');
     const m = document.getElementById('adminMsg'); if (m) m.textContent = '';
     if (name === 'backup') loadBackupStatus();
+    if (name === 'leave' && window.admPhepLoad) window.admPhepLoad();
     if (name === 'acc') { loadKeyList(); if (window.accLoad) window.accLoad(); }
 }
 function setupAdminTabs() { // Admin: đủ 4 tab. Nhân viên: chỉ tab Mật khẩu
@@ -7267,6 +7281,54 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         if (!target) return say('⚠️ Không tìm thấy đợt phép này trong danh sách của người đó.', false);
         if (btn.dataset.act === 'ed') { const box = $('gpModal').querySelector('.print-modal'); if (box) box.scrollTo({ top: 0, behavior: 'smooth' }); }
         target.click();
+    });
+
+    // ----- Màn hình Admin (tab "Nghỉ phép"): danh sách ĐẦY ĐỦ nhân viên nghỉ phép: đã vào lịch + chờ duyệt + bị từ chối -----
+    let admCd = {};
+    const admPhepSay = (t, ok) => { const m = $('admPhepMsg'); if (m) { m.style.color = ok ? '#16a34a' : '#dc2626'; m.textContent = t; } };
+    function admPhepRender() {
+        const box = $('admPhepList'); if (!box) return;
+        const today = gpTodayIso(), yr = String(new Date().getFullYear()), mode = $('admPhepRange').value, q = trucNorm($('admPhepQ').value || ''), g = $('admPhepGrp').value, sSel = $('admPhepSt').value;
+        const all = [];
+        ['BS', 'DD'].forEach(n => (gpDn[n] || []).forEach(x => { if (x && x.ten && x.den && gpIsLeave(x)) all.push(Object.assign({}, x, { nhom: n })); }));
+        gpPendGroups().forEach(x => all.push(x));
+        const stOf = x => x.pending ? x.st : 'duyet';
+        const inRange = x => mode === 'up' ? x.den >= today : mode === 'year' ? (x.tu <= yr + '-12-31' && x.den >= yr + '-01-01') : true;
+        const rows = all.filter(x => inRange(x) && (!g || x.nhom === g) && (!sSel || stOf(x) === sSel) && (!q || trucNorm(x.ten).includes(q)))
+            .sort((a, b) => mode === 'all' ? b.tu.localeCompare(a.tu) : a.tu.localeCompare(b.tu) || String(a.ten).localeCompare(String(b.ten), 'vi'));
+        const nowOff = all.filter(x => !x.pending && x.tu <= today && x.den >= today).length, soon = all.filter(x => !x.pending && x.tu > today).length;
+        const cho = all.filter(x => x.pending && x.st === 'cho').length, tc = all.filter(x => x.pending && x.st === 'tuchoi').length;
+        const chip = (txt, bg, fg) => `<span style="background:${bg}; color:${fg}; padding:3px 9px; border-radius:999px;">${txt}</span>`;
+        $('admPhepSum').innerHTML = chip(`🏖️ Đang nghỉ hôm nay: ${nowOff}`, '#ffedd5', '#9a3412') + chip(`📅 Sắp nghỉ: ${soon}`, '#e0f2fe', '#075985') + chip(`⏳ Chờ duyệt: ${cho}`, '#fef9c3', '#854d0e') + chip(`❌ Bị từ chối: ${tc}`, '#fee2e2', '#991b1b');
+        if (!rows.length) { box.innerHTML = '<div style="padding:14px; text-align:center; color:#64748b; font-size:.8rem;">Không có đợt nghỉ phép nào theo bộ lọc này.</div>'; return; }
+        const th = 'position:sticky; top:0; background:#1e40af; color:#fff; padding:6px 8px; text-align:left; font-size:.72rem; white-space:nowrap;';
+        box.innerHTML = `<table style="width:100%; border-collapse:collapse; font-size:.76rem;"><thead><tr><th style="${th}">#</th><th style="${th}">Họ và tên</th><th style="${th}">Nhóm / chức danh</th><th style="${th}">Từ ngày → Đến ngày</th><th style="${th}">Số ngày</th><th style="${th}">Trạng thái</th><th style="${th}">Lý do</th><th style="${th}"></th></tr></thead><tbody>` + rows.map((x, i) => {
+            const cd = admCd[x.nhom + '|' + trucNorm(x.ten)] || (x.nhom === 'BS' ? 'Bác sĩ' : 'Điều dưỡng'), dang = !x.pending && x.tu <= today && x.den >= today;
+            const stTxt = x.pending ? (x.st === 'tuchoi' ? `<b style="color:#dc2626;">❌ Bị từ chối</b>${x.lyDoTC ? '<div style="color:#64748b;">' + esc(x.lyDoTC) + '</div>' : ''}` : '<b style="color:#a16207;">⏳ Chờ duyệt</b>')
+                : (x.duyet ? `<b style="color:#15803d;">✅ Đã duyệt</b><div style="color:#64748b;">${esc(x.duyet.by)}, ${esc(x.duyet.at)}</div>` : '<b style="color:#0e7490;">Đã vào lịch</b>') + (dang ? '<div style="color:#c2410c; font-weight:700;">đang nghỉ</div>' : '');
+            const act = x.pending ? `<button type="button" data-act="ap" data-id="${esc(x.id)}" title="Duyệt: đưa vào chấm công / xếp trực" style="cursor:pointer;">✅</button>${x.st === 'tuchoi' ? '' : ` <button type="button" data-act="rj" data-id="${esc(x.id)}" title="Từ chối" style="cursor:pointer;">❌</button>`}` : '';
+            return `<tr style="border-top:1px solid #e2e8f0; ${x.pending && x.st === 'cho' ? 'background:#fefce8;' : (dang ? 'background:#fff7ed;' : '')}"><td style="padding:5px 8px; color:#64748b;">${i + 1}</td><td style="padding:5px 8px;"><b>${esc(x.ten)}</b></td><td style="padding:5px 8px;">${esc(cd)}</td><td style="padding:5px 8px; white-space:nowrap;"><b>${xlDmy(x.tu)} → ${xlDmy(x.den)}</b></td><td style="padding:5px 8px;">${gpNum(gpCountAny(x))}${!x.segs && [gpCode('PS'), gpCode('PC')].includes(x.ma) ? (x.ma === gpCode('PS') ? ' (sáng)' : ' (chiều)') : ''}</td><td style="padding:5px 8px;">${stTxt}</td><td style="padding:5px 8px; color:#334155;">${esc(x.ghichu || '')}</td><td style="padding:5px 8px; white-space:nowrap;">${act}</td></tr>`;
+        }).join('') + '</tbody></table>';
+    }
+    window.admPhepLoad = async function () {
+        const box = $('admPhepList'); if (!box) return;
+        box.innerHTML = '<div style="padding:14px; text-align:center; color:#64748b;">⏳ Đang tải danh sách nghỉ phép…</div>'; admPhepSay('', true);
+        const res = await Promise.all(['BS', 'DD'].map(n => apiFetch('GET', 'xl_get', { thang: curMonth(), nhom: n, user: loggedUser || '', token: loggedToken || '' }).catch(() => null).then(r => ({ n, r }))));
+        gpDn = { BS: [], DD: [] }; admCd = {};
+        res.forEach(({ n, r }) => { if (r && r.success) { gpDn[n] = r.daiNgay || []; (r.staff || []).forEach(s => { admCd[n + '|' + trucNorm(s.ten)] = s.cd || ''; }); } });
+        if (res.every(({ r }) => !r || !r.success)) { box.innerHTML = '<div style="padding:14px; text-align:center; color:#dc2626;">⚠️ Không tải được dữ liệu. Kiểm tra kết nối / đăng nhập.</div>'; return; }
+        await gpPendLoad();
+        if (!gpPendOk) admPhepSay('⚠️ Máy chủ chưa có DuyetPhep.gs nên chưa hiện được đơn chờ duyệt.', false);
+        admPhepRender();
+    };
+    ['admPhepQ'].forEach(id => $(id)?.addEventListener('input', admPhepRender));
+    ['admPhepRange', 'admPhepGrp', 'admPhepSt'].forEach(id => $(id)?.addEventListener('change', admPhepRender));
+    $('admPhepReload')?.addEventListener('click', () => window.admPhepLoad());
+    $('admPhepList')?.addEventListener('click', async e => {
+        const b = e.target.closest('button[data-act]'); if (!b || gpBusy) return;
+        const rec = gpFindRec(b.dataset.id); if (!rec) return;
+        if (b.dataset.act === 'ap') await gpDuyetPend(rec, admPhepSay); else if (b.dataset.act === 'rj') await gpTuChoi(rec, admPhepSay);
+        admPhepRender();
     });
 
     // ----- Nút đăng nhập trong màn Xếp lịch & đồng bộ sau khi đăng nhập / đăng xuất -----
