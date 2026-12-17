@@ -6823,7 +6823,15 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         return Object.values(map).reduce((t, v) => t + v, 0);
     }
 
-    // ===== Phép năm: được nghỉ tới hết quý I năm sau bằng phép dồn; hết phép dồn thì tính phép năm mới = tổng phép năm / 12 × số tháng công tác =====
+    // ===== Phép năm: được nghỉ tới hết quý I năm sau bằng phép dồn; hết phép dồn thì phép được nghỉ = tổng phép năm / 12 × SỐ THÁNG LÀM VIỆC TỚI THỜI ĐIỂM HIỆN TẠI =====
+    // Số tháng làm việc tới hiện tại của năm Y: năm đã qua = 12; năm nay = từ tháng bắt đầu tính (ngày "Tính từ" ở bảng Phép năm, mặc định T1) tới tháng hiện tại; năm chưa tới = 0
+    function gpMonthsWorked(Y, xz, cfg) {
+        const t = new Date(), cy = t.getFullYear(), cm = t.getMonth() + 1;
+        if (Y < cy) return 12; if (Y > cy) return 0;
+        const own = +(xz && xz.thangCT); if (own > 0) return Math.min(12, own);          // máy chủ đã tính riêng cho người này
+        const m0 = cfg && cfg.tu && String(cfg.tu).slice(0, 4) === String(Y) ? (+String(cfg.tu).slice(5, 7) || 1) : 1;
+        return Math.max(1, Math.min(12, cm - m0 + 1));
+    }
     const gpPhepCache = {};
     async function gpPhepYear(nam) {
         const c = gpPhepCache[nam]; if (c && Date.now() - c.t < 120000) return c.r;
@@ -6851,19 +6859,20 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             let takenQ1 = 0, takenRest = 0; Object.keys(prior).forEach(k => { if (k <= q1) takenQ1 += prior[k]; else takenRest += prior[k]; });
             const carryPrior = Math.min(carry, takenQ1); let carryLeft = carry - carryPrior;
             let quotaUsed = takenRest + (takenQ1 - carryPrior) + (+xz.khac || 0), carryUsed = 0, quotaReq = 0, short = 0;
+            const mW = gpMonthsWorked(Y, xz, rz.cfg), used0 = quotaUsed;
             mine.forEach(d => {
                 let w = d.w;
                 if (d.iso <= q1 && carryLeft > 0) { const u = Math.min(w, carryLeft); carryLeft -= u; carryUsed += u; w -= u; }
                 if (w > 0) {
-                    const avail = Math.max(0, (+xz.tong) / 12 * (+d.iso.slice(5, 7)) - quotaUsed);   // phép mới đã tích lũy đến tháng của ngày nghỉ
+                    const avail = Math.max(0, (+xz.tong) / 12 * mW - quotaUsed);   // được nghỉ = tổng phép năm / 12 × số tháng làm việc tới hiện tại, trừ phần đã dùng
                     if (w > avail + 1e-9) short += w - avail;
                     quotaUsed += w; quotaReq += w;
                 }
             });
-            const mEnd = +mine[mine.length - 1].iso.slice(5, 7), accr = (+xz.tong) / 12 * mEnd;
+            const mEnd = mW, accr = (+xz.tong) / 12 * mW, conTruoc = Math.max(0, accr - used0);
             if (short > 1e-9) over = true;
             years.push({ Y, tong: +xz.tong, carry, carryUsed, quotaReq, short, mEnd, accr, text:
-                `Phép ${Y}: tổng ${f1(+xz.tong)} → tích lũy đến T${mEnd} là ${f1(accr)} ngày (${f1(+xz.tong)}/12×${mEnd})` +
+                `Phép ${Y}: tổng ${f1(+xz.tong)} ngày/năm × ${mEnd}/12 tháng làm việc tới hiện tại = được nghỉ ${f1(accr)} ngày · đã dùng ${f1(used0)} · còn ${f1(conTruoc)}` +
                 (carry > 0 ? ` · phép dồn từ ${Y - 1}: ${f1(carry)} (dùng đến 31/03/${Y})` : '') +
                 ` · đợt này: ${carryUsed ? f1(carryUsed) + ' ngày trừ phép dồn' + (quotaReq ? ' + ' : '') : ''}${quotaReq || !carryUsed ? f1(quotaReq) + ' ngày trừ phép ' + Y : ''}` +
                 (short > 1e-9 ? ` · ⚠️ vượt ${f1(short)} ngày` : '') });
