@@ -7203,6 +7203,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
             if (win && !win.closed) win.close();
             return say(`⚠️ ${done ? `Mới lưu được ${done}/${segs.length} đoạn, xem lại danh sách bên dưới. ` : ''}${err} (chưa xuất file)`, false);
         }
+        try { window.dispatchEvent(new CustomEvent('gp:saved', { detail: { ten: st.ten, pending: !!asPend, total: pl.total, ranges: pl.ranges.map(r => ({ tu: r.tu, den: r.den })) } })); } catch (e) {}   // báo cho popup: ai làm giấy cho ai
         let outErr = '';
         try { await gpOutput(mode, st, cv, pl, lyDo, daNghi, win); } catch (ex) { outErr = ex.message || 'Xuất file lỗi.'; }
         gpBusy = false; btns.forEach((b, i) => { b.disabled = false; b.textContent = old[i]; });
@@ -8241,19 +8242,29 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         if (lc(me()) !== uk || !r || !r.success) return;  // đổi tài khoản giữa chừng / máy chủ chưa có DuyetPhep.gs
         loadSeen();
 
-        // gom đơn của chính mình theo nhóm
+        // gom đơn của chính mình (do mình làm) + đơn người khác làm CHO MÌNH (theo tên nhân viên gắn với tài khoản)
+        const myNm = lc(await getMyName());
+        if (lc(me()) !== uk) return;
         const groups = {};
-        (r.list || []).forEach(x => { if (lc(x.by) === uk) (groups[x.grp] = groups[x.grp] || []).push(x); });
+        (r.list || []).forEach(x => { if (lc(x.by) === uk || (myNm && lc(x.ten) === myNm)) (groups[x.grp] = groups[x.grp] || []).push(x); });
         let snap = {}; try { snap = JSON.parse(localStorage.getItem(snapKey) || '{}') || {}; } catch (e) { snap = {}; }
         const next = {};
 
         Object.keys(groups).forEach(g => {
             const rs = groups[g].slice().sort((a, b) => String(a.tu).localeCompare(String(b.tu))), f = rs[0];
             const den = rs.reduce((m, x) => x.den > m ? x.den : m, f.den);
+            const byOther = lc(f.by) !== uk;                  // đơn do tài khoản khác làm cho mình
+            if (f.st === 'cho' && byOther) {                  // vừa có người làm giấy nghỉ phép cho mình
+                enqueue({
+                    key: 'for|' + g + '|' + (f.at || ''), kind: 'admin', icon: '📝', title: 'Có người làm giấy nghỉ phép cho bạn',
+                    html: `<div class="ntf-row"><b>Nhân viên</b><span>${esc(f.ten)}</span></div><div class="ntf-row"><b>Thời gian</b><span>${esc(periodTxt(f.tu, den))}</span></div><div class="ntf-row"><b>Người làm đơn</b><span>${esc(f.by || '')}</span></div>` +
+                          (f.ghichu ? `<div class="ntf-row"><b>Lý do</b><span>${esc(f.ghichu)}</span></div>` : '') + '<div class="ntf-note">Đơn đang chờ Admin duyệt. Nếu không đúng ý bạn, hãy báo cho người làm đơn hoặc Admin.</div>'
+                });
+            }
             if (f.st === 'tuchoi') {                       // bị từ chối
                 enqueue({
                     key: 'no|' + g + '|' + hash((f.lyDoTC || '') + '|' + (f.xlAt || f.at || '')), kind: 'no', icon: '❌', title: 'Đơn nghỉ phép bị từ chối',
-                    html: `<div class="ntf-row"><b>Nhân viên</b><span>${esc(f.ten)}</span></div><div class="ntf-row"><b>Thời gian</b><span>${esc(periodTxt(f.tu, den))}</span></div>` +
+                    html: `<div class="ntf-row"><b>Nhân viên</b><span>${esc(f.ten)}</span></div><div class="ntf-row"><b>Thời gian</b><span>${esc(periodTxt(f.tu, den))}</span></div>${byOther ? `<div class="ntf-row"><b>Người làm đơn</b><span>${esc(f.by || '')}</span></div>` : ''}` +
                           (f.lyDoTC ? `<div class="ntf-why">Lý do: ${esc(f.lyDoTC)}</div>` : '<div class="ntf-note">Admin không ghi lý do. Bạn có thể liên hệ Admin hoặc gửi lại đơn.</div>')
                 });
             } else next[g] = { ten: f.ten, nhom: f.nhom, tu: f.tu, den };   // đang chờ duyệt: nhớ để biết khi nào được duyệt
@@ -8283,6 +8294,19 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
             }
         }
     }
+
+    // người làm giấy nghỉ phép cho NGƯỜI KHÁC: nhận popup xác nhận ngay sau khi lưu / gửi đơn
+    window.addEventListener('gp:saved', async e => {
+        const d = e.detail || {}; if (!logged()) return;
+        const name = await getMyName();
+        if (name && lc(name) === lc(d.ten)) return;           // làm cho chính mình: không cần
+        const rows = (d.ranges || []).map(r => `<div class="ntf-row"><b>Thời gian</b><span>${esc(periodTxt(r.tu, r.den))}</span></div>`).join('');
+        enqueue({
+            key: 'made|' + Date.now(), kind: 'ok', icon: '📝', title: d.pending ? 'Đã gửi đơn nghỉ phép cho ' + d.ten : 'Đã lập giấy nghỉ phép cho ' + d.ten,
+            html: `<div class="ntf-row"><b>Nhân viên</b><span>${esc(d.ten)}</span></div>${rows}<div class="ntf-note">${d.pending ? 'Đơn đang chờ Admin duyệt. ' + esc(d.ten) + ' sẽ nhận thông báo khi đăng nhập, và bạn sẽ được báo kết quả duyệt.' : 'Giấy đã được ghi vào lịch. ' + esc(d.ten) + ' sẽ nhận thông báo khi đăng nhập.'}</div>`
+        });
+        tick(true);
+    });
 
     // ---- lịch kiểm tra ----
     let busy = false, lastRun = 0, who = '';
