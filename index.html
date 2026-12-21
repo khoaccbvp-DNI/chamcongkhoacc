@@ -12,6 +12,7 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
     
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -10508,6 +10509,16 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 .eq-sc-chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:5px; }
 .eq-sc-chip-dev { display:inline-flex; align-items:center; gap:5px; background:#fff7ed; border:1px solid #fdba74; color:#9a3412; border-radius:999px; padding:2px 9px; font-size:.74rem; font-weight:800; }
 .eq-sc-chip-dev button { border:none; background:none; color:#dc2626; font-weight:900; cursor:pointer; padding:0 2px; font-size:.82rem; line-height:1; }
+.eq-acts button.qr { background:#f0f9ff; border-color:#7dd3fc; color:#0369a1; }
+.eq-qr-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px; padding:8px; background:#f8fafc; border:1px solid var(--border); border-radius:8px; max-height:54vh; overflow:auto; }
+.eq-qr-card { background:#fff; border:1.5px solid #0284c7; border-radius:9px; padding:8px; display:flex; flex-direction:column; gap:5px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+.eq-qr-card-hdr { font-size:.66rem; font-weight:900; text-align:center; color:#1e3a8a; border-bottom:1px solid #bae6fd; padding-bottom:3px; text-transform:uppercase; }
+.eq-qr-card-body { display:flex; align-items:center; gap:8px; }
+.eq-qr-card-body img { width:84px; height:84px; flex-shrink:0; border:1px solid #e2e8f0; border-radius:4px; background:#fff; }
+.eq-qr-card-info { min-width:0; flex:1; font-size:.72rem; line-height:1.35; color:#0f172a; }
+.eq-qr-card-foot { font-size:.63rem; text-align:center; color:#475569; border-top:1px dashed #cbd5e1; padding-top:3px; font-style:italic; }
+.eq-hl-row { animation: eqRowPulse 2.4s ease-out; background:#fef9c3 !important; }
+@keyframes eqRowPulse { 0% { background:#fde047; } 100% { background:#fef9c3; } }
 @media (max-width: 720px) {
   #eqModal { padding:0 !important; }
   #eqModal .eq-modal { width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; border-radius:0; padding:8px; }
@@ -10564,6 +10575,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         <button type="button" id="eqBtnAssignMgr" class="btn btn-green" style="display:none; background:#0f766e;" disabled>👤 Phân người QL (<span id="eqListSelCnt">0</span>)</button>
         <button type="button" id="eqBtnBatchDc" class="btn btn-green" style="display:none; background:#7c3aed;" disabled title="Gộp các máy đã tích vào 1 phiếu điều chuyển">🚚 Điều chuyển (<span id="eqListSelCnt2">0</span>)</button>
         <button type="button" id="eqBtnBatchFix" class="btn btn-green" style="display:none; background:#ea580c;" disabled title="Gộp các máy đã tích vào 1 phiếu báo hỏng / sửa chữa">🛠️ Báo hỏng gộp (<span id="eqListSelCnt3">0</span>)</button>
+        <button type="button" id="eqBtnPrintQrBatch" class="btn btn-green" style="background:#0369a1;" title="Tạo & in tem mã QR dán lên máy (các máy đã tích, hoặc toàn bộ danh sách đang lọc)">📱 Tem QR (<span id="eqListSelCnt4">Tất cả</span>)</button>
         <button type="button" id="eqBtnAdd" class="btn btn-green" style="display:none; background:#0284c7;">➕ Thêm máy</button>
         <button type="button" id="eqBtnImport" class="btn btn-green" style="display:none; background:#6d28d9;">📥 Nhập Excel</button>
         <button type="button" id="eqBtnSample" class="btn-ghost-light" style="display:none; padding:5px 10px; font-size:.76rem; border:1px solid #cbd5e1;">📄 File mẫu</button>
@@ -11000,6 +11012,38 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   </div>
 </div>
 
+<!-- Sub-modal Mã QR thiết bị / In tem QR dán máy & QR phiếu -->
+<div id="eqQrModal" class="print-modal-overlay" style="display:none; z-index:402;">
+  <div class="print-modal" style="max-width:840px; width:96vw; max-height:93vh; display:flex; flex-direction:column;">
+    <h3 id="eqQrTitle" style="margin-top:0; color:#0369a1;">📱 Mã QR Trang thiết bị &amp; In tem dán máy</h3>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:7px 10px;">
+      <label style="font-size:.76rem; font-weight:700; color:#0c4a6e; display:inline-flex; align-items:center; gap:5px;">Cỡ tem khi in A4:
+        <select id="eqQrSize" class="eq-ctrl">
+          <option value="m" selected>Tem vừa (2 cột × 5 hàng · 10 tem/A4)</option>
+          <option value="s">Tem nhỏ (3 cột × 7 hàng · 21 tem/A4)</option>
+          <option value="l">Tem lớn (2 cột × 3 hàng · 6 tem/A4)</option>
+        </select>
+      </label>
+      <label style="font-size:.76rem; font-weight:700; color:#0c4a6e; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+        <input type="checkbox" id="eqQrShowMgr" checked style="width:auto;"> Hiện Người quản lý
+      </label>
+      <label style="font-size:.76rem; font-weight:700; color:#0c4a6e; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+        <input type="checkbox" id="eqQrShowLoc" checked style="width:auto;"> Hiện Vị trí
+      </label>
+      <span id="eqQrCountLbl" style="font-size:.75rem; font-weight:800; color:#0369a1; margin-left:auto;"></span>
+    </div>
+    <div id="eqQrGrid" class="eq-qr-grid"></div>
+    <div id="eqQrLinkBox" style="display:none; margin-top:7px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:7px; padding:6px 8px; font-size:.74rem; color:#334155; word-break:break-all;"></div>
+    <div id="eqQrMsg" class="eq-msg"></div>
+    <div class="print-modal-actions" style="flex-wrap:wrap;">
+      <button type="button" id="eqQrClose" class="btn-ghost-light">Đóng</button>
+      <button type="button" id="eqQrCopyLink" class="btn-ghost-light" style="display:none; border:1px solid #93c5fd; color:#1d4ed8; background:#eff6ff;">🔗 Copy link QR</button>
+      <button type="button" id="eqQrDownloadPng" class="btn btn-green" style="display:none; background:#0284c7;">⬇️ Tải ảnh tem (.png)</button>
+      <button type="button" id="eqQrPrintBtn" class="btn btn-green" style="background:#1e3a8a;">🖨️ In tem QR (A4)</button>
+    </div>
+  </div>
+</div>
+
 <script>
 // ================= MODULE QUẢN LÝ TRANG THIẾT BỊ · SỬA CHỮA · ĐIỀU CHUYỂN · NHẬT KÝ · BIÊN BẢN NĐ30 =================
 (function () {
@@ -11032,6 +11076,12 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   let scPickedDevIds = []; // for multi-device repair creation
   let impWb = null, impItems = [], impNewFields = [];
   let editFields = [];
+  let qrBatchDevs = [], qrSingleLink = '', qrSingleName = '';
+
+  const eqBaseUrl = () => location.href.split('#')[0].split('?')[0];
+  const eqDevUrl = (id) => eqBaseUrl() + '#tb-dev-' + encodeURIComponent(id);
+  const eqDcUrl = (id) => eqBaseUrl() + '#tb-dc-' + encodeURIComponent(id);
+  const eqScUrl = (ids) => eqBaseUrl() + '#tb-sc-' + (Array.isArray(ids) ? ids : [ids]).map((x) => encodeURIComponent(x)).join(',');
 
   const dmy = (s) => { const p = String(s || '').slice(0, 10).split('-'); return p.length === 3 && /^\d{4}$/.test(p[0]) ? `${p[2]}/${p[1]}/${p[0]}` : String(s || ''); };
   const dmyLong = (s) => { const p = String(s || '').slice(0, 10).split('-'); return p.length === 3 && /^\d{4}$/.test(p[0]) ? `ngày ${p[2]} tháng ${p[1]} năm ${p[0]}` : 'ngày ... tháng ... năm ......'; };
@@ -11257,6 +11307,8 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       fileName: `BienBanDieuChuyen_${rec.ngay_chuyen || todayStr()}`,
       bodyHtml,
       customSigHtml,
+      qrText: eqDcUrl(rec.id),
+      qrLabel: `Phiếu điều chuyển → ${rec.khoa_nhan} (${dmy(rec.ngay_chuyen)} · ${items.length} thiết bị). Quét QR để xem trạng thái & thu hồi.`,
     });
   }
 
@@ -11340,6 +11392,8 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       fileName: `BienBanSuaChua_${refDate}`,
       bodyHtml,
       customSigHtml,
+      qrText: eqScUrl(list.map((r) => r.id)),
+      qrLabel: `Biên bản sửa chữa (${list.length} thiết bị · ${dmy(refDate)}). Quét QR để xem tiến độ sửa chữa & nghiệm thu.`,
     });
   }
 
@@ -11366,6 +11420,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   function syncListSelBtn() {
     const n = document.querySelectorAll('#eqListWrap .eq-list-chk:checked').length;
     ['eqListSelCnt', 'eqListSelCnt2', 'eqListSelCnt3'].forEach((id) => { const el = $(id); if (el) el.textContent = String(n); });
+    const c4 = $('eqListSelCnt4'); if (c4) c4.textContent = n > 0 ? String(n) : 'Tất cả';
     ['eqBtnAssignMgr', 'eqBtnBatchDc', 'eqBtnBatchFix'].forEach((id) => { const b = $(id); if (b) b.disabled = n === 0; });
   }
 
@@ -11401,6 +11456,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       <td>${di.html}${lsub ? `<div style="font-size:.69rem; color:#64748b; margin-top:2px;">${lsub}</div>` : ''}</td>
       <td style="text-align:center;"><div class="eq-acts">
         <button type="button" data-view="${escAttr(d.id)}" title="Xem hồ sơ, điều chuyển, sửa chữa & nhật ký">👁️</button>
+        <button type="button" class="qr" data-qr="${escAttr(d.id)}" title="Tạo & in tem mã QR dán lên máy">📱</button>
         ${state.canLog ? `<button type="button" class="mv" data-dc="${escAttr(d.id)}" title="Lập phiếu điều chuyển sang khoa khác">🚚</button>` : ''}
         ${state.canLog ? `<button type="button" class="fix" data-fix="${escAttr(d.id)}" title="Báo hỏng / Tạo phiếu sửa chữa">🛠️</button>` : ''}
         ${state.canLog ? `<button type="button" class="go" data-vs="${escAttr(d.id)}" title="Ghi nhật ký vệ sinh / bảo dưỡng">✅ VS</button>` : ''}
@@ -11559,7 +11615,8 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         <td class="eq-hide-m" style="font-size:.72rem; color:#334155;">${timeLines || '<span style="color:#94a3b8;">—</span>'}</td>
         <td class="eq-hide-m" style="font-weight:700; color:#0f172a;">${fmtMoney(r.chi_phi) || '<span style="color:#94a3b8;">—</span>'}</td>
         <td style="text-align:center;"><div class="eq-acts">
-          <button type="button" class="pr" data-sc-print="${escAttr(r.id)}" title="In biên bản sửa chữa chuẩn NĐ 30">🖨️</button>
+          <button type="button" class="pr" data-sc-print="${escAttr(r.id)}" title="In biên bản sửa chữa chuẩn NĐ 30 (kèm mã QR)">🖨️</button>
+          <button type="button" class="qr" data-sc-qr="${escAttr(r.id)}" title="Xem / tải mã QR phiếu sửa chữa">📱</button>
           ${canEdit ? `<button type="button" data-sc-edit="${escAttr(r.id)}" title="Cập nhật phiếu sửa chữa">✏️</button>` : ''}
           ${canEdit && isOpen ? `<button type="button" class="go" data-sc-done="${escAttr(r.id)}" title="Đánh dấu đã sửa xong & nghiệm thu">✅</button>` : ''}
           ${canDel ? `<button type="button" class="del" data-sc-del="${escAttr(r.id)}" title="Xóa phiếu sửa">🗑️</button>` : ''}
@@ -11690,7 +11747,8 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         <td class="eq-hide-m" style="font-size:.72rem; line-height:1.4;">${pplLines || '<span style="color:#94a3b8;">—</span>'}</td>
         <td>${dcStatusBadge(t.trang_thai)}</td>
         <td style="text-align:center;"><div class="eq-acts">
-          <button type="button" class="pr" data-dc-print="${escAttr(t.id)}" title="In biên bản bàn giao / điều chuyển chuẩn NĐ 30">🖨️ BB</button>
+          <button type="button" class="pr" data-dc-print="${escAttr(t.id)}" title="In biên bản bàn giao / điều chuyển chuẩn NĐ 30 (kèm mã QR)">🖨️ BB</button>
+          <button type="button" class="qr" data-dc-qr="${escAttr(t.id)}" title="Xem / tải mã QR phiếu điều chuyển">📱</button>
           ${canEdit && t.trang_thai === 'Đang điều chuyển' ? `<button type="button" class="go" data-dc-ret="${escAttr(t.id)}" title="Ghi nhận đã thu hồi thiết bị về khoa">↩️</button>` : ''}
           ${canEdit ? `<button type="button" data-dc-edit="${escAttr(t.id)}" title="Sửa phiếu điều chuyển">✏️</button>` : ''}
           ${canDel ? `<button type="button" class="del" data-dc-del="${escAttr(t.id)}" title="Xóa phiếu">🗑️</button>` : ''}
@@ -11814,7 +11872,17 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       if (!shownKeys.has(k) && String(extraObj[k] || '').trim() !== '') extraRows.push([k, String(extraObj[k])]);
     });
     const mkTbl = (arr) => '<table class="eq-tbl"><tbody>' + arr.filter((x) => x[1]).map(([k, v]) => `<tr><td style="width:36%; font-weight:700; color:#475569; background:#f8fafc;">${esc(k)}</td><td>${esc(v)}</td></tr>`).join('') + '</tbody></table>';
-    let html = mkTbl(core);
+    const devQrSrc = window.makeQrImgSrc(eqDevUrl(d.id), 180);
+    let html = `<div style="display:flex; align-items:center; gap:10px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:7px 10px; margin-bottom:8px;">
+      ${devQrSrc ? `<img src="${devQrSrc}" alt="QR" style="width:68px; height:68px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; flex-shrink:0;">` : ''}
+      <div style="flex:1; min-width:0; font-size:.76rem; line-height:1.4;">
+        <b style="color:#0369a1;">📱 Mã QR định danh thiết bị</b>
+        <div style="color:#475569;">Quét bằng điện thoại để mở nhanh hồ sơ, ký vệ sinh, báo hỏng hoặc điều chuyển máy này.</div>
+        <div style="margin-top:4px; display:flex; gap:5px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-green" data-vw-qr="${escAttr(d.id)}" style="background:#0369a1; padding:3px 9px; font-size:.72rem;">🖨️ In tem QR dán máy</button>
+        </div>
+      </div>
+    </div>` + mkTbl(core);
     if (extraRows.length) html += '<div class="eq-sec-hdr"><span>📌 Thông tin mở rộng</span></div>' + mkTbl(extraRows);
 
     // Lịch sử điều chuyển
@@ -12576,7 +12644,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         rowsHtml = list.map((d, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(d.ma)}</td><td><b>${esc(d.ten)}</b>${d.model || d.serial ? `<br><span style="font-size:9.5pt;">${esc([d.model, d.serial ? 'S/N: ' + d.serial : ''].filter(Boolean).join(' · '))}</span>` : ''}</td><td>${esc(d.vi_tri)}</td><td class="c">${esc(d.tinh_trang)}</td><td>${esc([d.lich_text, d.chu_ky ? d.chu_ky + ' ngày/lần' : ''].filter(Boolean).join(' · '))}</td><td class="c">${dmy(d.ngay_vs_tiep)}</td>${useCf.map((f) => `<td>${esc(fmtExtraVal(f, (d.extra || {})[f.key]))}</td>`).join('')}<td>${esc(d.ghi_chu)}</td></tr>`).join('');
       }
       const bodyHtml = `<table class="nd-tbl nd-compact"><thead><tr><th style="width:28px;">STT</th><th>Mã máy</th><th>Tên thiết bị / Model / Serial</th><th>Vị trí</th><th>Tình trạng</th><th>Lịch vệ sinh</th><th>Hạn VS tiếp</th>${useCf.map((f) => `<th>${esc(f.label)}</th>`).join('')}<th>Ghi chú</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
-      window.ndOpenPrint({ title: 'DANH MỤC QUẢN LÝ TRANG THIẾT BỊ Y TẾ', subtitle: `Tổng số: ${list.length} thiết bị${mgrSub} (cập nhật ngày ${dmy(state.today)})`, soPrefix: 'DMTB', orient: 'landscape', fileName: `DanhMucMayMoc_${todayStr()}`, bodyHtml });
+      window.ndOpenPrint({ title: 'DANH MỤC QUẢN LÝ TRANG THIẾT BỊ Y TẾ', subtitle: `Tổng số: ${list.length} thiết bị${mgrSub} (cập nhật ngày ${dmy(state.today)})`, soPrefix: 'DMTB', orient: 'landscape', fileName: `DanhMucMayMoc_${todayStr()}`, bodyHtml, qrText: eqBaseUrl() + '#tb-tab-list', qrLabel: 'Quét QR để mở Danh mục trang thiết bị trực tuyến.' });
     } else if (state.tab === 'repair') {
       const checkedIds = [...document.querySelectorAll('#eqRepairWrap .eq-sc-chk:checked')].map((c) => c.value);
       if (checkedIds.length) {
@@ -12588,26 +12656,26 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       const rows = list.map((r, i) => `<tr><td class="c">${i + 1}</td><td class="c">${dmy(r.ngay_bao)}</td><td><b>${esc(r.ten)}</b>${r.ma ? ' (' + esc(r.ma) + ')' : ''}${r.nguoi_quan_ly ? `<br><span style="font-size:9pt;">QL: ${esc(r.nguoi_quan_ly)}</span>` : ''}</td><td>${esc(r.mo_ta_loi)}</td><td class="c">${esc(r.trang_thai)}</td><td>${esc(r.don_vi_sua)}</td><td>${esc(r.noi_dung_sua)}</td><td class="c">${dmy(r.ngay_xong)}</td><td style="text-align:right;">${fmtMoney(r.chi_phi) || ''}</td><td>${esc(r.nguoi_nghiem_thu)}</td></tr>`).join('')
         + `<tr><td colspan="8" style="font-weight:bold; text-align:right;">Tổng chi phí sửa chữa (${list.length} phiếu):</td><td style="font-weight:bold; text-align:right;">${totalCost.toLocaleString('vi-VN')}đ</td><td></td></tr>`;
       const bodyHtml = `<table class="nd-tbl nd-compact"><thead><tr><th style="width:26px;">STT</th><th>Ngày báo</th><th>Thiết bị / Người QL</th><th>Mô tả hư hỏng</th><th>Trạng thái</th><th>Đơn vị sửa</th><th>Nội dung sửa chữa</th><th>Ngày xong</th><th>Chi phí</th><th>Nghiệm thu</th></tr></thead><tbody>${rows}</tbody></table>`;
-      window.ndOpenPrint({ title: 'SỔ THEO DÕI BÁO HỎNG VÀ SỬA CHỮA TRANG THIẾT BỊ Y TẾ', subtitle: `Tính đến ngày ${dmy(state.today)} (${list.length} phiếu)`, soPrefix: 'SCTB', orient: 'landscape', fileName: `SoSuaChuaThietBi_${todayStr()}`, bodyHtml });
+      window.ndOpenPrint({ title: 'SỔ THEO DÕI BÁO HỎNG VÀ SỬA CHỮA TRANG THIẾT BỊ Y TẾ', subtitle: `Tính đến ngày ${dmy(state.today)} (${list.length} phiếu)`, soPrefix: 'SCTB', orient: 'landscape', fileName: `SoSuaChuaThietBi_${todayStr()}`, bodyHtml, qrText: eqBaseUrl() + '#tb-tab-repair', qrLabel: 'Quét QR để mở Sổ quản lý sửa chữa trực tuyến.' });
     } else if (state.tab === 'transfer') {
       const list = getFilteredTransfers(); if (!list.length) { alert('Chưa có phiếu điều chuyển nào để in.'); return; }
       if (list.length === 1) { openPrintTransferMinutes(list[0]); return; }
       const rows = list.map((t, i) => `<tr><td class="c">${i + 1}</td><td class="c">${dmy(t.ngay_chuyen)}${t.so_phieu ? '<br>' + esc(t.so_phieu) : ''}</td><td><b>${esc(t.khoa_nhan)}</b><br><span style="font-size:9pt;">${esc(t.loai)}</span></td><td>${(t.items || []).map((x, k) => `${k + 1}. <b>${esc(x.ten)}</b>${x.ma ? ' (' + esc(x.ma) + ')' : ''}${x.so_luong > 1 ? ' ×' + x.so_luong : ''}`).join('<br>')}</td><td>${esc(t.nguoi_giao)}</td><td>${esc(t.nguoi_nhan)}</td><td class="c">${esc(t.trang_thai)}${t.ngay_tra ? '<br>' + dmy(t.ngay_tra) : ''}</td><td>${esc([t.ly_do, t.ghi_chu].filter(Boolean).join(' · '))}</td></tr>`).join('');
       const bodyHtml = `<table class="nd-tbl nd-compact"><thead><tr><th style="width:26px;">STT</th><th>Ngày / Số phiếu</th><th>Khoa nhận</th><th>Danh sách thiết bị</th><th>Người giao</th><th>Người nhận</th><th>Trạng thái</th><th>Lý do / Ghi chú</th></tr></thead><tbody>${rows}</tbody></table>`;
-      window.ndOpenPrint({ title: 'SỔ THEO DÕI ĐIỀU CHUYỂN VÀ BÀN GIAO TRANG THIẾT BỊ Y TẾ', subtitle: `Tính đến ngày ${dmy(state.today)} (${list.length} phiếu)`, soPrefix: 'DCTB', orient: 'landscape', fileName: `SoDieuChuyenThietBi_${todayStr()}`, bodyHtml });
+      window.ndOpenPrint({ title: 'SỔ THEO DÕI ĐIỀU CHUYỂN VÀ BÀN GIAO TRANG THIẾT BỊ Y TẾ', subtitle: `Tính đến ngày ${dmy(state.today)} (${list.length} phiếu)`, soPrefix: 'DCTB', orient: 'landscape', fileName: `SoDieuChuyenThietBi_${todayStr()}`, bodyHtml, qrText: eqBaseUrl() + '#tb-tab-transfer', qrLabel: 'Quét QR để mở Sổ điều chuyển thiết bị trực tuyến.' });
     } else if (state.tab === 'sched') {
       const fmgr = $('eqSchedFilterMgr').value;
       const active = state.list.filter((d) => d.tinh_trang !== 'Ngưng sử dụng' && d.tinh_trang !== 'Điều chuyển' && matchMgrFilter(d.nguoi_phu_trach, fmgr));
       if (!active.length) { alert('Chưa có thiết bị nào để in lịch vệ sinh.'); return; }
       const rows = active.map((d, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(d.ma)}</td><td><b>${esc(d.ten)}</b></td><td>${esc(d.vi_tri)}</td><td>${esc(d.lich_text || (d.chu_ky ? `Định kỳ ${d.chu_ky} ngày` : ''))}</td><td class="c">${dmy(d.ngay_vs_cuoi)}</td><td class="c">${dmy(d.ngay_vs_tiep)}</td><td>${esc(d.nguoi_phu_trach)}</td><td style="width:70px;"></td></tr>`).join('');
       const bodyHtml = `<table class="nd-tbl"><thead><tr><th style="width:28px;">STT</th><th>Mã máy</th><th>Tên thiết bị</th><th>Vị trí</th><th>Lịch vệ sinh / Chu kỳ</th><th>VS gần nhất</th><th>Hạn kế tiếp</th><th>Người quản lý</th><th>Ký xác nhận</th></tr></thead><tbody>${rows}</tbody></table>` + (state.maintNote ? `<div class="nd-note"><b>Lưu ý:</b> ${esc(state.maintNote)}</div>` : '');
-      window.ndOpenPrint({ title: 'LỊCH VỆ SINH VÀ BẢO DƯỠNG TRANG THIẾT BỊ Y TẾ', subtitle: `Áp dụng từ tháng ${todayStr().slice(5, 7)} năm ${todayStr().slice(0, 4)}`, soPrefix: 'LVS', orient: 'landscape', fileName: `LichVeSinhMay_${todayStr()}`, bodyHtml });
+      window.ndOpenPrint({ title: 'LỊCH VỆ SINH VÀ BẢO DƯỠNG TRANG THIẾT BỊ Y TẾ', subtitle: `Áp dụng từ tháng ${todayStr().slice(5, 7)} năm ${todayStr().slice(0, 4)}`, soPrefix: 'LVS', orient: 'landscape', fileName: `LichVeSinhMay_${todayStr()}`, bodyHtml, qrText: eqBaseUrl() + '#tb-tab-sched', qrLabel: 'Quét QR để mở Lịch vệ sinh máy và ký xác nhận trên điện thoại.' });
     } else {
       const filtered = getFilteredLogs(); if (!filtered.length) { alert('Chưa có dòng nhật ký nào để in.'); return; }
       const rows = filtered.map((r, i) => `<tr><td class="c">${i + 1}</td><td class="c">${dmy(r.ngay)}</td><td class="c">${esc(r.ma)}</td><td><b>${esc(r.ten)}</b>${r.nguoi_quan_ly ? `<br><span style="font-size:9pt;">QL: ${esc(r.nguoi_quan_ly)}</span>` : ''}</td><td class="c">${esc(r.loai)}</td><td class="c">${esc(r.ket_qua)}</td><td>${esc(r.nguoi_thuc_hien)}</td><td>${esc(r.ghi_chu)}</td></tr>`).join('');
       const ym = $('eqLogMonth').value;
       const bodyHtml = `<table class="nd-tbl"><thead><tr><th style="width:28px;">STT</th><th>Ngày</th><th>Mã máy</th><th>Tên thiết bị / Người QL</th><th>Nội dung</th><th>Kết quả</th><th>Người thực hiện</th><th>Ghi chú</th></tr></thead><tbody>${rows}</tbody></table>`;
-      window.ndOpenPrint({ title: 'SỔ NHẬT KÝ VỆ SINH, BẢO DƯỠNG VÀ SỬA CHỮA THIẾT BỊ Y TẾ', subtitle: ym ? `Tháng ${ym.slice(5, 7)} năm ${ym.slice(0, 4)}` : `Tính đến ngày ${dmy(state.today)}`, soPrefix: 'NKTB', orient: 'landscape', fileName: `NhatKyThietBi_${ym || todayStr()}`, bodyHtml });
+      window.ndOpenPrint({ title: 'SỔ NHẬT KÝ VỆ SINH, BẢO DƯỠNG VÀ SỬA CHỮA THIẾT BỊ Y TẾ', subtitle: ym ? `Tháng ${ym.slice(5, 7)} năm ${ym.slice(0, 4)}` : `Tính đến ngày ${dmy(state.today)}`, soPrefix: 'NKTB', orient: 'landscape', fileName: `NhatKyThietBi_${ym || todayStr()}`, bodyHtml, qrText: eqBaseUrl() + '#tb-tab-log', qrLabel: 'Quét QR để mở Sổ nhật ký thiết bị trực tuyến.' });
     }
   });
 
@@ -12626,6 +12694,255 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       <div class="maint-wrapper"><table class="maint-table"><thead><tr><th style="padding:6px; text-align:left; background:#fee2e2; color:#b91c1c;">Thiết bị</th><th style="padding:6px; background:#fee2e2; color:#b91c1c;">Lịch &amp; Người quản lý</th><th style="padding:6px; background:#fee2e2; color:#b91c1c;">Trạng thái</th></tr></thead><tbody>${rowsHtml}</tbody></table>${state.maintNote ? `<div class="maint-note"><b>* Lưu ý:</b> ${esc(state.maintNote)}</div>` : ''}</div>`;
     chupLichGuiZalo(this, box, 820, `LichVeSinhMay_${todayStr()}.png`);
   });
+
+  // ==================== MÃ QR THIẾT BỊ · IN TEM DÁN MÁY · QUÉT QR MỞ THẲNG PHIẾU ====================
+  function getNdOrgLabels() {
+    let p = 'BỆNH VIỆN PHỔI ĐỒNG NAI', u = 'KHOA CC – HSTC – CĐ';
+    try {
+      const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
+      if (c.orgParent) p = c.orgParent;
+      if (c.orgUnit) u = c.orgUnit;
+    } catch (e) {}
+    return { orgParent: p, orgUnit: u };
+  }
+
+  function renderQrModalCards() {
+    const grid = $('eqQrGrid'); if (!grid) return;
+    const { orgParent, orgUnit } = getNdOrgLabels();
+    const showMgr = $('eqQrShowMgr').checked, showLoc = $('eqQrShowLoc').checked;
+    $('eqQrCountLbl').textContent = `Số lượng: ${qrBatchDevs.length} tem QR`;
+    grid.innerHTML = qrBatchDevs.map((item) => {
+      const src = window.makeQrImgSrc(item.url, 220);
+      return `<div class="eq-qr-card">
+        <div class="eq-qr-card-hdr">${esc(orgParent)} · ${esc(orgUnit)}</div>
+        <div class="eq-qr-card-body">
+          <img src="${src}" alt="QR">
+          <div class="eq-qr-card-info">
+            <div style="font-weight:900; color:#0369a1; font-size:.78rem;">${esc(item.title)}</div>
+            ${item.ma ? `<div><b>Mã:</b> ${esc(item.ma)}</div>` : ''}
+            ${item.sub1 ? `<div>${esc(item.sub1)}</div>` : ''}
+            ${showLoc && item.loc ? `<div>📍 ${esc(item.loc)}</div>` : ''}
+            ${showMgr && item.mgr ? `<div>👤 ${esc(item.mgr)}</div>` : ''}
+          </div>
+        </div>
+        <div class="eq-qr-card-foot">${esc(item.foot || 'Quét QR xem hồ sơ · Ký vệ sinh · Báo hỏng')}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function openQrModalItems(items, modalTitle) {
+    qrBatchDevs = (items || []).filter(Boolean);
+    if (!qrBatchDevs.length) { alert('Chưa có thiết bị / phiếu nào để tạo mã QR.'); return; }
+    $('eqQrTitle').textContent = modalTitle || '📱 Mã QR Trang thiết bị & In tem dán máy';
+    const isSingle = qrBatchDevs.length === 1;
+    qrSingleLink = isSingle ? qrBatchDevs[0].url : '';
+    qrSingleName = isSingle ? (qrBatchDevs[0].fileSlug || 'TemQR') : 'TemQR_HangLoat';
+    $('eqQrCopyLink').style.display = isSingle ? '' : 'none';
+    $('eqQrDownloadPng').style.display = isSingle ? '' : 'none';
+    $('eqQrLinkBox').style.display = isSingle ? '' : 'none';
+    if (isSingle) $('eqQrLinkBox').innerHTML = `<b>🔗 Liên kết trong mã QR:</b> ${esc(qrSingleLink)}`;
+    say('', false, 'eqQrMsg');
+    renderQrModalCards();
+    $('eqQrModal').style.display = 'flex';
+  }
+
+  function devToQrItem(d) {
+    return {
+      url: eqDevUrl(d.id),
+      title: d.ten,
+      ma: d.ma || '',
+      sub1: [d.model, d.serial ? 'S/N: ' + d.serial : ''].filter(Boolean).join(' · '),
+      loc: d.vi_tri || '',
+      mgr: d.nguoi_phu_trach || '',
+      foot: 'Quét QR xem hồ sơ · Ký VS · Báo hỏng',
+      fileSlug: 'QR_' + (d.ma || d.ten || 'May').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 32),
+    };
+  }
+
+  function openQrForDevices(devs) {
+    openQrModalItems((devs || []).map(devToQrItem), devs.length === 1 ? `📱 Tem QR: ${devs[0].ten}` : `📱 In tem mã QR hàng loạt (${devs.length} thiết bị)`);
+  }
+
+  function openQrForTransfer(t) {
+    const items = t.items || [];
+    openQrModalItems([{
+      url: eqDcUrl(t.id),
+      title: `PHIẾU ĐIỀU CHUYỂN → ${t.khoa_nhan}`,
+      ma: t.so_phieu || ('Ngày ' + dmy(t.ngay_chuyen)),
+      sub1: `${t.loai} · ${items.length} thiết bị (${t.trang_thai})`,
+      loc: items.slice(0, 2).map((x) => x.ten).join(', ') + (items.length > 2 ? ` +${items.length - 2}` : ''),
+      mgr: [t.nguoi_giao ? 'Giao: ' + t.nguoi_giao : '', t.nguoi_nhan ? 'Nhận: ' + t.nguoi_nhan : ''].filter(Boolean).join(' · '),
+      foot: 'Quét QR để mở phiếu điều chuyển trên hệ thống',
+      fileSlug: 'QR_PhieuDieuChuyen_' + (t.ngay_chuyen || todayStr()),
+    }], `📱 Mã QR Phiếu điều chuyển → ${t.khoa_nhan}`);
+  }
+
+  function openQrForRepair(r) {
+    openQrModalItems([{
+      url: eqScUrl([r.id]),
+      title: `PHIẾU SỬA CHỮA: ${r.ten}`,
+      ma: r.ma || ('Báo ' + dmy(r.ngay_bao)),
+      sub1: `${r.trang_thai} · ${r.muc_do}`,
+      loc: (r.mo_ta_loi || '').slice(0, 70),
+      mgr: r.nguoi_quan_ly ? 'QL: ' + r.nguoi_quan_ly : (r.nguoi_bao ? 'Báo: ' + r.nguoi_bao : ''),
+      foot: 'Quét QR để xem tiến độ sửa chữa & nghiệm thu',
+      fileSlug: 'QR_PhieuSuaChua_' + (r.ma || r.id),
+    }], `📱 Mã QR Phiếu sửa chữa: ${r.ten}`);
+  }
+
+  $('eqQrClose')?.addEventListener('click', () => { $('eqQrModal').style.display = 'none'; });
+  $('eqQrShowMgr')?.addEventListener('change', renderQrModalCards);
+  $('eqQrShowLoc')?.addEventListener('change', renderQrModalCards);
+  $('eqBtnPrintQrBatch')?.addEventListener('click', () => {
+    const ids = getCheckedListIds();
+    const devs = ids.length ? ids.map((id) => state.list.find((x) => x.id === id)).filter(Boolean) : getFilteredList();
+    openQrForDevices(devs);
+  });
+  $('eqListWrap')?.addEventListener('click', (e) => {
+    const bQr = e.target.closest('[data-qr]');
+    if (bQr) { const d = state.list.find((x) => x.id === bQr.dataset.qr); if (d) openQrForDevices([d]); }
+  });
+  $('eqViewBody')?.addEventListener('click', (e) => {
+    const bQr = e.target.closest('[data-vw-qr]');
+    if (bQr) { const d = state.list.find((x) => x.id === bQr.dataset.vwQr); if (d) openQrForDevices([d]); }
+  });
+  $('eqRepairWrap')?.addEventListener('click', (e) => {
+    const bQr = e.target.closest('[data-sc-qr]');
+    if (bQr) { const r = (state.repairs || []).find((x) => x.id === bQr.dataset.scQr); if (r) openQrForRepair(r); }
+  });
+  $('eqTransferWrap')?.addEventListener('click', (e) => {
+    const bQr = e.target.closest('[data-dc-qr]');
+    if (bQr) { const t = (state.transfers || []).find((x) => x.id === bQr.dataset.dcQr); if (t) openQrForTransfer(t); }
+  });
+
+  $('eqQrCopyLink')?.addEventListener('click', async () => {
+    if (!qrSingleLink) return;
+    try { await navigator.clipboard.writeText(qrSingleLink); say('✅ Đã sao chép liên kết QR.', false, 'eqQrMsg'); }
+    catch (e) { prompt('Sao chép liên kết QR:', qrSingleLink); }
+  });
+
+  $('eqQrDownloadPng')?.addEventListener('click', async function () {
+    const card = $('eqQrGrid')?.querySelector('.eq-qr-card');
+    if (!card || typeof html2canvas !== 'function') {
+      const img = card && card.querySelector('img');
+      if (img && img.src.startsWith('data:image/')) {
+        const a = document.createElement('a'); a.href = img.src; a.download = qrSingleName + '.png'; a.click();
+      }
+      return;
+    }
+    this.disabled = true; say('⏳ Đang tạo ảnh tem QR...', false, 'eqQrMsg');
+    try {
+      const cv = await html2canvas(card, { scale: 3, backgroundColor: '#ffffff' });
+      const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = qrSingleName + '.png'; a.click();
+      say('✅ Đã tải ảnh tem QR.', false, 'eqQrMsg');
+    } catch (e) { say('⚠️ Lỗi tạo ảnh: ' + e.message, true, 'eqQrMsg'); }
+    finally { this.disabled = false; }
+  });
+
+  $('eqQrPrintBtn')?.addEventListener('click', () => {
+    if (!qrBatchDevs.length) return;
+    const { orgParent, orgUnit } = getNdOrgLabels();
+    const sz = $('eqQrSize').value; // s: 3x7, m: 2x5, l: 2x3
+    const showMgr = $('eqQrShowMgr').checked, showLoc = $('eqQrShowLoc').checked;
+    const cfg = sz === 's' ? { cols: 3, imgMm: 18, fs: '7.5pt', hMm: 36 }
+      : (sz === 'l' ? { cols: 2, imgMm: 32, fs: '10.5pt', hMm: 78 } : { cols: 2, imgMm: 24, fs: '9pt', hMm: 50 });
+    const cardsHtml = qrBatchDevs.map((item) => {
+      const src = window.makeQrImgSrc(item.url, 260);
+      return `<div class="st">
+        <div class="sh">${esc(orgParent)} · ${esc(orgUnit)}</div>
+        <div class="sb">
+          <img src="${src}" alt="QR">
+          <div class="si">
+            <div class="stitle">${esc(item.title)}</div>
+            ${item.ma ? `<div><b>Mã:</b> ${esc(item.ma)}</div>` : ''}
+            ${item.sub1 ? `<div>${esc(item.sub1)}</div>` : ''}
+            ${showLoc && item.loc ? `<div>VT: ${esc(item.loc)}</div>` : ''}
+            ${showMgr && item.mgr ? `<div>QL: ${esc(item.mgr)}</div>` : ''}
+          </div>
+        </div>
+        <div class="sf">${esc(item.foot || 'Quét QR xem hồ sơ · Ký VS · Báo hỏng')}</div>
+      </div>`;
+    }).join('');
+    const docHtml = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>In tem QR Trang thiết bị</title><style>
+      @page { size: A4 portrait; margin: 10mm; }
+      * { box-sizing: border-box; }
+      body { font-family: "Times New Roman", Times, serif; margin: 0; color: #000; background: #fff; }
+      .grid { display: grid; grid-template-columns: repeat(${cfg.cols}, 1fr); gap: 4mm; }
+      .st { border: 0.75pt solid #000; border-radius: 2mm; padding: 2.5mm; min-height: ${cfg.hMm}mm; display: flex; flex-direction: column; justify-content: space-between; page-break-inside: avoid; break-inside: avoid; }
+      .sh { font-size: ${sz === 's' ? '6.5pt' : '8pt'}; font-weight: bold; text-align: center; text-transform: uppercase; border-bottom: 0.5pt solid #333; padding-bottom: 1mm; margin-bottom: 1.5mm; }
+      .sb { display: flex; align-items: center; gap: 2.5mm; flex: 1; }
+      .sb img { width: ${cfg.imgMm}mm; height: ${cfg.imgMm}mm; flex-shrink: 0; }
+      .si { font-size: ${cfg.fs}; line-height: 1.25; overflow: hidden; }
+      .stitle { font-weight: bold; font-size: ${sz === 's' ? '8pt' : (sz === 'l' ? '11.5pt' : '9.5pt')}; margin-bottom: 0.8mm; }
+      .sf { font-size: ${sz === 's' ? '6pt' : '7.5pt'}; font-style: italic; text-align: center; border-top: 0.4pt dashed #666; padding-top: 1mm; margin-top: 1.5mm; }
+    </style></head><body><div class="grid">${cardsHtml}</div></body></html>`;
+    const win = window.open('', '_blank', 'width=960,height=740');
+    if (win && !win.closed) {
+      win.document.open();
+      win.document.write(docHtml.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>'));
+      win.document.close();
+    } else {
+      const f = document.createElement('iframe');
+      f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
+      document.body.appendChild(f);
+      const d = f.contentWindow.document; d.open(); d.write(docHtml); d.close();
+      setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 3000); }, 350);
+    }
+  });
+
+  // Quét mã QR trên tem máy hoặc biên bản → tự động mở đúng hồ sơ / phiếu điều chuyển / phiếu sửa chữa
+  async function tbOpenFromLink() {
+    const h = String(location.hash || ''), sp = new URLSearchParams(location.search || '');
+    let kind = '', val = '';
+    const mh = h.match(/^#tb-(dev|dc|sc|tab)-(.+)$/i);
+    if (mh) { kind = mh[1].toLowerCase(); val = decodeURIComponent(mh[2]); }
+    else if (sp.get('tb')) { kind = 'dev'; val = sp.get('tb'); }
+    else if (sp.get('tb_dc')) { kind = 'dc'; val = sp.get('tb_dc'); }
+    else if (sp.get('tb_sc')) { kind = 'sc'; val = sp.get('tb_sc'); }
+    if (!kind || !val) return;
+
+    const ld = $('appLoading'); if (ld) ld.style.display = 'none';
+    $('eqModal').style.display = 'flex';
+    await loadAll();
+    if (kind === 'tab') {
+      if (['list', 'repair', 'transfer', 'sched', 'log'].includes(val)) showTab(val);
+    } else if (kind === 'dev') {
+      showTab('list');
+      const dev = state.list.find((x) => x.id === val || (x.ma && x.ma.toLowerCase() === val.toLowerCase()));
+      if (dev) openViewModal(dev);
+      else say('⚠️ Không tìm thấy thiết bị có mã "' + val + '".', true);
+    } else if (kind === 'dc') {
+      showTab('transfer');
+      const rec = (state.transfers || []).find((x) => x.id === val);
+      if (rec) {
+        const btn = $('eqTransferWrap')?.querySelector(`[data-dc-print="${CSS.escape(rec.id)}"]`);
+        const tr = btn && btn.closest('tr');
+        if (tr) { tr.classList.add('eq-hl-row'); tr.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        if (state.canManage || (state.canLog && rec.tao_boi === loggedUser)) openTransferModal(rec, []);
+        else openPrintTransferMinutes(rec);
+      } else say('⚠️ Không tìm thấy phiếu điều chuyển "' + val + '".', true);
+    } else if (kind === 'sc') {
+      showTab('repair');
+      const ids = val.split(',').map((x) => x.trim()).filter(Boolean);
+      const recs = ids.map((id) => (state.repairs || []).find((x) => x.id === id)).filter(Boolean);
+      if (recs.length === 1) {
+        const btn = $('eqRepairWrap')?.querySelector(`[data-sc-print="${CSS.escape(recs[0].id)}"]`);
+        const tr = btn && btn.closest('tr');
+        if (tr) { tr.classList.add('eq-hl-row'); tr.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        if (state.canManage || (state.canLog && recs[0].tao_boi === loggedUser)) openRepairModal(recs[0], [recs[0].tb_id], false);
+        else openPrintRepairMinutes(recs);
+      } else if (recs.length > 1) {
+        recs.forEach((r) => {
+          const chk = $('eqRepairWrap')?.querySelector(`.eq-sc-chk[value="${CSS.escape(r.id)}"]`);
+          if (chk) { chk.checked = true; chk.closest('tr')?.classList.add('eq-hl-row'); }
+        });
+        syncScSelBtn();
+        say(`✅ Đã chọn sẵn ${recs.length} thiết bị trong biên bản sửa chữa gộp — bấm "🖨️ In biên bản gộp" để in lại.`);
+      } else say('⚠️ Không tìm thấy phiếu sửa chữa "' + val + '".', true);
+    }
+  }
+  window.addEventListener('hashchange', tbOpenFromLink);
+  setTimeout(tbOpenFromLink, 450);
 })();
 </script>
 
@@ -12677,6 +12994,9 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     <label id="ndIncMaintWrap" style="display:none; align-items:center; gap:6px; font-size:.78rem; font-weight:700; color:#b91c1c; margin-top:8px; cursor:pointer;">
       <input type="checkbox" id="ndIncMaint" checked style="width:auto;"> Kèm bảng Lịch vệ sinh &amp; bảo dưỡng máy móc bên dưới lịch trực
     </label>
+    <label id="ndIncQrWrap" style="display:none; align-items:center; gap:6px; font-size:.78rem; font-weight:700; color:#0369a1; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:6px 9px; margin-top:8px; cursor:pointer;">
+      <input type="checkbox" id="ndIncQr" checked style="width:auto;"> 📱 Kèm mã QR tra cứu nhanh trên phiếu (quét bằng điện thoại mở trực tiếp hồ sơ / phiếu)
+    </label>
     <label id="ndUseCustomSigWrap" style="display:none; align-items:center; gap:6px; font-size:.78rem; font-weight:700; color:#0f766e; background:#f0fdfa; border:1px solid #99f6e4; border-radius:8px; padding:6px 9px; margin-top:8px; cursor:pointer;">
       <input type="checkbox" id="ndUseCustomSig" checked style="width:auto;"> Dùng khối chữ ký riêng của biên bản (Người giao / Người nhận / Lãnh đạo ký duyệt)
     </label>
@@ -12691,6 +13011,37 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 
 <script>
 // ================= HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC + IN CHUẨN NĐ 30/2020/NĐ-CP =================
+// Tạo ảnh PNG Data-URL mã QR hoàn toàn trên máy (dùng qrcode-generator; dự phòng api.qrserver.com nếu chưa tải CDN)
+window.makeQrImgSrc = function (text, pxSize) {
+  const txt = String(text || '').trim();
+  const sz = Math.max(96, Math.min(480, Number(pxSize) || 200));
+  if (!txt) return '';
+  try {
+    if (typeof window.qrcode === 'function') {
+      const qr = window.qrcode(0, 'M');
+      qr.addData(txt, 'Byte');
+      qr.make();
+      const cnt = qr.getModuleCount();
+      const margin = 2;
+      const cell = Math.max(2, Math.floor(sz / (cnt + margin * 2)));
+      const total = (cnt + margin * 2) * cell;
+      const cv = document.createElement('canvas');
+      cv.width = total; cv.height = total;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, total, total);
+      ctx.fillStyle = '#000000';
+      for (let r = 0; r < cnt; r++) {
+        for (let c = 0; c < cnt; c++) {
+          if (qr.isDark(r, c)) ctx.fillRect((c + margin) * cell, (r + margin) * cell, cell, cell);
+        }
+      }
+      return cv.toDataURL('image/png');
+    }
+  } catch (e) {}
+  return 'https://api.qrserver.com/v1/create-qr-code/?size=' + sz + 'x' + sz + '&margin=4&data=' + encodeURIComponent(txt);
+};
+
 (function () {
   const $ = (id) => document.getElementById(id);
   const CFG_KEY = 'nd30_print_cfg_v1';
@@ -12835,6 +13186,12 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       .nd-bb-sec { font-size: 13pt; font-weight: bold; margin: 7pt 0 3pt; }
       .nd-bb-sub { text-align: center; font-size: 13pt; font-weight: bold; margin: 0 0 8pt; }
       .nd-sig-wrap { page-break-inside: avoid; break-inside: avoid; }
+      .nd-qr-foot { margin-top: 10pt; page-break-inside: avoid; break-inside: avoid; }
+      table.nd-qr-tbl { width: 100%; border-collapse: collapse; border: none; }
+      table.nd-qr-tbl td { border: none; vertical-align: middle; padding: 0; }
+      .nd-qr-box { display: inline-block; border: 0.5pt solid #666; padding: 2pt; background: #fff; }
+      .nd-qr-box img { display: block; width: 22mm; height: 22mm; }
+      .nd-qr-cap { font-size: 9.5pt; line-height: 1.3; color: #222; padding-left: 7pt; }
     `;
 
     const content = `
@@ -12862,6 +13219,14 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       ${docSub ? `<div class="${curJob && curJob.subBold ? 'nd-bb-sub' : 'nd-sub'}">${curJob && curJob.subNoParen ? esc(docSub) : '(' + esc(docSub) + ')'}</div>` : ''}
       ${mainBody}
       ${sigHtml}
+      ${(curJob && curJob.qrText && $('ndIncQr') && $('ndIncQr').checked) ? (() => {
+        const src = window.makeQrImgSrc(curJob.qrText, 220);
+        if (!src) return '';
+        return `<div class="nd-qr-foot"><table class="nd-qr-tbl"><tr>
+          <td style="width:25mm;"><div class="nd-qr-box"><img src="${src}" width="84" height="84" alt="QR"></div></td>
+          <td class="nd-qr-cap"><b>Mã QR tra cứu phiếu điện tử</b><br>${esc(curJob.qrLabel || 'Quét mã QR bằng điện thoại để mở nhanh thông tin phiếu / hồ sơ trang thiết bị trên hệ thống.')}</td>
+        </tr></table></div>`;
+      })() : ''}
     `;
 
     if (mode === 'doc') {
@@ -12909,6 +13274,11 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       if (sigHost) sigHost.style.display = hasCs ? 'none' : '';
       csChk.onchange = () => { if (sigHost) sigHost.style.display = csChk.checked ? 'none' : ''; };
     } else if (sigHost) sigHost.style.display = '';
+    const hasQr = !!(curJob && curJob.qrText);
+    if ($('ndIncQrWrap') && $('ndIncQr')) {
+      $('ndIncQrWrap').style.display = hasQr ? 'flex' : 'none';
+      $('ndIncQr').checked = hasQr;
+    }
     $('ndPrintModal').style.display = 'flex';
   };
 
