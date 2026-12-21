@@ -8754,14 +8754,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         });
         return map;
     }
-    async function gpPriorAsync(st, tu) {
-        if (!st || !tu) return 0;
-        const map = await gpPriorMapAsync(st, tu);
-        gpPriorDetailTxt = gpPriorDetail(map);
-        return Object.values(map).reduce((t, v) => t + v, 0);
-    }
-
-    // ===== Phép năm: được nghỉ tới hết quý I năm sau bằng phép dồn; hết phép dồn thì phép được nghỉ = tổng phép năm / 12 × SỐ THÁNG LÀM VIỆC TỚI THỜI ĐIỂM HIỆN TẠI =====
+    // ===== Phép năm: được nghỉ tới hết hạn bằng phép dồn (không tính vào số phép đã dùng của năm mới); hết phép dồn thì tính vào phép năm =====
     // Số tháng làm việc tới hiện tại của năm Y: năm đã qua = 12; năm nay = từ tháng bắt đầu tính (ngày "Tính từ" ở bảng Phép năm, mặc định T1) tới tháng hiện tại; năm chưa tới = 0
     function gpMonthsWorked(Y, xz, cfg) {
         const t = new Date(), cy = t.getFullYear(), cm = t.getMonth() + 1;
@@ -8771,11 +8764,39 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         return Math.max(1, Math.min(12, cm - m0 + 1));
     }
     const gpPhepCache = {};
+    window.gpClearPhepCache = () => { Object.keys(gpPhepCache).forEach(k => delete gpPhepCache[k]); };
     async function gpPhepYear(nam) {
         const c = gpPhepCache[nam]; if (c && Date.now() - c.t < 120000) return c.r;
         let r = null; try { r = await apiFetch('POST', 'phep', { user: loggedUser || '', token: loggedToken || '', op: 'get', nam: String(nam) }); } catch (e) {}
         if (r && r.success) { gpPhepCache[nam] = { t: Date.now(), r }; return r; }
         return null;
+    }
+    // Lấy thông tin phép năm Y + phép dồn từ năm Y-1 và hạn dùng phép dồn (cfg.han, mặc định 31/03/Y)
+    async function gpCarryInfo(st, Y) {
+        const nk = trucNorm(st.ten), find = r => r && (r.list || []).find(x => trucNorm(x.ten) === nk);
+        const rz = await gpPhepYear(Y), xz = find(rz);
+        const han = (rz && rz.cfg && rz.cfg.han) ? rz.cfg.han : (Y + '-03-31');
+        let carry = xz && +xz.don > 0 ? +xz.don : 0;
+        if (!carry && (!xz || !xz.saved)) {
+            const rp = await gpPhepYear(Y - 1), xp = find(rp);
+            const prevCon = xp ? (xp.conNam !== undefined ? +xp.conNam : +xp.con) : 0;
+            if (prevCon > 0) {
+                const toiDa = rz && rz.cfg && +rz.cfg.toiDa;
+                carry = toiDa > 0 ? Math.min(prevCon, toiDa) : prevCon;
+            }
+        }
+        return { rz, xz, carry, han };
+    }
+    async function gpPriorAsync(st, tu) {
+        if (!st || !tu) return 0;
+        const Y = +tu.slice(0, 4);
+        const [map, ci] = await Promise.all([gpPriorMapAsync(st, tu), gpCarryInfo(st, Y).catch(() => ({ carry: 0, han: Y + '-03-31' }))]);
+        let totalAll = 0, beforeHan = 0;
+        Object.keys(map).forEach(k => { totalAll += map[k]; if (k <= ci.han) beforeHan += map[k]; });
+        const carryUsed = Math.round(Math.min(ci.carry || 0, beforeHan) * 100) / 100;
+        const namUsed = Math.round(Math.max(0, totalAll - carryUsed) * 100) / 100;
+        gpPriorDetailTxt = gpPriorDetail(map) + (carryUsed > 0 ? ` · Không tính ${gpNum(carryUsed)} ngày trừ phép dồn năm ${Y - 1}.` : '');
+        return namUsed;
     }
     function gpReqDays(pl) {   // các ngày phép của tờ này: [{iso, w}] (nửa buổi = 0,5)
         const out = [];
@@ -8785,14 +8806,12 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     async function gpPhepCalc(st, pl) {
         if (!st || !pl || pl.err || !pl.ranges) return null;
         const days = gpReqDays(pl); if (!days.length) return null;
-        const nk = trucNorm(st.ten), find = r => r && (r.list || []).find(x => trucNorm(x.ten) === nk), years = [], f1 = n => String(Math.round(n * 10) / 10).replace('.', ',');
+        const years = [], f1 = n => String(Math.round(n * 10) / 10).replace('.', ',');
         let over = false;
         for (const Y of [...new Set(days.map(d => +d.iso.slice(0, 4)))]) {
-            const rz = await gpPhepYear(Y), rp = await gpPhepYear(Y - 1), xz = find(rz), xp = find(rp);
+            const { rz, xz, carry, han } = await gpCarryInfo(st, Y);
             if (!xz || !(+xz.tong)) continue;   // chưa nhập tổng phép năm này -> không đánh giá
-            const q1 = Y + '-03-31', mine = days.filter(d => +d.iso.slice(0, 4) === Y);
-            let carry = +xz.don > 0 ? +xz.don : (xp && +xp.con > 0 ? +xp.con : 0);
-            const toiDa = rz.cfg && +rz.cfg.toiDa; if (toiDa > 0) carry = Math.min(carry, toiDa);
+            const q1 = han, mine = days.filter(d => +d.iso.slice(0, 4) === Y);
             const prior = await gpPriorMapAsync(st, mine[0].iso);
             let takenQ1 = 0, takenRest = 0; Object.keys(prior).forEach(k => { if (k <= q1) takenQ1 += prior[k]; else takenRest += prior[k]; });
             const carryPrior = Math.min(carry, takenQ1); let carryLeft = carry - carryPrior;
@@ -8809,9 +8828,10 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             });
             const mEnd = mW, accr = (+xz.tong) / 12 * mW, conTruoc = Math.max(0, accr - used0);
             if (short > 1e-9) over = true;
+            const hanTxt = xlDmy(q1);
             years.push({ Y, tong: +xz.tong, carry, carryUsed, quotaReq, short, mEnd, accr, text:
-                `Phép ${Y}: tổng ${f1(+xz.tong)} ngày/năm × ${mEnd}/12 tháng làm việc tới hiện tại = được nghỉ ${f1(accr)} ngày · đã dùng ${f1(used0)} · còn ${f1(conTruoc)}` +
-                (carry > 0 ? ` · phép dồn từ ${Y - 1}: ${f1(carry)} (dùng đến 31/03/${Y})` : '') +
+                `Phép ${Y}: tổng ${f1(+xz.tong)} ngày/năm × ${mEnd}/12 tháng làm việc tới hiện tại = được nghỉ ${f1(accr)} ngày · đã dùng ${f1(used0)} (không tính phép dồn) · còn ${f1(conTruoc)}` +
+                (carry > 0 ? ` · phép dồn từ ${Y - 1}: ${f1(carry)} (dùng đến ${hanTxt}${carryPrior > 0 ? ', đã dùng ' + f1(carryPrior) : ''})` : '') +
                 ` · đợt này: ${carryUsed ? f1(carryUsed) + ' ngày trừ phép dồn' + (quotaReq ? ' + ' : '') : ''}${quotaReq || !carryUsed ? f1(quotaReq) + ' ngày trừ phép ' + Y : ''}` +
                 (short > 1e-9 ? ` · ⚠️ vượt ${f1(short)} ngày` : '') });
         }
@@ -9914,7 +9934,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 <div id="phepModal"><div id="phepBox">
 <div class="phep-row" style="justify-content:space-between"><b style="font-size:.95rem">🏖️ Phép năm</b><button id="phepClose" type="button">✕</button></div>
 <div class="phep-row">Năm <input type="number" id="phNam" style="width:70px"> Tính từ <input type="date" id="phTu"> đến <input type="date" id="phDen"></div>
-<div class="phep-row">Phép dồn dùng đến <input type="date" id="phHan"> Dồn tối đa <input type="number" id="phMax" min="0"></div>
+<div class="phep-row">Phép dồn dùng đến <input type="date" id="phHan"> Dồn tối đa <input type="number" id="phMax" min="0"> <span style="color:#64748b">(Phép dồn năm trước không tính vào số phép đã nghỉ của năm nay)</span></div>
 <div class="phep-row">Đột xuất tối đa <input type="number" id="phDxLan" min="0"> lần/năm, <input type="number" id="phDxNgay" min="0"> ngày/lần <span style="color:#64748b">(0 = không giới hạn)</span></div>
 <div class="phep-row" style="background:#ecfeff;border-radius:8px;padding:6px">Người đã chọn: Tổng phép <input type="number" id="phBTong" step="0.5"> Dồn <input type="number" id="phBDon" step="0.5"> Khoa khác đã dùng <input type="number" id="phBKhac" step="0.5"><button id="phApply" type="button">Áp dụng</button></div>
 <div style="overflow-x:auto"><table><thead><tr><th><input type="checkbox" id="phAll"></th><th>Họ tên</th><th>Tổng</th><th>Dồn</th><th>Khoa khác</th><th>Đã nghỉ</th><th>Còn</th><th>Đột xuất</th></tr></thead><tbody id="phBody"></tbody></table></div>
@@ -9932,7 +9952,8 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
             const x = info[normNameSimple(s.dataset.ten)], card = s.closest('.nv-card');
             if (!x || !card || !(x.daNghi || x.dxLan)) return;
             const over = quaDx(x);
-            card.insertAdjacentHTML('beforeend', `<div class="phep-tag${over ? ' over' : ''}">${over ? '⚠️ ' : '🏖️ '}Phép đã nghỉ ${so(x.daNghi ?? x.dung)} ngày · ĐX ${x.dxLan} lần${quaDx(x) ? ' · quá giới hạn' : ''}</div>`);
+            const donHint = x.donDaDungDenNay > 0 ? ` title="Không tính ${so(x.donDaDungDenNay)} ngày trừ vào phép dồn năm trước"` : '';
+            card.insertAdjacentHTML('beforeend', `<div class="phep-tag${over ? ' over' : ''}"${donHint}>${over ? '⚠️ ' : '🏖️ '}Phép đã nghỉ ${so(x.daNghi ?? x.dung)} ngày · ĐX ${x.dxLan} lần${quaDx(x) ? ' · quá giới hạn' : ''}</div>`);
         });
     }
     async function refresh() {
@@ -9964,7 +9985,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         const c = r.cfg; $('phNam').value = r.nam; $('phTu').value = c.tu; $('phDen').value = c.den; $('phHan').value = c.han; $('phMax').value = c.toiDa; $('phDxLan').value = c.dxLan; $('phDxNgay').value = c.dxNgay;
         cfg = c;
         const nv = (k, v) => `<td><input type="number" step="0.5" data-k="${k}" value="${v}"></td>`;
-        $('phBody').innerHTML = r.list.sort((a, b) => a.ten.localeCompare(b.ten, 'vi')).map(x => `<tr data-ten="${escAttr(x.ten)}"><td><input type="checkbox"></td><td>${esc(x.ten)}</td>${nv('tong', x.tong)}${nv('don', x.don)}${nv('khac', x.khac)}<td>${so(x.dung)}</td><td title="Còn cả năm. Được dùng đến tháng ${x.thangCT || 12}: ${so(x.conHienTai ?? x.con)} ngày (phép mới tích lũy ${so(x.tichLuy ?? x.tong)} = tổng/12×${x.thangCT || 12} tháng, cộng phép dồn còn hiệu lực, trừ đã dùng)" style="color:${x.con < 0 ? '#dc2626' : 'inherit'}"><b>${so(x.con)}</b></td><td style="color:${quaDx(x) ? '#dc2626' : 'inherit'}">${x.dxLan} lần · ${so(x.dxSo)} ngày${quaDx(x) ? ' ⚠️' : ''}</td></tr>`).join('');
+        $('phBody').innerHTML = r.list.sort((a, b) => a.ten.localeCompare(b.ten, 'vi')).map(x => `<tr data-ten="${escAttr(x.ten)}"><td><input type="checkbox"></td><td>${esc(x.ten)}</td>${nv('tong', x.tong)}${nv('don', x.don)}${nv('khac', x.khac)}<td title="${x.donDaDung > 0 ? `Chỉ tính phép năm ${r.nam} (không tính ${so(x.donDaDung)} ngày trừ vào phép dồn năm trước)` : `Số ngày phép năm ${r.nam} đã dùng`}">${so(x.dung)}${x.donDaDung > 0 ? ` <span style="color:#64748b;font-size:.68rem;">(+${so(x.donDaDung)} dồn)</span>` : ''}</td><td title="Còn cả năm${x.donCon > 0 ? ` (gồm ${so(x.conNam ?? x.con)} phép năm + ${so(x.donCon)} phép dồn còn hạn)` : ''}. Được dùng đến tháng ${x.thangCT || 12}: ${so(x.conHienTai ?? x.con)} ngày (phép mới tích lũy ${so(x.tichLuy ?? x.tong)} = tổng/12×${x.thangCT || 12} tháng, trừ phép năm đã dùng, cộng phép dồn còn hạn)" style="color:${x.con < 0 ? '#dc2626' : 'inherit'}"><b>${so(x.con)}</b></td><td style="color:${quaDx(x) ? '#dc2626' : 'inherit'}">${x.dxLan} lần · ${so(x.dxSo)} ngày${quaDx(x) ? ' ⚠️' : ''}</td></tr>`).join('');
         $('phMsg').textContent = ''; $('phSave').disabled = false; $('phAll').checked = false;
     }
     const rows = () => [...$('phBody').querySelectorAll('tr')];
@@ -9976,7 +9997,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     $('phPrev').onclick = async () => {
         const r = await call({ op: 'get', nam: +$('phNam').value - 1 });
         if (!r || !r.success) return void ($('phMsg').textContent = '⚠️ Không tải được năm trước.');
-        const prev = {}, max = +$('phMax').value; r.list.forEach(x => { if (x.tong) prev[normNameSimple(x.ten)] = Math.max(0, max ? Math.min(max, x.con) : x.con); });
+        const prev = {}, max = +$('phMax').value; r.list.forEach(x => { if (x.tong) { const c = x.conNam !== undefined ? x.conNam : x.con; prev[normNameSimple(x.ten)] = Math.max(0, max ? Math.min(max, c) : c); } });
         let n = 0; rows().forEach(tr => { const v = prev[normNameSimple(tr.dataset.ten)]; if (v !== undefined) { tr.querySelector('[data-k=don]').value = v; n++; } });
         $('phMsg').textContent = `Đã điền phép dồn cho ${n} người, bấm Lưu để ghi.`;
     };
@@ -9985,7 +10006,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         const c = { tu: $('phTu').value, den: $('phDen').value, han: $('phHan').value, toiDa: +$('phMax').value, dxLan: +$('phDxLan').value, dxNgay: +$('phDxNgay').value };
         $('phSave').disabled = true; $('phMsg').textContent = '⏳ Đang lưu…';
         const r = await call({ op: 'save', nam: $('phNam').value, cfg: JSON.stringify(c), data: JSON.stringify(data) });
-        if (r && r.success) { await load($('phNam').value); $('phMsg').textContent = '✅ ' + r.message; }
+        if (r && r.success) { if (window.gpClearPhepCache) window.gpClearPhepCache(); await load($('phNam').value); $('phMsg').textContent = '✅ ' + r.message; }
         else { $('phMsg').textContent = '⚠️ ' + ((r && r.message) || 'Lưu thất bại'); $('phSave').disabled = false; }
     };
     refresh();
