@@ -583,7 +583,7 @@
             <div class="gb-f" title="Tổng hiện diện"><label for="gb_hien_dien">Hiện diện</label><input type="number" id="gb_hien_dien" class="gb-total" readonly tabindex="-1" placeholder="0"></div>
         </div>
         <div class="gb-month" id="gbMonth"></div>
-        <div class="gb-foot"><span id="gbMsg"></span><span class="gb-hint" id="gbHint" style="flex:1 1 200px;"></span><button type="button" id="btnGbRetry" style="display:none;">🔁 Gửi lại giao ban</button><span class="gb-hint" id="gbAccLine"></span><button type="button" id="btnGbLoad" style="background:#0284c7;" title="Lấy số liệu đã gửi lên báo cáo P. Điều dưỡng của ngày đang chọn đổ vào các ô này">⬇️ Tải từ báo cáo</button><button type="button" id="btnGbAcc" style="background:#475569;">🔑 Tài khoản báo cáo P. Điều dưỡng</button></div>
+        <div class="gb-foot"><span id="gbMsg"></span><span class="gb-hint" id="gbHint" style="flex:1 1 200px;"></span><button type="button" id="btnGbRetry" style="display:none;">🔁 Gửi lại giao ban</button><span class="gb-hint" id="gbAccLine"></span><button type="button" id="btnShowGbReportInline" style="background:#1d4ed8;" title="Xem báo cáo tổng hợp giao ban theo ngày, tháng, quý, năm hoặc khoảng tự chọn">📊 Tổng hợp giao ban</button><button type="button" id="btnGbLoad" style="background:#0284c7;" title="Lấy số liệu đã gửi lên báo cáo P. Điều dưỡng của ngày đang chọn đổ vào các ô này">⬇️ Tải từ báo cáo</button><button type="button" id="btnGbAcc" style="background:#475569;">🔑 Tài khoản báo cáo P. Điều dưỡng</button></div>
         <div class="gb-foot" id="gbAccBox" style="display:none;">
             <input type="text" id="gbAccUser" placeholder="Tài khoản báo cáo P. Điều dưỡng" autocomplete="off" autocapitalize="off" style="border:1.5px solid var(--border) !important; flex:1 1 130px; min-width:0; color:#000;">
             <input type="password" id="gbAccPass" placeholder="Mật khẩu" autocomplete="new-password" style="border:1.5px solid var(--border) !important; flex:1 1 130px; min-width:0; color:#000;">
@@ -635,7 +635,8 @@
         <button class="btn-tool tool-xt" id="btnShowExportTruc" type="button">🏥 Xuất Trực</button>
         <button class="btn-tool tool-xm" id="btnShowExportMonth" type="button">📅 Xuất Tháng</button>
         <button class="btn-tool tool-in" id="btnShowNhatKy" type="button" title="Ai sửa ký hiệu nào, lúc nào, từ gì sang gì">📜 Nhật ký</button>
-        <button class="btn-tool tool-bc" id="btnShowBaoCao" type="button">📊 Báo cáo</button>
+        <button class="btn-tool tool-bc" id="btnShowBaoCao" type="button">📊 Báo cáo công</button>
+        <button class="btn-tool tool-bc" id="btnShowGbReport" type="button" style="color:#0369a1; background:#e0f2fe; border-color:#7dd3fc;">📈 BC Giao ban</button>
         <a class="btn-tool tool-in" id="btnPhep" href="#" style="display:none">🏖️ Phép năm</a>
         <a class="btn-tool tool-in" id="btnGiayPhep" href="#" style="display:none">📝 Giấy phép nghỉ</a>
     </div>
@@ -1826,11 +1827,13 @@
         <h3>📊 Báo cáo tổng hợp chấm công</h3>
         <div class="bc-controls">
             <select id="bcType" title="Kỳ báo cáo">
-                <option value="month">Theo tháng</option>
+                <option value="day">Theo ngày</option>
+                <option value="month" selected>Theo tháng</option>
                 <option value="quarter">Theo quý</option>
                 <option value="year">Theo năm</option>
                 <option value="range">Khoảng tự chọn</option>
             </select>
+            <span class="bc-f" data-t="day" style="display:none;"><input type="date" id="bcDay"></span>
             <span class="bc-f" data-t="month"><input type="month" id="bcMonth"></span>
             <span class="bc-f" data-t="quarter"><select id="bcQuarter"><option value="1">Quý I</option><option value="2">Quý II</option><option value="3">Quý III</option><option value="4">Quý IV</option></select></span>
             <span class="bc-f" data-t="quarter year"><input type="number" id="bcYear" min="2000" max="2100" title="Năm"></span>
@@ -1863,6 +1866,104 @@
         <div class="print-modal-actions">
             <button id="btnBcClose" class="btn-ghost-light" type="button">Đóng</button>
             <button id="btnBcExcel" class="btn btn-green" type="button" disabled>⬇️ Tải Excel</button>
+        </div>
+    </div>
+</div>
+
+
+<style id="gbrStyle">
+#gbReportModal { padding:4px; }
+#gbReportModal .print-modal { max-width:none; width:100%; height:98vh; max-height:98vh; padding:10px 12px; border-radius:10px; }
+#gbReportModal .gbr-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
+#gbReportModal .gbr-head h3 { margin:0; font-size:1rem; color:#1e40af; text-align:left; }
+#gbReportModal .gbr-controls { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; margin-bottom:7px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:9px; padding:7px 8px; }
+#gbReportModal .gbr-controls select, #gbReportModal .gbr-controls input { padding:5px 8px; border:1.5px solid var(--border); border-radius:7px; font-size:14px !important; font-weight:700; background:#fff; color:var(--text); }
+#gbReportModal .gbr-controls input[type=number] { width:82px; text-align:center; }
+#gbReportModal .gbr-controls label { font-size:.78rem; font-weight:700; color:#334155; }
+#gbReportModal .gbr-nav-btn { border:1px solid #93c5fd; background:#fff; color:#1d4ed8; border-radius:7px; padding:5px 9px; font-size:.82rem; font-weight:800; cursor:pointer; }
+#gbReportModal .gbr-nav-btn:hover { background:#dbeafe; }
+#gbReportModal .gbr-sum { display:grid; grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:6px; margin-bottom:7px; }
+#gbReportModal .gbr-kpi { border:1.5px solid var(--c, #cbd5e1); background:color-mix(in srgb, var(--c, #cbd5e1) 9%, white); border-radius:8px; padding:5px 8px; text-align:center; }
+#gbReportModal .gbr-kpi b { display:block; font-size:1.1rem; color:var(--c, #0f172a); line-height:1.15; }
+#gbReportModal .gbr-kpi span { display:block; font-size:.7rem; font-weight:700; color:#334155; margin-top:2px; }
+#gbReportModal .gbr-kpi small { display:block; font-size:.65rem; color:#64748b; margin-top:1px; }
+#gbReportModal .gbr-khoa { display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-bottom:7px; padding:5px 8px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; font-size:.75rem; color:#0c4a6e; }
+#gbReportModal .gbr-khoa:empty { display:none; }
+#gbReportModal .gbr-khoa .gk-chip { background:#fff; border:1px solid #7dd3fc; border-radius:999px; padding:1px 8px; font-weight:700; color:#0369a1; }
+#gbReportModal .gbr-day-card { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px; padding:10px; }
+#gbReportModal .gbr-box { border:1.5px solid #e2e8f0; border-radius:9px; padding:9px 11px; background:#fff; }
+#gbReportModal .gbr-box h4 { margin:0 0 6px; font-size:.82rem; color:#1e40af; border-bottom:1px dashed #cbd5e1; padding-bottom:4px; }
+#gbReportModal .gbr-kv { display:flex; justify-content:space-between; align-items:center; padding:3px 0; font-size:.82rem; border-bottom:1px dotted #f1f5f9; }
+#gbReportModal .gbr-kv:last-child { border-bottom:none; }
+#gbReportModal .gbr-kv b { font-size:.92rem; }
+#gbReportModal .bc-wrap { min-height:0; }
+#gbReportModal .bc-table th, #gbReportModal .bc-table td { padding:4px 6px; font-size:.77rem; }
+#gbReportModal .bc-table td.txt { text-align:left; white-space:normal; min-width:110px; max-width:210px; }
+#gbReportModal .bc-table tr.gbr-avg td { background:#eff6ff; color:#1e40af; font-weight:800; }
+@media (max-width: 650px) {
+    #gbReportModal { padding:0; }
+    #gbReportModal .print-modal { height:100dvh; max-height:100dvh; border-radius:0; padding:8px; }
+    #gbReportModal .gbr-sum { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px; }
+    #gbReportModal .gbr-kpi { padding:4px 3px; }
+    #gbReportModal .gbr-kpi b { font-size:.95rem; }
+}
+</style>
+
+<div id="gbReportModal" class="print-modal-overlay" style="display:none; z-index:340;">
+    <div class="print-modal">
+        <div class="gbr-head">
+            <h3>📈 Báo cáo tổng hợp Giao ban – Bệnh nhân</h3>
+            <button type="button" id="btnGbrCloseTop" class="btn-ghost-light" style="padding:4px 10px;">✖</button>
+        </div>
+        <div class="gbr-controls">
+            <select id="gbrType" title="Kỳ báo cáo">
+                <option value="day">Theo ngày</option>
+                <option value="month" selected>Theo tháng</option>
+                <option value="quarter">Theo quý</option>
+                <option value="year">Theo năm</option>
+                <option value="range">Khoảng thời gian tự chọn</option>
+            </select>
+            <span class="gbr-f" data-t="day" style="display:inline-flex; align-items:center; gap:4px;">
+                <button type="button" id="btnGbrPrevDay" class="gbr-nav-btn" title="Ngày trước">◀</button>
+                <input type="date" id="gbrDay">
+                <button type="button" id="btnGbrNextDay" class="gbr-nav-btn" title="Ngày sau">▶</button>
+            </span>
+            <span class="gbr-f" data-t="month" style="display:inline-flex; align-items:center; gap:4px;">
+                <button type="button" id="btnGbrPrevMonth" class="gbr-nav-btn" title="Tháng trước">◀</button>
+                <input type="month" id="gbrMonth">
+                <button type="button" id="btnGbrNextMonth" class="gbr-nav-btn" title="Tháng sau">▶</button>
+            </span>
+            <span class="gbr-f" data-t="quarter">
+                <select id="gbrQuarter">
+                    <option value="1">Quý I (T1–T3)</option>
+                    <option value="2">Quý II (T4–T6)</option>
+                    <option value="3">Quý III (T7–T9)</option>
+                    <option value="4">Quý IV (T10–T12)</option>
+                </select>
+            </span>
+            <span class="gbr-f" data-t="quarter year">
+                <label for="gbrYear">Năm</label> <input type="number" id="gbrYear" min="2020" max="2100">
+            </span>
+            <span class="gbr-f" data-t="range" style="display:inline-flex; align-items:center; gap:4px; flex-wrap:wrap;">
+                <label for="gbrFrom">Từ</label> <input type="date" id="gbrFrom">
+                <label for="gbrTo">đến</label> <input type="date" id="gbrTo">
+            </span>
+            <select id="gbrGroup" title="Cách nhóm bảng số liệu">
+                <option value="auto">📋 Hiển thị: Tự động</option>
+                <option value="day">📅 Chi tiết từng ngày</option>
+                <option value="month">🗓️ Gom theo tháng</option>
+                <option value="quarter">📊 Gom theo quý</option>
+            </select>
+            <button id="btnGbrLoad" class="btn btn-green" type="button" style="padding:6px 14px;">🔍 Xem báo cáo</button>
+        </div>
+        <div id="gbrInfo" style="text-align:center; font-size:.8rem; font-weight:700; color:#475569; margin-bottom:6px;"></div>
+        <div class="gbr-sum" id="gbrSum"></div>
+        <div class="gbr-khoa" id="gbrKhoa"></div>
+        <div class="bc-wrap" id="gbrContent"><div style="padding:30px; text-align:center; color:#94a3b8;">Chọn kỳ báo cáo rồi bấm "Xem báo cáo".</div></div>
+        <div class="print-modal-actions" style="flex-wrap:wrap; margin-top:6px; padding-top:8px;">
+            <button id="btnGbrClose" class="btn-ghost-light" type="button">Đóng</button>
+            <button id="btnGbrPrint" class="btn btn-green" type="button" style="background:#334155;" disabled>🖨️ In / Word (NĐ 30)</button>
+            <button id="btnGbrExcel" class="btn btn-green" type="button" disabled>⬇️ Tải Excel</button>
         </div>
     </div>
 </div>
@@ -5300,6 +5401,7 @@ document.getElementById('bcEmpAll')?.addEventListener('click', () => { document.
 document.getElementById('bcEmpNone')?.addEventListener('click', () => { document.querySelectorAll('#bcEmpList input').forEach(i => i.checked = false); bcEmpUpdate(); });
 function bcRange() {
     const t = document.getElementById('bcType').value; const y = parseInt(document.getElementById('bcYear').value);
+    if (t === 'day') { const v = document.getElementById('bcDay').value; if (!v) return null; const a = parseNgay(v); return { from: a, to: a, label: `Ngày ${pad(a.getDate())}/${pad(a.getMonth()+1)}/${a.getFullYear()}` }; }
     if (t === 'month') { const m = document.getElementById('bcMonth').value; if (!m) return null; const [yy, mm] = m.split('-').map(Number); return { from: new Date(yy, mm - 1, 1), to: new Date(yy, mm, 0), label: `Tháng ${mm}/${yy}` }; }
     if (t === 'quarter') { if (!y) return null; const q = parseInt(document.getElementById('bcQuarter').value); return { from: new Date(y, (q - 1) * 3, 1), to: new Date(y, q * 3, 0), label: `Quý ${['I','II','III','IV'][q-1]}/${y}` }; }
     if (t === 'year') { if (!y) return null; return { from: new Date(y, 0, 1), to: new Date(y, 11, 31), label: `Năm ${y}` }; }
@@ -5320,14 +5422,23 @@ function bcCanonSymbol(v) {
     const k = Object.keys(KY_HIEU).find(x => x.toUpperCase() === v.toUpperCase()); return k || v;
 }
 let bcGbLast = null, bcGbSeq = 0;
+async function gbFetchRange(tu, den) {
+    const res = await apiFetch('GET', 'get_giao_ban', { tu, den });
+    if (res && res.success && Array.isArray(res.list)) return res.list;
+    // Fallback cho máy chủ cũ chưa hỗ trợ tu/den: gọi theo từng tháng
+    const months = [];
+    const d = new Date(+tu.slice(0, 4), +tu.slice(5, 7) - 1, 1), end = parseNgay(den);
+    while (d <= end) { months.push(`${d.getFullYear()}-${pad(d.getMonth() + 1)}`); d.setMonth(d.getMonth() + 1); }
+    const all = await Promise.all(months.map(gbFetchMonth));
+    return all.flat().filter(r => r.ngay >= tu && r.ngay <= den);
+}
 async function bcLoadGiaoBan(rg, months) {
     const el = document.getElementById('bcGb'), seq = ++bcGbSeq; bcGbLast = null;
     el.textContent = '⏳ Đang tổng hợp giao ban…';
     try {
-        const all = await Promise.all(months.map(gbFetchMonth));
-        if (seq !== bcGbSeq) return;
         const from = formatNgayInput(rg.from), to = formatNgayInput(rg.to);
-        const days = all.flat().filter(r => r.ngay >= from && r.ngay <= to);
+        const days = await gbFetchRange(from, to);
+        if (seq !== bcGbSeq) return;
         const perMonth = months.map(m => { const l = days.filter(r => r.ngay.slice(0, 7) === m); return { label: `Tháng ${+m.slice(5)}/${m.slice(0, 4)}`, n: l.length, v: gbSumRows(l) }; });
         const total = gbSumRows(days);
         bcGbLast = { days, perMonth, total };
@@ -5435,6 +5546,7 @@ function exportBaoCaoExcel() {
 document.getElementById('btnShowBaoCao')?.addEventListener('click', () => {
     const d = ngayInput.value ? parseNgay(ngayInput.value) : new Date();
     if (!document.getElementById('bcMonth').value) {
+        if (document.getElementById('bcDay')) document.getElementById('bcDay').value = formatNgayInput(d);
         document.getElementById('bcMonth').value = `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
         document.getElementById('bcYear').value = d.getFullYear();
         document.getElementById('bcQuarter').value = String(Math.floor(d.getMonth() / 3) + 1);
@@ -5447,6 +5559,403 @@ document.getElementById('bcType')?.addEventListener('change', bcSyncFields);
 document.getElementById('btnBcLoad')?.addEventListener('click', loadBaoCao);
 document.getElementById('btnBcExcel')?.addEventListener('click', exportBaoCaoExcel);
 document.getElementById('btnBcClose')?.addEventListener('click', () => document.getElementById('baoCaoModal').style.display = 'none');
+
+// ================= BÁO CÁO TỔNG HỢP GIAO BAN (NGÀY / THÁNG / QUÝ / NĂM / KHOẢNG TỰ CHỌN) =================
+(function () {
+    const $ = id => document.getElementById(id);
+    let gbrLast = null, gbrSeq = 0;
+
+    // 14 cột chỉ số tổng hợp của giao ban
+    const GBR_COLS = [
+        { k: 'tong_nhap',   t: 'Tổng nhập khoa',  short: 'Tổng nhập',  fn: r => gbN(r, 'nhap_vien') + gbN(r, 'chuyen_toi'), cls: 'in' },
+        { k: 'nhap_vien',   t: 'Nhập viện',       short: 'Nhập viện',  fn: r => gbN(r, 'nhap_vien'), cls: 'in' },
+        { k: 'chuyen_toi',  t: 'Khoa chuyển tới', short: 'Chuyển tới', fn: r => gbN(r, 'chuyen_toi'), cls: 'in' },
+        { k: 'tong_ra',     t: 'Tổng ra khoa',    short: 'Tổng ra',    fn: r => gbN(r, 'xuat_vien') + gbN(r, 'chuyen_khoa') + gbN(r, 'chuyen_tuyen') + gbN(r, 'chuyen_dia_phuong') + gbN(r, 'xin_ve') + gbN(r, 'nang_xin_ve') + gbN(r, 'tu_vong') + gbN(r, 'tu_vong_ngoai_vien'), cls: 'out' },
+        { k: 'xuat_vien',   t: 'Xuất viện',       short: 'Xuất viện',  fn: r => gbN(r, 'xuat_vien'), cls: 'out' },
+        { k: 'chuyen_khoa', t: 'Chuyển khoa',     short: 'C.khoa',     fn: r => gbN(r, 'chuyen_khoa'), cls: 'out' },
+        { k: 'chuyen_tuyen',t: 'Chuyển tuyến',    short: 'C.tuyến',    fn: r => gbN(r, 'chuyen_tuyen'), cls: 'out' },
+        { k: 'chuyen_dp',   t: 'Chuyển ĐP',       short: 'C.ĐP',       fn: r => gbN(r, 'chuyen_dia_phuong'), cls: 'out' },
+        { k: 'xin_ve_all',  t: 'Xin về (gồm nặng)', short: 'Xin về',   fn: r => gbN(r, 'xin_ve') + gbN(r, 'nang_xin_ve'), cls: 'out' },
+        { k: 'nang_xin_ve', t: 'Nặng xin về',     short: 'Nặng XV',    fn: r => gbN(r, 'nang_xin_ve'), cls: 'out' },
+        { k: 'tu_vong',     t: 'Tử vong tại khoa',short: 'Tử vong',    fn: r => gbN(r, 'tu_vong'), cls: 'out' },
+        { k: 'tv_nv',       t: 'TV ngoại viện',   short: 'TV ngoại',   fn: r => gbN(r, 'tu_vong_ngoai_vien'), cls: 'out' },
+        { k: 'xv_nv',       t: 'XV ngoại viện',   short: 'XV ngoại',   fn: r => gbN(r, 'xuat_vien_ngoai_vien'), cls: 'ngv' },
+    ];
+    const fmtAvg = (sum, n) => n ? (Math.round((sum / n) * 10) / 10).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) : '0';
+    const dmy = iso => { const p = String(iso || '').slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : String(iso || ''); };
+
+    function gbrSyncFields() {
+        const t = $('gbrType').value;
+        document.querySelectorAll('#gbReportModal .gbr-f').forEach(el => {
+            el.style.display = el.dataset.t.split(' ').includes(t) ? 'inline-flex' : 'none';
+        });
+        const grp = $('gbrGroup');
+        if (grp) grp.style.display = t === 'day' ? 'none' : '';
+    }
+
+    function gbrRange() {
+        const t = $('gbrType').value, y = parseInt($('gbrYear').value, 10);
+        if (t === 'day') {
+            const v = $('gbrDay').value; if (!v) return null;
+            const d = parseNgay(v);
+            return { type: t, from: d, to: d, tu: v, den: v, label: `Ngày ${dmy(v)} (${THU[d.getDay()]})` };
+        }
+        if (t === 'month') {
+            const m = $('gbrMonth').value; if (!m) return null;
+            const [yy, mm] = m.split('-').map(Number);
+            const from = new Date(yy, mm - 1, 1), to = new Date(yy, mm, 0);
+            return { type: t, from, to, tu: formatNgayInput(from), den: formatNgayInput(to), label: `Tháng ${pad(mm)}/${yy}` };
+        }
+        if (t === 'quarter') {
+            if (!y || y < 2000 || y > 2100) return null;
+            const q = parseInt($('gbrQuarter').value, 10) || 1;
+            const from = new Date(y, (q - 1) * 3, 1), to = new Date(y, q * 3, 0);
+            return { type: t, from, to, tu: formatNgayInput(from), den: formatNgayInput(to), label: `Quý ${['I', 'II', 'III', 'IV'][q - 1]}/${y}` };
+        }
+        if (t === 'year') {
+            if (!y || y < 2000 || y > 2100) return null;
+            const from = new Date(y, 0, 1), to = new Date(y, 11, 31);
+            return { type: t, from, to, tu: formatNgayInput(from), den: formatNgayInput(to), label: `Năm ${y}` };
+        }
+        const f = $('gbrFrom').value, e = $('gbrTo').value;
+        if (!f || !e || f > e) return null;
+        return { type: 'range', from: parseNgay(f), to: parseNgay(e), tu: f, den: e, label: `Từ ${dmy(f)} đến ${dmy(e)}` };
+    }
+
+    function sumStats(list) {
+        const n = list.length;
+        const vals = GBR_COLS.map(c => list.reduce((a, r) => a + c.fn(r), 0));
+        const byKey = {}; GBR_COLS.forEach((c, i) => { byKey[c.k] = vals[i]; });
+        let hdSum = 0, hdMin = Infinity, hdMax = -Infinity, cs1 = 0, cs2 = 0, cs3 = 0;
+        list.forEach(r => {
+            const hd = gbN(r, 'hien_dien');
+            hdSum += hd;
+            if (hd < hdMin) hdMin = hd;
+            if (hd > hdMax) hdMax = hd;
+            cs1 += gbN(r, 'cs1'); cs2 += gbN(r, 'cs2'); cs3 += gbN(r, 'cs3');
+        });
+        return {
+            n, vals, byKey, hdSum, cs1, cs2, cs3,
+            hdAvg: n ? hdSum / n : 0,
+            hdMin: n ? hdMin : 0,
+            hdMax: n ? hdMax : 0,
+            cs1Avg: n ? cs1 / n : 0,
+            cs2Avg: n ? cs2 / n : 0,
+            cs3Avg: n ? cs3 / n : 0,
+        };
+    }
+
+    function khoaStats(list) {
+        const map = new Map();
+        let total = 0;
+        list.forEach(r => {
+            if (!gbN(r, 'chuyen_toi')) return;
+            gbTtFromRec(r).forEach(x => {
+                const so = parseInt(x.n, 10) || 0; if (!so) return;
+                const ten = String(x.k || '').trim() || 'Chưa ghi khoa';
+                map.set(ten, (map.get(ten) || 0) + so);
+                total += so;
+            });
+        });
+        return { total, items: [...map.entries()].sort((a, b) => b[1] - a[1]) };
+    }
+
+    function groupRows(days, rg, mode) {
+        const spanDays = Math.round((rg.to - rg.from) / 86400000) + 1;
+        const eff = mode === 'auto'
+            ? (rg.type === 'day' ? 'single' : (rg.type === 'month' || spanDays <= 45 ? 'day' : 'month'))
+            : (rg.type === 'day' ? 'single' : mode);
+        if (eff === 'single' || eff === 'day') return { mode: eff, buckets: null };
+
+        const buckets = [];
+        if (eff === 'month') {
+            const d = new Date(rg.from.getFullYear(), rg.from.getMonth(), 1);
+            while (d <= rg.to) {
+                const ym = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+                const sub = days.filter(r => r.ngay.slice(0, 7) === ym);
+                buckets.push({ key: ym, label: `Tháng ${pad(d.getMonth() + 1)}/${d.getFullYear()}`, st: sumStats(sub), list: sub });
+                d.setMonth(d.getMonth() + 1);
+            }
+        } else if (eff === 'quarter') {
+            const seen = new Set();
+            const d = new Date(rg.from.getFullYear(), rg.from.getMonth(), 1);
+            while (d <= rg.to) {
+                const q = Math.floor(d.getMonth() / 3) + 1, yy = d.getFullYear(), qk = `${yy}-Q${q}`;
+                if (!seen.has(qk)) {
+                    seen.add(qk);
+                    const qFrom = `${yy}-${pad((q - 1) * 3 + 1)}-01`, qTo = `${yy}-${pad(q * 3)}-31`;
+                    const sub = days.filter(r => r.ngay >= qFrom && r.ngay <= qTo);
+                    buckets.push({ key: qk, label: `Quý ${['I', 'II', 'III', 'IV'][q - 1]}/${yy}`, st: sumStats(sub), list: sub });
+                }
+                d.setMonth(d.getMonth() + 1);
+            }
+        }
+        return { mode: eff, buckets };
+    }
+
+    function renderDaySingle(rg, days) {
+        if (!days.length) {
+            return `<div style="padding:36px 14px; text-align:center; color:#94a3b8; font-weight:600;">Chưa có dữ liệu giao ban cho ${esc(rg.label)}.</div>`;
+        }
+        const r = days[0];
+        const tongNhap = gbN(r, 'nhap_vien') + gbN(r, 'chuyen_toi');
+        const tongRa = gbN(r, 'xuat_vien') + gbN(r, 'chuyen_khoa') + gbN(r, 'chuyen_tuyen') + gbN(r, 'chuyen_dia_phuong') + gbN(r, 'xin_ve') + gbN(r, 'nang_xin_ve') + gbN(r, 'tu_vong') + gbN(r, 'tu_vong_ngoai_vien');
+        const kv = (l, v, c) => `<div class="gbr-kv"><span>${l}</span><b style="color:${c || '#0f172a'}">${v}</b></div>`;
+        return `<div class="gbr-day-card">
+            <div class="gbr-box" style="border-color:#86efac; background:#f0fdf4;">
+                <h4 style="color:#166534;">📥 Đầu vào &amp; Hiện diện</h4>
+                ${kv('Bệnh cũ', gbN(r, 'benh_cu'))}
+                ${kv('Nhập viện mới', gbN(r, 'nhap_vien'), '#16a34a')}
+                ${kv('Khoa khác chuyển tới', gbN(r, 'chuyen_toi') + (r.khoa_chuyen_toi ? ` (${esc(r.khoa_chuyen_toi)})` : ''), '#0284c7')}
+                ${kv('Tổng BN nhập khoa', tongNhap, '#15803d')}
+                ${kv('Tổng hiện diện cuối tua', gbN(r, 'hien_dien'), '#166534')}
+            </div>
+            <div class="gbr-box" style="border-color:#fecaca; background:#fef2f2;">
+                <h4 style="color:#991b1b;">📤 Biến động ra khoa (${tongRa} BN)</h4>
+                ${kv('Xuất viện', gbN(r, 'xuat_vien'), '#dc2626')}
+                ${kv('Chuyển khoa', gbN(r, 'chuyen_khoa'), '#dc2626')}
+                ${kv('Chuyển tuyến', gbN(r, 'chuyen_tuyen'), '#dc2626')}
+                ${kv('Chuyển địa phương', gbN(r, 'chuyen_dia_phuong'), '#dc2626')}
+                ${kv('Xin về (thường)', gbN(r, 'xin_ve'), '#dc2626')}
+                ${kv('Bệnh nặng xin về', gbN(r, 'nang_xin_ve'), '#b91c1c')}
+                ${kv('Tử vong tại khoa', gbN(r, 'tu_vong'), '#991b1b')}
+                ${kv('Tử vong ngoại viện', gbN(r, 'tu_vong_ngoai_vien'), '#991b1b')}
+                ${kv('Xuất viện ngoại viện (báo cáo)', gbN(r, 'xuat_vien_ngoai_vien'), '#7c3aed')}
+            </div>
+            <div class="gbr-box" style="border-color:#bfdbfe; background:#eff6ff;">
+                <h4 style="color:#1d4ed8;">🩺 Phân cấp chăm sóc &amp; Thông tin gửi</h4>
+                ${kv('Chăm sóc cấp I (CS I)', gbN(r, 'cs1'), '#1d4ed8')}
+                ${kv('Chăm sóc cấp II (CS II)', gbN(r, 'cs2'), '#1d4ed8')}
+                ${kv('Chăm sóc cấp III (CS III)', gbN(r, 'cs3'), '#1d4ed8')}
+                ${kv('Tổng CS (I + II + III)', gbN(r, 'cs1') + gbN(r, 'cs2') + gbN(r, 'cs3'), '#1e40af')}
+                ${kv('Người báo cáo', esc(r.nguoi_gui || '—'))}
+                ${kv('Thời gian cập nhật', esc(r.thoi_gian || '—'))}
+                ${r.nguoi_truc ? kv('Tua trực', esc(r.nguoi_truc)) : ''}
+            </div>
+        </div>`;
+    }
+
+    function buildTableHtml(days, grouped, st, forPrint) {
+        const cls = forPrint ? 'nd-tbl' : 'bc-table';
+        const td0 = v => v ? `<td>${v}</td>` : `<td class="${forPrint ? 'c' : 'zero'}">0</td>`;
+        if (grouped.mode === 'day') {
+            const head = `<tr><th>STT</th><th class="${forPrint ? '' : 'name'}">Ngày</th><th>Thứ</th><th>Bệnh cũ</th>${GBR_COLS.map(c => `<th title="${escAttr(c.t)}">${esc(c.short)}</th>`).join('')}<th>CS I</th><th>CS II</th><th>CS III</th><th>Hiện diện</th><th>Chi tiết chuyển tới</th><th>Người BC</th></tr>`;
+            const body = days.map((r, i) => {
+                const dw = THU[parseNgay(r.ngay).getDay()];
+                return `<tr><td>${i + 1}</td><td class="${forPrint ? 'c' : 'name'}">${dmy(r.ngay)}</td><td>${dw}</td><td>${gbN(r, 'benh_cu')}</td>${GBR_COLS.map(c => td0(c.fn(r))).join('')}<td>${gbN(r, 'cs1')}</td><td>${gbN(r, 'cs2')}</td><td>${gbN(r, 'cs3')}</td><td style="font-weight:800; color:#166534;">${gbN(r, 'hien_dien')}</td><td class="txt">${esc(r.khoa_chuyen_toi || '')}</td><td class="txt">${esc(r.nguoi_gui || '')}</td></tr>`;
+            }).join('');
+            const foot = `<tr><td></td><td class="${forPrint ? 'c' : 'name'}"><b>Tổng cộng (${st.n} ngày)</b></td><td></td><td>—</td>${st.vals.map(v => `<td><b>${v}</b></td>`).join('')}<td><b>${st.cs1}</b></td><td><b>${st.cs2}</b></td><td><b>${st.cs3}</b></td><td><b>${st.hdSum}</b></td><td></td><td></td></tr>`
+                + `<tr class="gbr-avg"><td></td><td class="${forPrint ? 'c' : 'name'}">Trung bình / ngày</td><td></td><td>—</td>${st.vals.map(v => `<td>${fmtAvg(v, st.n)}</td>`).join('')}<td>${fmtAvg(st.cs1, st.n)}</td><td>${fmtAvg(st.cs2, st.n)}</td><td>${fmtAvg(st.cs3, st.n)}</td><td>${fmtAvg(st.hdSum, st.n)}</td><td></td><td></td></tr>`;
+            return `<table class="${cls}"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
+        }
+        // Grouped by month or quarter
+        const head = `<tr><th class="${forPrint ? '' : 'name'}">Kỳ</th><th>Ngày có SL</th>${GBR_COLS.map(c => `<th title="${escAttr(c.t)}">${esc(c.short)}</th>`).join('')}<th>CS I TB</th><th>CS II TB</th><th>CS III TB</th><th>Hiện diện TB/ngày</th></tr>`;
+        const body = grouped.buckets.map(b => {
+            const s = b.st;
+            return `<tr><td class="${forPrint ? 'l' : 'name'}">${esc(b.label)}</td><td>${s.n}</td>${s.vals.map(td0).join('')}<td>${fmtAvg(s.cs1, s.n)}</td><td>${fmtAvg(s.cs2, s.n)}</td><td>${fmtAvg(s.cs3, s.n)}</td><td style="font-weight:800; color:#166534;">${fmtAvg(s.hdSum, s.n)}</td></tr>`;
+        }).join('');
+        const foot = `<tr><td class="${forPrint ? 'l' : 'name'}"><b>Tổng cộng kỳ</b></td><td><b>${st.n}</b></td>${st.vals.map(v => `<td><b>${v}</b></td>`).join('')}<td><b>${fmtAvg(st.cs1, st.n)}</b></td><td><b>${fmtAvg(st.cs2, st.n)}</b></td><td><b>${fmtAvg(st.cs3, st.n)}</b></td><td><b>${fmtAvg(st.hdSum, st.n)}</b></td></tr>`
+            + `<tr class="gbr-avg"><td class="${forPrint ? 'l' : 'name'}">Trung bình / ngày có SL</td><td>—</td>${st.vals.map(v => `<td>${fmtAvg(v, st.n)}</td>`).join('')}<td>${fmtAvg(st.cs1, st.n)}</td><td>${fmtAvg(st.cs2, st.n)}</td><td>${fmtAvg(st.cs3, st.n)}</td><td>${fmtAvg(st.hdSum, st.n)}</td></tr>`;
+        return `<table class="${cls}"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
+    }
+
+    function renderGbReport() {
+        if (!gbrLast) return;
+        const { rg, days, st, ks } = gbrLast;
+        const spanDays = Math.round((rg.to - rg.from) / 86400000) + 1;
+        $('gbrInfo').innerHTML = `<b>${esc(rg.label)}</b> · Có số liệu <b>${st.n}/${spanDays}</b> ngày` + (st.n ? ` · Hiện diện TB: <b style="color:#166534;">${fmtAvg(st.hdSum, st.n)} BN/ngày</b> (thấp nhất ${st.hdMin} – cao nhất ${st.hdMax})` : '');
+
+        const kpi = (val, label, color, sub) => `<div class="gbr-kpi" style="--c:${color}"><b>${val}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+        $('gbrSum').innerHTML = st.n ? [
+            kpi(st.byKey.tong_nhap, 'Tổng BN nhập khoa', '#15803d', `Nhập: ${st.byKey.nhap_vien} · C.tới: ${st.byKey.chuyen_toi}`),
+            kpi(st.byKey.tong_ra, 'Tổng BN ra khoa', '#dc2626', `Xuất: ${st.byKey.xuat_vien} · Chuyển: ${st.byKey.chuyen_khoa + st.byKey.chuyen_tuyen + st.byKey.chuyen_dp}`),
+            kpi(fmtAvg(st.hdSum, st.n), 'Hiện diện TB/ngày', '#0f766e', `Min ${st.hdMin} · Max ${st.hdMax}`),
+            kpi(st.byKey.xuat_vien, 'Xuất viện', '#ea580c', `TB ${fmtAvg(st.byKey.xuat_vien, st.n)}/ngày`),
+            kpi(st.byKey.chuyen_khoa, 'Chuyển khoa', '#0284c7', `C.tuyến: ${st.byKey.chuyen_tuyen} · C.ĐP: ${st.byKey.chuyen_dp}`),
+            kpi(st.byKey.xin_ve_all, 'Xin về (gồm nặng)', '#b45309', `Nặng XV: ${st.byKey.nang_xin_ve}`),
+            kpi(st.byKey.tu_vong, 'Tử vong tại khoa', '#991b1b', `TV ngoại viện: ${st.byKey.tv_nv}`),
+            kpi(st.byKey.xv_nv, 'XV ngoại viện', '#7c3aed', 'Chỉ thống kê báo cáo'),
+            kpi(`${fmtAvg(st.cs1, st.n)} / ${fmtAvg(st.cs2, st.n)} / ${fmtAvg(st.cs3, st.n)}`, 'TB CS I / II / III', '#1d4ed8', `Tổng lượt: ${st.cs1}/${st.cs2}/${st.cs3}`),
+        ].join('') : '';
+
+        $('gbrKhoa').innerHTML = ks.items.length
+            ? `<b>🏥 Chi tiết khoa chuyển tới (${ks.total} BN):</b>` + ks.items.map(([k, v]) => `<span class="gk-chip">${esc(k)}: ${v} BN (${Math.round(v * 100 / ks.total)}%)</span>`).join('')
+            : '';
+
+        const grouped = groupRows(days, rg, $('gbrGroup').value);
+        gbrLast.grouped = grouped;
+        if (!days.length) {
+            $('gbrContent').innerHTML = `<div style="padding:36px 14px; text-align:center; color:#94a3b8; font-weight:600;">Không có dữ liệu giao ban nào trong kỳ <b>${esc(rg.label)}</b>.</div>`;
+        } else if (grouped.mode === 'single') {
+            $('gbrContent').innerHTML = renderDaySingle(rg, days);
+        } else {
+            $('gbrContent').innerHTML = buildTableHtml(days, grouped, st, false);
+        }
+        $('btnGbrExcel').disabled = !days.length;
+        $('btnGbrPrint').disabled = !days.length;
+    }
+
+    async function loadGbReport() {
+        const rg = gbrRange();
+        if (!rg) { $('gbrInfo').innerHTML = '<span style="color:#dc2626">⚠️ Kỳ báo cáo không hợp lệ (kiểm tra ngày bắt đầu ≤ ngày kết thúc).</span>'; return; }
+        const seq = ++gbrSeq, btn = $('btnGbrLoad');
+        btn.disabled = true; btn.textContent = '⏳ Đang tải...';
+        $('btnGbrExcel').disabled = true; $('btnGbrPrint').disabled = true;
+        $('gbrInfo').textContent = `⏳ Đang tải dữ liệu giao ban (${rg.label})…`;
+        $('gbrSum').innerHTML = ''; $('gbrKhoa').innerHTML = '';
+        $('gbrContent').innerHTML = '<div style="padding:32px; text-align:center; color:#64748b;">⏳ Đang tổng hợp số liệu giao ban…</div>';
+        try {
+            const list = await gbFetchRange(rg.tu, rg.den);
+            if (seq !== gbrSeq) return;
+            const days = list.slice().sort((a, b) => String(a.ngay).localeCompare(String(b.ngay)));
+            gbrLast = { rg, days, st: sumStats(days), ks: khoaStats(days), grouped: null };
+            renderGbReport();
+        } catch (e) {
+            if (seq === gbrSeq) {
+                $('gbrInfo').innerHTML = `<span style="color:#dc2626">⚠️ Lỗi tải báo cáo giao ban: ${esc(e.message)}</span>`;
+                $('gbrContent').innerHTML = '';
+            }
+        } finally {
+            btn.disabled = false; btn.textContent = '🔍 Xem báo cáo';
+        }
+    }
+
+    function exportGbReportExcel() {
+        if (!gbrLast || !gbrLast.days.length || typeof XLSX === 'undefined') return;
+        const { rg, days, st, ks } = gbrLast;
+        const thin = { style: 'thin', color: { rgb: '000000' } };
+        const B = { top: thin, bottom: thin, left: thin, right: thin };
+        const styleSheet = (ws, aoa, hdrRow, colWidths, leftCols) => {
+            for (let r = hdrRow; r < aoa.length; r++) {
+                const isHdr = r === hdrRow, isFoot = r >= aoa.length - 2;
+                for (let c = 0; c < aoa[hdrRow].length; c++) {
+                    const cell = ws[XLSX.utils.encode_cell({ r, c })]; if (!cell) continue;
+                    cell.s = {
+                        font: { name: 'Times New Roman', sz: 11, bold: isHdr || isFoot },
+                        alignment: { horizontal: (leftCols && leftCols.includes(c) && !isHdr) ? 'left' : 'center', vertical: 'center', wrapText: true },
+                        border: B,
+                        ...(isHdr ? { fill: { patternType: 'solid', fgColor: { rgb: 'E2E8F0' } } } : (isFoot ? { fill: { patternType: 'solid', fgColor: { rgb: 'F1F5F9' } } } : {})),
+                    };
+                }
+            }
+            for (let r = 0; r < 2; r++) {
+                const cell = ws[XLSX.utils.encode_cell({ r, c: 0 })];
+                if (cell) cell.s = { font: { name: 'Times New Roman', sz: r === 0 ? 14 : 11, bold: r === 0, italic: r === 1 }, alignment: { horizontal: 'center', vertical: 'center' } };
+            }
+            ws['!merges'] = [0, 1].map(r => ({ s: { r, c: 0 }, e: { r, c: aoa[hdrRow].length - 1 } }));
+            ws['!cols'] = colWidths.map(w => ({ wch: w }));
+            ws['!rows'] = [{ hpt: 22 }, { hpt: 18 }, { hpt: 8 }, { hpt: 32 }];
+        };
+
+        const wb = XLSX.utils.book_new();
+        // Sheet 1: Tổng hợp theo tháng (nếu nhiều hơn 1 ngày)
+        const grpMonth = groupRows(days, rg, 'month');
+        if (grpMonth.buckets && grpMonth.buckets.length) {
+            const head1 = ['Kỳ', 'Ngày có SL', ...GBR_COLS.map(c => c.t), 'CS I TB', 'CS II TB', 'CS III TB', 'Hiện diện TB/ngày'];
+            const rows1 = grpMonth.buckets.map(b => [
+                b.label, b.st.n, ...b.st.vals,
+                b.st.n ? Math.round(b.st.cs1Avg * 10) / 10 : 0,
+                b.st.n ? Math.round(b.st.cs2Avg * 10) / 10 : 0,
+                b.st.n ? Math.round(b.st.cs3Avg * 10) / 10 : 0,
+                b.st.n ? Math.round(b.st.hdAvg * 10) / 10 : 0,
+            ]);
+            const aoa1 = [
+                ['BÁO CÁO TỔNG HỢP GIAO BAN – BỆNH NHÂN (KHOA CẤP CỨU)'],
+                [`${rg.label} · ${st.n} ngày có số liệu`],
+                [],
+                head1,
+                ...rows1,
+                ['Tổng cộng kỳ', st.n, ...st.vals, Math.round(st.cs1Avg * 10) / 10, Math.round(st.cs2Avg * 10) / 10, Math.round(st.cs3Avg * 10) / 10, Math.round(st.hdAvg * 10) / 10],
+                ['Trung bình / ngày có SL', '', ...st.vals.map(v => st.n ? Math.round((v / st.n) * 10) / 10 : 0), Math.round(st.cs1Avg * 10) / 10, Math.round(st.cs2Avg * 10) / 10, Math.round(st.cs3Avg * 10) / 10, Math.round(st.hdAvg * 10) / 10],
+            ];
+            if (ks.items.length) {
+                aoa1.push([], ['Chi tiết khoa chuyển tới:', ...ks.items.map(([k, v]) => `${k}: ${v} BN`)]);
+            }
+            const ws1 = XLSX.utils.aoa_to_sheet(aoa1);
+            const endRow1 = 4 + rows1.length + 2;
+            styleSheet(ws1, aoa1.slice(0, endRow1), 3, [15, 10, ...GBR_COLS.map(() => 11), 9, 9, 9, 13], [0]);
+            XLSX.utils.book_append_sheet(wb, ws1, 'Tong hop');
+        }
+
+        // Sheet 2: Chi tiết từng ngày
+        const head2 = ['STT', 'Ngày', 'Thứ', 'Bệnh cũ', ...GBR_COLS.map(c => c.t), 'CS I', 'CS II', 'CS III', 'Hiện diện', 'Khoa chuyển tới', 'Người báo cáo'];
+        const rows2 = days.map((r, i) => [
+            i + 1, dmy(r.ngay), THU[parseNgay(r.ngay).getDay()], gbN(r, 'benh_cu'),
+            ...GBR_COLS.map(c => c.fn(r)),
+            gbN(r, 'cs1'), gbN(r, 'cs2'), gbN(r, 'cs3'), gbN(r, 'hien_dien'),
+            r.khoa_chuyen_toi || '', r.nguoi_gui || ''
+        ]);
+        const aoa2 = [
+            ['BÁO CÁO CHI TIẾT GIAO BAN – BỆNH NHÂN (KHOA CẤP CỨU)'],
+            [`${rg.label} · ${st.n} ngày có số liệu`],
+            [],
+            head2,
+            ...rows2,
+            ['', `Tổng cộng (${st.n} ngày)`, '', '', ...st.vals, st.cs1, st.cs2, st.cs3, st.hdSum, '', ''],
+            ['', 'Trung bình / ngày', '', '', ...st.vals.map(v => st.n ? Math.round((v / st.n) * 10) / 10 : 0), Math.round(st.cs1Avg * 10) / 10, Math.round(st.cs2Avg * 10) / 10, Math.round(st.cs3Avg * 10) / 10, Math.round(st.hdAvg * 10) / 10, '', ''],
+        ];
+        const ws2 = XLSX.utils.aoa_to_sheet(aoa2);
+        styleSheet(ws2, aoa2, 3, [5, 12, 9, 9, ...GBR_COLS.map(() => 10), 7, 7, 7, 10, 22, 18], [1, 20, 21]);
+        XLSX.utils.book_append_sheet(wb, ws2, 'Chi tiet ngay');
+
+        XLSX.writeFile(wb, `BaoCao_GiaoBan_${rg.tu}_den_${rg.den}.xlsx`);
+    }
+
+    function printGbReport() {
+        if (!gbrLast || !gbrLast.days.length) return;
+        const { rg, days, st, ks, grouped } = gbrLast;
+        const printGrouped = (grouped && grouped.mode !== 'single') ? grouped : { mode: 'day', buckets: null };
+        let body = buildTableHtml(days, printGrouped, st, true);
+        body += `<div class="nd-note"><b>Tổng hợp nhanh (${st.n} ngày có số liệu):</b> Tổng nhập khoa: <b>${st.byKey.tong_nhap}</b> (Nhập viện: ${st.byKey.nhap_vien}, Chuyển tới: ${st.byKey.chuyen_toi}) · Tổng ra khoa: <b>${st.byKey.tong_ra}</b> (Xuất viện: ${st.byKey.xuat_vien}, C.khoa: ${st.byKey.chuyen_khoa}, C.tuyến: ${st.byKey.chuyen_tuyen}, C.ĐP: ${st.byKey.chuyen_dp}, Xin về: ${st.byKey.xin_ve_all}, Nặng XV: ${st.byKey.nang_xin_ve}, Tử vong: ${st.byKey.tu_vong}, TV ngoại viện: ${st.byKey.tv_nv}) · XV ngoại viện: <b>${st.byKey.xv_nv}</b> · Hiện diện TB: <b>${fmtAvg(st.hdSum, st.n)} BN/ngày</b> (CS I TB: ${fmtAvg(st.cs1, st.n)} · CS II TB: ${fmtAvg(st.cs2, st.n)} · CS III TB: ${fmtAvg(st.cs3, st.n)}).</div>`;
+        if (ks.items.length) {
+            body += `<div class="nd-note"><b>Chi tiết khoa chuyển tới (${ks.total} BN):</b> ${ks.items.map(([k, v]) => `${esc(k)}: ${v} BN`).join(' · ')}.</div>`;
+        }
+        if (typeof window.ndOpenPrint === 'function') {
+            window.ndOpenPrint({
+                title: 'BÁO CÁO TỔNG HỢP GIAO BAN – BỆNH NHÂN',
+                subtitle: rg.label,
+                soPrefix: 'BCGB',
+                orient: 'landscape',
+                fileName: `BaoCao_GiaoBan_${rg.tu}_den_${rg.den}`,
+                bodyHtml: body,
+                maint: null,
+            });
+        } else {
+            alert('Chưa sẵn sàng mẫu in NĐ 30, hãy dùng nút Tải Excel.');
+        }
+    }
+
+    function openGbReportModal(initType) {
+        const d = ngayInput.value ? parseNgay(ngayInput.value) : new Date();
+        const iso = formatNgayInput(d);
+        if (!$('gbrDay').value) $('gbrDay').value = iso;
+        if (!$('gbrMonth').value) $('gbrMonth').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+        if (!$('gbrYear').value) $('gbrYear').value = d.getFullYear();
+        if (!$('gbrQuarter').value) $('gbrQuarter').value = String(Math.floor(d.getMonth() / 3) + 1);
+        if (!$('gbrFrom').value) $('gbrFrom').value = formatNgayInput(new Date(d.getFullYear(), d.getMonth(), 1));
+        if (!$('gbrTo').value) $('gbrTo').value = iso;
+        if (initType) $('gbrType').value = initType;
+        gbrSyncFields();
+        $('gbReportModal').style.display = 'flex';
+        loadGbReport();
+    }
+
+    $('btnShowGbReport')?.addEventListener('click', () => openGbReportModal('month'));
+    $('btnShowGbReportInline')?.addEventListener('click', () => openGbReportModal('month'));
+    $('btnGbrClose')?.addEventListener('click', () => { $('gbReportModal').style.display = 'none'; });
+    $('btnGbrCloseTop')?.addEventListener('click', () => { $('gbReportModal').style.display = 'none'; });
+    $('gbrType')?.addEventListener('change', () => { gbrSyncFields(); loadGbReport(); });
+    $('gbrGroup')?.addEventListener('change', () => { if (gbrLast) renderGbReport(); });
+    $('btnGbrLoad')?.addEventListener('click', loadGbReport);
+    $('btnGbrExcel')?.addEventListener('click', exportGbReportExcel);
+    $('btnGbrPrint')?.addEventListener('click', printGbReport);
+    $('btnGbrPrevDay')?.addEventListener('click', () => { const d = parseNgay($('gbrDay').value || todayStr()); d.setDate(d.getDate() - 1); $('gbrDay').value = formatNgayInput(d); loadGbReport(); });
+    $('btnGbrNextDay')?.addEventListener('click', () => { const d = parseNgay($('gbrDay').value || todayStr()); d.setDate(d.getDate() + 1); $('gbrDay').value = formatNgayInput(d); loadGbReport(); });
+    $('btnGbrPrevMonth')?.addEventListener('click', () => { const [y, m] = ($('gbrMonth').value || todayStr().slice(0, 7)).split('-').map(Number); const d = new Date(y, m - 2, 1); $('gbrMonth').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; loadGbReport(); });
+    $('btnGbrNextMonth')?.addEventListener('click', () => { const [y, m] = ($('gbrMonth').value || todayStr().slice(0, 7)).split('-').map(Number); const d = new Date(y, m, 1); $('gbrMonth').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; loadGbReport(); });
+    ['gbrDay', 'gbrMonth', 'gbrQuarter', 'gbrYear'].forEach(id => $(id)?.addEventListener('change', loadGbReport));
+})();
+
 
 // ================= XUẤT EXCEL BẢNG CHẤM TRỰC THEO FORM MẪU =================
 function buildChamTrucSheet(year, month, daysInMonth, employeesList) {
