@@ -219,19 +219,27 @@
         .bulk-bar .btn-clear { border-color:#e2e8f0; background:#fff; color:#475569; }
         .dirty-flag { color:#ea580c; font-weight:800; }
         
-        .btn-tools-toggle { padding:6px 10px; border-radius:8px; border:1.5px solid #cbd5e1; background:#f1f5f9; color:#334155; font-size:.78rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; flex-shrink:0; transition:all .18s; }
+        .btn-tools-toggle { padding:7px 12px; border-radius:8px; border:1.5px solid #cbd5e1; background:#f1f5f9; color:#334155; font-size:.8rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; flex-shrink:0; transition:all .18s; }
         .btn-tools-toggle:hover { background:#e2e8f0; }
-        .btn-tools-toggle.open { background:#eff6ff; color:#1d4ed8; border-color:#93c5fd; }
+        .btn-tools-toggle.open { background:#1d4ed8; color:#fff; border-color:#1d4ed8; box-shadow:0 2px 8px rgba(29,78,216,.28); }
         .btn-tools-toggle .tt-arr { font-size:.66rem; display:inline-block; transition:transform .2s; }
         .btn-tools-toggle.open .tt-arr { transform:rotate(180deg); }
-        .tools-mini-tab { display:none; justify-content:center; padding:4px 10px; background:#f8fafc; border-top:1px solid var(--border); }
+        .tools-mini-tab { display:none; justify-content:flex-start; padding:6px 12px; background:#fff; border-top:1px solid var(--border); }
         .save-bar:not(.visible) + .tools-mini-tab { display:flex; }
-        .tools-bar { padding:8px 10px; display:flex; gap:8px; overflow-x:auto; white-space:nowrap; scrollbar-width:none; background:#f8fafc; border-top:1px solid var(--border); }
+        /* Menu Công cụ dạng xổ lên (drop-up) phía trên nút Công cụ */
+        .tools-bar { position:absolute; left:12px; bottom:calc(100% + 8px); z-index:120; width:min(380px, calc(100vw - 20px)); max-height:min(72vh, 460px); overflow-y:auto; padding:10px; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:7px; background:#fff; border:1.5px solid #cbd5e1; border-radius:12px; box-shadow:0 -10px 30px rgba(15,23,42,.2); transform-origin:bottom left; animation:toolsDropUp .16s ease-out; }
         .tools-bar.collapsed { display:none; }
-        .tools-bar::-webkit-scrollbar { display:none; }
-        @media(max-width:560px) { .btn-tools-toggle .tt-txt { display:none; } .btn-tools-toggle { padding:6px 9px; } }
-        .btn-tool { padding:8px 14px; border-radius:8px; font-size:.8rem; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-weight:700; text-decoration:none; border:1px solid transparent; transition:all 0.2s; }
-        .btn-tool:active { transform:scale(0.96); }
+        .tools-dropup-head { grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; padding:0 2px 6px; border-bottom:1px solid #e2e8f0; font-size:.76rem; font-weight:800; color:#475569; text-transform:uppercase; letter-spacing:.3px; }
+        .tools-dropup-close { border:none; background:#f1f5f9; color:#475569; width:24px; height:24px; border-radius:6px; font-size:.82rem; font-weight:800; cursor:pointer; line-height:1; }
+        .tools-dropup-close:hover { background:#e2e8f0; color:#0f172a; }
+        @keyframes toolsDropUp { from { opacity:0; transform:translateY(8px) scale(.97); } to { opacity:1; transform:translateY(0) scale(1); } }
+        @media(max-width:560px) {
+            .btn-tools-toggle { padding:6px 10px; font-size:.76rem; }
+            .tools-bar { left:8px; right:8px; width:auto; bottom:calc(100% + 6px); padding:8px; gap:6px; }
+        }
+        .btn-tool { width:100%; padding:9px 10px; border-radius:8px; font-size:.79rem; display:flex; align-items:center; justify-content:flex-start; gap:6px; font-weight:700; text-decoration:none; border:1px solid transparent; cursor:pointer; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:all .15s; }
+        .btn-tool:hover { filter:brightness(.96); }
+        .btn-tool:active { transform:scale(0.97); }
         .tool-pg-day { color:#ea580c; background:#fef3c7; border-color:#fde68a; }
         .tool-pg-month { color:#0ea5e9; background:#e0f2fe; border-color:#bae6fd; }
         .tool-lt { color:#d946ef; background:#fdf4ff; border-color:#f5d0fe; }
@@ -592,14 +600,15 @@
         <button id="btnHideBulk" class="btn-hide-bulk" type="button" title="Ẩn thanh chấm nhanh">✖ Ẩn</button>
     </div>
     <div class="save-bar" id="saveFooter">
-        <button class="btn-tools-toggle" id="btnToggleTools" type="button" aria-expanded="false" aria-controls="toolsBar" title="Hiện/ẩn thanh công cụ bên dưới"><span class="tt-ic">🛠️</span><span class="tt-txt">Công cụ</span><span class="tt-arr">▲</span></button>
+        <button class="btn-tools-toggle" id="btnToggleTools" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="toolsBar" title="Mở menu công cụ"><span class="tt-ic">🛠️</span><span class="tt-txt">Công cụ</span><span class="tt-arr">▲</span></button>
         <span class="save-count" id="saveCount"></span><span id="saveMessage"></span>
         <button class="btn-save-big" id="btnSaveBottom" type="button">Gửi báo công</button>
     </div>
     <div class="tools-mini-tab" id="toolsMiniTab">
-        <button class="btn-tools-toggle" id="btnToggleToolsMini" type="button" aria-expanded="false" aria-controls="toolsBar" title="Hiện/ẩn thanh công cụ bên dưới"><span class="tt-ic">🛠️</span><span>Công cụ</span><span class="tt-arr">▲</span></button>
+        <button class="btn-tools-toggle" id="btnToggleToolsMini" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="toolsBar" title="Mở menu công cụ"><span class="tt-ic">🛠️</span><span>Công cụ</span><span class="tt-arr">▲</span></button>
     </div>
-    <div class="tools-bar collapsed" id="toolsBar">
+    <div class="tools-bar collapsed" id="toolsBar" role="menu" aria-label="Menu công cụ">
+        <div class="tools-dropup-head"><span>🛠️ Công cụ</span><button type="button" class="tools-dropup-close" id="btnCloseToolsMenu" title="Đóng menu">✕</button></div>
         <button class="btn-tool tool-qk" id="btnToggleBulk" type="button" title="Hiện/ẩn thanh chấm nhanh">⚡ Chấm nhanh</button>
         <button class="btn-tool tool-pg-day" id="btnShowPhanGiuongNgay" type="button">🛏️ Phân Giường Ngày</button>
         <button class="btn-tool tool-pg-month" id="btnShowPhanGiuongThang" type="button">🗓️ Mẫu PG Tháng</button>
@@ -609,8 +618,7 @@
         <button class="btn-tool tool-xm" id="btnShowExportMonth" type="button">📅 Xuất Tháng</button>
         <button class="btn-tool tool-in" id="btnShowNhatKy" type="button" title="Ai sửa ký hiệu nào, lúc nào, từ gì sang gì">📜 Nhật ký</button>
         <button class="btn-tool tool-bc" id="btnShowBaoCao" type="button">📊 Báo cáo</button>
-        <a class="btn-tool tool-in" id="btnSheet" href="#" target="_blank">📊 Mở Sheet</a>
-<a class="btn-tool tool-in" id="btnPhep" href="#" style="display:none">🏖️ Phép năm</a>
+        <a class="btn-tool tool-in" id="btnPhep" href="#" style="display:none">🏖️ Phép năm</a>
         <a class="btn-tool tool-in" id="btnGiayPhep" href="#" style="display:none">📝 Giấy phép nghỉ</a>
         <button class="btn-tool tool-in" id="btnPrint" type="button">🖨️ In</button>
     </div>
@@ -669,6 +677,7 @@
         <h3 style="margin-top:0; color:#1e40af;" id="adminTitle">👑 Bảng điều khiển Admin</h3>
         <div class="adm-tabs" id="admTabs">
             <button type="button" class="adm-tab active" data-tab="settings">⚙️ Cài đặt</button>
+            <button type="button" class="adm-tab" data-tab="catalog">🏷️ Danh mục</button>
             <button type="button" class="adm-tab" data-tab="emp">👥 Nhân viên</button>
             <button type="button" class="adm-tab" data-tab="leave">🏖️ Nghỉ phép</button>
             <button type="button" class="adm-tab" data-tab="acc">🔑 Tài khoản</button>
@@ -732,6 +741,59 @@
             </div></div>
             <button id="btnSaveSettings" class="btn btn-green" style="width:100%; margin-top:5px; padding:6px;">Lưu cài đặt</button>
         </div>
+        </div>
+        <div class="adm-pane" id="admPane_catalog" style="display:none;">
+            <div class="emp-tabs" id="catSubTabs" style="max-width:560px;">
+                <button type="button" class="emp-tab active" data-cat="kh">🏷️ Ký hiệu chấm công</button>
+                <button type="button" class="emp-tab" data-cat="hl">🌟 Ngày lễ / Nghỉ bù</button>
+                <button type="button" class="emp-tab" data-cat="du">⏱️ Dư tháng trước</button>
+            </div>
+
+            <!-- SUB-TAB 1: KÝ HIỆU CHẤM CÔNG -->
+            <div id="catPane_kh" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                    <span style="font-weight:800; font-size:0.84rem; color:#1e40af;">🏷️ Danh sách Ký hiệu chấm công (<code>kyhieu</code>)</span>
+                    <span style="display:inline-flex; gap:6px; flex-wrap:wrap;">
+                        <button type="button" id="btnCatKhAdd" class="btn-ghost-light" style="padding:4px 10px; font-size:0.75rem; border:1px dashed #2563eb; color:#1d4ed8; background:#eff6ff;">➕ Thêm ký hiệu</button>
+                        <button type="button" id="btnCatKhReload" class="btn-ghost-light" style="padding:4px 9px; font-size:0.75rem;">🔄 Tải lại</button>
+                        <button type="button" id="btnCatKhSave" class="btn btn-green" style="padding:5px 14px;">💾 Lưu ký hiệu</button>
+                    </span>
+                </div>
+                <div class="emp-hint">Chỉnh tên, màu hiển thị, hệ số độc hại (0 / 0.5 / 1) và cờ tính công / trực. Sau khi lưu, hệ thống tự xóa đệm nghỉ bù và áp dụng ngay trên bảng chấm công.</div>
+                <div id="catKhWrap" style="max-height:48vh; overflow:auto; border:1px solid #cbd5e1; border-radius:7px; background:#fff;"></div>
+            </div>
+
+            <!-- SUB-TAB 2: NGÀY LỄ / NGHỈ BÙ -->
+            <div id="catPane_hl" style="display:none; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                    <span style="font-weight:800; font-size:0.84rem; color:#92400e;">🌟 Danh sách Ngày lễ · Nghỉ bù · Làm bù (<code>ngay_le</code>)</span>
+                    <span style="display:inline-flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                        <select id="catHlYear" style="border:1px solid #fcd34d; border-radius:6px; padding:4px 6px; font-size:13px !important; background:#fff; color:#0f172a;">
+                            <option value="">Tất cả năm</option>
+                        </select>
+                        <button type="button" id="btnCatHlQuick" class="btn-ghost-light" style="padding:4px 9px; font-size:0.74rem; border:1px solid #f59e0b; color:#92400e; background:#fff;">✨ Thêm lễ cố định năm</button>
+                        <button type="button" id="btnCatHlAdd" class="btn-ghost-light" style="padding:4px 10px; font-size:0.75rem; border:1px dashed #d97706; color:#92400e; background:#fff;">➕ Thêm ngày</button>
+                        <button type="button" id="btnCatHlSave" class="btn btn-green" style="background:#d97706; padding:5px 14px;">💾 Lưu ngày lễ</button>
+                    </span>
+                </div>
+                <div class="emp-hint" style="color:#78350f;">Chọn loại <b>Ngày lễ</b> (trực lễ tính x2 nghỉ bù), <b>Nghỉ bù lễ</b> (ngày nghỉ không phải lễ), hoặc <b>Làm bù</b> (T7/CN đi làm bù). Có thể lọc theo năm nhưng khi lưu sẽ lưu trọn vẹn toàn bộ danh sách các năm.</div>
+                <div id="catHlWrap" style="max-height:48vh; overflow:auto; border:1px solid #fcd34d; border-radius:7px; background:#fff;"></div>
+            </div>
+
+            <!-- SUB-TAB 3: DƯ THÁNG TRƯỚC -->
+            <div id="catPane_du" style="display:none; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                    <span style="font-weight:800; font-size:0.84rem; color:#166534;">⏱️ Nhập tay "Dư tháng trước" (<code>du_truoc</code>)</span>
+                    <span style="display:inline-flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                        <input type="month" id="catDuMonth" style="border:1px solid #86efac; border-radius:6px; padding:4px 6px; font-size:13px !important; background:#fff; color:#0f172a;">
+                        <button type="button" id="btnCatDuLoad" class="btn-ghost-light" style="padding:4px 10px; font-size:0.75rem; border:1px solid #86efac; color:#166534; background:#fff;">🔄 Tải tháng</button>
+                        <button type="button" id="btnCatDuWarm" class="btn-ghost-light" style="padding:4px 10px; font-size:0.75rem; border:1px solid #93c5fd; color:#1d4ed8; background:#eff6ff;" title="Tính sẵn bộ nhớ đệm số dư cho các tháng đã qua để mở trang nhanh hơn">⚡ Tính đệm tháng cũ</button>
+                        <button type="button" id="btnCatDuSave" class="btn btn-green" style="padding:5px 14px;">💾 Lưu dư đầu tháng</button>
+                    </span>
+                </div>
+                <div class="emp-hint" style="color:#166534;">Dùng cho nhân viên mới chuyển tới hoặc khi cần chốt lại số dư đầu kỳ. Để <b>trống</b> ô "Dư nhập tay" sẽ tự lấy theo công thức <code>MIN(3, dư cuối tháng trước)</code>.</div>
+                <div id="catDuWrap" style="max-height:48vh; overflow:auto; border:1px solid #86efac; border-radius:7px; background:#fff;"></div>
+            </div>
         </div>
         <div class="adm-pane" id="admPane_emp" style="display:none;">
         <div style="background:#eff6ff; padding:10px; border-radius:8px; margin-bottom:10px; border:1px solid #bfdbfe;">
@@ -850,49 +912,76 @@
         </div></div>
         </div>
         <div class="adm-pane" id="admPane_backup" style="display:none;">
+        <div id="d1AdminBox" style="background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:10px; border:1.5px solid #93c5fd;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; border-bottom:1px solid #bfdbfe; padding-bottom:6px; margin-bottom:8px;">
+                <span style="font-weight:800; font-size:0.88rem; color:#1e40af;">🗄️ Thống kê bộ nhớ Cloudflare D1 &amp; Dọn nhật ký cũ</span>
+                <button type="button" id="btnDbStatsReload" class="btn-ghost-light" style="padding:3px 10px; font-size:0.74rem; border:1px solid #93c5fd; color:#1d4ed8; background:#eff6ff;">🔄 Làm mới thống kê</button>
+            </div>
+            <div id="dbSummaryBar" style="margin-bottom:8px; font-size:0.78rem; color:#0f172a;">⏳ Đang tải thống kê cơ sở dữ liệu D1...</div>
+            <div class="adm-2col">
+                <div>
+                    <div style="font-weight:800; font-size:0.78rem; color:#334155; margin-bottom:4px;">📊 Số dòng dữ liệu theo từng bảng</div>
+                    <div id="dbTablesWrap" style="max-height:300px; overflow:auto; border:1px solid #cbd5e1; border-radius:7px; background:#fff;"></div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    <div style="background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; padding:8px 10px;">
+                        <div style="font-weight:800; font-size:0.8rem; color:#92400e; margin-bottom:4px;">🧹 Dọn nhật ký sửa công (<code>nhatky</code>)</div>
+                        <div id="dbNkInfo" class="emp-hint" style="color:#78350f;">—</div>
+                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                            <select id="dbNkKeep" style="flex:1; min-width:150px; border:1px solid #fcd34d; border-radius:6px; padding:4px 6px; font-size:13px !important; color:#0f172a; background:#fff;">
+                                <option value="365">Giữ 365 ngày gần nhất (xóa cũ hơn)</option>
+                                <option value="180" selected>Giữ 180 ngày gần nhất (6 tháng)</option>
+                                <option value="90">Giữ 90 ngày gần nhất (3 tháng)</option>
+                                <option value="30">Giữ 30 ngày gần nhất</option>
+                                <option value="0">Xóa toàn bộ bảng nhatky</option>
+                            </select>
+                            <button type="button" id="btnDbCleanNk" class="btn btn-green" style="background:#d97706; padding:5px 11px;">🧹 Dọn</button>
+                        </div>
+                    </div>
+                    <div style="background:#f5f3ff; border:1px solid #ddd6fe; border-radius:8px; padding:8px 10px;">
+                        <div style="font-weight:800; font-size:0.8rem; color:#5b21b6; margin-bottom:4px;">🧹 Dọn lịch sử thao tác giao diện (<code>api_history</code>)</div>
+                        <div id="dbAhInfo" class="emp-hint" style="color:#4c1d95;">—</div>
+                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                            <select id="dbAhKeep" style="flex:1; min-width:150px; border:1px solid #c4b5fd; border-radius:6px; padding:4px 6px; font-size:13px !important; color:#0f172a; background:#fff;">
+                                <option value="1000">Giữ 1.000 dòng mới nhất</option>
+                                <option value="500" selected>Giữ 500 dòng mới nhất</option>
+                                <option value="100">Giữ 100 dòng mới nhất</option>
+                                <option value="0">Xóa toàn bộ bảng api_history</option>
+                            </select>
+                            <button type="button" id="btnDbCleanAh" class="btn btn-green" style="background:#7c3aed; padding:5px 11px;">🧹 Dọn</button>
+                        </div>
+                    </div>
+                    <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:8px 10px;">
+                        <div style="font-weight:800; font-size:0.8rem; color:#166534; margin-bottom:4px;">✨ Dọn bộ đếm lượt sửa cũ &amp; Dọn nhanh tất cả</div>
+                        <div id="dbEcInfo" class="emp-hint" style="color:#166534;">—</div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" id="btnDbCleanEc" class="btn-ghost-light" style="flex:1; padding:5px 8px; font-size:0.75rem; border:1px solid #86efac; color:#166534; background:#fff;">🧹 Dọn edit_count &gt;30 ngày</button>
+                            <button type="button" id="btnDbCleanAll" class="btn btn-green" style="flex:1; background:#dc2626; padding:5px 8px; font-size:0.75rem;">⚡ Dọn cả 3 mục theo mức trên</button>
+                        </div>
+                        <div class="emp-hint" style="margin-top:5px; margin-bottom:0;">An toàn tuyệt đối: chỉ xóa dòng log cũ, <b>KHÔNG</b> xóa dữ liệu chấm công, phân giường, phép năm, xếp lịch trực hay máy móc.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
         <div class="adm-2col">
-        <div style="background:#ecfeff; padding:10px; border-radius:8px; margin-bottom:10px; border:1px solid #a5f3fc;">
-            <div style="font-weight:700; font-size:0.85rem; margin-bottom:8px; color:#0e7490; border-bottom:1px solid #a5f3fc; padding-bottom:5px;">💾 Sao lưu sang Google Sheet khác</div>
-            <div id="bkStatus" class="emp-hint" style="font-weight:600; color:#0f172a;">Đang tải...</div>
-            <input type="text" id="bkUrl" class="emp-in" placeholder="Dán link hoặc ID file Google Sheet dùng để sao lưu" autocomplete="off">
-            <div class="emp-hint">Tạo 1 Google Sheet trống (khác file chấm công), dán link vào đây và chia sẻ quyền <b>Chỉnh sửa</b> cho tài khoản Google đang chạy Apps Script (nếu cùng tài khoản thì không cần).</div>
-            <label class="emp-hint" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; color:#0f172a;">
-                <input type="checkbox" id="bkAuto" checked style="cursor:pointer;"> Tự động sao lưu mỗi ngày lúc
-                <select id="bkHour" style="border:1px solid var(--border); border-radius:6px; padding:2px 4px; color:#000;"></select> giờ
-            </label>
-            <label class="emp-hint" style="display:flex; align-items:center; gap:6px; color:#0f172a;">Giữ
-                <input type="number" id="bkKeep" min="3" max="30" value="10" style="width:56px; border:1px solid var(--border); border-radius:6px; padding:2px 4px; text-align:center; color:#000;"> bản gần nhất (bản cũ hơn tự xóa)
-            </label>
-            <div style="display:flex; gap:6px; margin-top:4px;">
-                <button id="btnBkSave" class="btn btn-green" type="button" style="flex:1; padding:6px; background:#0891b2;">Lưu cấu hình</button>
-                <button id="btnBkRun" class="btn btn-green" type="button" style="flex:1; padding:6px; background:#16a34a;">Sao lưu ngay</button>
+            <div style="background:#ecfeff; padding:10px; border-radius:8px; margin-bottom:10px; border:1px solid #a5f3fc;">
+                <div style="font-weight:800; font-size:0.85rem; margin-bottom:6px; color:#0e7490; border-bottom:1px solid #a5f3fc; padding-bottom:5px;">⬇️ Xuất bản sao lưu Cloudflare D1 ngay trên trình duyệt</div>
+                <div class="emp-hint" style="color:#0f172a;">Tải trọn bộ dữ liệu khoa (tài khoản, nhân sự, chấm công, phân giường, giao ban, phép, xếp lịch trực, máy móc &amp; nhật ký vệ sinh) về máy dạng file <b>.json</b> để lưu trữ dự phòng.</div>
+                <label class="emp-hint" style="display:flex; align-items:center; gap:6px; color:#0f172a; cursor:pointer;">
+                    <input type="checkbox" id="dbExpIncludeLogs" style="cursor:pointer;"> Bao gồm cả bảng <code>api_history</code> &amp; <code>du_cache</code> (file sẽ nặng hơn)
+                </label>
+                <button id="btnDbExportJson" class="btn btn-green" type="button" style="width:100%; padding:7px; background:#0891b2; margin-top:4px;">⬇️ Tải bản sao lưu D1 (.json)</button>
             </div>
-            <div class="emp-hint" style="margin-top:6px;">Hệ thống cũng <b>tự sao lưu ngay trước khi xóa nhân viên</b> (nếu đã cấu hình).</div>
-        </div>
-        <div style="background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:10px; border:1px solid #e2e8f0;">
-            <div style="display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:0.85rem; margin-bottom:6px; color:#0f172a;">
-                <span>🗂️ Các bản sao lưu gần đây</span>
-                <a id="bkOpen" href="#" target="_blank" rel="noopener" style="display:none; font-size:0.75rem; color:#0891b2;">Mở file ↗</a>
+            <div style="background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:10px; border:1px solid #e2e8f0;">
+                <div style="font-weight:800; font-size:0.85rem; margin-bottom:6px; color:#334155; border-bottom:1px solid #e2e8f0; padding-bottom:5px;">🛡️ Sao lưu tự động &amp; Khôi phục D1</div>
+                <div class="emp-hint" style="color:#334155; line-height:1.5;">
+                    • <b>D1 Time Travel (mặc định):</b> Cloudflare tự giữ lịch sử khôi phục về từng phút trong <b>7 ngày</b> gần nhất.<br>
+                    • <b>Sao lưu file .sql tự động:</b> Đặt lịch chạy file <code>worker/tools/backup.sh</code> trên máy tính/NAS của khoa để tự xuất <code>.sql</code> hằng ngày (giữ 30 bản gần nhất).
+                </div>
             </div>
-            <div id="bkList" class="emp-hint">—</div>
-            <div class="emp-hint">Khôi phục: mở file sao lưu → chuột phải tab cần lấy lại (tên dạng <b>BK_ngày-giờ_…</b>) → <b>Sao chép tới → Bảng tính hiện có</b>. Tab sao lưu lưu <b>giá trị</b> (không còn công thức).</div>
         </div>
-        <div style="background:#f0fdf4; padding:10px; border-radius:8px; margin-bottom:10px; border:1px solid #bbf7d0;">
-            <div style="font-weight:700; font-size:0.85rem; margin-bottom:6px; color:#166534; border-bottom:1px solid #bbf7d0; padding-bottom:5px;">📦 Lưu trữ năm cũ (dùng chung file ở mục Sao lưu)</div>
-            <div class="emp-hint">Chép sheet <b>Tháng M-YYYY</b> và các dòng cũ của PhanGiuongNgay / PhanGiuongThang / NhatKy sang file sao lưu (tab <b>LT_…</b>), kiểm tra đã chép đủ rồi mới xóa ở file chấm công để chạy nhanh hơn. Tự sao lưu trước khi xóa; không bao giờ lưu trữ tháng trước và tháng hiện tại.</div>
-            <label class="emp-hint" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; color:#0f172a;">Lưu trữ dữ liệu của năm
-                <input type="number" id="arYear" min="2000" max="2100" style="width:78px; border:1px solid var(--border); border-radius:6px; padding:2px 4px; text-align:center; color:#000;">
-                <span style="color:#64748b;">(và các năm cũ hơn nếu còn)</span></label>
-            <label class="emp-hint" style="display:flex; align-items:center; gap:6px; color:#0f172a;"><input type="checkbox" id="arKeepDec" checked style="cursor:pointer;"> Giữ lại tháng 12 của năm đó (khuyên dùng)</label>
-            <div id="arPreview" class="emp-hint" style="color:#0f172a;"></div>
-            <div style="display:flex; gap:6px; margin-top:4px;">
-                <button id="btnArPreview" class="btn btn-green" type="button" style="flex:1; padding:6px; background:#0891b2;">Xem trước</button>
-                <button id="btnArRun" class="btn btn-green" type="button" style="flex:1; padding:6px; background:#dc2626;" disabled>Lưu trữ &amp; xóa</button>
-            </div>
-            <div id="arLast" class="emp-hint" style="margin-top:6px;"></div>
         </div>
-        </div></div>
-        <div class="adm-pane" id="admPane_leave" style="display:none;">
+        <div class="adm-pane" id="admPane_leave\" style="display:none;">
             <div id="admPhepSum" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; font-size:.74rem; font-weight:700;"></div>
             <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px;">
                 <input type="text" id="admPhepQ" placeholder="🔍 Tìm theo họ tên…" autocomplete="off" style="flex:1; min-width:140px; border:1px solid var(--border); padding:5px 8px; border-radius:6px;">
@@ -1750,7 +1839,6 @@
 <script>
 // =============== ĐIỀN ĐƯỜNG LINK CỦA BẠN VÀO ĐÂY ===============
 const APPS_SCRIPT_URL = "https://chamcong.khoaccbvp.workers.dev/api";
-window.GOOGLE_SHEET_URL = "https://docs.google.com/spreadsheets/d/1quOFnjezLTWxUuo2Wj0LWdmqjpat7knyY7D8Kconw9A/edit";
 // ===============================================================
 
 const THU = ['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'];
@@ -1791,8 +1879,7 @@ function checkLoginUI() {
     if (typeof applyQuyen === 'function') setTimeout(applyQuyen, 0);
     const gpBtn = document.getElementById('btnGiayPhep'); if (gpBtn) gpBtn.style.display = isLoggedIn() ? '' : 'none';   // Giấy phép nghỉ: mọi tài khoản đăng nhập đều thấy
     document.body.classList.toggle('guest', !isLoggedIn());   // chưa đăng nhập: chỉ xem
-    const sheetBtn = document.getElementById('btnSheet'); if (sheetBtn) sheetBtn.style.display = isAdminActive() ? '' : 'none';
-    const phepBtn = document.getElementById('btnPhep'); if (phepBtn) phepBtn.style.display = isAdminActive() ? '' : 'none';   // chỉ Admin thấy nút Mở Sheet
+    const phepBtn = document.getElementById('btnPhep'); if (phepBtn) phepBtn.style.display = isAdminActive() ? '' : 'none';   // chỉ Admin thấy nút Phép năm
     if(isAdminActive()) { 
         if(btnOpenLogin) { btnOpenLogin.innerHTML = '👑 Admin: ' + loggedUser; btnOpenLogin.style.background = '#eab308'; }
         if(document.getElementById('btnForceAutoChia')) document.getElementById('btnForceAutoChia').style.display = 'block';
@@ -1949,7 +2036,8 @@ function showAdminTab(name) {
     document.querySelectorAll('#admTabs .adm-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     document.querySelectorAll('#adminPanelModal .adm-pane').forEach(p => p.style.display = (p.id === 'admPane_' + name) ? 'block' : 'none');
     const m = document.getElementById('adminMsg'); if (m) m.textContent = '';
-    if (name === 'backup') loadBackupStatus();
+    if (name === 'backup') { if (window.loadDbStats) window.loadDbStats(); }
+    if (name === 'catalog') { if (window.catOpenTab) window.catOpenTab(); }
     if (name === 'leave' && window.admPhepLoad) window.admPhepLoad();
     if (name === 'acc') { loadKeyList(); if (window.accLoad) window.accLoad(); }
 }
@@ -1961,85 +2049,7 @@ function setupAdminTabs() { // Admin: đủ 4 tab. Nhân viên: chỉ tab Mật 
 }
 document.querySelectorAll('#admTabs .adm-tab').forEach(b => b.addEventListener('click', () => showAdminTab(b.dataset.tab)));
 
-// ---- Sao lưu sang Google Sheet khác ----
-const BK_TAG = { A: 'Tự động', T: 'Thủ công', X: 'Trước khi xóa NV' };
-(function () { const sel = document.getElementById('bkHour'); if (sel) { for (let i = 0; i < 24; i++) sel.insertAdjacentHTML('beforeend', `<option value="${i}">${i}</option>`); sel.value = '22'; } })();
-function bkSay(t, ok) { const m = document.getElementById('adminMsg'); m.textContent = t; m.style.color = ok ? '#16a34a' : '#dc2626'; }
-async function loadBackupStatus() {
-    const st = document.getElementById('bkStatus'), list = document.getElementById('bkList'), open = document.getElementById('bkOpen');
-    st.textContent = 'Đang tải...'; st.style.color = '#0f172a';
-    try {
-        const r = await apiFetch('POST', 'backup_status', { user: loggedUser, token: loggedToken });
-        if (!r || !r.success) { st.textContent = '⚠️ ' + ((r && r.message) || 'Không tải được trạng thái.'); st.style.color = '#dc2626'; return; }
-        document.getElementById('bkAuto').checked = !!r.auto; document.getElementById('bkHour').value = String(r.hour ?? 22); document.getElementById('bkKeep').value = r.keep || 10;
-        if (r.url) { document.getElementById('bkUrl').value = r.url; open.href = r.url; open.style.display = ''; } else open.style.display = 'none';
-        const lines = [];
-        if (!r.configured) lines.push('⚠️ Chưa cấu hình — hiện CHƯA có bản sao lưu nào.');
-        else {
-            lines.push(r.last ? `Lần cuối: ${esc(r.last.time)} — ${r.last.ok ? '✅ thành công' : '❌ ' + esc(r.last.msg)}` : 'Chưa có lần sao lưu nào.');
-            lines.push(r.auto ? (r.triggerActive ? `⏰ Tự động: bật (mỗi ngày lúc ${r.hour}h)` : '⚠️ Đã chọn tự động nhưng chưa có lịch chạy — bấm "Lưu cấu hình" lại') : '⏰ Tự động: đang tắt');
-            if (r.error) lines.push('❌ ' + esc(r.error));
-        }
-        st.innerHTML = lines.join('<br>');
-        { const al = document.getElementById('arLast'); if (al) al.textContent = r.archiveLast ? 'Lần lưu trữ gần nhất: ' + r.archiveLast : ''; }
-        list.innerHTML = (r.snapshots && r.snapshots.length) ? r.snapshots.map(s => `• ${esc(s.time)} — ${esc(BK_TAG[s.tag] || s.tag)} <span style="color:#94a3b8">(${s.tabs} tab)</span>`).join('<br>') : 'Chưa có bản nào.';
-    } catch (e) { st.textContent = '❌ Lỗi: ' + e.message; st.style.color = '#dc2626'; }
-}
-document.getElementById('btnBkSave')?.addEventListener('click', async function () {
-    const url = document.getElementById('bkUrl').value.trim();
-    if (!url) return bkSay('⚠️ Dán link hoặc ID file Google Sheet dùng để sao lưu.', false);
-    this.disabled = true; this.textContent = '⏳ Đang kiểm tra...';
-    try {
-        const r = await apiFetch('POST', 'backup_save_config', { user: loggedUser, token: loggedToken, url, auto: document.getElementById('bkAuto').checked ? '1' : '0', hour: document.getElementById('bkHour').value, keep: document.getElementById('bkKeep').value });
-        bkSay((r.success ? '✅ ' : '⚠️ ') + r.message, r.success);
-        if (r.success) loadBackupStatus();
-    } catch (e) { bkSay('❌ Lỗi: ' + e.message, false); }
-    finally { this.disabled = false; this.textContent = 'Lưu cấu hình'; }
-});
-document.getElementById('btnBkRun')?.addEventListener('click', async function () {
-    this.disabled = true; this.textContent = '⏳ Đang sao lưu...'; bkSay('⏳ Đang sao lưu, vui lòng chờ (có thể mất 10–30 giây)...', true);
-    try {
-        const r = await apiFetch('POST', 'backup_run', { user: loggedUser, token: loggedToken });
-        bkSay((r.success ? '✅ ' : '⚠️ ') + r.message, r.success);
-        loadBackupStatus();
-    } catch (e) { bkSay('❌ Lỗi: ' + e.message, false); }
-    finally { this.disabled = false; this.textContent = 'Sao lưu ngay'; }
-});
-
-
-// ---- Lưu trữ năm cũ ----
-(function () {
-    const yEl = document.getElementById('arYear'), kEl = document.getElementById('arKeepDec'), pv = document.getElementById('arPreview'), bRun = document.getElementById('btnArRun'), bPv = document.getElementById('btnArPreview');
-    if (!yEl) return;
-    const now = new Date(); yEl.value = (now.getMonth() + 1 >= 11) ? now.getFullYear() : now.getFullYear() - 1;
-    const reset = () => { bRun.disabled = true; pv.textContent = ''; };
-    yEl.addEventListener('input', reset); kEl.addEventListener('change', reset);
-    const params = () => ({ user: loggedUser, token: loggedToken, year: yEl.value, keepDec: kEl.checked ? '1' : '0' });
-    bPv.addEventListener('click', async function () {
-        this.disabled = true; this.textContent = '⏳ Đang kiểm tra...'; reset();
-        try {
-            const r = await apiFetch('POST', 'archive_preview', params());
-            if (!r || !r.success) { pv.innerHTML = '<span style="color:#dc2626;">⚠️ ' + esc((r && r.message) || 'Không xem trước được.') + '</span>'; return; }
-            const lines = [`Sẽ lưu trữ dữ liệu <b>trước ngày ${esc(r.cutLabel)}</b>:`];
-            lines.push(r.months.length ? `• ${r.months.length} sheet tháng: ${r.months.map(esc).join(', ')}` : '• Không có sheet tháng nào');
-            (r.hist || []).forEach(h => lines.push(`• ${esc(h.name)}: ${h.rows} dòng cũ`));
-            if ((r.untouched || []).length) lines.push(`<span style="color:#64748b;">Không đụng tới: ${r.untouched.map(esc).join(', ')}</span>`);
-            if (!r.configured) lines.push('<span style="color:#dc2626;">⚠️ Chưa cấu hình file ở mục Sao lưu phía trên.</span>');
-            pv.innerHTML = lines.join('<br>');
-            bRun.disabled = !r.configured || (!r.months.length && !(r.hist || []).length);
-        } catch (e) { pv.textContent = '❌ Lỗi: ' + e.message; }
-        finally { this.disabled = false; this.textContent = 'Xem trước'; }
-    });
-    bRun.addEventListener('click', async function () {
-        if (!confirm('Lưu trữ và XÓA dữ liệu cũ khỏi file chấm công?\n\nDữ liệu được chép sang file sao lưu (tab LT_…) và kiểm tra đủ rồi mới xóa. Nên mở file sao lưu kiểm tra lại sau khi xong.')) return;
-        this.disabled = true; bPv.disabled = true; this.textContent = '⏳ Đang lưu trữ...'; bkSay('⏳ Đang lưu trữ, vui lòng chờ (có thể mất 1–3 phút, đừng đóng trang)...', true);
-        try {
-            const r = await apiFetch('POST', 'archive_run', params());
-            bkSay((r.success ? '✅ ' : '⚠️ ') + r.message, r.success); reset(); loadBackupStatus();
-        } catch (e) { bkSay('❌ Lỗi: ' + e.message + ' — kiểm tra file chấm công & file sao lưu trước khi chạy lại.', false); }
-        finally { bPv.disabled = false; this.textContent = 'Lưu trữ & xóa'; }
-    });
-})();
+function bkSay(t, ok) { const m = document.getElementById('adminMsg'); if (m) { m.textContent = t; m.style.color = ok ? '#16a34a' : '#dc2626'; } }
 
 function normNameSimple(s) {
     return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -2475,7 +2485,7 @@ function getDeviceId() {
 }
 function logHistory(action, params) {
     try {
-        if (action === 'backup_status' || action === 'archive_preview' || action === 'nhatky' || action === 'list_keys' || params.tb) return; // chỉ đọc, không ghi lịch sử
+        if (action === 'nhatky' || action === 'list_keys' || action === 'db_stats' || action === 'db_cleanup' || action === 'db_export' || action === 'holiday_raw' || action === 'du_truoc_get' || params.tb) return; // chỉ đọc, không ghi lịch sử
         const isAcc = isAdminActive();
         const entry = { action, actor: isAcc ? loggedUser : 'Khách', actorType: isAcc ? 'account' : 'guest', deviceId: getDeviceId(), target: params.ngay || params.thang || '', summary: '' };
         if (action === 'login') { entry.actor = params.user || ''; entry.actorType = 'account'; entry.summary = 'Đăng nhập'; }
@@ -2494,9 +2504,6 @@ function logHistory(action, params) {
         else if (action === 'gen_key') entry.summary = 'Tạo ' + (params.count || 1) + ' key dùng thử (' + (params.days || 7) + ' ngày)';
         else if (action === 'revoke_key') entry.summary = 'Thu hồi key dùng thử';
         else if (action === 'save_settings') entry.summary = 'Lưu cài đặt khoa';
-        else if (action === 'backup_save_config') entry.summary = 'Cấu hình sao lưu';
-        else if (action === 'backup_run') entry.summary = 'Sao lưu thủ công';
-        else if (action === 'archive_run') entry.summary = 'Lưu trữ năm ' + (params.year || '');
         else if (action === 'lock_month') entry.summary = (params.lock === '0' ? 'Mở khóa tháng ' : 'Chốt tháng ') + (params.thang || '');
         else entry.summary = action === 'save_phan_giuong' ? 'Lưu mẫu phân giường tháng' : 'Lưu phân giường ngày';
         fetch(APPS_SCRIPT_URL + '/history', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry), keepalive: true }).catch(() => {});
@@ -3239,8 +3246,6 @@ function processDayData(data, sheetName, sheetGid, isLocked24h, lockInfo) {
     
     sheetInfo.innerHTML = `<span class="sheet-tag"> ${esc(sheetName||'')}</span>&nbsp;${currentData.filter(r => !r.ck).length} nhân sự${roleCountHtml(currentData.filter(r => !r.ck))}${currentData.some(r => r.ck) ? `<span class="sheet-tag" style="background:#fee2e2;color:#b91c1c;margin-left:6px" title="Nhân viên đã chuyển khoa (không tính vào số nhân sự)">🔁 ${currentData.filter(r => r.ck).length} chuyển khoa</span>` : ''}<span id="workCount"></span>${monthLockedNow ? `<span class="sheet-tag" style="background:#fee2e2;color:#b91c1c;margin-left:6px" title="${escAttr((lockInfo.by ? 'Chốt bởi ' + lockInfo.by : '') + (lockInfo.at ? ' lúc ' + lockInfo.at : ''))}">🔒 Tháng đã chốt</span>` : ''}`;
     clearMsg(loadMessage);
-    const base = (window.GOOGLE_SHEET_URL||'').replace(/\/edit.*$/,'');
-    if (base && !base.includes('PASTE')) { document.getElementById('btnSheet').href = `${base}/edit#gid=${sheetGid||0}`; document.getElementById('btnSheet').classList.remove('disabled'); }
     
     renderGrid(); document.getElementById('saveFooter').classList.add('visible'); updateCount();
     fillBulkKyHieu(); syncBulkBar(); updatePickCount(); document.getElementById('bulkBar').classList.add('visible'); syncBottomPadding();
@@ -3668,18 +3673,34 @@ function setToolsOpen(open) {
         const b = document.getElementById(id); if (!b) return;
         b.classList.toggle('open', open);
         b.setAttribute('aria-expanded', open ? 'true' : 'false');
-        b.title = open ? 'Ẩn thanh công cụ bên dưới' : 'Hiện thanh công cụ bên dưới';
+        b.title = open ? 'Đóng menu công cụ' : 'Mở menu công cụ';
     });
     syncBottomPadding();
 }
 ['btnToggleTools', 'btnToggleToolsMini'].forEach(id => {
-    document.getElementById(id)?.addEventListener('click', () => {
+    document.getElementById(id)?.addEventListener('click', (e) => {
+        e.stopPropagation();
         const bar = document.getElementById('toolsBar');
         setToolsOpen(bar ? bar.classList.contains('collapsed') : false);
     });
 });
+document.getElementById('btnCloseToolsMenu')?.addEventListener('click', () => setToolsOpen(false));
+document.getElementById('toolsBar')?.addEventListener('click', (e) => {
+    if (e.target.closest('.btn-tool')) setToolsOpen(false);   // chọn xong công cụ tự đóng menu xổ lên
+});
+document.addEventListener('click', (e) => {
+    const bar = document.getElementById('toolsBar');
+    if (!bar || bar.classList.contains('collapsed')) return;
+    if (!e.target.closest('#toolsBar, #btnToggleTools, #btnToggleToolsMini')) setToolsOpen(false);
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        const bar = document.getElementById('toolsBar');
+        if (bar && !bar.classList.contains('collapsed')) setToolsOpen(false);
+    }
+});
 window.addEventListener('resize', syncBottomPadding);
-setToolsOpen(false);   // mặc định ẩn thanh công cụ bên dưới
+setToolsOpen(false);   // mặc định đóng menu công cụ xổ lên
 
 function setBulkHidden(h) {
     document.getElementById('bulkBar').classList.toggle('hidden-user', h);
@@ -9948,6 +9969,478 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       bodyHtml: html,
       maint: st.maint || null,
     });
+  });
+})();
+</script>
+
+
+<script>
+// ================= THỐNG KÊ DUNG LƯỢNG D1 & DỌN NHẬT KÝ CŨ (ADMIN -> TAB SAO LƯU) =================
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const fmtBytes = (b) => {
+    const n = Number(b) || 0;
+    if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(2) + ' MB';
+    if (n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+    return n + ' B';
+  };
+  const fmtNum = (n) => (Number(n) || 0).toLocaleString('vi-VN');
+  const dmy = (s) => { const p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : (s || ''); };
+
+  function renderStats(r) {
+    const sum = $('dbSummaryBar'), wrap = $('dbTablesWrap');
+    if (!sum || !wrap) return;
+    const lim = r.limitBytes || (500 * 1024 * 1024);
+    const used = r.sizeBytes || 0;
+    const pct = Math.min(100, (used / lim) * 100);
+    const barColor = pct > 80 ? '#dc2626' : (pct > 50 ? '#d97706' : '#16a34a');
+    sum.innerHTML =
+      `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:4px;">` +
+        `<span><b>Dung lượng D1${r.sizeExact ? '' : ' (ước tính)'}:</b> <b style="color:${barColor};">${fmtBytes(used)}</b> / 500 MB (${pct.toFixed(2)}%)${r.freeBytes ? ` · trống chờ tái dùng: ${fmtBytes(r.freeBytes)}` : ''}</span>` +
+        `<span><b>${fmtNum(r.tableCount)}</b> bảng · <b>${fmtNum(r.totalRows)}</b> dòng dữ liệu</span>` +
+      `</div>` +
+      `<div style="height:8px; background:#e2e8f0; border-radius:999px; overflow:hidden;">` +
+        `<div style="height:100%; width:${Math.max(pct, used > 0 ? 1 : 0).toFixed(2)}%; background:${barColor}; transition:width .3s;"></div>` +
+      `</div>`;
+
+    const maxRows = Math.max(1, ...(r.tables || []).map((t) => t.rows || 0));
+    wrap.innerHTML = `<table style="width:100%; border-collapse:collapse; font-size:0.75rem;">
+      <thead><tr style="background:#f1f5f9; position:sticky; top:0; z-index:1;">
+        <th style="padding:5px 6px; text-align:left; border-bottom:1px solid #cbd5e1;">Bảng dữ liệu</th>
+        <th style="padding:5px 6px; text-align:left; border-bottom:1px solid #cbd5e1;">Nhóm</th>
+        <th style="padding:5px 6px; text-align:right; border-bottom:1px solid #cbd5e1; width:92px;">Số dòng</th>
+      </tr></thead><tbody>` + (r.tables || []).map((t) => {
+        const w = Math.round((t.rows / maxRows) * 100);
+        const hi = t.cleanable ? 'background:#fffbeb;' : '';
+        return `<tr style="${hi}">
+          <td style="padding:4px 6px; border-bottom:1px solid #f1f5f9;">
+            <b>${esc(t.label)}</b> <code style="font-size:0.68rem; color:#64748b;">${esc(t.name)}</code>
+            <div style="height:3px; background:#f1f5f9; border-radius:2px; margin-top:2px; overflow:hidden;"><div style="height:100%; width:${w}%; background:${t.cleanable ? '#f59e0b' : '#3b82f6'};"></div></div>
+          </td>
+          <td style="padding:4px 6px; border-bottom:1px solid #f1f5f9; color:#475569; white-space:nowrap;">${esc(t.group)}</td>
+          <td style="padding:4px 6px; border-bottom:1px solid #f1f5f9; text-align:right; font-weight:800; color:${t.rows ? '#0f172a' : '#94a3b8'};">${fmtNum(t.rows)}</td>
+        </tr>`;
+      }).join('') + '</tbody></table>';
+
+    const ci = r.cleanupInfo || {};
+    const nk = ci.nhatky || {};
+    $('dbNkInfo').innerHTML = `Hiện có <b>${fmtNum(nk.total)}</b> dòng` +
+      (nk.oldest ? ` (từ ${esc(dmy(nk.oldest))} đến ${esc(dmy(nk.newest))})` : '') +
+      `. Cũ hơn 90 ngày: <b>${fmtNum(nk.older90)}</b> · 180 ngày: <b>${fmtNum(nk.older180)}</b> · 365 ngày: <b>${fmtNum(nk.older365)}</b>.`;
+    const ah = ci.api_history || {};
+    $('dbAhInfo').innerHTML = `Hiện có <b>${fmtNum(ah.total)}</b> dòng` +
+      (ah.oldest ? ` (từ ${esc(dmy(ah.oldest))} đến ${esc(dmy(ah.newest))})` : '') + '.';
+    const ec = ci.edit_count || {};
+    $('dbEcInfo').innerHTML = `Bảng <code>edit_count</code> hiện có <b>${fmtNum(ec.total)}</b> dòng (trong đó quá 30 ngày: <b>${fmtNum(ec.older30)}</b> dòng rác có thể xóa ngay).`;
+  }
+
+  async function loadDbStats() {
+    if (!isAdminActive()) return;
+    const sum = $('dbSummaryBar');
+    if (sum) sum.textContent = '⏳ Đang tải thống kê cơ sở dữ liệu D1...';
+    try {
+      const r = await apiFetch('POST', 'db_stats', { user: loggedUser, token: loggedToken });
+      if (!r || !r.success) {
+        if (sum) sum.innerHTML = '<span style="color:#dc2626;">⚠️ ' + esc((r && r.message) || 'Không tải được thống kê D1.') + '</span>';
+        return;
+      }
+      renderStats(r);
+    } catch (e) {
+      if (sum) sum.innerHTML = '<span style="color:#dc2626;">❌ Lỗi: ' + esc(e.message) + '</span>';
+    }
+  }
+  window.loadDbStats = loadDbStats;
+
+  async function runCleanup(btn, target, confirmMsg, extra) {
+    if (!confirm(confirmMsg)) return;
+    const oldTxt = btn.textContent;
+    btn.disabled = true; btn.textContent = '⏳ Đang dọn...';
+    try {
+      const r = await apiFetch('POST', 'db_cleanup', Object.assign({ user: loggedUser, token: loggedToken, target }, extra || {}));
+      if (typeof bkSay === 'function') bkSay((r && r.success ? '✅ ' : '⚠️ ') + ((r && r.message) || 'Lỗi dọn nhật ký.'), !!(r && r.success));
+      if (r && r.success && r.stats) renderStats(r.stats);
+      else if (r && r.success) loadDbStats();
+    } catch (e) {
+      if (typeof bkSay === 'function') bkSay('❌ Lỗi: ' + e.message, false);
+    } finally {
+      btn.disabled = false; btn.textContent = oldTxt;
+    }
+  }
+
+  $('btnDbStatsReload')?.addEventListener('click', loadDbStats);
+  $('btnDbCleanNk')?.addEventListener('click', function () {
+    const keep = $('dbNkKeep').value;
+    const label = keep === '0' ? 'XÓA TOÀN BỘ nhật ký sửa công (nhatky)' : `xóa các dòng nhật ký sửa công (nhatky) CŨ HƠN ${keep} ngày`;
+    runCleanup(this, 'nhatky', `Xác nhận ${label}?\n\nDữ liệu chấm công thực tế KHÔNG bị ảnh hưởng.`, { keep_days: keep });
+  });
+  $('btnDbCleanAh')?.addEventListener('click', function () {
+    const keep = $('dbAhKeep').value;
+    const label = keep === '0' ? 'XÓA TOÀN BỘ lịch sử thao tác giao diện (api_history)' : `xóa lịch sử thao tác cũ và chỉ giữ ${keep} dòng mới nhất trong api_history`;
+    runCleanup(this, 'api_history', `Xác nhận ${label}?`, { keep_rows: keep });
+  });
+  $('btnDbCleanEc')?.addEventListener('click', function () {
+    runCleanup(this, 'edit_count', 'Dọn các dòng đếm lượt sửa (edit_count) đã quá 30 ngày?');
+  });
+  $('btnDbCleanAll')?.addEventListener('click', function () {
+    const kd = $('dbNkKeep').value, kr = $('dbAhKeep').value;
+    runCleanup(this, 'all_logs',
+      `Dọn nhanh cả 3 bảng nhật ký theo mức đang chọn?\n• nhatky: ${kd === '0' ? 'xóa hết' : 'giữ ' + kd + ' ngày'}\n• api_history: ${kr === '0' ? 'xóa hết' : 'giữ ' + kr + ' dòng'}\n• edit_count: xóa quá 30 ngày\n\nDữ liệu chấm công, phân giường, lịch trực và máy móc được giữ nguyên 100%.`,
+      { keep_days: kd, keep_rows: kr });
+  });
+})();
+</script>
+
+
+<script>
+// ================= QUẢN LÝ DANH MỤC (KÝ HIỆU · NGÀY LỄ · DƯ THÁNG TRƯỚC) & SAO LƯU JSON D1 =================
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const say = (t, ok) => { if (typeof bkSay === 'function') bkSay(t, ok); };
+
+  // ---- Sao lưu nhanh JSON D1 trên trình duyệt ----
+  $('btnDbExportJson')?.addEventListener('click', async function () {
+    const oldTxt = this.textContent;
+    this.disabled = true; this.textContent = '⏳ Đang trích xuất dữ liệu D1...';
+    say('⏳ Đang tải bản sao lưu D1...', true);
+    try {
+      const inc = $('dbExpIncludeLogs') && $('dbExpIncludeLogs').checked ? '1' : '0';
+      const r = await apiFetch('POST', 'db_export', { user: loggedUser, token: loggedToken, include_logs: inc });
+      if (!r || !r.success) return say('⚠️ ' + ((r && r.message) || 'Không xuất được sao lưu.'), false);
+      const blob = new Blob([JSON.stringify(r, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `chamcong_d1_backup_${todayStr()}.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      say(`✅ Đã tải bản sao lưu D1 (${r.tableCount} bảng, ${Number(r.totalRows || 0).toLocaleString('vi-VN')} dòng).`, true);
+    } catch (e) {
+      say('❌ Lỗi xuất sao lưu: ' + e.message, false);
+    } finally {
+      this.disabled = false; this.textContent = oldTxt;
+    }
+  });
+
+  // ---- Chuyển sub-tab trong 🏷️ Danh mục ----
+  let activeSub = 'kh';
+  let khRows = [], hlRows = [], duRows = [];
+
+  function showSub(sub) {
+    activeSub = sub;
+    document.querySelectorAll('#catSubTabs .emp-tab').forEach((b) => b.classList.toggle('active', b.dataset.cat === sub));
+    ['kh', 'hl', 'du'].forEach((k) => { const el = $('catPane_' + k); if (el) el.style.display = k === sub ? '' : 'none'; });
+    if (sub === 'kh') loadKh();
+    else if (sub === 'hl') loadHl();
+    else if (sub === 'du') loadDu();
+  }
+  document.querySelectorAll('#catSubTabs .emp-tab').forEach((b) => b.addEventListener('click', () => showSub(b.dataset.cat)));
+  window.catOpenTab = function () { showSub(activeSub || 'kh'); };
+
+  // ==================== 1. KÝ HIỆU CHẤM CÔNG ====================
+  function renderKh() {
+    const wrap = $('catKhWrap'); if (!wrap) return;
+    if (!khRows.length) {
+      wrap.innerHTML = '<div style="padding:18px; text-align:center; color:#64748b;">Chưa có ký hiệu nào. Bấm "➕ Thêm ký hiệu".</div>';
+      return;
+    }
+    wrap.innerHTML = `<table style="width:100%; border-collapse:collapse; font-size:0.74rem;">
+      <thead><tr style="background:#f1f5f9; position:sticky; top:0; z-index:2;">
+        <th style="padding:5px 4px; border-bottom:1px solid #cbd5e1; width:64px;">Mã</th>
+        <th style="padding:5px 4px; border-bottom:1px solid #cbd5e1; min-width:140px; text-align:left;">Mô tả</th>
+        <th style="padding:5px 4px; border-bottom:1px solid #cbd5e1; width:46px;">Màu</th>
+        <th style="padding:5px 4px; border-bottom:1px solid #cbd5e1; width:74px;">Nhóm</th>
+        <th style="padding:5px 3px; border-bottom:1px solid #cbd5e1; width:44px;" title="Công hưởng lương">Lương</th>
+        <th style="padding:5px 3px; border-bottom:1px solid #cbd5e1; width:44px;" title="Nghỉ không lương">K.Lg</th>
+        <th style="padding:5px 3px; border-bottom:1px solid #cbd5e1; width:44px;" title="Công BHXH">BHXH</th>
+        <th style="padding:5px 3px; border-bottom:1px solid #cbd5e1; width:58px;" title="Hệ số độc hại (0 / 0.5 / 1)">Độc hại</th>
+        <th style="padding:5px 3px; border-bottom:1px solid #cbd5e1; width:42px;" title="Tính là phiên trực">Trực</th>
+        <th style="padding:5px 3px; border-bottom:1px solid #cbd5e1; width:48px;" title="Trực lễ (x2 nghỉ bù)">Trực lễ</th>
+        <th style="padding:5px 4px; border-bottom:1px solid #cbd5e1; width:82px;">Thứ tự / Xóa</th>
+      </tr></thead><tbody>` + khRows.map((x, i) => `
+      <tr class="cat-kh-row" data-i="${i}" style="border-bottom:1px solid #e2e8f0;">
+        <td style="padding:3px;"><input type="text" class="ckh-ma" value="${escAttr(x.ma)}" style="width:100%; border:1px solid #cbd5e1; border-radius:5px; padding:3px 4px; font-size:13px !important; font-weight:800; text-align:center;"></td>
+        <td style="padding:3px;"><input type="text" class="ckh-lbl" value="${escAttr(x.label)}" style="width:100%; border:1px solid #cbd5e1; border-radius:5px; padding:3px 5px; font-size:13px !important;"></td>
+        <td style="padding:3px; text-align:center;"><input type="color" class="ckh-col" value="${/^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : '#16a34a'}" style="width:32px; height:26px; border:1px solid #cbd5e1; border-radius:4px; padding:1px; cursor:pointer;"></td>
+        <td style="padding:3px;"><input type="text" class="ckh-grp" value="${escAttr(x.group || '')}" style="width:100%; border:1px solid #cbd5e1; border-radius:5px; padding:3px 4px; font-size:12px !important;"></td>
+        <td style="text-align:center;"><input type="checkbox" class="ckh-lg"${x.luong > 0 ? ' checked' : ''}></td>
+        <td style="text-align:center;"><input type="checkbox" class="ckh-kl"${x.khongluong > 0 ? ' checked' : ''}></td>
+        <td style="text-align:center;"><input type="checkbox" class="ckh-bh"${x.bhxh > 0 ? ' checked' : ''}></td>
+        <td style="padding:3px;"><input type="number" class="ckh-dh" step="0.5" min="0" max="2" value="${x.dochai ?? 0}" style="width:100%; border:1px solid #cbd5e1; border-radius:5px; padding:3px 4px; font-size:13px !important; text-align:center;"></td>
+        <td style="text-align:center;"><input type="checkbox" class="ckh-tr"${x.truc > 0 ? ' checked' : ''}></td>
+        <td style="text-align:center;"><input type="checkbox" class="ckh-tl"${x.trucle > 0 ? ' checked' : ''}></td>
+        <td style="padding:3px; text-align:center; white-space:nowrap;">
+          <button type="button" data-mv="-1"${i === 0 ? ' disabled' : ''} style="padding:2px 5px; border:1px solid #cbd5e1; border-radius:4px; background:#fff; cursor:pointer;">▲</button>
+          <button type="button" data-mv="1"${i === khRows.length - 1 ? ' disabled' : ''} style="padding:2px 5px; border:1px solid #cbd5e1; border-radius:4px; background:#fff; cursor:pointer;">▼</button>
+          <button type="button" data-rm="1" style="padding:2px 5px; border:1px solid #fca5a5; border-radius:4px; background:#fff; color:#dc2626; cursor:pointer;">✕</button>
+        </td>
+      </tr>`).join('') + '</tbody></table>';
+  }
+  function syncKhDom() {
+    document.querySelectorAll('#catKhWrap tr.cat-kh-row').forEach((tr) => {
+      const i = +tr.dataset.i; if (!khRows[i]) return;
+      khRows[i] = {
+        ma: tr.querySelector('.ckh-ma').value.trim(),
+        label: tr.querySelector('.ckh-lbl').value.trim(),
+        color: tr.querySelector('.ckh-col').value,
+        group: tr.querySelector('.ckh-grp').value.trim(),
+        luong: tr.querySelector('.ckh-lg').checked ? 1 : 0,
+        khongluong: tr.querySelector('.ckh-kl').checked ? 1 : 0,
+        bhxh: tr.querySelector('.ckh-bh').checked ? 1 : 0,
+        dochai: parseFloat(tr.querySelector('.ckh-dh').value) || 0,
+        truc: tr.querySelector('.ckh-tr').checked ? 1 : 0,
+        trucle: tr.querySelector('.ckh-tl').checked ? 1 : 0,
+      };
+    });
+  }
+  async function loadKh() {
+    const wrap = $('catKhWrap'); if (wrap) wrap.innerHTML = '<div style="padding:16px; text-align:center; color:#64748b;">⏳ Đang tải ký hiệu...</div>';
+    const r = await apiFetch('GET', 'kyhieu', { fresh: 1, _: Date.now() });
+    if (!r || !r.success) { if (wrap) wrap.innerHTML = '<div style="padding:16px; color:#dc2626;">Không tải được danh sách ký hiệu.</div>'; return; }
+    khRows = (r.list || []).map((x) => ({
+      ma: x.ma || '', label: x.label || '', color: x.color || '#16a34a', group: x.group || '',
+      luong: x.luong > 0 ? 1 : 0, khongluong: x.khongluong > 0 ? 1 : 0, bhxh: x.bhxh > 0 ? 1 : 0,
+      dochai: Number(x.dochai) || 0, truc: x.truc > 0 ? 1 : 0, trucle: x.trucle > 0 ? 1 : 0,
+    }));
+    renderKh();
+  }
+  $('btnCatKhReload')?.addEventListener('click', loadKh);
+  $('btnCatKhAdd')?.addEventListener('click', () => {
+    syncKhDom();
+    khRows.push({ ma: '', label: '', color: '#16a34a', group: '', luong: 1, khongluong: 0, bhxh: 0, dochai: 0, truc: 0, trucle: 0 });
+    renderKh();
+    const ins = document.querySelectorAll('#catKhWrap .ckh-ma');
+    if (ins.length) ins[ins.length - 1].focus();
+  });
+  $('catKhWrap')?.addEventListener('click', (e) => {
+    const tr = e.target.closest('tr.cat-kh-row'); if (!tr) return;
+    const i = +tr.dataset.i;
+    const bMv = e.target.closest('[data-mv]');
+    if (bMv) {
+      syncKhDom();
+      const j = i + Number(bMv.dataset.mv);
+      if (j >= 0 && j < khRows.length) { const tmp = khRows[i]; khRows[i] = khRows[j]; khRows[j] = tmp; renderKh(); }
+      return;
+    }
+    if (e.target.closest('[data-rm]')) {
+      syncKhDom();
+      if (khRows.length <= 1) return say('⚠️ Phải giữ ít nhất 1 ký hiệu.', false);
+      if (!confirm(`Xóa ký hiệu "${khRows[i].ma || '(trống)'}"?`)) return;
+      khRows.splice(i, 1); renderKh();
+    }
+  });
+  $('btnCatKhSave')?.addEventListener('click', async function () {
+    syncKhDom();
+    const valid = khRows.filter((x) => x.ma);
+    if (!valid.length) return say('⚠️ Danh sách ký hiệu trống.', false);
+    const seen = new Set();
+    for (const x of valid) {
+      const k = x.ma.toUpperCase();
+      if (seen.has(k)) return say(`⚠️ Ký hiệu "${x.ma}" bị trùng lặp.`, false);
+      seen.add(k);
+    }
+    this.disabled = true; this.textContent = '⏳ Đang lưu...';
+    try {
+      const r = await apiFetch('POST', 'kh_save', { user: loggedUser, token: loggedToken, list: JSON.stringify(valid) });
+      say((r && r.success ? '✅ ' : '⚠️ ') + ((r && r.message) || 'Lưu thất bại.'), !!(r && r.success));
+      if (r && r.success) {
+        await refreshKyHieu();
+        if (typeof fillBulkKyHieu === 'function') fillBulkKyHieu();
+        if (ngayInput && ngayInput.value) loadDay(ngayInput.value);
+      }
+    } catch (e) { say('❌ Lỗi: ' + e.message, false); }
+    finally { this.disabled = false; this.textContent = '💾 Lưu ký hiệu'; }
+  });
+
+  // ==================== 2. NGÀY LỄ / NGHỈ BÙ / LÀM BÙ ====================
+  function fillHlYearOptions() {
+    const sel = $('catHlYear'); if (!sel) return;
+    const cur = sel.value;
+    const curY = new Date().getFullYear();
+    const ys = new Set([String(curY), String(curY + 1)]);
+    hlRows.forEach((r) => { if (r.ngay && /^\d{4}/.test(r.ngay)) ys.add(r.ngay.slice(0, 4)); });
+    const sorted = [...ys].sort().reverse();
+    sel.innerHTML = '<option value="">Tất cả năm (' + hlRows.length + ')</option>' + sorted.map((y) => `<option value="${y}">Năm ${y}</option>`).join('');
+    if (cur && ys.has(cur)) sel.value = cur;
+  }
+  function renderHl() {
+    const wrap = $('catHlWrap'); if (!wrap) return;
+    const fy = ($('catHlYear') && $('catHlYear').value) || '';
+    const indexed = hlRows.map((x, i) => ({ x, i })).filter(({ x }) => !fy || !x.ngay || x.ngay.startsWith(fy));
+    if (!indexed.length) {
+      wrap.innerHTML = '<div style="padding:18px; text-align:center; color:#64748b;">Chưa có ngày lễ nào trong năm đang chọn. Bấm <b>✨ Thêm lễ cố định năm</b> hoặc <b>➕ Thêm ngày</b>.</div>';
+      return;
+    }
+    wrap.innerHTML = `<table style="width:100%; border-collapse:collapse; font-size:0.75rem;">
+      <thead><tr style="background:#fef3c7; position:sticky; top:0; z-index:2;">
+        <th style="padding:5px 6px; border-bottom:1px solid #fcd34d; width:148px;">Ngày</th>
+        <th style="padding:5px 6px; border-bottom:1px solid #fcd34d; width:136px;">Loại ngày</th>
+        <th style="padding:5px 6px; border-bottom:1px solid #fcd34d; text-align:left;">Tên ngày lễ / Ghi chú</th>
+        <th style="padding:5px 6px; border-bottom:1px solid #fcd34d; width:46px;">Xóa</th>
+      </tr></thead><tbody>` + indexed.map(({ x, i }) => `
+      <tr class="cat-hl-row" data-i="${i}" style="border-bottom:1px solid #fef3c7;">
+        <td style="padding:4px;"><input type="date" class="chl-ngay" value="${escAttr(x.ngay)}" style="width:100%; border:1px solid #cbd5e1; border-radius:5px; padding:3px 5px; font-size:13px !important;"></td>
+        <td style="padding:4px;"><select class="chl-type" style="width:100%; border:1px solid #cbd5e1; border-radius:5px; padding:3px 4px; font-size:13px !important; background:#fff; color:#0f172a;">
+          <option value="le"${x.type === 'le' ? ' selected' : ''}>🌟 Ngày lễ</option>
+          <option value="nghi_bu"${x.type === 'nghi_bu' ? ' selected' : ''}>🛋️ Nghỉ bù lễ</option>
+          <option value="lam_bu"${x.type === 'lam_bu' ? ' selected' : ''}>💼 Làm bù</option>
+        </select></td>
+        <td style="padding:4px;"><input type="text" class="chl-ten" value="${escAttr(x.ten)}" placeholder="Vd: Tết Dương lịch / Nghỉ bù 30/4..." style="width:100%; border:1px solid #cbd5e1; border-radius:5px; padding:3px 6px; font-size:13px !important;"></td>
+        <td style="padding:4px; text-align:center;"><button type="button" data-rm="1" style="padding:2px 7px; border:1px solid #fca5a5; border-radius:5px; background:#fff; color:#dc2626; cursor:pointer;">✕</button></td>
+      </tr>`).join('') + '</tbody></table>';
+  }
+  function syncHlDom() {
+    document.querySelectorAll('#catHlWrap tr.cat-hl-row').forEach((tr) => {
+      const i = +tr.dataset.i; if (!hlRows[i]) return;
+      hlRows[i].ngay = tr.querySelector('.chl-ngay').value;
+      hlRows[i].type = tr.querySelector('.chl-type').value;
+      hlRows[i].ten = tr.querySelector('.chl-ten').value.trim();
+    });
+  }
+  function formatHlTen(ten, type) {
+    let clean = String(ten || '').trim();
+    const low = clean.toLowerCase();
+    if (type === 'nghi_bu') {
+      if (!low.includes('nghỉ bù') && !low.includes('nghi bu')) clean = clean ? 'Nghỉ bù - ' + clean : 'Nghỉ bù lễ';
+    } else if (type === 'lam_bu') {
+      if (!low.includes('làm bù') && !low.includes('lam bu')) clean = clean ? 'Làm bù - ' + clean : 'Làm bù';
+    } else {
+      clean = clean.replace(/^(nghỉ bù|nghi bu|làm bù|lam bu)\s*[-–:]?\s*/i, '').trim() || 'Ngày lễ';
+    }
+    return clean;
+  }
+  async function loadHl() {
+    const wrap = $('catHlWrap'); if (wrap) wrap.innerHTML = '<div style="padding:16px; text-align:center; color:#64748b;">⏳ Đang tải ngày lễ...</div>';
+    const r = await apiFetch('POST', 'holiday_raw', { user: loggedUser, token: loggedToken });
+    if (!r || !r.success) { if (wrap) wrap.innerHTML = '<div style="padding:16px; color:#dc2626;">⚠️ ' + esc((r && r.message) || 'Không tải được danh sách ngày lễ.') + '</div>'; return; }
+    hlRows = (r.list || []).map((x) => ({ ngay: x.ngay || '', ten: x.ten || '', type: x.type || 'le' }));
+    fillHlYearOptions();
+    renderHl();
+  }
+  $('catHlYear')?.addEventListener('change', () => { syncHlDom(); renderHl(); });
+  $('btnCatHlAdd')?.addEventListener('click', () => {
+    syncHlDom();
+    const fy = ($('catHlYear') && $('catHlYear').value) || String(new Date().getFullYear() + 1);
+    hlRows.unshift({ ngay: fy + '-01-01', type: 'le', ten: '' });
+    renderHl();
+    const ins = document.querySelectorAll('#catHlWrap .chl-ten');
+    if (ins.length) ins[0].focus();
+  });
+  $('btnCatHlQuick')?.addEventListener('click', () => {
+    syncHlDom();
+    const defY = ($('catHlYear') && $('catHlYear').value) || String(new Date().getFullYear() + 1);
+    const yStr = prompt('Nhập năm dương lịch muốn thêm sẵn các ngày lễ cố định (01/01, 30/04, 01/05, 02/09):', defY);
+    if (!yStr || !/^\d{4}$/.test(yStr.trim())) return;
+    const y = yStr.trim();
+    const preset = [
+      { ngay: y + '-01-01', type: 'le', ten: 'Tết Dương lịch' },
+      { ngay: y + '-04-30', type: 'le', ten: 'Ngày Giải phóng miền Nam 30/4' },
+      { ngay: y + '-05-01', type: 'le', ten: 'Ngày Quốc tế Lao động 1/5' },
+      { ngay: y + '-09-02', type: 'le', ten: 'Ngày Quốc khánh 2/9' },
+    ];
+    const have = new Set(hlRows.map((r) => r.ngay));
+    let added = 0;
+    preset.forEach((it) => { if (!have.has(it.ngay)) { hlRows.push(it); added++; } });
+    hlRows.sort((a, b) => a.ngay.localeCompare(b.ngay));
+    fillHlYearOptions();
+    if ($('catHlYear')) $('catHlYear').value = y;
+    renderHl();
+    say(added ? `✅ Đã thêm ${added} ngày lễ cố định năm ${y} (nhớ thêm Tết Âm lịch & Giỗ Tổ Hùng Vương rồi bấm Lưu).` : `ℹ️ Các ngày lễ cố định năm ${y} đã có sẵn.`, true);
+  });
+  $('catHlWrap')?.addEventListener('click', (e) => {
+    const tr = e.target.closest('tr.cat-hl-row'); if (!tr) return;
+    if (e.target.closest('[data-rm]')) {
+      syncHlDom();
+      hlRows.splice(+tr.dataset.i, 1);
+      renderHl();
+    }
+  });
+  $('btnCatHlSave')?.addEventListener('click', async function () {
+    syncHlDom();
+    const out = [], seen = new Set();
+    for (const r of hlRows) {
+      if (!r.ngay || !/^\d{4}-\d{2}-\d{2}$/.test(r.ngay)) continue;
+      if (seen.has(r.ngay)) return say(`⚠️ Ngày ${r.ngay} bị trùng lặp.`, false);
+      seen.add(r.ngay);
+      out.push({ ngay: r.ngay, ten: formatHlTen(r.ten, r.type) });
+    }
+    out.sort((a, b) => a.ngay.localeCompare(b.ngay));
+    this.disabled = true; this.textContent = '⏳ Đang lưu...';
+    try {
+      const r = await apiFetch('POST', 'holiday_save', { user: loggedUser, token: loggedToken, list: JSON.stringify(out) });
+      say((r && r.success ? '✅ ' : '⚠️ ') + ((r && r.message) || 'Lưu thất bại.'), !!(r && r.success));
+      if (r && r.success) {
+        const hlRes = await apiFetch('GET', 'holidays');
+        if (hlRes && hlRes.success && Array.isArray(hlRes.holidays)) {
+          holidaysData = {}; hlRes.holidays.forEach((h) => { holidaysData[h.date] = h.type; });
+          localStorage.setItem('holidays', JSON.stringify(hlRes.holidays));
+          if (ngayInput && ngayInput.value) updateDateDisplay(ngayInput.value);
+        }
+        loadHl();
+      }
+    } catch (e) { say('❌ Lỗi: ' + e.message, false); }
+    finally { this.disabled = false; this.textContent = '💾 Lưu ngày lễ'; }
+  });
+
+  // ==================== 3. DƯ THÁNG TRƯỚC ====================
+  function renderDu() {
+    const wrap = $('catDuWrap'); if (!wrap) return;
+    if (!duRows.length) {
+      wrap.innerHTML = '<div style="padding:18px; text-align:center; color:#64748b;">Không có danh sách nhân viên trong tháng này.</div>';
+      return;
+    }
+    wrap.innerHTML = `<table style="width:100%; border-collapse:collapse; font-size:0.76rem;">
+      <thead><tr style="background:#dcfce7; position:sticky; top:0; z-index:2;">
+        <th style="padding:5px 6px; border-bottom:1px solid #86efac; width:36px;">TT</th>
+        <th style="padding:5px 6px; border-bottom:1px solid #86efac; text-align:left;">Họ và tên</th>
+        <th style="padding:5px 6px; border-bottom:1px solid #86efac; width:82px;">Chức danh</th>
+        <th style="padding:5px 6px; border-bottom:1px solid #86efac; width:105px;">Dư đầu tháng</th>
+        <th style="padding:5px 6px; border-bottom:1px solid #86efac; width:105px;">Còn hiện tại</th>
+        <th style="padding:5px 6px; border-bottom:1px solid #86efac; width:125px;">Dư nhập tay</th>
+      </tr></thead><tbody>` + duRows.map((x, i) => `
+      <tr class="cat-du-row" data-ten="${escAttr(x.ten)}" style="border-bottom:1px solid #dcfce7;">
+        <td style="padding:4px 6px; text-align:center; color:#64748b;">${i + 1}</td>
+        <td style="padding:4px 6px; font-weight:700; color:#0f172a;">${esc(x.ten)}</td>
+        <td style="padding:4px 6px; text-align:center; color:#475569;">${esc(x.cd)}</td>
+        <td style="padding:4px 6px; text-align:center; font-weight:700; color:#7c3aed;">${x.duTruoc === '' ? '—' : x.duTruoc}</td>
+        <td style="padding:4px 6px; text-align:center; font-weight:700; color:${Number(x.du) < 0 ? '#dc2626' : '#16a34a'};">${x.du === '' ? '—' : x.du}</td>
+        <td style="padding:4px 6px;"><input type="number" step="0.5" class="cdu-in" value="${x.manualDu === '' ? '' : escAttr(String(x.manualDu))}" placeholder="Tự động" style="width:100%; border:1px solid #86efac; border-radius:5px; padding:3px 6px; font-size:13px !important; text-align:center; font-weight:700;"></td>
+      </tr>`).join('') + '</tbody></table>';
+  }
+  async function loadDu() {
+    const mEl = $('catDuMonth');
+    if (mEl && !mEl.value) mEl.value = (ngayInput && ngayInput.value ? ngayInput.value : todayStr()).slice(0, 7);
+    const thang = mEl ? mEl.value : todayStr().slice(0, 7);
+    const wrap = $('catDuWrap'); if (wrap) wrap.innerHTML = '<div style="padding:16px; text-align:center; color:#64748b;">⏳ Đang tải số dư tháng ' + esc(thang) + '...</div>';
+    const r = await apiFetch('POST', 'du_truoc_get', { user: loggedUser, token: loggedToken, thang });
+    if (!r || !r.success) { if (wrap) wrap.innerHTML = '<div style="padding:16px; color:#dc2626;">⚠️ ' + esc((r && r.message) || 'Không tải được dữ liệu.') + '</div>'; return; }
+    duRows = r.list || [];
+    renderDu();
+  }
+  $('btnCatDuLoad')?.addEventListener('click', loadDu);
+  $('catDuMonth')?.addEventListener('change', loadDu);
+  $('btnCatDuWarm')?.addEventListener('click', async function () {
+    this.disabled = true; const old = this.textContent; this.textContent = '⏳ Đang tính...';
+    try {
+      const r = await apiFetch('POST', 'du_warm', { user: loggedUser, token: loggedToken });
+      say((r && r.success ? '✅ ' : '⚠️ ') + ((r && r.message) || 'Lỗi tính đệm.'), !!(r && r.success));
+    } catch (e) { say('❌ Lỗi: ' + e.message, false); }
+    finally { this.disabled = false; this.textContent = old; }
+  });
+  $('btnCatDuSave')?.addEventListener('click', async function () {
+    const thang = $('catDuMonth').value;
+    if (!thang) return;
+    const list = [...document.querySelectorAll('#catDuWrap tr.cat-du-row')].map((tr) => ({
+      ten: tr.dataset.ten,
+      du: tr.querySelector('.cdu-in').value.trim(),
+    }));
+    this.disabled = true; this.textContent = '⏳ Đang lưu...';
+    try {
+      const r = await apiFetch('POST', 'du_truoc_save', { user: loggedUser, token: loggedToken, thang, list: JSON.stringify(list) });
+      say((r && r.success ? '✅ ' : '⚠️ ') + ((r && r.message) || 'Lưu thất bại.'), !!(r && r.success));
+      if (r && r.success) {
+        await loadDu();
+        if (ngayInput && ngayInput.value && ngayInput.value.slice(0, 7) >= thang) loadDay(ngayInput.value);
+      }
+    } catch (e) { say('❌ Lỗi: ' + e.message, false); }
+    finally { this.disabled = false; this.textContent = '💾 Lưu dư đầu tháng'; }
   });
 })();
 </script>
