@@ -137,6 +137,36 @@
         .btn-green { background:#22c55e; color:#fff; }
         .btn-ghost-light { padding:8px 16px; background:#f1f5f9; color:var(--text); border:none; border-radius:8px; font-size:.85rem; font-weight:600; cursor:pointer; }
         .btn-login { background:rgba(255,255,255,0.2); color:#fff; padding:6px 12px; border-radius:7px; border:none; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px; }
+        .hdr-date-row, .hdr-actions { display:flex; align-items:center; gap:6px; }
+        .hb-txt-short { display:none; }
+        .hdr-login-btn { white-space:nowrap; }
+        .hdr-login-btn .lg-name { max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:inline-block; vertical-align:bottom; }
+        @media (max-width: 768px) {
+            .app-header { padding:8px 10px; gap:6px; }
+            .app-header .tb-bar { order:0; flex:1 0 100%; font-size:.8rem; padding:3px 7px; }
+            .app-header h1 { order:1; flex:1 1 auto; min-width:0; font-size:.94rem; overflow:hidden; text-overflow:ellipsis; }
+            .app-header .header-right { display:contents; }
+            .app-header .hdr-login-btn { order:2; flex:0 0 auto; padding:5px 10px; font-size:.76rem; border-radius:999px; gap:4px; margin-right:3px; }
+            .app-header .hdr-login-btn .lg-role { display:none; }
+            .app-header .hdr-login-btn .lg-name { max-width:105px; }
+            .app-header .hdr-date-row { order:3; flex:1 0 100%; justify-content:space-between; background:rgba(255,255,255,0.12); padding:3px 4px 3px 9px; border-radius:8px; gap:6px; }
+            .app-header .date-display { font-size:.78rem; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+            .app-header .date-picker-group { background:rgba(255,255,255,0.16); border-radius:6px; flex-shrink:0; }
+            .app-header .date-picker-group button { padding:5px 8px; font-size:.82rem; }
+            .app-header .date-picker-group input[type="date"] { padding:4px 2px; font-size:13px !important; width:116px; }
+            .app-header .hdr-actions { order:4; flex:1 0 100%; gap:5px; width:100%; }
+            .app-header .hdr-act-btn { flex:1 1 0; min-width:0; justify-content:center; padding:6px 4px; font-size:.74rem; gap:3px; border-radius:8px; white-space:nowrap; }
+        }
+        @media (max-width: 420px) {
+            .app-header h1 { font-size:.88rem; }
+            .app-header .hb-txt-full { display:none; }
+            .app-header .hb-txt-short { display:inline; }
+            .app-header .hdr-act-btn { font-size:.7rem; padding:6px 2px; gap:2px; }
+            .app-header .hdr-login-btn { font-size:.72rem; padding:4px 8px; }
+            .app-header .hdr-login-btn .lg-name { max-width:84px; }
+            .app-header .date-display { font-size:.74rem; }
+            .app-header .date-picker-group input[type="date"] { width:108px; font-size:12.5px !important; }
+        }
         
         .status-bar { background:#fff; border-bottom:1px solid var(--border); padding:6px 14px; display:flex; align-items:center; gap:10px; font-size:.78rem; color:var(--muted); min-height:30px; font-weight: 500; }
         .sheet-tag { background:#e0e7ff; color:#1e40af; padding:3px 10px; border-radius:20px; font-weight:700; font-size:.75rem; }
@@ -529,17 +559,21 @@
     <div class="tb-bar" id="tbBar" style="display:none;" role="status"><span class="tb-ic">📢</span><div class="tb-view"><div class="tb-track" id="tbTrack"></div></div></div>
     <h1>Chấm công khoa Cấp cứu</h1>
     <div class="header-right">
-        <span class="date-display" id="dateDisplay"></span>
-        <div class="date-picker-group">
-            <button id="btnPrevDay" title="Ngày hôm trước">◀</button>
-            <input type="date" id="ngay">
-            <button id="btnNextDay" title="Ngày hôm sau">▶</button>
+        <div class="hdr-date-row">
+            <span class="date-display" id="dateDisplay"></span>
+            <div class="date-picker-group">
+                <button id="btnPrevDay" title="Ngày hôm trước">◀</button>
+                <input type="date" id="ngay">
+                <button id="btnNextDay" title="Ngày hôm sau">▶</button>
+            </div>
         </div>
-        <button id="btnHeaderXepLich" class="btn-login" type="button" style="display:none; background:#7c3aed;" title="Mở Xếp lịch trực Bác sĩ / Điều dưỡng">🗓️ Xếp lịch</button>
-        <button id="btnThongBao" class="btn-login" type="button" style="display:none; background:#d97706;" title="Phát thông báo chạy trên màn hình">📢 Thông báo</button>
-        <button id="btnHeaderThietBi" class="btn-login" type="button" style="background:#0284c7;" title="Quản lý máy móc & lịch vệ sinh thiết bị">🩺 Máy móc</button>
-        <button id="btnHeaderLichTruc" class="btn-login" type="button" style="background:#0f766e;" title="Xem lịch trực tuần">📅 Lịch trực</button>
-        <button id="btnOpenLogin" class="btn-login">👤 Đăng nhập</button>
+        <div class="hdr-actions">
+            <button id="btnHeaderXepLich" class="btn-login hdr-act-btn" type="button" style="display:none; background:#7c3aed;" title="Mở Xếp lịch trực Bác sĩ / Điều dưỡng"><span class="hb-ic">🗓️</span><span class="hb-txt">Xếp lịch</span></button>
+            <button id="btnThongBao" class="btn-login hdr-act-btn" type="button" style="display:none; background:#d97706;" title="Phát thông báo chạy trên màn hình"><span class="hb-ic">📢</span><span class="hb-txt-full">Thông báo</span><span class="hb-txt-short">T.báo</span></button>
+            <button id="btnHeaderThietBi" class="btn-login hdr-act-btn" type="button" style="background:#0284c7;" title="Quản lý máy móc & lịch vệ sinh thiết bị"><span class="hb-ic">🩺</span><span class="hb-txt">Máy móc</span></button>
+            <button id="btnHeaderLichTruc" class="btn-login hdr-act-btn" type="button" style="background:#0f766e;" title="Xem lịch trực tuần"><span class="hb-ic">📅</span><span class="hb-txt">Lịch trực</span></button>
+        </div>
+        <button id="btnOpenLogin" class="btn-login hdr-login-btn">👤 <span class="lg-name">Đăng nhập</span></button>
     </div>
 </header>
 
@@ -1881,17 +1915,17 @@ function checkLoginUI() {
     document.body.classList.toggle('guest', !isLoggedIn());   // chưa đăng nhập: chỉ xem
     const phepBtn = document.getElementById('btnPhep'); if (phepBtn) phepBtn.style.display = isAdminActive() ? '' : 'none';   // chỉ Admin thấy nút Phép năm
     if(isAdminActive()) { 
-        if(btnOpenLogin) { btnOpenLogin.innerHTML = '👑 Admin: ' + loggedUser; btnOpenLogin.style.background = '#eab308'; }
+        if(btnOpenLogin) { const bdg = btnOpenLogin.querySelector('.req-badge'); btnOpenLogin.innerHTML = '👑 <span class="lg-role">Admin: </span><span class="lg-name">' + esc(loggedUser) + '</span>'; if (bdg) btnOpenLogin.appendChild(bdg); btnOpenLogin.style.background = '#eab308'; }
         if(document.getElementById('btnForceAutoChia')) document.getElementById('btnForceAutoChia').style.display = 'block';
         if(document.getElementById('btnPhanGiuongNgaySave')) document.getElementById('btnPhanGiuongNgaySave').style.display = 'block';
         if(document.getElementById('btnPhanGiuongThangSave')) document.getElementById('btnPhanGiuongThangSave').style.display = 'block';
     } else if(isLoggedIn()) { 
-        if(btnOpenLogin) { btnOpenLogin.innerHTML = '👤 ' + loggedUser; btnOpenLogin.style.background = '#0ea5e9'; }
+        if(btnOpenLogin) { btnOpenLogin.innerHTML = '👤 <span class="lg-name">' + esc(loggedUser) + '</span>'; btnOpenLogin.style.background = '#0ea5e9'; }
         if(document.getElementById('btnForceAutoChia')) document.getElementById('btnForceAutoChia').style.display = 'none';
         if(document.getElementById('btnPhanGiuongNgaySave')) document.getElementById('btnPhanGiuongNgaySave').style.display = 'none';
         if(document.getElementById('btnPhanGiuongThangSave')) document.getElementById('btnPhanGiuongThangSave').style.display = 'none';
     } else { 
-        if(btnOpenLogin) { btnOpenLogin.innerHTML = '👤 Đăng nhập'; btnOpenLogin.style.background = 'rgba(255,255,255,0.2)'; }
+        if(btnOpenLogin) { btnOpenLogin.innerHTML = '👤 <span class="lg-name">Đăng nhập</span>'; btnOpenLogin.style.background = 'rgba(255,255,255,0.2)'; }
         if(document.getElementById('btnForceAutoChia')) document.getElementById('btnForceAutoChia').style.display = 'none';
         if(document.getElementById('btnPhanGiuongNgaySave')) document.getElementById('btnPhanGiuongNgaySave').style.display = 'none';
         if(document.getElementById('btnPhanGiuongThangSave')) document.getElementById('btnPhanGiuongThangSave').style.display = 'none';
@@ -8165,7 +8199,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     let raf = 0;
     function fit() {
         raf = 0;
-        if (bar.style.display === 'none') { hd.classList.remove('tb-mid'); return; }
+        if (bar.style.display === 'none' || window.innerWidth <= 768) { hd.classList.remove('tb-mid'); return; }
         hd.classList.add('tb-mid');
         const cs = getComputedStyle(hd), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), gap = parseFloat(cs.columnGap) || 10;
         if (h1.offsetWidth + right.offsetWidth + 200 + gap * 2 + pad > hd.clientWidth) hd.classList.remove('tb-mid');
