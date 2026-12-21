@@ -505,9 +505,9 @@
     </style>
     <style id="pmPageRule"></style>
     <style id="empStyle">
-        .adm-tabs { display:flex; gap:2px; margin:0 0 10px; border-bottom:2px solid #e2e8f0; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+        .adm-tabs { display:flex; flex-shrink:0; align-items:stretch; gap:2px; margin:0 0 10px; padding-top:4px; border-bottom:2px solid #e2e8f0; background:#fff; position:sticky; top:-12px; z-index:10; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
         .adm-tabs::-webkit-scrollbar { display:none; }
-        .adm-tab { flex:1 0 auto; padding:8px 10px; border:none; border-bottom:3px solid transparent; margin-bottom:-2px; background:none; color:#64748b; font-size:.78rem; font-weight:700; cursor:pointer; white-space:nowrap; border-radius:6px 6px 0 0; }
+        .adm-tab { flex:1 0 auto; padding:8px 10px; border:none; border-bottom:3px solid transparent; background:none; color:#64748b; font-size:.78rem; font-weight:700; cursor:pointer; white-space:nowrap; border-radius:6px 6px 0 0; line-height:1.25; }
         .adm-tab:hover { background:#f1f5f9; }
         .adm-tab.active { color:#1e40af; border-bottom-color:#2563eb; background:#eff6ff; }
         .emp-tabs { display:flex; gap:4px; margin-bottom:8px; }
@@ -1411,6 +1411,7 @@
 <style>
 /* Bảng điều khiển Admin: khung rộng, chia nhiều cột để hiển thị nhiều thông tin (không phóng chữ) */
 #adminPanelModal .adm-big { width: 97vw; max-width: 1280px; height: 94vh; max-height: 94vh; overflow-y: auto; }
+#adminPanelModal .adm-big > * { flex-shrink: 0; }
 #adminPanelModal .adm-2col, #adminPanelModal .adm-3col { display: grid; gap: 10px; align-items: start; }
 #adminPanelModal .adm-2col { grid-template-columns: 1fr 1fr; }
 #adminPanelModal .adm-3col { grid-template-columns: 1fr 1fr 1fr; }
@@ -1968,11 +1969,114 @@
     </div>
 </div>
 
+<style id="xtSigStyle">
+#exportTrucModal .xt-modal { max-width: 720px; width: 96vw; max-height: 94vh; overflow-y: auto; }
+#exportTrucModal .xt-modal > * { flex-shrink: 0; }
+.xt-month-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.xt-month-row label { display: flex; align-items: center; gap: 8px; font-size: .84rem; font-weight: 700; color: #334155; }
+.xt-month-row input { flex: 1; min-width: 0; padding: 6px 8px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 14px !important; font-weight: 700; background: #f8fafc; color: var(--text); }
+.xt-sig-box { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 9px; padding: 9px 10px; margin-bottom: 8px; }
+.xt-sig-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.xt-sig-head b { font-size: .82rem; color: #1e40af; }
+.xt-presets { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
+.xt-presets button { border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; border-radius: 6px; padding: 3px 8px; font-size: .72rem; font-weight: 700; cursor: pointer; }
+.xt-presets button:hover { background: #dbeafe; }
+.xt-presets button.xt-add { border-style: dashed; border-color: #16a34a; background: #f0fdf4; color: #15803d; }
+.xt-presets button.xt-reset { border-color: #cbd5e1; background: #fff; color: #475569; margin-left: auto; }
+.xt-sig-tbl-wrap { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; }
+.xt-sig-tbl { width: 100%; border-collapse: collapse; font-size: .76rem; }
+.xt-sig-tbl th, .xt-sig-tbl td { border-bottom: 1px solid #e2e8f0; padding: 5px 5px; text-align: center; vertical-align: middle; }
+.xt-sig-tbl th { background: #f1f5f9; color: #334155; font-weight: 800; font-size: .72rem; white-space: nowrap; }
+.xt-sig-tbl tr.xt-off { opacity: .5; background: #f8fafc; }
+.xt-sig-tbl input[type="text"], .xt-sig-tbl select { width: 100%; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px !important; font-weight: 600; color: #0f172a; background: #fff; }
+.xt-mv { display: inline-flex; align-items: center; gap: 2px; }
+.xt-mv button { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 5px; width: 24px; height: 26px; font-size: .72rem; font-weight: 800; cursor: pointer; padding: 0; }
+.xt-mv button:hover:not(:disabled) { background: #dbeafe; border-color: #93c5fd; color: #1d4ed8; }
+.xt-mv button:disabled { opacity: .35; cursor: default; }
+.xt-del-btn { border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; border-radius: 5px; padding: 3px 7px; font-size: .74rem; font-weight: 800; cursor: pointer; }
+.xt-auto-name { font-size: .7rem; color: #0f766e; font-weight: 700; margin-top: 2px; text-align: left; }
+.xt-opts-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 7px; font-size: .75rem; font-weight: 700; color: #334155; }
+.xt-opts-row label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.xt-opts-row select { padding: 2px 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px !important; font-weight: 700; background: #fff; color: #0f172a; }
+.xt-preview-wrap { margin-top: 8px; background: #fff; border: 1px dashed #93c5fd; border-radius: 8px; padding: 8px 10px; }
+.xt-preview-lbl { font-size: .7rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
+.xt-preview-grid { display: grid; gap: 6px; align-items: start; font-family: "Times New Roman", Times, serif; }
+.xt-pv-zone { display: flex; gap: 8px; min-height: 52px; }
+.xt-pv-card { text-align: center; min-width: 90px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px; }
+.xt-pv-card .pv-pos { font-family: sans-serif; font-size: .62rem; font-weight: 800; color: #2563eb; background: #dbeafe; border-radius: 999px; padding: 0 6px; display: inline-block; margin-bottom: 2px; }
+.xt-pv-card .pv-date { font-size: .7rem; font-style: italic; color: #475569; margin-bottom: 2px; }
+.xt-pv-card .pv-title { font-size: .82rem; font-weight: 700; color: #0f172a; }
+.xt-pv-card .pv-sub { font-size: .7rem; font-style: italic; color: #475569; }
+.xt-pv-card .pv-name { font-size: .78rem; font-weight: 700; color: #1e293b; margin-top: 10px; }
+.xt-note-12h { font-size: .72rem; color: #475569; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 7px; padding: 5px 8px; margin-bottom: 6px; }
+@media (max-width: 600px) {
+    .xt-month-row { grid-template-columns: 1fr; gap: 6px; }
+    .xt-preview-grid { grid-template-columns: 1fr !important; }
+    .xt-pv-zone { justify-content: center !important; }
+}
+</style>
+
 <div id="exportTrucModal" class="print-modal-overlay" style="display:none">
-    <div class="print-modal print-modal-small">
-        <h3 style="margin-top:0">🏥 Xuất Bảng Tổng Hợp Trực</h3>
-        <div class="print-modal-row"><label>Từ tháng:</label><input type="month" id="thangExportTrucFrom"></div>
-        <div class="print-modal-row"><label>Đến tháng:</label><input type="month" id="thangExportTrucTo"></div>
+    <div class="print-modal xt-modal">
+        <h3 style="margin-top:0">🏥 Xuất / In Bảng Tổng Hợp Trực</h3>
+        <div class="xt-month-row">
+            <label>Từ tháng:<input type="month" id="thangExportTrucFrom"></label>
+            <label>Đến tháng:<input type="month" id="thangExportTrucTo"></label>
+        </div>
+        <div class="xt-note-12h">ℹ️ Các cột <b>Trực 12h (TN, TĐ)</b>, <b>Quy đổi (24h)</b>, <b>Nghỉ bù</b> và <b>Ghi chú 12h</b> ở cuối bảng chỉ tự động hiển thị trong những tháng có phát sinh trực 12h.</div>
+        <div class="xt-sig-box">
+            <div class="xt-sig-head">
+                <b>✍️ Tùy chọn ô chữ ký (Người chấm công / Trưởng khoa / …) &amp; Vị trí</b>
+            </div>
+            <div class="xt-presets">
+                <button type="button" data-xt-preset="tk_cc">2 ô: Trưởng khoa · Người CC</button>
+                <button type="button" data-xt-preset="cc_tk">2 ô: Người CC · Trưởng khoa</button>
+                <button type="button" data-xt-preset="cc_tk_gd">3 ô: Người CC · Trưởng khoa · Thủ trưởng ĐV</button>
+                <button type="button" id="btnXtSigAdd" class="xt-add">➕ Thêm ô ký</button>
+                <button type="button" id="btnXtSigReset" class="xt-reset" title="Khôi phục mặc định">↺ Mặc định</button>
+            </div>
+            <div class="xt-sig-tbl-wrap">
+                <table class="xt-sig-tbl">
+                    <thead>
+                        <tr>
+                            <th style="width:36px;">Hiện</th>
+                            <th style="width:142px;">Vị trí ô ký</th>
+                            <th style="min-width:145px;">Tiêu đề chữ ký</th>
+                            <th style="min-width:195px;">Người ký (Họ và tên)</th>
+                            <th style="width:38px;">Xóa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="xtSigTbody"></tbody>
+                </table>
+            </div>
+            <datalist id="xtSigTitles">
+                <option value="Trưởng khoa">
+                <option value="Người chấm công">
+                <option value="Điều dưỡng trưởng">
+                <option value="Phụ trách Điều dưỡng">
+                <option value="Phòng KHTH">
+                <option value="Phòng TCHC">
+                <option value="Thủ trưởng đơn vị">
+                <option value="Giám đốc">
+            </datalist>
+            <datalist id="xtStaffNames"></datalist>
+            <div class="xt-opts-row">
+                <label><input type="checkbox" id="xtSigSub" checked> Kèm dòng <i>(Ký, họ tên)</i></label>
+                <label><input type="checkbox" id="xtSigDate"> Kèm dòng <i>Ngày … tháng … năm …</i> ở ô phải</label>
+                <label>Chiều cao chỗ ký:
+                    <select id="xtSigGap">
+                        <option value="3">3 dòng (gọn)</option>
+                        <option value="4">4 dòng</option>
+                        <option value="5" selected>5 dòng (chuẩn)</option>
+                        <option value="6">6 dòng (rộng)</option>
+                    </select>
+                </label>
+            </div>
+            <div class="xt-preview-wrap">
+                <div class="xt-preview-lbl"><span>👁️ Xem trước bố cục vị trí các ô chữ ký (Trái → Giữa → Phải)</span><span id="xtSigCountLbl"></span></div>
+                <div id="xtSigPreview"></div>
+            </div>
+        </div>
         <div class="print-modal-actions">
             <button id="btnExportTrucCancel" class="btn-ghost-light" type="button">Đóng</button>
             <button id="btnPrintTruc" class="btn btn-green" type="button" style="background:#2563eb;">🖨️ In bảng</button>
@@ -5957,6 +6061,254 @@ document.getElementById('btnBcClose')?.addEventListener('click', () => document.
 })();
 
 
+// ================= TÙY CHỌN CHỮ KÝ & VỊ TRÍ Ô KÝ (XUẤT TRỰC EXCEL & IN) =================
+const XT_SIG_STORE = 'xt_sig_cfg_v1';
+const XT_SIG_DEFAULT = () => ({
+    showSub: true,
+    showDate: false,
+    gapRows: 5,
+    slots: [
+        { on: true, pos: 'left',  title: 'Trưởng khoa',     source: 'auto_tk', name: '' },
+        { on: true, pos: 'right', title: 'Người chấm công', source: 'auto_cc', name: '' },
+        { on: false, pos: 'right', title: 'Thủ trưởng đơn vị', source: 'manual', name: '' },
+    ]
+});
+function xtLoadSigCfg() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(XT_SIG_STORE) || 'null');
+        if (raw && Array.isArray(raw.slots) && raw.slots.length) {
+            return {
+                showSub: raw.showSub !== false,
+                showDate: !!raw.showDate,
+                gapRows: Math.max(3, Math.min(6, parseInt(raw.gapRows, 10) || 5)),
+                slots: raw.slots.map(s => ({
+                    on: s.on !== false,
+                    pos: ['auto', 'left', 'center', 'right'].includes(s.pos) ? s.pos : 'auto',
+                    title: String(s.title || ''),
+                    source: ['auto_tk', 'auto_cc', 'auto_pt', 'manual'].includes(s.source) ? s.source : 'manual',
+                    name: String(s.name || ''),
+                }))
+            };
+        }
+    } catch (e) {}
+    return XT_SIG_DEFAULT();
+}
+let xtSigCfg = xtLoadSigCfg();
+function xtSaveSigCfg() {
+    try { localStorage.setItem(XT_SIG_STORE, JSON.stringify(xtSigCfg)); } catch (e) {}
+}
+function xtResolveSigner(slot, employeesList) {
+    const srcList = (Array.isArray(employeesList) && employeesList.length) ? employeesList : (currentData || []);
+    const roleList = s => String(s || '').toUpperCase().split(',').map(x => x.trim()).filter(Boolean);
+    const findBy = roles => {
+        for (const nv of srcList) {
+            const cd = String(nv.chucdanh || nv.cd || '').toUpperCase();
+            if (cd && roles.some(r => cd === r || cd.includes(r))) return nv;
+        }
+        return null;
+    };
+    if (slot.source === 'auto_tk') {
+        const tk = findBy(roleList(rolesBsTkKhoa));
+        return tk ? `${String(tk.chucdanh || tk.cd || '').trim()} ${tk.ten}`.trim() : (slot.name || '');
+    }
+    if (slot.source === 'auto_cc') {
+        const cc = findBy(roleList(rolesDdHcKhoa));
+        return cc ? String(cc.ten || '').trim() : (slot.name || '');
+    }
+    if (slot.source === 'auto_pt') {
+        const pt = findBy(roleList(rolesDdPtKhoa));
+        return pt ? String(pt.ten || '').trim() : (slot.name || '');
+    }
+    return String(slot.name || '').trim();
+}
+// Sắp xếp và gán vị trí trực quan (0..1) + vùng (left/center/right) cho các ô chữ ký đang bật
+function xtActiveSigners(employeesList) {
+    const active = xtSigCfg.slots.filter(s => s.on);
+    const K = active.length;
+    if (!K) return [];
+    const autoFrac = (idx, n) => n === 1 ? 0.5 : (n === 2 ? (idx === 0 ? 0.16 : 0.84) : (n === 3 ? [0.15, 0.5, 0.85][idx] : (idx + 0.5) / n));
+    const explicitPos = { left: 0.14, center: 0.5, right: 0.86 };
+    const items = active.map((s, idx) => {
+        const frac = s.pos === 'auto' ? autoFrac(idx, K) : explicitPos[s.pos];
+        const zone = s.pos !== 'auto' ? s.pos : (frac < 0.34 ? 'left' : (frac > 0.66 ? 'right' : 'center'));
+        return {
+            title: String(s.title || '').trim(),
+            name: xtResolveSigner(s, employeesList),
+            pos: s.pos,
+            zone,
+            frac,
+            idx,
+        };
+    });
+    items.sort((a, b) => (a.frac - b.frac) || (a.idx - b.idx));
+    return items;
+}
+function xtFillStaffDatalist() {
+    const dl = document.getElementById('xtStaffNames'); if (!dl) return;
+    dl.innerHTML = (currentData || []).filter(r => r && r.ten).map(r => `<option value="${escAttr(r.ten)}">${esc(r.ten)}${r.chucdanh ? ' (' + esc(r.chucdanh) + ')' : ''}</option>`).join('');
+}
+function xtRenderSigPreview() {
+    const box = document.getElementById('xtSigPreview'), cntLbl = document.getElementById('xtSigCountLbl');
+    if (!box) return;
+    const items = xtActiveSigners(currentData);
+    if (cntLbl) cntLbl.textContent = items.length ? `${items.length} ô ký đang bật` : 'Không hiển thị ô ký';
+    if (!items.length) {
+        box.innerHTML = '<div style="text-align:center; color:#94a3b8; font-size:.76rem; padding:8px;">Tất cả ô chữ ký đang tắt.</div>';
+        return;
+    }
+    const zoneLbl = { left: 'Trái', center: 'Giữa', right: 'Phải' };
+    const allAuto = items.every(x => x.pos === 'auto');
+    const cardHtml = (it, isLastRight) => `<div class="xt-pv-card">
+        <span class="pv-pos">${zoneLbl[it.zone] || 'Tự động'}</span>
+        ${xtSigCfg.showDate && isLastRight ? '<div class="pv-date">Đồng Nai, ngày … tháng … năm …</div>' : ''}
+        <div class="pv-title">${esc(it.title || '(Chưa nhập tiêu đề)')}</div>
+        ${xtSigCfg.showSub ? '<div class="pv-sub">(Ký, họ tên)</div>' : ''}
+        <div class="pv-name">${esc(it.name || '(Để trống ký tay)')}</div>
+    </div>`;
+    if (allAuto && items.length >= 4) {
+        box.innerHTML = `<div class="xt-preview-grid" style="grid-template-columns:repeat(${items.length}, 1fr);">${items.map((it, i) => `<div class="xt-pv-zone" style="justify-content:center;">${cardHtml(it, i === items.length - 1)}</div>`).join('')}</div>`;
+        return;
+    }
+    const buckets = { left: [], center: [], right: [] };
+    items.forEach(it => buckets[it.zone].push(it));
+    const rightMost = items[items.length - 1];
+    const renderZone = (z, align) => `<div class="xt-pv-zone" style="justify-content:${align}; flex-wrap:wrap;">${buckets[z].map(it => cardHtml(it, it === rightMost)).join('')}</div>`;
+    box.innerHTML = `<div class="xt-preview-grid" style="grid-template-columns:1fr 1fr 1fr;">${renderZone('left', 'flex-start')}${renderZone('center', 'center')}${renderZone('right', 'flex-end')}</div>`;
+}
+function xtRenderSigTable() {
+    const tb = document.getElementById('xtSigTbody'); if (!tb) return;
+    xtFillStaffDatalist();
+    if (document.getElementById('xtSigSub')) document.getElementById('xtSigSub').checked = !!xtSigCfg.showSub;
+    if (document.getElementById('xtSigDate')) document.getElementById('xtSigDate').checked = !!xtSigCfg.showDate;
+    if (document.getElementById('xtSigGap')) document.getElementById('xtSigGap').value = String(xtSigCfg.gapRows || 5);
+    const n = xtSigCfg.slots.length;
+    tb.innerHTML = xtSigCfg.slots.map((s, i) => {
+        const autoPreview = s.source !== 'manual' ? xtResolveSigner(s, currentData) : '';
+        return `<tr data-i="${i}" class="${s.on ? '' : 'xt-off'}">
+            <td><input type="checkbox" class="xt-on" ${s.on ? 'checked' : ''} title="Hiện/ẩn ô chữ ký này"></td>
+            <td>
+                <div class="xt-mv">
+                    <button type="button" class="xt-up" ${i === 0 ? 'disabled' : ''} title="Dịch sang trái">◀</button>
+                    <select class="xt-pos" style="width:76px; padding:3px 2px;" title="Vị trí đặt ô chữ ký">
+                        <option value="left"${s.pos === 'left' ? ' selected' : ''}>Trái</option>
+                        <option value="center"${s.pos === 'center' ? ' selected' : ''}>Giữa</option>
+                        <option value="right"${s.pos === 'right' ? ' selected' : ''}>Phải</option>
+                        <option value="auto"${s.pos === 'auto' ? ' selected' : ''}>Tự động</option>
+                    </select>
+                    <button type="button" class="xt-dn" ${i === n - 1 ? 'disabled' : ''} title="Dịch sang phải">▶</button>
+                </div>
+            </td>
+            <td><input type="text" class="xt-title" list="xtSigTitles" value="${escAttr(s.title)}" placeholder="Vd: Trưởng khoa"></td>
+            <td style="text-align:left;">
+                <select class="xt-src" style="margin-bottom:${s.source === 'manual' ? '3px' : '0'};">
+                    <option value="auto_tk"${s.source === 'auto_tk' ? ' selected' : ''}>✨ Tự động: Trưởng khoa</option>
+                    <option value="auto_cc"${s.source === 'auto_cc' ? ' selected' : ''}>✨ Tự động: Người chấm công</option>
+                    <option value="auto_pt"${s.source === 'auto_pt' ? ' selected' : ''}>✨ Tự động: Phụ trách ĐD</option>
+                    <option value="manual"${s.source === 'manual' ? ' selected' : ''}>✏️ Chọn / Nhập tay</option>
+                </select>
+                ${s.source === 'manual'
+                    ? `<input type="text" class="xt-name" list="xtStaffNames" value="${escAttr(s.name)}" placeholder="Để trống nếu ký tay">`
+                    : `<div class="xt-auto-name">→ ${esc(autoPreview || '(Chưa tìm thấy trong DS)')}</div>`}
+            </td>
+            <td><button type="button" class="xt-del-btn" title="Xóa ô ký này">✕</button></td>
+        </tr>`;
+    }).join('');
+    xtRenderSigPreview();
+}
+document.getElementById('xtSigTbody')?.addEventListener('change', e => {
+    const tr = e.target.closest('tr[data-i]'); if (!tr) return;
+    const i = +tr.dataset.i, s = xtSigCfg.slots[i]; if (!s) return;
+    if (e.target.classList.contains('xt-on')) { s.on = e.target.checked; tr.classList.toggle('xt-off', !s.on); }
+    else if (e.target.classList.contains('xt-pos')) { s.pos = e.target.value; }
+    else if (e.target.classList.contains('xt-src')) { s.source = e.target.value; xtSaveSigCfg(); xtRenderSigTable(); return; }
+    xtSaveSigCfg(); xtRenderSigPreview();
+});
+document.getElementById('xtSigTbody')?.addEventListener('input', e => {
+    const tr = e.target.closest('tr[data-i]'); if (!tr) return;
+    const i = +tr.dataset.i, s = xtSigCfg.slots[i]; if (!s) return;
+    if (e.target.classList.contains('xt-title')) s.title = e.target.value;
+    else if (e.target.classList.contains('xt-name')) s.name = e.target.value;
+    xtSaveSigCfg(); xtRenderSigPreview();
+});
+document.getElementById('xtSigTbody')?.addEventListener('click', e => {
+    const tr = e.target.closest('tr[data-i]'); if (!tr) return;
+    const i = +tr.dataset.i;
+    if (e.target.closest('.xt-up') && i > 0) {
+        const tmp = xtSigCfg.slots[i - 1]; xtSigCfg.slots[i - 1] = xtSigCfg.slots[i]; xtSigCfg.slots[i] = tmp;
+        // Nếu cả 2 đang đặt cố định Trái/Giữa/Phải, tự hoán đổi luôn nhãn vị trí cho trực quan
+        const pA = xtSigCfg.slots[i - 1].pos, pB = xtSigCfg.slots[i].pos;
+        if (pA !== 'auto' && pB !== 'auto' && pA !== pB) { xtSigCfg.slots[i - 1].pos = pB; xtSigCfg.slots[i].pos = pA; }
+        xtSaveSigCfg(); xtRenderSigTable();
+    } else if (e.target.closest('.xt-dn') && i < xtSigCfg.slots.length - 1) {
+        const tmp = xtSigCfg.slots[i + 1]; xtSigCfg.slots[i + 1] = xtSigCfg.slots[i]; xtSigCfg.slots[i] = tmp;
+        const pA = xtSigCfg.slots[i].pos, pB = xtSigCfg.slots[i + 1].pos;
+        if (pA !== 'auto' && pB !== 'auto' && pA !== pB) { xtSigCfg.slots[i].pos = pB; xtSigCfg.slots[i + 1].pos = pA; }
+        xtSaveSigCfg(); xtRenderSigTable();
+    } else if (e.target.closest('.xt-del-btn')) {
+        if (xtSigCfg.slots.length <= 1) { xtSigCfg.slots[0].on = false; } else xtSigCfg.slots.splice(i, 1);
+        xtSaveSigCfg(); xtRenderSigTable();
+    }
+});
+document.querySelectorAll('#exportTrucModal button[data-xt-preset]').forEach(btn => btn.addEventListener('click', () => {
+    const k = btn.dataset.xtPreset;
+    if (k === 'tk_cc') {
+        xtSigCfg.slots = [
+            { on: true, pos: 'left',  title: 'Trưởng khoa',     source: 'auto_tk', name: '' },
+            { on: true, pos: 'right', title: 'Người chấm công', source: 'auto_cc', name: '' },
+        ];
+    } else if (k === 'cc_tk') {
+        xtSigCfg.slots = [
+            { on: true, pos: 'left',  title: 'Người chấm công', source: 'auto_cc', name: '' },
+            { on: true, pos: 'right', title: 'Trưởng khoa',     source: 'auto_tk', name: '' },
+        ];
+    } else if (k === 'cc_tk_gd') {
+        xtSigCfg.slots = [
+            { on: true, pos: 'left',   title: 'Người chấm công',   source: 'auto_cc', name: '' },
+            { on: true, pos: 'center', title: 'Trưởng khoa',       source: 'auto_tk', name: '' },
+            { on: true, pos: 'right',  title: 'Thủ trưởng đơn vị', source: 'manual',  name: '' },
+        ];
+    }
+    xtSaveSigCfg(); xtRenderSigTable();
+}));
+document.getElementById('btnXtSigAdd')?.addEventListener('click', () => {
+    if (xtSigCfg.slots.length >= 5) { alert('Tối đa 5 ô chữ ký trên một hàng.'); return; }
+    xtSigCfg.slots.push({ on: true, pos: 'auto', title: 'Phòng KHTH', source: 'manual', name: '' });
+    xtSaveSigCfg(); xtRenderSigTable();
+});
+document.getElementById('btnXtSigReset')?.addEventListener('click', () => {
+    xtSigCfg = XT_SIG_DEFAULT(); xtSaveSigCfg(); xtRenderSigTable();
+});
+document.getElementById('xtSigSub')?.addEventListener('change', function () { xtSigCfg.showSub = this.checked; xtSaveSigCfg(); xtRenderSigPreview(); });
+document.getElementById('xtSigDate')?.addEventListener('change', function () { xtSigCfg.showDate = this.checked; xtSaveSigCfg(); xtRenderSigPreview(); });
+document.getElementById('xtSigGap')?.addEventListener('change', function () { xtSigCfg.gapRows = parseInt(this.value, 10) || 5; xtSaveSigCfg(); });
+
+// Tính toán dải cột Excel không trùng nhau cho từng ô chữ ký theo độ rộng hiển thị thực tế
+function xtComputeExcelSpans(items, colsArr) {
+    const K = items.length, cEnd = colsArr.length - 1;
+    if (!K) return [];
+    const cum = [0];
+    for (let c = 0; c <= cEnd; c++) cum.push(cum[c] + (colsArr[c].wch || 5));
+    const W = cum[cum.length - 1];
+    const colAtX = x => {
+        for (let c = 0; c <= cEnd; c++) if (cum[c + 1] >= x) return c;
+        return cEnd;
+    };
+    const halfW = Math.min(20, Math.max(11, (W / (2 * K)) - 2));
+    const spans = [];
+    items.forEach((it, i) => {
+        const cx = it.frac * W;
+        let c1 = colAtX(Math.max(0, cx - halfW));
+        let c2 = colAtX(Math.min(W, cx + halfW));
+        const minC1 = i === 0 ? 0 : spans[i - 1].c2 + 1;
+        const maxC2 = cEnd - (K - 1 - i);
+        if (c1 < minC1) { const shift = minC1 - c1; c1 = minC1; c2 = Math.min(maxC2, c2 + shift); }
+        if (c2 > maxC2) { const shift = c2 - maxC2; c2 = maxC2; c1 = Math.max(minC1, c1 - shift); }
+        if (c1 > c2) c1 = c2;
+        spans.push({ c1, c2, it });
+    });
+    return spans;
+}
+
 // ================= XUẤT EXCEL BẢNG CHẤM TRỰC THEO FORM MẪU =================
 function buildChamTrucSheet(year, month, daysInMonth, employeesList) {
     const TNR = 'Times New Roman';
@@ -5965,11 +6317,26 @@ function buildChamTrucSheet(year, month, daysInMonth, employeesList) {
     const THU_DAY = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
     const ws = {}; const merges = []; let maxR = 0;
     const dayCol = d => 1 + d;                       // ngày 1 -> cột C (index 2)
-    // Nhóm 1: Trực 24h (Thường | T7,CN | Lễ | Tổng) · Nhóm 2: Trực 12h (Thường | T7,CN | Lễ | Tổng) · Chi tiết 12h (TN | TĐ) · Tổng quy đổi (24h) · Nghỉ bù (ngày)
+    const colL = c => XLSX.utils.encode_col(c);
+
+    // Chỉ lấy người có ít nhất 1 ngày trực
+    const list = employeesList.filter(nv => { const dd = nv.days || nv.chamcong || {}; for (let d = 1; d <= daysInMonth; d++) if (isDutySym(dd[d])) return true; return false; });
+    if (list.length === 0) return null;
+
+    // Kiểm tra tháng này có phát sinh trực 12h (TN, TĐ) không -> chỉ hiện các cột 12h / Quy đổi / Nghỉ bù & ghi chú khi có!
+    let has12h = false;
+    for (const nv of list) {
+        const dd = nv.days || nv.chamcong || {};
+        for (let d = 1; d <= daysInMonth; d++) {
+            if (isDutySym(dd[d]) && isDuty12Sym(dd[d])) { has12h = true; break; }
+        }
+        if (has12h) break;
+    }
+
     const c24Th = 2 + daysInMonth, c24T7 = c24Th + 1, c24Le = c24Th + 2, c24Tong = c24Th + 3;
     const c12Th = c24Tong + 1, c12T7 = c12Th + 1, c12Le = c12Th + 2, c12Tong = c12Th + 3;
-    const cTN = c12Tong + 1, cTD = cTN + 1, cQuyDoi = cTD + 1, cNghiBu = cQuyDoi + 1, cEnd = cNghiBu;
-    const colL = c => XLSX.utils.encode_col(c);
+    const cTN = c12Tong + 1, cTD = cTN + 1, cQuyDoi = cTD + 1, cNghiBu = cQuyDoi + 1;
+    const cEnd = has12h ? cNghiBu : c24Tong;
 
     const put = (r, c, v, o = {}) => {
         const cell = { v: (v === undefined || v === null) ? '' : v };
@@ -5997,7 +6364,6 @@ function buildChamTrucSheet(year, month, daysInMonth, employeesList) {
         weekend[d] = (dow === 0 || dow === 6);
         type[d] = h === 'le' ? 'le' : (h === 'nghi_bu' || (h !== 'lam_bu' && weekend[d])) ? 't7cn' : 'thuong';
     }
-    // Gom các ngày liền nhau thành dải ô để công thức COUNTIF ngắn gọn
     const rangesOf = (key, r) => {
         const out = []; let start = null;
         for (let d = 1; d <= daysInMonth + 1; d++) {
@@ -6020,10 +6386,6 @@ function buildChamTrucSheet(year, month, daysInMonth, employeesList) {
         return parts.length ? parts.join('+') : '0';
     };
 
-    // Chỉ lấy người có ít nhất 1 ngày trực
-    const list = employeesList.filter(nv => { const dd = nv.days || nv.chamcong || {}; for (let d = 1; d <= daysInMonth; d++) if (isDutySym(dd[d])) return true; return false; });
-    if (list.length === 0) return null;
-    // Ngày lễ (từ bảng Ngày lễ hoặc có người chấm TL/TT) -> tô vàng, khác màu T7/CN (hồng)
     const leDay = {};
     for (let d = 1; d <= daysInMonth; d++) leDay[d] = type[d] === 'le' || list.some(nv => isLeSym((nv.days || nv.chamcong || {})[d]));
 
@@ -6039,24 +6401,26 @@ function buildChamTrucSheet(year, month, daysInMonth, employeesList) {
         const dow = new Date(year, month - 1, d).getDay(); const o = { b: true, fill: leDay[d] ? 'FEF08A' : (type[d] === 't7cn' ? 'FFD9D9' : undefined) };
         put(4, dayCol(d), pad(d), { ...o, z: '@' }); put(5, dayCol(d), THU_DAY[dow], o);
     }
-    box(3, c24Th, 3, c24Tong, 'Trực 24h', { b: true, fill: 'FEE2E2' });
+    box(3, c24Th, 3, c24Tong, has12h ? 'Trực 24h' : 'Tổng hợp trực', { b: true, fill: 'FEE2E2' });
     box(4, c24Th, 5, c24Th, 'Thường', { b: true, fill: 'FEF2F2' });
     box(4, c24T7, 5, c24T7, 'T7, CN', { b: true, fill: 'FEF2F2' });
     box(4, c24Le, 5, c24Le, 'Lễ', { b: true, fill: 'FEF2F2' });
-    box(4, c24Tong, 5, c24Tong, 'Tổng 24h', { b: true, fill: 'FEE2E2' });
+    box(4, c24Tong, 5, c24Tong, has12h ? 'Tổng 24h' : 'Tổng', { b: true, fill: 'FEE2E2' });
 
-    box(3, c12Th, 3, c12Tong, 'Trực 12h (TN, TĐ)', { b: true, fill: 'E0F2FE' });
-    box(4, c12Th, 5, c12Th, 'Thường', { b: true, fill: 'F0F9FF' });
-    box(4, c12T7, 5, c12T7, 'T7, CN', { b: true, fill: 'F0F9FF' });
-    box(4, c12Le, 5, c12Le, 'Lễ', { b: true, fill: 'F0F9FF' });
-    box(4, c12Tong, 5, c12Tong, 'Tổng 12h', { b: true, fill: 'E0F2FE' });
+    if (has12h) {
+        box(3, c12Th, 3, c12Tong, 'Trực 12h (TN, TĐ)', { b: true, fill: 'E0F2FE' });
+        box(4, c12Th, 5, c12Th, 'Thường', { b: true, fill: 'F0F9FF' });
+        box(4, c12T7, 5, c12T7, 'T7, CN', { b: true, fill: 'F0F9FF' });
+        box(4, c12Le, 5, c12Le, 'Lễ', { b: true, fill: 'F0F9FF' });
+        box(4, c12Tong, 5, c12Tong, 'Tổng 12h', { b: true, fill: 'E0F2FE' });
 
-    box(3, cTN, 3, cTD, 'Chi tiết 12h', { b: true, fill: 'FEF3C7' });
-    box(4, cTN, 5, cTN, 'TN (Ngày)', { b: true, fill: 'FFFBEB' });
-    box(4, cTD, 5, cTD, 'TĐ (Đêm)', { b: true, fill: 'EFF6FF' });
+        box(3, cTN, 3, cTD, 'Chi tiết 12h', { b: true, fill: 'FEF3C7' });
+        box(4, cTN, 5, cTN, 'TN (Ngày)', { b: true, fill: 'FFFBEB' });
+        box(4, cTD, 5, cTD, 'TĐ (Đêm)', { b: true, fill: 'EFF6FF' });
 
-    box(3, cQuyDoi, 5, cQuyDoi, 'Tổng quy đổi\n(24h)', { b: true, fill: 'DCFCE7' });
-    box(3, cNghiBu, 5, cNghiBu, 'Nghỉ bù\n(ngày)', { b: true, fill: 'CCFBF1' });
+        box(3, cQuyDoi, 5, cQuyDoi, 'Tổng quy đổi\n(24h)', { b: true, fill: 'DCFCE7' });
+        box(3, cNghiBu, 5, cNghiBu, 'Nghỉ bù\n(ngày)', { b: true, fill: 'CCFBF1' });
+    }
 
     // ---- Dữ liệu ----
     const rowH = {}; const R0 = 6;
@@ -6080,7 +6444,7 @@ function buildChamTrucSheet(year, month, daysInMonth, employeesList) {
             put(r, dayCol(d), isT ? sym : '', { fill: (isT && isLeSym(sym)) ? 'FEF08A' : (isT && sym === 'TN') ? 'FFE699' : (isT && sym === 'TĐ') ? 'BDD7EE' : leDay[d] ? 'FEF9C3' : (type[d] === 't7cn' ? 'FFD9D9' : undefined) });
         }
         const tot24 = th24 + t724 + le24v, tot12 = th12 + t712 + le12v, qd = tot24 + 0.5 * tot12;
-        const nb = (th24 + t724) + 2 * le24v + 0.5 * (th12 + t712) + 1 * le12v; // 24h: 1 thường / x2 lễ; 12h (TN, TĐ): 0,5 thường / x2 (= 1) lễ
+        const nb = (th24 + t724) + 2 * le24v + 0.5 * (th12 + t712) + 1 * le12v;
         sumCols.th24 += th24; sumCols.t724 += t724; sumCols.le24 += le24v; sumCols.tot24 += tot24;
         sumCols.th12 += th12; sumCols.t712 += t712; sumCols.le12 += le12v; sumCols.tot12 += tot12;
         sumCols.tn += nTN; sumCols.td += nTD; sumCols.qd += qd; sumCols.nb += nb;
@@ -6091,53 +6455,74 @@ function buildChamTrucSheet(year, month, daysInMonth, employeesList) {
         put(r, c24Le, le24v, { f: countGroupF(plain24, le24, 'le', r) });
         put(r, c24Tong, tot24, { b: true, f: `${colL(c24Th)}${rr}+${colL(c24T7)}${rr}+${colL(c24Le)}${rr}` });
 
-        put(r, c12Th, th12, { f: countGroupF(plain12, le12, 'thuong', r) });
-        put(r, c12T7, t712, { f: countGroupF(plain12, le12, 't7cn', r) });
-        put(r, c12Le, le12v, { f: countGroupF(plain12, le12, 'le', r) });
-        put(r, c12Tong, tot12, { b: true, f: `${colL(c12Th)}${rr}+${colL(c12T7)}${rr}+${colL(c12Le)}${rr}` });
+        if (has12h) {
+            put(r, c12Th, th12, { f: countGroupF(plain12, le12, 'thuong', r) });
+            put(r, c12T7, t712, { f: countGroupF(plain12, le12, 't7cn', r) });
+            put(r, c12Le, le12v, { f: countGroupF(plain12, le12, 'le', r) });
+            put(r, c12Tong, tot12, { b: true, f: `${colL(c12Th)}${rr}+${colL(c12T7)}${rr}+${colL(c12Le)}${rr}` });
 
-        const allR = `${colL(dayCol(1))}${rr}:${colL(dayCol(daysInMonth))}${rr}`;
-        put(r, cTN, nTN, { f: `COUNTIF(${allR},"TN")` });
-        put(r, cTD, nTD, { f: `COUNTIF(${allR},"TĐ")` });
-        put(r, cQuyDoi, qd, { b: true, f: `${colL(c24Tong)}${rr}+0.5*${colL(c12Tong)}${rr}` });
-        put(r, cNghiBu, nb, { b: true, f: `(${colL(c24Th)}${rr}+${colL(c24T7)}${rr})+2*${colL(c24Le)}${rr}+0.5*(${colL(c12Th)}${rr}+${colL(c12T7)}${rr})+${colL(c12Le)}${rr}` });
-        rowH[r] = 15.75; // tên không xuống dòng -> cột Họ và tên tự giãn
+            const allR = `${colL(dayCol(1))}${rr}:${colL(dayCol(daysInMonth))}${rr}`;
+            put(r, cTN, nTN, { f: `COUNTIF(${allR},"TN")` });
+            put(r, cTD, nTD, { f: `COUNTIF(${allR},"TĐ")` });
+            put(r, cQuyDoi, qd, { b: true, f: `${colL(c24Tong)}${rr}+0.5*${colL(c12Tong)}${rr}` });
+            put(r, cNghiBu, nb, { b: true, f: `(${colL(c24Th)}${rr}+${colL(c24T7)}${rr})+2*${colL(c24Le)}${rr}+0.5*(${colL(c12Th)}${rr}+${colL(c12T7)}${rr})+${colL(c12Le)}${rr}` });
+        }
+        rowH[r] = 15.75;
     });
     const lastEmp = R0 + list.length - 1;
 
     // ---- Dòng Tổng cộng ----
     const totR = lastEmp + 1;
     box(totR, 0, totR, 1 + daysInMonth, 'Tổng cộng', { b: true, fill: 'F1F5F9' });
-    const sumPairs = [
-        [c24Th, sumCols.th24], [c24T7, sumCols.t724], [c24Le, sumCols.le24], [c24Tong, sumCols.tot24],
-        [c12Th, sumCols.th12], [c12T7, sumCols.t712], [c12Le, sumCols.le12], [c12Tong, sumCols.tot12],
-        [cTN, sumCols.tn], [cTD, sumCols.td], [cQuyDoi, sumCols.qd], [cNghiBu, sumCols.nb]
-    ];
+    const sumPairs = [[c24Th, sumCols.th24], [c24T7, sumCols.t724], [c24Le, sumCols.le24], [c24Tong, sumCols.tot24]];
+    if (has12h) {
+        sumPairs.push(
+            [c12Th, sumCols.th12], [c12T7, sumCols.t712], [c12Le, sumCols.le12], [c12Tong, sumCols.tot12],
+            [cTN, sumCols.tn], [cTD, sumCols.td], [cQuyDoi, sumCols.qd], [cNghiBu, sumCols.nb]
+        );
+    }
     sumPairs.forEach(([c, val]) => put(totR, c, val, { b: true, fill: 'F1F5F9', f: `SUM(${colL(c)}${R0 + 1}:${colL(c)}${lastEmp + 1})` }));
     rowH[totR] = 18;
 
-    // ---- Chữ ký: Trưởng khoa (BSTK) & Người chấm công (ĐDHC) ----
-    const roleList = s => String(s || '').toUpperCase().split(',').map(x => x.trim()).filter(Boolean);
-    const findBy = roles => { for (const nv of employeesList) { const cd = String(nv.chucdanh || '').toUpperCase(); if (cd && roles.some(r => cd === r || cd.includes(r))) return nv; } return null; };
-    const tk = findBy(roleList(rolesBsTkKhoa)); const cc = findBy(roleList(rolesDdHcKhoa));
-    box(totR + 1, 0, totR + 1, cEnd, 'Ghi chú: T = trực 24h · TN = trực ngày 12h · TĐ = trực đêm 12h. Nghỉ bù: Trực 24h = 1 ngày thường, ×2 (= 2 ngày) ngày lễ · Trực 12h (TN, TĐ) = 0,5 ngày thường, ×2 (= 1 ngày) ngày lễ. Tổng quy đổi (24h) = Tổng 24h + 0,5 × Tổng 12h.', { sz: 11, i: true, h: 'left', border: false });
-    const sr = totR + 3, nr = totR + 8;
-    const sigStart = Math.max(3, cEnd - 8), sigEnd = Math.max(sigStart + 1, cEnd - 4);
-    box(sr, 1, sr, 2, 'Trưởng khoa', { sz: 14, b: true, border: false });
-    box(sr, sigStart, sr, sigEnd, 'Người chấm công', { sz: 14, b: true, border: false });
-    box(nr, 0, nr, 2, tk ? `${String(tk.chucdanh || '').trim()} ${tk.ten}`.trim() : '', { sz: 14, b: true, border: false });
-    box(nr, sigStart, nr, sigEnd, cc ? cc.ten : '', { sz: 14, b: true, border: false });
-
-    // ---- Kích thước ----
-    const rows = []; const base = { 0: 30.75, 4: 15.75, 5: 15.75 };
-    for (let r = 0; r <= nr; r++) rows.push({ hpt: base[r] || rowH[r] || (r >= sr ? 20.25 : undefined) });
-    ws['!rows'] = rows;
-    const fitW = (t, min) => Math.max(min, Math.ceil(String(t).length * 1.25) + 2); // độ rộng cột vừa chữ (Times New Roman 12, đậm)
+    // ---- Độ rộng cột (tính trước để đặt đúng vị trí các ô chữ ký) ----
+    const fitW = (t, min) => Math.max(min, Math.ceil(String(t).length * 1.25) + 2);
     const nameW = fitW(list.reduce((m, nv) => String(nv.ten || '').length > m.length ? String(nv.ten || '') : m, 'Họ và tên'), 22.9);
-    const cols = [{ wch: 5.5 }, { wch: nameW }]; for (let d = 1; d <= daysInMonth; d++) cols.push({ wch: 4.8 });
-    cols.push({ wch: 9 }, { wch: 8.5 }, { wch: 7 }, { wch: 10 }, { wch: 9 }, { wch: 8.5 }, { wch: 7 }, { wch: 10 }, { wch: 10.5 }, { wch: 10.5 }, { wch: 12 }, { wch: 11 });
+    const cols = [{ wch: 5.5 }, { wch: nameW }];
+    for (let d = 1; d <= daysInMonth; d++) cols.push({ wch: 4.8 });
+    cols.push({ wch: 9 }, { wch: 8.5 }, { wch: 7 }, { wch: 10 });
+    if (has12h) cols.push({ wch: 9 }, { wch: 8.5 }, { wch: 7 }, { wch: 10 }, { wch: 10.5 }, { wch: 10.5 }, { wch: 12 }, { wch: 11 });
+
+    // ---- Ghi chú (chỉ thêm khi có trực 12h) + Các ô chữ ký theo cấu hình ----
+    let nextR = totR + 1;
+    if (has12h) {
+        box(nextR, 0, nextR, cEnd, 'Ghi chú: T = trực 24h · TN = trực ngày 12h · TĐ = trực đêm 12h. Nghỉ bù: Trực 24h = 1 ngày thường, ×2 (= 2 ngày) ngày lễ · Trực 12h (TN, TĐ) = 0,5 ngày thường, ×2 (= 1 ngày) ngày lễ. Tổng quy đổi (24h) = Tổng 24h + 0,5 × Tổng 12h.', { sz: 11, i: true, h: 'left', border: false });
+        nextR += 1;
+    }
+    const signers = xtActiveSigners(employeesList);
+    let lastR = nextR;
+    const sr = nextR + 1 + (xtSigCfg.showDate ? 1 : 0);
+    if (signers.length) {
+        const spans = xtComputeExcelSpans(signers, cols);
+        if (xtSigCfg.showDate) {
+            const lastSp = spans[spans.length - 1];
+            box(sr - 1, lastSp.c1, sr - 1, lastSp.c2, `Đồng Nai, ngày ...... tháng ...... năm ${year}`, { sz: 12, i: true, border: false });
+        }
+        const subR = xtSigCfg.showSub ? sr + 1 : sr;
+        const nr = subR + (xtSigCfg.gapRows || 5);
+        spans.forEach(({ c1, c2, it }) => {
+            box(sr, c1, sr, c2, it.title, { sz: 13, b: true, border: false });
+            if (xtSigCfg.showSub) box(subR, c1, subR, c2, '(Ký, họ tên)', { sz: 11, i: true, border: false });
+            box(nr, c1, nr, c2, it.name, { sz: 13, b: true, border: false });
+        });
+        lastR = nr;
+    }
+
+    // ---- Kích thước dòng ----
+    const rows = []; const base = { 0: 30.75, 4: 15.75, 5: 15.75 };
+    for (let r = 0; r <= lastR; r++) rows.push({ hpt: base[r] || rowH[r] || (r >= sr ? 20.25 : undefined) });
+    ws['!rows'] = rows;
     ws['!cols'] = cols; ws['!merges'] = merges;
-    ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: nr, c: cEnd } });
+    ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: lastR, c: cEnd } });
     return ws;
 }
 
@@ -6153,23 +6538,42 @@ function buildChamTrucPrintHtml(year, month, daysInMonth, employeesList) {
     }
     const list = employeesList.filter(nv => { const dd = nv.days || nv.chamcong || {}; for (let d = 1; d <= daysInMonth; d++) if (isDutySym(dd[d])) return true; return false; });
     if (!list.length) return null;
+
+    // Kiểm tra tháng này có phát sinh trực 12h không
+    let has12h = false;
+    for (const nv of list) {
+        const dd = nv.days || nv.chamcong || {};
+        for (let d = 1; d <= daysInMonth; d++) {
+            if (isDutySym(dd[d]) && isDuty12Sym(dd[d])) { has12h = true; break; }
+        }
+        if (has12h) break;
+    }
+
     const n = list.length;
     const leDay = {};
     for (let d = 1; d <= daysInMonth; d++) leDay[d] = type[d] === 'le' || list.some(nv => isLeSym((nv.days || nv.chamcong || {})[d]));
     const rowH = Math.min(7, Math.max(4.6, 102 / (n + 1)));
     const maxName = list.reduce((m, nv) => Math.max(m, String(nv.ten || '').length), 8);
-    const nameW = Math.min(64, Math.max(36, maxName * 1.85 + 3)); // mm, vừa tên dài nhất, không xuống dòng
+    const nameW = Math.min(64, Math.max(36, maxName * 1.85 + 3));
     const cls = d => type[d] === 'le' ? 'pm-le' : type[d] === 't7cn' ? 'pt-pink' : '';
 
-    const colgroup = `<colgroup><col style="width:7mm"><col style="width:${nameW}mm">` + '<col>'.repeat(daysInMonth) + '<col style="width:9.5mm"><col style="width:9.5mm"><col style="width:8mm"><col style="width:9mm"><col style="width:9.5mm"><col style="width:9.5mm"><col style="width:8mm"><col style="width:9mm"><col style="width:10.5mm"><col style="width:10.5mm"></colgroup>';
-    let h1 = `<tr><th rowspan="3" class="pm-b">STT</th><th rowspan="3" class="pm-b">Họ và tên</th><th colspan="${daysInMonth}" class="pm-b">Ngày trong tháng</th><th colspan="4" class="pm-b" style="background:#fee2e2">Trực 24h</th><th colspan="4" class="pm-b" style="background:#e0f2fe">Trực 12h (TN, TĐ)</th><th rowspan="3" class="pm-b" style="background:#dcfce7">Quy đổi<br>(24h)</th><th rowspan="3" class="pm-b" style="background:#ccfbf1">Nghỉ bù<br>(ngày)</th></tr>`;
+    const tailCols = has12h
+        ? '<col style="width:9.5mm"><col style="width:9.5mm"><col style="width:8mm"><col style="width:9mm"><col style="width:9.5mm"><col style="width:9.5mm"><col style="width:8mm"><col style="width:9mm"><col style="width:10.5mm"><col style="width:10.5mm">'
+        : '<col style="width:11mm"><col style="width:11mm"><col style="width:9.5mm"><col style="width:11mm">';
+    const colgroup = `<colgroup><col style="width:7mm"><col style="width:${nameW}mm">` + '<col>'.repeat(daysInMonth) + tailCols + '</colgroup>';
+    let h1 = `<tr><th rowspan="3" class="pm-b">STT</th><th rowspan="3" class="pm-b">Họ và tên</th><th colspan="${daysInMonth}" class="pm-b">Ngày trong tháng</th><th colspan="4" class="pm-b" style="background:#fee2e2">${has12h ? 'Trực 24h' : 'Tổng hợp trực'}</th>`
+        + (has12h ? '<th colspan="4" class="pm-b" style="background:#e0f2fe">Trực 12h (TN, TĐ)</th><th rowspan="3" class="pm-b" style="background:#dcfce7">Quy đổi<br>(24h)</th><th rowspan="3" class="pm-b" style="background:#ccfbf1">Nghỉ bù<br>(ngày)</th>' : '')
+        + '</tr>';
     let h2 = '<tr>', h3 = '<tr>';
     for (let d = 1; d <= daysInMonth; d++) {
         const dow = new Date(year, month - 1, d).getDay();
         const hc = leDay[d] ? 'pm-le' : cls(d);
         h2 += `<th class="pm-b ${hc}">${pad(d)}</th>`; h3 += `<th class="${hc}">${THU_NGAN[dow]}</th>`;
     }
-    h2 += '<th class="pm-b" rowspan="2" style="background:#fef2f2">Thường</th><th class="pm-b" rowspan="2" style="background:#fef2f2">T7, CN</th><th class="pm-b" rowspan="2" style="background:#fef2f2">Lễ</th><th class="pm-b" rowspan="2" style="background:#fee2e2">Tổng</th><th class="pm-b" rowspan="2" style="background:#f0f9ff">Thường</th><th class="pm-b" rowspan="2" style="background:#f0f9ff">T7, CN</th><th class="pm-b" rowspan="2" style="background:#f0f9ff">Lễ</th><th class="pm-b" rowspan="2" style="background:#e0f2fe">Tổng</th></tr>'; h3 += '</tr>';
+    h2 += '<th class="pm-b" rowspan="2" style="background:#fef2f2">Thường</th><th class="pm-b" rowspan="2" style="background:#fef2f2">T7, CN</th><th class="pm-b" rowspan="2" style="background:#fef2f2">Lễ</th><th class="pm-b" rowspan="2" style="background:#fee2e2">Tổng</th>'
+        + (has12h ? '<th class="pm-b" rowspan="2" style="background:#f0f9ff">Thường</th><th class="pm-b" rowspan="2" style="background:#f0f9ff">T7, CN</th><th class="pm-b" rowspan="2" style="background:#f0f9ff">Lễ</th><th class="pm-b" rowspan="2" style="background:#e0f2fe">Tổng</th>' : '')
+        + '</tr>';
+    h3 += '</tr>';
 
     let body = '';
     const sum = { th24: 0, t724: 0, le24: 0, tot24: 0, th12: 0, t712: 0, le12: 0, tot12: 0, qd: 0, nb: 0 };
@@ -6192,23 +6596,48 @@ function buildChamTrucPrintHtml(year, month, daysInMonth, employeesList) {
         sum.th24 += th24; sum.t724 += t724; sum.le24 += le24v; sum.tot24 += tot24;
         sum.th12 += th12; sum.t712 += t712; sum.le12 += le12v; sum.tot12 += tot12; sum.qd += qd; sum.nb += nb;
         const c = (v, b) => `<td class="pm-sum" style="text-align:center${b ? ';font-weight:bold' : ''}">${v}</td>`;
-        body += `<tr style="height:${rowH}mm"><td class="pm-tt">${i + 1}</td><td class="pm-name">${esc(nv.ten)}</td>${tds}${c(th24)}${c(t724)}${c(le24v)}${c(tot24, 1)}${c(th12)}${c(t712)}${c(le12v)}${c(tot12, 1)}${c(fmtT(qd), 1)}${c(fmtT(nb), 1)}</tr>`;
+        const extraCols = has12h ? `${c(th12)}${c(t712)}${c(le12v)}${c(tot12, 1)}${c(fmtT(qd), 1)}${c(fmtT(nb), 1)}` : '';
+        body += `<tr style="height:${rowH}mm"><td class="pm-tt">${i + 1}</td><td class="pm-name">${esc(nv.ten)}</td>${tds}${c(th24)}${c(t724)}${c(le24v)}${c(tot24, 1)}${extraCols}</tr>`;
     });
     const cf = v => `<td class="pm-sum" style="text-align:center;font-weight:bold;background:#f1f5f9">${v}</td>`;
-    body += `<tr style="height:${rowH}mm"><td colspan="${2 + daysInMonth}" class="pm-sum" style="text-align:center;font-weight:bold;background:#f1f5f9">Tổng cộng</td>${cf(sum.th24)}${cf(sum.t724)}${cf(sum.le24)}${cf(sum.tot24)}${cf(sum.th12)}${cf(sum.t712)}${cf(sum.le12)}${cf(sum.tot12)}${cf(fmtT(sum.qd))}${cf(fmtT(sum.nb))}</tr>`;
+    const extraTot = has12h ? `${cf(sum.th12)}${cf(sum.t712)}${cf(sum.le12)}${cf(sum.tot12)}${cf(fmtT(sum.qd))}${cf(fmtT(sum.nb))}` : '';
+    body += `<tr style="height:${rowH}mm"><td colspan="${2 + daysInMonth}" class="pm-sum" style="text-align:center;font-weight:bold;background:#f1f5f9">Tổng cộng</td>${cf(sum.th24)}${cf(sum.t724)}${cf(sum.le24)}${cf(sum.tot24)}${extraTot}</tr>`;
 
-    const roleList = x => String(x || '').toUpperCase().split(',').map(y => y.trim()).filter(Boolean);
-    const findBy = roles => { for (const nv of employeesList) { const cd = String(nv.chucdanh || '').toUpperCase(); if (cd && roles.some(r => cd === r || cd.includes(r))) return nv; } return null; };
-    const tk = findBy(roleList(rolesBsTkKhoa)), cc = findBy(roleList(rolesDdHcKhoa));
-    const sign = `<div class="pm-sign" style="justify-content:space-between; padding:0 18mm 0 10mm; margin-top:5mm;">
-        <div><b>Trưởng khoa</b><i>(Ký, họ tên)</i><div style="height:20mm"></div><b>${tk ? esc(`${String(tk.chucdanh || '').trim()} ${tk.ten}`.trim()) : ''}</b></div>
-        <div><b>Người chấm công</b><i>(Ký, họ tên)</i><div style="height:20mm"></div><b>${cc ? esc(cc.ten) : ''}</b></div></div>`;
+    // ---- Khối chữ ký theo tùy chọn người dùng ----
+    const signers = xtActiveSigners(employeesList);
+    const sigGapMm = Math.max(12, (xtSigCfg.gapRows || 5) * 4);
+    let sign = '';
+    if (signers.length) {
+        const rightMost = signers[signers.length - 1];
+        const sigBlock = it => `<div style="min-width:48mm; text-align:center;">
+            ${xtSigCfg.showDate ? `<div style="font-style:italic; font-size:8.5pt; min-height:4.2mm; margin-bottom:1mm;">${it === rightMost ? `Đồng Nai, ngày ...... tháng ...... năm ${year}` : '&nbsp;'}</div>` : ''}
+            <b>${esc(it.title)}</b>${xtSigCfg.showSub ? '<i>(Ký, họ tên)</i>' : ''}
+            <div style="height:${sigGapMm}mm"></div>
+            <b>${esc(it.name)}</b>
+        </div>`;
+        const allAuto = signers.every(x => x.pos === 'auto');
+        if (allAuto && signers.length >= 4) {
+            sign = `<div class="pm-sign" style="display:grid; grid-template-columns:repeat(${signers.length}, 1fr); gap:4mm; margin-top:5mm; padding:0 6mm;">${signers.map(sigBlock).join('')}</div>`;
+        } else {
+            const buckets = { left: [], center: [], right: [] };
+            signers.forEach(it => buckets[it.zone].push(it));
+            sign = `<div class="pm-sign" style="display:grid; grid-template-columns:1fr 1fr 1fr; align-items:start; gap:4mm; margin-top:5mm; padding:0 10mm;">
+                <div style="display:flex; justify-content:flex-start; gap:8mm;">${buckets.left.map(sigBlock).join('')}</div>
+                <div style="display:flex; justify-content:center; gap:8mm;">${buckets.center.map(sigBlock).join('')}</div>
+                <div style="display:flex; justify-content:flex-end; gap:8mm;">${buckets.right.map(sigBlock).join('')}</div>
+            </div>`;
+        }
+    }
+
+    const noteHtml = has12h
+        ? '<div style="font-size:8.5pt;font-style:italic;margin-top:2mm">Ghi chú: T = trực 24h · TN = trực ngày 12h · TĐ = trực đêm 12h. Nghỉ bù: Trực 24h = 1 ngày thường, ×2 (= 2) ngày lễ · Trực 12h (TN, TĐ) = 0,5 ngày thường, ×2 (= 1) ngày lễ. Quy đổi (24h) = Tổng 24h + 0,5 × Tổng 12h.</div>'
+        : '';
 
     return `<div class="pm-page">
         <div class="pm-head"><div class="pm-org">BỆNH VIỆN PHỔI ĐỒNG NAI<br>KHOA BỆNH CẤP CỨU</div>
         <div class="pm-title"><h1>BẢNG CHẤM TRỰC</h1><div style="font-style:italic">Tháng ${month} Năm ${year}</div></div><div class="pm-spacer"></div></div>
         <table class="pm-tbl">${colgroup}<thead>${h1}${h2}${h3}</thead><tbody>${body}</tbody></table>
-        <div style="font-size:8.5pt;font-style:italic;margin-top:2mm">Ghi chú: T = trực 24h · TN = trực ngày 12h · TĐ = trực đêm 12h. Nghỉ bù: Trực 24h = 1 ngày thường, ×2 (= 2) ngày lễ · Trực 12h (TN, TĐ) = 0,5 ngày thường, ×2 (= 1) ngày lễ. Quy đổi (24h) = Tổng 24h + 0,5 × Tổng 12h.</div>${sign}</div>`;
+        ${noteHtml}${sign}</div>`;
 }
 
 document.getElementById('btnPrintTruc')?.addEventListener('click', async function() {
@@ -6245,11 +6674,12 @@ document.getElementById('btnPrintTruc')?.addEventListener('click', async functio
     finally { btn.disabled = false; btn.textContent = '🖨️ In bảng'; }
 });
 
-document.getElementById('btnShowExportTruc')?.addEventListener('click', () => { 
-    document.getElementById('exportTrucModal').style.display = 'flex'; 
+document.getElementById('btnShowExportTruc')?.addEventListener('click', () => {
+    document.getElementById('exportTrucModal').style.display = 'flex';
     let d = ngayInput.value ? parseNgay(ngayInput.value) : new Date();
     document.getElementById('thangExportTrucFrom').value = `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
     document.getElementById('thangExportTrucTo').value = `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+    xtRenderSigTable();
 });
 document.getElementById('btnExportTrucCancel')?.addEventListener('click', () => document.getElementById('exportTrucModal').style.display = 'none');
 document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async function() {
