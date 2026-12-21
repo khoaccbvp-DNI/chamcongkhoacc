@@ -490,7 +490,18 @@
         .pm-sign > div { text-align: center; }
         .pm-sign b { display: block; font-size: 9pt; }
         .pm-sign i { display: block; margin-top: 0.5mm; }
-        .pm-legend { margin-top: 18mm; page-break-inside: avoid; break-inside: avoid; }
+        .pm-legend { margin-top: 5mm; page-break-inside: avoid; break-inside: avoid; }
+        .pm-head-nd { display: flex; justify-content: space-between; align-items: flex-start; gap: 4mm; margin-bottom: 1.5mm; }
+        .pm-head-nd .pm-nd-l { width: 88mm; text-align: center; line-height: 1.2; }
+        .pm-head-nd .pm-nd-l .org-p { font-size: 9pt; font-weight: normal; text-transform: uppercase; }
+        .pm-head-nd .pm-nd-l .org-u { font-size: 9pt; font-weight: bold; text-transform: uppercase; }
+        .pm-head-nd .pm-nd-l .org-line { width: 36mm; border-top: 0.6pt solid #000; margin: 1mm auto 0; }
+        .pm-head-nd .pm-nd-r { width: 92mm; text-align: center; line-height: 1.2; }
+        .pm-head-nd .pm-nd-r .qh { font-size: 9pt; font-weight: bold; text-transform: uppercase; }
+        .pm-head-nd .pm-nd-r .tn { font-size: 9.5pt; font-weight: bold; }
+        .pm-head-nd .pm-nd-r .tn-line { width: 46mm; border-top: 0.7pt solid #000; margin: 1mm auto 1.2mm; }
+        .pm-head-nd .pm-nd-r .dt { font-size: 9pt; font-style: italic; }
+        .pm-sign { page-break-inside: avoid; break-inside: avoid; }
         .pm-legend h4 { font-size: 9pt; margin: 0 0 1mm 8mm; font-weight: bold; }
         .pm-legend-cols { display: flex; gap: 6mm; align-items: flex-start; }
         .pm-legend table { border-collapse: collapse; width: 78mm; }
@@ -1748,19 +1759,24 @@
 </div>
 
 <div id="exportMonthModal" class="print-modal-overlay" style="display:none">
-    <div class="print-modal print-modal-small" style="overflow-y:auto; max-height:96vh;">
+    <div class="print-modal xt-modal" style="overflow-y:auto; max-height:95vh;">
         <h3 style="margin-top:0">📅 Xuất / In bảng chấm công tháng</h3>
-        <div class="print-modal-row"><label>Từ tháng:</label><input type="month" id="thangExportFrom"></div>
-        <div class="print-modal-row"><label>Đến tháng:</label><input type="month" id="thangExportTo"></div>
-        <div id="lockMonthBox" style="border-top:1px solid var(--border); margin:2px 0 8px; padding-top:8px;">
-            <div style="font-weight:700; font-size:.85rem; margin-bottom:6px;">🔒 Chốt tháng (khóa sửa công)</div>
-            <div class="print-modal-row" style="margin-bottom:6px;"><label>Tháng:</label><input type="month" id="thangLockInput"></div>
-            <div id="monthLockStatus" style="font-size:.8rem; margin-bottom:6px; color:#475569;"></div>
-            <div style="display:flex; gap:8px; margin-bottom:8px;">
-                <button id="btnLockMonth" class="btn btn-green" type="button" style="background:#dc2626;">🔒 Chốt tháng</button>
-                <button id="btnUnlockMonth" class="btn btn-green" type="button" style="background:#64748b;">🔓 Mở khóa (Admin)</button>
-            </div>
+        <div class="xt-month-row">
+            <label>Từ tháng:<input type="month" id="thangExportFrom"></label>
+            <label>Đến tháng:<input type="month" id="thangExportTo"></label>
         </div>
+        <div id="emSigHost"></div>
+        <details id="lockMonthBox" style="border:1px solid var(--border); border-radius:8px; padding:7px 10px; margin-bottom:8px; background:#fff;">
+            <summary style="cursor:pointer; font-weight:700; font-size:.82rem; color:#334155;">🔒 Chốt tháng (khóa sửa công)</summary>
+            <div style="margin-top:8px;">
+                <div class="print-modal-row" style="margin-bottom:6px;"><label>Tháng:</label><input type="month" id="thangLockInput"></div>
+                <div id="monthLockStatus" style="font-size:.8rem; margin-bottom:6px; color:#475569;"></div>
+                <div style="display:flex; gap:8px;">
+                    <button id="btnLockMonth" class="btn btn-green" type="button" style="background:#dc2626;">🔒 Chốt tháng</button>
+                    <button id="btnUnlockMonth" class="btn btn-green" type="button" style="background:#64748b;">🔓 Mở khóa (Admin)</button>
+                </div>
+            </div>
+        </details>
         <div class="print-modal-actions">
             <button id="btnExportMonthCancel" class="btn-ghost-light" type="button">Đóng</button>
             <button id="btnPrintMonth" class="btn btn-green" type="button" style="background:#2563eb;">🖨️ In bảng</button>
@@ -1970,14 +1986,15 @@
 </div>
 
 <style id="xtSigStyle">
-#exportTrucModal .xt-modal { max-width: 720px; width: 96vw; max-height: 94vh; overflow-y: auto; }
-#exportTrucModal .xt-modal > * { flex-shrink: 0; }
-.xt-month-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.print-modal.xt-modal { max-width: 780px; width: 96vw; max-height: 94vh; overflow-y: auto; }
+.print-modal.xt-modal > * { flex-shrink: 0; }
+.xt-month-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 9px; }
 .xt-month-row label { display: flex; align-items: center; gap: 8px; font-size: .84rem; font-weight: 700; color: #334155; }
 .xt-month-row input { flex: 1; min-width: 0; padding: 6px 8px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 14px !important; font-weight: 700; background: #f8fafc; color: var(--text); }
 .xt-sig-box { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 9px; padding: 9px 10px; margin-bottom: 8px; }
 .xt-sig-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
 .xt-sig-head b { font-size: .82rem; color: #1e40af; }
+.xt-sig-badge { font-size: .68rem; font-weight: 800; color: #0f766e; background: #ccfbf1; border-radius: 999px; padding: 2px 8px; }
 .xt-presets { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
 .xt-presets button { border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8; border-radius: 6px; padding: 3px 8px; font-size: .72rem; font-weight: 700; cursor: pointer; }
 .xt-presets button:hover { background: #dbeafe; }
@@ -1987,7 +2004,7 @@
 .xt-sig-tbl { width: 100%; border-collapse: collapse; font-size: .76rem; }
 .xt-sig-tbl th, .xt-sig-tbl td { border-bottom: 1px solid #e2e8f0; padding: 5px 5px; text-align: center; vertical-align: middle; }
 .xt-sig-tbl th { background: #f1f5f9; color: #334155; font-weight: 800; font-size: .72rem; white-space: nowrap; }
-.xt-sig-tbl tr.xt-off { opacity: .5; background: #f8fafc; }
+.xt-sig-tbl tr.xt-off { opacity: .48; background: #f8fafc; }
 .xt-sig-tbl input[type="text"], .xt-sig-tbl select { width: 100%; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px !important; font-weight: 600; color: #0f172a; background: #fff; }
 .xt-mv { display: inline-flex; align-items: center; gap: 2px; }
 .xt-mv button { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 5px; width: 24px; height: 26px; font-size: .72rem; font-weight: 800; cursor: pointer; padding: 0; }
@@ -1995,18 +2012,18 @@
 .xt-mv button:disabled { opacity: .35; cursor: default; }
 .xt-del-btn { border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; border-radius: 5px; padding: 3px 7px; font-size: .74rem; font-weight: 800; cursor: pointer; }
 .xt-auto-name { font-size: .7rem; color: #0f766e; font-weight: 700; margin-top: 2px; text-align: left; }
-.xt-opts-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 7px; font-size: .75rem; font-weight: 700; color: #334155; }
+.xt-opts-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 7px; font-size: .74rem; font-weight: 700; color: #334155; }
 .xt-opts-row label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .xt-opts-row select { padding: 2px 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px !important; font-weight: 700; background: #fff; color: #0f172a; }
 .xt-preview-wrap { margin-top: 8px; background: #fff; border: 1px dashed #93c5fd; border-radius: 8px; padding: 8px 10px; }
-.xt-preview-lbl { font-size: .7rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; }
+.xt-preview-lbl { font-size: .7rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 5px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
 .xt-preview-grid { display: grid; gap: 6px; align-items: start; font-family: "Times New Roman", Times, serif; }
-.xt-pv-zone { display: flex; gap: 8px; min-height: 52px; }
-.xt-pv-card { text-align: center; min-width: 90px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px; }
-.xt-pv-card .pv-pos { font-family: sans-serif; font-size: .62rem; font-weight: 800; color: #2563eb; background: #dbeafe; border-radius: 999px; padding: 0 6px; display: inline-block; margin-bottom: 2px; }
-.xt-pv-card .pv-date { font-size: .7rem; font-style: italic; color: #475569; margin-bottom: 2px; }
-.xt-pv-card .pv-title { font-size: .82rem; font-weight: 700; color: #0f172a; }
-.xt-pv-card .pv-sub { font-size: .7rem; font-style: italic; color: #475569; }
+.xt-pv-zone { display: flex; gap: 8px; min-height: 54px; }
+.xt-pv-card { text-align: center; min-width: 100px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 8px; }
+.xt-pv-card .pv-pos { font-family: sans-serif; font-size: .6rem; font-weight: 800; color: #2563eb; background: #dbeafe; border-radius: 999px; padding: 0 6px; display: inline-block; margin-bottom: 2px; }
+.xt-pv-card .pv-date { font-size: .68rem; font-style: italic; color: #475569; margin-bottom: 2px; }
+.xt-pv-card .pv-title { font-size: .8rem; font-weight: 700; color: #0f172a; }
+.xt-pv-card .pv-sub { font-size: .68rem; font-style: italic; color: #475569; }
 .xt-pv-card .pv-name { font-size: .78rem; font-weight: 700; color: #1e293b; margin-top: 10px; }
 .xt-note-12h { font-size: .72rem; color: #475569; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 7px; padding: 5px 8px; margin-bottom: 6px; }
 @media (max-width: 600px) {
@@ -2016,6 +2033,19 @@
 }
 </style>
 
+<datalist id="nd30SigTitlesList">
+    <option value="NGƯỜI CHẤM CÔNG">
+    <option value="TRƯỞNG KHOA">
+    <option value="PHỤ TRÁCH KHOA">
+    <option value="THỦ TRƯỞNG ĐƠN VỊ">
+    <option value="GIÁM ĐỐC">
+    <option value="ĐIỀU DƯỠNG TRƯỞNG">
+    <option value="PHỤ TRÁCH ĐIỀU DƯỠNG">
+    <option value="NGƯỜI LẬP BẢNG">
+    <option value="PHÒNG KHTH">
+    <option value="PHÒNG TCHC">
+</datalist>
+
 <div id="exportTrucModal" class="print-modal-overlay" style="display:none">
     <div class="print-modal xt-modal">
         <h3 style="margin-top:0">🏥 Xuất / In Bảng Tổng Hợp Trực</h3>
@@ -2024,59 +2054,7 @@
             <label>Đến tháng:<input type="month" id="thangExportTrucTo"></label>
         </div>
         <div class="xt-note-12h">ℹ️ Các cột <b>Trực 12h (TN, TĐ)</b>, <b>Quy đổi (24h)</b>, <b>Nghỉ bù</b> và <b>Ghi chú 12h</b> ở cuối bảng chỉ tự động hiển thị trong những tháng có phát sinh trực 12h.</div>
-        <div class="xt-sig-box">
-            <div class="xt-sig-head">
-                <b>✍️ Tùy chọn ô chữ ký (Người chấm công / Trưởng khoa / …) &amp; Vị trí</b>
-            </div>
-            <div class="xt-presets">
-                <button type="button" data-xt-preset="tk_cc">2 ô: Trưởng khoa · Người CC</button>
-                <button type="button" data-xt-preset="cc_tk">2 ô: Người CC · Trưởng khoa</button>
-                <button type="button" data-xt-preset="cc_tk_gd">3 ô: Người CC · Trưởng khoa · Thủ trưởng ĐV</button>
-                <button type="button" id="btnXtSigAdd" class="xt-add">➕ Thêm ô ký</button>
-                <button type="button" id="btnXtSigReset" class="xt-reset" title="Khôi phục mặc định">↺ Mặc định</button>
-            </div>
-            <div class="xt-sig-tbl-wrap">
-                <table class="xt-sig-tbl">
-                    <thead>
-                        <tr>
-                            <th style="width:36px;">Hiện</th>
-                            <th style="width:142px;">Vị trí ô ký</th>
-                            <th style="min-width:145px;">Tiêu đề chữ ký</th>
-                            <th style="min-width:195px;">Người ký (Họ và tên)</th>
-                            <th style="width:38px;">Xóa</th>
-                        </tr>
-                    </thead>
-                    <tbody id="xtSigTbody"></tbody>
-                </table>
-            </div>
-            <datalist id="xtSigTitles">
-                <option value="Trưởng khoa">
-                <option value="Người chấm công">
-                <option value="Điều dưỡng trưởng">
-                <option value="Phụ trách Điều dưỡng">
-                <option value="Phòng KHTH">
-                <option value="Phòng TCHC">
-                <option value="Thủ trưởng đơn vị">
-                <option value="Giám đốc">
-            </datalist>
-            <datalist id="xtStaffNames"></datalist>
-            <div class="xt-opts-row">
-                <label><input type="checkbox" id="xtSigSub" checked> Kèm dòng <i>(Ký, họ tên)</i></label>
-                <label><input type="checkbox" id="xtSigDate"> Kèm dòng <i>Ngày … tháng … năm …</i> ở ô phải</label>
-                <label>Chiều cao chỗ ký:
-                    <select id="xtSigGap">
-                        <option value="3">3 dòng (gọn)</option>
-                        <option value="4">4 dòng</option>
-                        <option value="5" selected>5 dòng (chuẩn)</option>
-                        <option value="6">6 dòng (rộng)</option>
-                    </select>
-                </label>
-            </div>
-            <div class="xt-preview-wrap">
-                <div class="xt-preview-lbl"><span>👁️ Xem trước bố cục vị trí các ô chữ ký (Trái → Giữa → Phải)</span><span id="xtSigCountLbl"></span></div>
-                <div id="xtSigPreview"></div>
-            </div>
-        </div>
+        <div id="xtSigHost"></div>
         <div class="print-modal-actions">
             <button id="btnExportTrucCancel" class="btn-ghost-light" type="button">Đóng</button>
             <button id="btnPrintTruc" class="btn btn-green" type="button" style="background:#2563eb;">🖨️ In bảng</button>
@@ -2086,11 +2064,25 @@
 </div>
 
 <div id="printModal" class="print-modal-overlay" style="display:none">
-    <div class="print-modal print-modal-small">
+    <div class="print-modal print-modal-small" style="max-width:440px; max-height:94vh; overflow-y:auto;">
         <h3 style="margin-top:0">🖨️ In báo công (A5)</h3>
         <div class="print-modal-row"><label for="printNgay1">Ngày 1</label><input type="date" id="printNgay1"></div>
-        <label class="print-modal-chk" style="display:flex; align-items:center; gap:8px; margin-bottom:12px; font-size:0.9rem; font-weight:600;"><input type="checkbox" id="printNgay2Chk" style="cursor:pointer;"> In thêm ngày 2</label>
+        <label class="print-modal-chk" style="display:flex; align-items:center; gap:8px; margin-bottom:10px; font-size:0.9rem; font-weight:600;"><input type="checkbox" id="printNgay2Chk" style="cursor:pointer;"> In thêm ngày 2</label>
         <div class="print-modal-row" id="printNgay2Row" style="display:none"><label for="printNgay2">Ngày 2</label><input type="date" id="printNgay2"></div>
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; margin-bottom:10px; font-size:.78rem;">
+            <div style="font-weight:800; color:#1e40af; margin-bottom:6px;">✍️ Chữ ký chuẩn NĐ 30 trên giấy báo công</div>
+            <div class="print-modal-row" style="margin-bottom:6px;"><label for="a5SigTitle" style="font-size:.78rem;">Chức danh:</label><input type="text" id="a5SigTitle" list="nd30SigTitlesList" value="NGƯỜI CHẤM CÔNG" style="padding:4px 8px; font-size:13px !important;"></div>
+            <div class="print-modal-row" style="margin-bottom:6px;"><label for="a5SigSrc" style="font-size:.78rem;">Tên người ký:</label><select id="a5SigSrc" style="flex:1; padding:4px 6px; border:1.5px solid var(--border); border-radius:7px; font-size:13px !important; font-weight:700; background:#fff; color:#0f172a;"></select></div>
+            <div id="a5SigCustomRow" class="print-modal-row" style="display:none; margin-bottom:6px;"><label for="a5SigCustom" style="font-size:.78rem;">Nhập họ tên:</label><input type="text" id="a5SigCustom" placeholder="Họ và tên người ký" style="padding:4px 8px; font-size:13px !important;"></div>
+            <div class="print-modal-row" style="margin-bottom:4px;"><label for="a5SigAlign" style="font-size:.78rem;">Vị trí cột ký:</label>
+                <select id="a5SigAlign" style="flex:1; padding:4px 6px; border:1.5px solid var(--border); border-radius:7px; font-size:13px !important; font-weight:700; background:#fff; color:#0f172a;">
+                    <option value="right">Bên phải (chuẩn NĐ 30)</option>
+                    <option value="center">Chính giữa</option>
+                    <option value="left">Bên trái</option>
+                </select>
+            </div>
+            <label style="display:flex; align-items:center; gap:6px; font-size:.74rem; font-weight:700; color:#334155; cursor:pointer; margin-top:4px;"><input type="checkbox" id="a5SigSub" checked> Kèm dòng <i>(Ký, ghi rõ họ tên)</i></label>
+        </div>
         <div class="print-modal-actions">
             <button id="btnPrintCancel" class="btn-ghost-light" type="button">Đóng</button>
             <button id="btnPrintConfirm" class="btn btn-green" type="button">🖨️ In ngay</button>
@@ -4956,7 +4948,555 @@ document.getElementById('btnLichTrucZalo')?.addEventListener('click', function (
     chupLichGuiZalo(this, box, 860, 'LichTrucTuan_' + (document.getElementById('lichTrucDate').value || 'tuan') + '.png');
 });
 
-document.getElementById('btnPrint')?.addEventListener('click', () => { document.getElementById('printNgay1').value = ngayInput.value || todayStr(); document.getElementById('printNgay2Chk').checked = false; document.getElementById('printNgay2Row').style.display = 'none'; const d = parseNgay(document.getElementById('printNgay1').value); d.setDate(d.getDate() + 1); document.getElementById('printNgay2').value = formatNgayInput(d); document.getElementById('printModal').style.display = 'flex'; });
+// ================= BỘ TÙY CHỌN CHỮ KÝ & VỊ TRÍ CỘT CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP =================
+// Dùng chung cho: Bảng chấm công tháng (Excel/In), Bảng chấm trực (Excel/In), Văn bản chuẩn NĐ 30 (Lịch trực / Giao ban)
+window.ND30Sig = (function () {
+    const PROFILES = {
+        chamcong: {
+            key: 'nd30_sig_chamcong_v2',
+            title: '✍️ Chữ ký chuẩn NĐ 30 (Bảng chấm công tháng)',
+            allowNd30Header: true,
+            def: () => ({
+                nd30: true, nd30Header: true, showSub: true, showDate: false, gapRows: 5,
+                slots: [
+                    { on: true, pos: 'left',   title: 'NGƯỜI CHẤM CÔNG',   source: 'auto_cc', name: '' },
+                    { on: true, pos: 'center', title: 'TRƯỞNG KHOA',       source: 'auto_tk', name: '' },
+                    { on: true, pos: 'right',  title: 'THỦ TRƯỞNG ĐƠN VỊ', source: 'manual',  name: '' },
+                ]
+            })
+        },
+        chamtruc: {
+            key: 'nd30_sig_chamtruc_v2',
+            title: '✍️ Chữ ký chuẩn NĐ 30 (Bảng tổng hợp trực)',
+            allowNd30Header: true,
+            def: () => ({
+                nd30: true, nd30Header: true, showSub: true, showDate: false, gapRows: 5,
+                slots: [
+                    { on: true,  pos: 'left',   title: 'NGƯỜI CHẤM CÔNG',   source: 'auto_cc', name: '' },
+                    { on: true,  pos: 'center', title: 'TRƯỞNG KHOA',       source: 'auto_tk', name: '' },
+                    { on: true,  pos: 'right',  title: 'THỦ TRƯỞNG ĐƠN VỊ', source: 'manual',  name: '' },
+                ]
+            })
+        },
+        nd30doc: {
+            key: 'nd30_sig_nd30doc_v2',
+            title: '✍️ Khối chữ ký chuẩn NĐ 30 (chọn nhân viên & vị trí cột)',
+            allowNd30Header: false,
+            def: () => ({
+                nd30: true, nd30Header: false, showSub: true, showDate: false, gapRows: 5,
+                slots: [
+                    { on: true, pos: 'left',   title: 'NGƯỜI LẬP BẢNG',       source: 'auto_cc', name: '' },
+                    { on: true, pos: 'center', title: 'PHỤ TRÁCH ĐIỀU DƯỠNG', source: 'auto_pt', name: '' },
+                    { on: true, pos: 'right',  title: 'TRƯỞNG KHOA',          source: 'auto_tk', name: '' },
+                ]
+            })
+        }
+    };
+    const state = {};
+    const hosts = {};
+
+    // Chuẩn hóa họ tên theo NĐ 30/2020/NĐ-CP: chữ thường viết hoa chữ cái đầu mỗi từ, không lặp chức danh trước tên
+    function toTitleNameVN(raw) {
+        const s = String(raw || '').replace(/\s+/g, ' ').trim();
+        if (!s) return '';
+        if (s === s.toLocaleUpperCase('vi-VN') && s !== s.toLocaleLowerCase('vi-VN')) {
+            return s.split(' ').map(w => w ? w.charAt(0).toLocaleUpperCase('vi-VN') + w.slice(1).toLocaleLowerCase('vi-VN') : '').join(' ');
+        }
+        return s;
+    }
+    function isHeadTitle(t) {
+        const u = String(t || '').toUpperCase().replace(/Đ/g, 'D').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        return /THU TRUONG|GIAM DOC/.test(u);
+    }
+    function subHintOf(title, cfg) {
+        if (!cfg.showSub) return '';
+        if (cfg.nd30) return isHeadTitle(title) ? '(Ký, ghi rõ họ tên, đóng dấu)' : '(Ký, ghi rõ họ tên)';
+        return '(Ký, họ tên)';
+    }
+    function fmtTitle(title, cfg) {
+        const t = String(title || '').trim();
+        return cfg.nd30 ? t.toLocaleUpperCase('vi-VN') : t;
+    }
+    function load(profile) {
+        const meta = PROFILES[profile]; if (!meta) return null;
+        if (state[profile]) return state[profile];
+        try {
+            const raw = JSON.parse(localStorage.getItem(meta.key) || 'null');
+            if (raw && Array.isArray(raw.slots) && raw.slots.length) {
+                state[profile] = {
+                    nd30: raw.nd30 !== false,
+                    nd30Header: raw.nd30Header !== false,
+                    showSub: raw.showSub !== false,
+                    showDate: !!raw.showDate,
+                    gapRows: Math.max(3, Math.min(6, parseInt(raw.gapRows, 10) || 5)),
+                    slots: raw.slots.map(s => ({
+                        on: s.on !== false,
+                        pos: ['auto', 'left', 'center', 'right'].includes(s.pos) ? s.pos : 'auto',
+                        title: String(s.title || ''),
+                        source: String(s.source || 'manual'),
+                        name: String(s.name || ''),
+                    }))
+                };
+                return state[profile];
+            }
+        } catch (e) {}
+        state[profile] = meta.def();
+        return state[profile];
+    }
+    function save(profile) {
+        const meta = PROFILES[profile], cfg = state[profile];
+        if (meta && cfg) try { localStorage.setItem(meta.key, JSON.stringify(cfg)); } catch (e) {}
+    }
+    function staffPool(employeesList) {
+        const src = (Array.isArray(employeesList) && employeesList.length) ? employeesList : (currentData || []);
+        const seen = new Set(), out = [];
+        src.forEach(nv => {
+            if (!nv || !nv.ten) return;
+            const k = String(nv.ten).trim().toUpperCase();
+            if (seen.has(k)) return; seen.add(k);
+            out.push({ ten: String(nv.ten).trim(), cd: String(nv.chucdanh || nv.cd || '').trim() });
+        });
+        return out;
+    }
+    function resolveName(slot, employeesList, cfg) {
+        const pool = staffPool(employeesList);
+        const roleList = s => String(s || '').toUpperCase().split(',').map(x => x.trim()).filter(Boolean);
+        const findBy = roles => pool.find(nv => {
+            const cd = nv.cd.toUpperCase();
+            return cd && roles.some(r => cd === r || cd.includes(r));
+        }) || null;
+        let out = '';
+        if (slot.source === 'auto_tk') {
+            const tk = findBy(roleList(rolesBsTkKhoa));
+            out = tk ? (cfg.nd30 ? toTitleNameVN(tk.ten) : `${tk.cd} ${tk.ten}`.trim()) : String(slot.name || '').trim();
+        } else if (slot.source === 'auto_cc') {
+            const cc = findBy(roleList(rolesDdHcKhoa));
+            out = cc ? (cfg.nd30 ? toTitleNameVN(cc.ten) : cc.ten) : String(slot.name || '').trim();
+        } else if (slot.source === 'auto_pt') {
+            const pt = findBy(roleList(rolesDdPtKhoa));
+            out = pt ? (cfg.nd30 ? toTitleNameVN(pt.ten) : pt.ten) : String(slot.name || '').trim();
+        } else if (slot.source === 'blank') {
+            out = '';
+        } else if (slot.source.startsWith('emp:')) {
+            const rawTen = slot.source.slice(4);
+            out = cfg.nd30 ? toTitleNameVN(rawTen) : rawTen;
+        } else {
+            out = cfg.nd30 ? toTitleNameVN(slot.name) : String(slot.name || '').trim();
+        }
+        return out;
+    }
+    function activeSigners(profile, employeesList) {
+        const cfg = load(profile);
+        const active = cfg.slots.filter(s => s.on);
+        const K = active.length;
+        if (!K) return [];
+        const autoFrac = (idx, n) => n === 1 ? 0.84 : (n === 2 ? (idx === 0 ? 0.16 : 0.84) : (n === 3 ? [0.15, 0.5, 0.85][idx] : (idx + 0.5) / n));
+        const explicitPos = { left: 0.14, center: 0.5, right: 0.86 };
+        const items = active.map((s, idx) => {
+            const frac = s.pos === 'auto' ? autoFrac(idx, K) : explicitPos[s.pos];
+            const zone = s.pos !== 'auto' ? s.pos : (frac < 0.34 ? 'left' : (frac > 0.66 ? 'right' : 'center'));
+            const title = fmtTitle(s.title, cfg);
+            return {
+                title,
+                sub: subHintOf(title, cfg),
+                name: resolveName(s, employeesList, cfg),
+                pos: s.pos,
+                zone,
+                frac,
+                idx,
+            };
+        });
+        items.sort((a, b) => (a.frac - b.frac) || (a.idx - b.idx));
+        return items;
+    }
+
+    function renderPreview(profile, host) {
+        const box = host.querySelector('.nd30-pv'), cntLbl = host.querySelector('.nd30-cnt');
+        if (!box) return;
+        const cfg = load(profile), items = activeSigners(profile, currentData);
+        if (cntLbl) cntLbl.textContent = items.length ? `${items.length} cột ký đang bật` : 'Không hiển thị cột ký';
+        if (!items.length) {
+            box.innerHTML = '<div style="text-align:center; color:#94a3b8; font-size:.76rem; padding:8px;">Tất cả cột chữ ký đang tắt.</div>';
+            return;
+        }
+        const zoneLbl = { left: 'Trái', center: 'Giữa', right: 'Phải' };
+        const allAuto = items.every(x => x.pos === 'auto');
+        const cardHtml = (it, isLastRight) => `<div class="xt-pv-card">
+            <span class="pv-pos">${zoneLbl[it.zone] || 'Tự động'}</span>
+            ${cfg.showDate && isLastRight ? '<div class="pv-date">Đồng Nai, ngày … tháng … năm …</div>' : ''}
+            <div class="pv-title">${esc(it.title || '(Chưa nhập chức danh)')}</div>
+            ${it.sub ? `<div class="pv-sub">${esc(it.sub)}</div>` : ''}
+            <div class="pv-name">${esc(it.name || '(Để trống ký tay)')}</div>
+        </div>`;
+        if (allAuto && items.length >= 4) {
+            box.innerHTML = `<div class="xt-preview-grid" style="grid-template-columns:repeat(${items.length}, 1fr);">${items.map((it, i) => `<div class="xt-pv-zone" style="justify-content:center;">${cardHtml(it, i === items.length - 1)}</div>`).join('')}</div>`;
+            return;
+        }
+        const buckets = { left: [], center: [], right: [] };
+        items.forEach(it => buckets[it.zone].push(it));
+        const rightMost = items[items.length - 1];
+        const renderZone = (z, align) => `<div class="xt-pv-zone" style="justify-content:${align}; flex-wrap:wrap;">${buckets[z].map(it => cardHtml(it, it === rightMost)).join('')}</div>`;
+        box.innerHTML = `<div class="xt-preview-grid" style="grid-template-columns:1fr 1fr 1fr;">${renderZone('left', 'flex-start')}${renderZone('center', 'center')}${renderZone('right', 'flex-end')}</div>`;
+    }
+
+    function renderTable(profile, host) {
+        const cfg = load(profile), tb = host.querySelector('.nd30-tbody'); if (!tb) return;
+        const pool = staffPool(currentData), n = cfg.slots.length;
+        const empOpts = (curSrc) => {
+            const matchedInPool = curSrc.startsWith('emp:') && pool.some(x => 'emp:' + x.ten === curSrc);
+            let h = `<option value="auto_cc"${curSrc === 'auto_cc' ? ' selected' : ''}>✨ Tự động: Người chấm công (ĐDHC)</option>`
+                + `<option value="auto_tk"${curSrc === 'auto_tk' ? ' selected' : ''}>✨ Tự động: Trưởng khoa (BSTK)</option>`
+                + `<option value="auto_pt"${curSrc === 'auto_pt' ? ' selected' : ''}>✨ Tự động: Phụ trách ĐD (PTĐD)</option>`
+                + `<option value="blank"${curSrc === 'blank' ? ' selected' : ''}>— Để trống (ký tay) —</option>`
+                + `<option value="manual"${curSrc === 'manual' ? ' selected' : ''}>✏️ Nhập tên khác…</option>`;
+            if (curSrc.startsWith('emp:') && !matchedInPool) {
+                const nm = curSrc.slice(4);
+                h += `<option value="${escAttr(curSrc)}" selected>👤 ${esc(toTitleNameVN(nm))}</option>`;
+            }
+            if (pool.length) {
+                h += '<optgroup label="👥 Chọn nhân viên trong khoa">'
+                    + pool.map(nv => {
+                        const v = 'emp:' + nv.ten;
+                        return `<option value="${escAttr(v)}"${curSrc === v ? ' selected' : ''}>${esc(toTitleNameVN(nv.ten))}${nv.cd ? ' (' + esc(nv.cd) + ')' : ''}</option>`;
+                    }).join('')
+                    + '</optgroup>';
+            }
+            return h;
+        };
+        tb.innerHTML = cfg.slots.map((s, i) => {
+            const isAuto = s.source === 'auto_tk' || s.source === 'auto_cc' || s.source === 'auto_pt';
+            const resolved = isAuto ? resolveName(s, currentData, cfg) : '';
+            return `<tr data-i="${i}" class="${s.on ? '' : 'xt-off'}">
+                <td><input type="checkbox" class="xt-on" ${s.on ? 'checked' : ''} title="Hiện/ẩn cột chữ ký này"></td>
+                <td>
+                    <div class="xt-mv">
+                        <button type="button" class="xt-up" ${i === 0 ? 'disabled' : ''} title="Dịch sang trái">◀</button>
+                        <select class="xt-pos" style="width:76px; padding:3px 2px;" title="Vị trí đặt cột ký">
+                            <option value="left"${s.pos === 'left' ? ' selected' : ''}>Trái</option>
+                            <option value="center"${s.pos === 'center' ? ' selected' : ''}>Giữa</option>
+                            <option value="right"${s.pos === 'right' ? ' selected' : ''}>Phải</option>
+                            <option value="auto"${s.pos === 'auto' ? ' selected' : ''}>Tự động</option>
+                        </select>
+                        <button type="button" class="xt-dn" ${i === n - 1 ? 'disabled' : ''} title="Dịch sang phải">▶</button>
+                    </div>
+                </td>
+                <td><input type="text" class="xt-title" list="nd30SigTitlesList" value="${escAttr(s.title)}" placeholder="Vd: TRƯỞNG KHOA"></td>
+                <td style="text-align:left;">
+                    <select class="xt-src" style="margin-bottom:${s.source === 'manual' ? '3px' : '0'};">${empOpts(s.source)}</select>
+                    ${s.source === 'manual'
+                        ? `<input type="text" class="xt-name" value="${escAttr(s.name)}" placeholder="Nhập họ tên (để trống nếu ký tay)">`
+                        : (isAuto ? `<div class="xt-auto-name">→ ${esc(resolved || '(Chưa tìm thấy trong DS)')}</div>` : '')}
+                </td>
+                <td><button type="button" class="xt-del-btn" title="Xóa cột ký này">✕</button></td>
+            </tr>`;
+        }).join('');
+        renderPreview(profile, host);
+    }
+
+    function mount(profile, hostId) {
+        const host = document.getElementById(hostId), meta = PROFILES[profile];
+        if (!host || !meta) return;
+        const cfg = load(profile);
+        hosts[profile] = host;
+        if (!host.dataset.mounted) {
+            host.dataset.mounted = '1';
+            host.innerHTML = `<div class="xt-sig-box">
+                <div class="xt-sig-head">
+                    <b>${meta.title}</b>
+                    <span class="xt-sig-badge">Thể thức NĐ 30/2020/NĐ-CP</span>
+                </div>
+                <div class="xt-presets">
+                    <button type="button" data-p="nd30_3">📜 Chuẩn NĐ 30 (3 cột: Người CC · Trưởng khoa · Thủ trưởng ĐV)</button>
+                    <button type="button" data-p="nd30_2">📋 Chuẩn NĐ 30 (2 cột: Người CC · Trưởng khoa)</button>
+                    <button type="button" data-p="tk_cc">🔁 2 cột: Trưởng khoa · Người CC</button>
+                    <button type="button" class="xt-add" data-p="add">➕ Thêm cột ký</button>
+                    <button type="button" class="xt-reset" data-p="reset" title="Khôi phục mặc định">↺ Mặc định</button>
+                </div>
+                <div class="xt-sig-tbl-wrap">
+                    <table class="xt-sig-tbl">
+                        <thead>
+                            <tr>
+                                <th style="width:36px;">Hiện</th>
+                                <th style="width:142px;">Vị trí cột</th>
+                                <th style="min-width:155px;">Chức danh (Tiêu đề cột)</th>
+                                <th style="min-width:215px;">Chọn tên nhân viên (Người ký)</th>
+                                <th style="width:38px;">Xóa</th>
+                            </tr>
+                        </thead>
+                        <tbody class="nd30-tbody"></tbody>
+                    </table>
+                </div>
+                <div class="xt-opts-row">
+                    <label title="Chữ IN HOA ĐẬM cho chức danh, họ tên viết hoa chữ cái đầu không lặp chức danh, ghi chú ký đóng dấu chuẩn Phụ lục I NĐ 30/2020/NĐ-CP"><input type="checkbox" class="nd30-chk"> Chuẩn NĐ 30/2020/NĐ-CP</label>
+                    ${meta.allowNd30Header ? '<label title="Hiển thị Quốc hiệu – Tiêu ngữ và đường kẻ ngang chuẩn NĐ 30 ở đầu trang in"><input type="checkbox" class="nd30-hdr"> Quốc hiệu – Tiêu ngữ (In)</label>' : ''}
+                    <label><input type="checkbox" class="nd30-sub"> Kèm <i>(Ký, ghi rõ họ tên)</i></label>
+                    <label><input type="checkbox" class="nd30-dt"> Kèm <i>Ngày … tháng … năm …</i></label>
+                    <label>Chỗ ký:
+                        <select class="nd30-gap">
+                            <option value="3">3 dòng</option>
+                            <option value="4">4 dòng</option>
+                            <option value="5">5 dòng</option>
+                            <option value="6">6 dòng</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="xt-preview-wrap">
+                    <div class="xt-preview-lbl"><span>👁️ Xem trước vị trí các cột chữ ký (Trái → Giữa → Phải)</span><span class="nd30-cnt"></span></div>
+                    <div class="nd30-pv"></div>
+                </div>
+            </div>`;
+
+            host.addEventListener('click', e => {
+                const pBtn = e.target.closest('button[data-p]');
+                if (pBtn) {
+                    const p = pBtn.dataset.p, c = load(profile);
+                    if (p === 'nd30_3') {
+                        c.nd30 = true;
+                        c.slots = [
+                            { on: true, pos: 'left',   title: 'NGƯỜI CHẤM CÔNG',   source: 'auto_cc', name: '' },
+                            { on: true, pos: 'center', title: 'TRƯỞNG KHOA',       source: 'auto_tk', name: '' },
+                            { on: true, pos: 'right',  title: 'THỦ TRƯỞNG ĐƠN VỊ', source: 'manual',  name: '' },
+                        ];
+                    } else if (p === 'nd30_2') {
+                        c.nd30 = true;
+                        c.slots = [
+                            { on: true, pos: 'left',  title: 'NGƯỜI CHẤM CÔNG', source: 'auto_cc', name: '' },
+                            { on: true, pos: 'right', title: 'TRƯỞNG KHOA',     source: 'auto_tk', name: '' },
+                        ];
+                    } else if (p === 'tk_cc') {
+                        c.slots = [
+                            { on: true, pos: 'left',  title: 'TRƯỞNG KHOA',     source: 'auto_tk', name: '' },
+                            { on: true, pos: 'right', title: 'NGƯỜI CHẤM CÔNG', source: 'auto_cc', name: '' },
+                        ];
+                    } else if (p === 'add') {
+                        if (c.slots.length >= 5) { alert('Tối đa 5 cột chữ ký trên một hàng.'); return; }
+                        c.slots.push({ on: true, pos: 'auto', title: 'PHÒNG TCHC', source: 'manual', name: '' });
+                    } else if (p === 'reset') {
+                        state[profile] = PROFILES[profile].def();
+                    }
+                    save(profile); syncOpts(profile, host); renderTable(profile, host);
+                    return;
+                }
+                const tr = e.target.closest('tr[data-i]'); if (!tr) return;
+                const i = +tr.dataset.i, c = load(profile);
+                if (e.target.closest('.xt-up') && i > 0) {
+                    const tmp = c.slots[i - 1]; c.slots[i - 1] = c.slots[i]; c.slots[i] = tmp;
+                    const pA = c.slots[i - 1].pos, pB = c.slots[i].pos;
+                    if (pA !== 'auto' && pB !== 'auto' && pA !== pB) { c.slots[i - 1].pos = pB; c.slots[i].pos = pA; }
+                    save(profile); renderTable(profile, host);
+                } else if (e.target.closest('.xt-dn') && i < c.slots.length - 1) {
+                    const tmp = c.slots[i + 1]; c.slots[i + 1] = c.slots[i]; c.slots[i] = tmp;
+                    const pA = c.slots[i].pos, pB = c.slots[i + 1].pos;
+                    if (pA !== 'auto' && pB !== 'auto' && pA !== pB) { c.slots[i].pos = pB; c.slots[i + 1].pos = pA; }
+                    save(profile); renderTable(profile, host);
+                } else if (e.target.closest('.xt-del-btn')) {
+                    if (c.slots.length <= 1) c.slots[0].on = false; else c.slots.splice(i, 1);
+                    save(profile); renderTable(profile, host);
+                }
+            });
+            host.addEventListener('change', e => {
+                const c = load(profile);
+                if (e.target.classList.contains('nd30-chk')) { c.nd30 = e.target.checked; save(profile); renderTable(profile, host); return; }
+                if (e.target.classList.contains('nd30-hdr')) { c.nd30Header = e.target.checked; save(profile); return; }
+                if (e.target.classList.contains('nd30-sub')) { c.showSub = e.target.checked; save(profile); renderPreview(profile, host); return; }
+                if (e.target.classList.contains('nd30-dt')) { c.showDate = e.target.checked; save(profile); renderPreview(profile, host); return; }
+                if (e.target.classList.contains('nd30-gap')) { c.gapRows = parseInt(e.target.value, 10) || 5; save(profile); return; }
+                const tr = e.target.closest('tr[data-i]'); if (!tr) return;
+                const s = c.slots[+tr.dataset.i]; if (!s) return;
+                if (e.target.classList.contains('xt-on')) { s.on = e.target.checked; tr.classList.toggle('xt-off', !s.on); save(profile); renderPreview(profile, host); }
+                else if (e.target.classList.contains('xt-pos')) { s.pos = e.target.value; save(profile); renderPreview(profile, host); }
+                else if (e.target.classList.contains('xt-src')) { s.source = e.target.value; save(profile); renderTable(profile, host); }
+            });
+            host.addEventListener('input', e => {
+                const tr = e.target.closest('tr[data-i]'); if (!tr) return;
+                const c = load(profile), s = c.slots[+tr.dataset.i]; if (!s) return;
+                if (e.target.classList.contains('xt-title')) s.title = e.target.value;
+                else if (e.target.classList.contains('xt-name')) s.name = e.target.value;
+                save(profile); renderPreview(profile, host);
+            });
+        }
+        syncOpts(profile, host);
+        renderTable(profile, host);
+    }
+
+    function syncOpts(profile, host) {
+        const c = load(profile);
+        const setChk = (cls, val) => { const el = host.querySelector('.' + cls); if (el) el.checked = !!val; };
+        setChk('nd30-chk', c.nd30);
+        setChk('nd30-hdr', c.nd30Header);
+        setChk('nd30-sub', c.showSub);
+        setChk('nd30-dt', c.showDate);
+        const g = host.querySelector('.nd30-gap'); if (g) g.value = String(c.gapRows || 5);
+    }
+
+    // Dựng đầu trang theo NĐ 30/2020/NĐ-CP hoặc gọn cho bản in A4 ngang (.pm-page)
+    function printHeaderHtml(profile, title, subHtml, year, orgUnitFallback) {
+        const cfg = load(profile);
+        let orgParent = 'BỆNH VIỆN PHỔI ĐỒNG NAI', orgUnit = orgUnitFallback || 'KHOA CC – HSTC – CĐ', place = 'Đồng Nai';
+        try {
+            const nd = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
+            if (nd.orgParent) orgParent = nd.orgParent;
+            if (nd.orgUnit) orgUnit = nd.orgUnit;
+            if (nd.place) place = nd.place;
+        } catch (e) {}
+        if (cfg.nd30Header) {
+            return `<div class="pm-head-nd">
+                <div class="pm-nd-l"><div class="org-p">${esc(orgParent)}</div><div class="org-u">${esc(orgUnit)}</div><div class="org-line"></div></div>
+                <div class="pm-title"><h1>${esc(title)}</h1><div>${subHtml}</div></div>
+                <div class="pm-nd-r"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><div class="tn">Độc lập - Tự do - Hạnh phúc</div><div class="tn-line"></div><div class="dt">${esc(place)}, ngày ...... tháng ...... năm ${year}</div></div>
+            </div>`;
+        }
+        return `<div class="pm-head"><div class="pm-org">${esc(orgParent)}<br>${esc(orgUnit)}</div>
+            <div class="pm-title"><h1>${esc(title)}</h1><div>${subHtml}</div></div><div class="pm-spacer"></div></div>`;
+    }
+
+    // Dựng khối chữ ký HTML chuẩn NĐ 30 cho cả bản in bảng (.pm-page) và văn bản NĐ 30 (.nd-sig / Word)
+    function printSigHtml(profile, employeesList, year, mode) {
+        const cfg = load(profile), signers = activeSigners(profile, employeesList);
+        if (!signers.length) return '';
+        let place = 'Đồng Nai';
+        try { const nd = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}'); if (nd.place) place = nd.place; } catch (e) {}
+        const gapMm = Math.max(12, (cfg.gapRows || 5) * 4);
+        const rightMost = signers[signers.length - 1];
+        const isDoc = mode === 'nd30';
+        const sigCell = it => {
+            const dateRow = cfg.showDate
+                ? `<div style="font-style:italic; font-size:${isDoc ? '12pt' : '8.5pt'}; min-height:4.2mm; margin-bottom:1mm;">${it === rightMost ? `${esc(place)}, ngày ...... tháng ...... năm ${year}` : '&nbsp;'}</div>`
+                : '';
+            if (isDoc) {
+                return `${dateRow}<div class="nd-sig-role">${esc(it.title)}</div>${it.sub ? `<div class="nd-sig-hint">${esc(it.sub)}</div>` : ''}<div class="nd-sig-space" style="height:${gapMm}mm;"></div><div class="nd-sig-name">${esc(it.name)}</div>`;
+            }
+            return `<div style="min-width:50mm; text-align:center;">${dateRow}<b>${esc(it.title)}</b>${it.sub ? `<i>${esc(it.sub)}</i>` : ''}<div style="height:${gapMm}mm"></div><b>${esc(it.name)}</b></div>`;
+        };
+        if (isDoc) {
+            // Word (.doc) tương thích tốt nhất với <table> 3 cột (Trái / Giữa / Phải) hoặc N cột đều
+            const allAuto = signers.every(x => x.pos === 'auto');
+            if (allAuto || signers.length >= 4) {
+                const w = Math.floor(100 / signers.length);
+                return `<table class="nd-sig"><tr>` + signers.map(it => `<td style="width:${w}%;">${sigCell(it)}</td>`).join('') + '</tr></table>';
+            }
+            const b = { left: [], center: [], right: [] };
+            signers.forEach(it => b[it.zone].push(it));
+            const cols = ['left', 'center', 'right'].map(z => {
+                if (!b[z].length) return '<td style="width:33%;"></td>';
+                if (b[z].length === 1) return `<td style="width:33%;">${sigCell(b[z][0])}</td>`;
+                return `<td style="width:33%;"><table style="width:100%; border-collapse:collapse;"><tr>${b[z].map(it => `<td style="border:none; text-align:center; vertical-align:top;">${sigCell(it)}</td>`).join('')}</tr></table></td>`;
+            });
+            return `<table class="nd-sig"><tr>${cols.join('')}</tr></table>`;
+        }
+        const allAuto = signers.every(x => x.pos === 'auto');
+        if (allAuto && signers.length >= 4) {
+            return `<div class="pm-sign" style="display:grid; grid-template-columns:repeat(${signers.length}, 1fr); gap:4mm; margin-top:4mm; padding:0 6mm;">${signers.map(sigCell).join('')}</div>`;
+        }
+        const buckets = { left: [], center: [], right: [] };
+        signers.forEach(it => buckets[it.zone].push(it));
+        return `<div class="pm-sign" style="display:grid; grid-template-columns:1fr 1fr 1fr; align-items:start; gap:4mm; margin-top:4mm; padding:0 8mm;">
+            <div style="display:flex; justify-content:flex-start; gap:8mm;">${buckets.left.map(sigCell).join('')}</div>
+            <div style="display:flex; justify-content:center; gap:8mm;">${buckets.center.map(sigCell).join('')}</div>
+            <div style="display:flex; justify-content:flex-end; gap:8mm;">${buckets.right.map(sigCell).join('')}</div>
+        </div>`;
+    }
+
+    // Tính dải cột Excel không chồng chéo theo độ rộng cột thực tế
+    function computeExcelSpans(items, colsArr) {
+        const K = items.length, cEnd = colsArr.length - 1;
+        if (!K) return [];
+        const cum = [0];
+        for (let c = 0; c <= cEnd; c++) cum.push(cum[c] + (colsArr[c].wch || 5));
+        const W = cum[cum.length - 1];
+        const colAtX = x => {
+            for (let c = 0; c <= cEnd; c++) if (cum[c + 1] >= x) return c;
+            return cEnd;
+        };
+        const halfW = Math.min(22, Math.max(12, (W / (2 * K)) - 2));
+        const spans = [];
+        items.forEach((it, i) => {
+            const cx = it.frac * W;
+            let c1 = colAtX(Math.max(0, cx - halfW));
+            let c2 = colAtX(Math.min(W, cx + halfW));
+            const minC1 = i === 0 ? 0 : spans[i - 1].c2 + 1;
+            const maxC2 = cEnd - (K - 1 - i);
+            if (c1 < minC1) { const shift = minC1 - c1; c1 = minC1; c2 = Math.min(maxC2, c2 + shift); }
+            if (c2 > maxC2) { const shift = c2 - maxC2; c2 = maxC2; c1 = Math.max(minC1, c1 - shift); }
+            if (c1 > c2) c1 = c2;
+            spans.push({ c1, c2, it });
+        });
+        return spans;
+    }
+
+    // Ghi khối chữ ký chuẩn NĐ 30 vào worksheet Excel, trả về { sr, lastR }
+    function writeExcel(profile, employeesList, boxFn, colsArr, startRow, year) {
+        const cfg = load(profile), signers = activeSigners(profile, employeesList);
+        if (!signers.length) return { sr: startRow, lastR: startRow };
+        let place = 'Đồng Nai';
+        try { const nd = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}'); if (nd.place) place = nd.place; } catch (e) {}
+        const spans = computeExcelSpans(signers, colsArr);
+        const sr = startRow + (cfg.showDate ? 1 : 0);
+        if (cfg.showDate) {
+            const lastSp = spans[spans.length - 1];
+            boxFn(sr - 1, lastSp.c1, sr - 1, lastSp.c2, `${place}, ngày ...... tháng ...... năm ${year}`, { sz: 12, i: true, border: false });
+        }
+        const subR = cfg.showSub ? sr + 1 : sr;
+        const nr = subR + (cfg.gapRows || 5);
+        spans.forEach(({ c1, c2, it }) => {
+            boxFn(sr, c1, sr, c2, it.title, { sz: 13, b: true, border: false });
+            if (cfg.showSub && it.sub) boxFn(subR, c1, subR, c2, it.sub, { sz: 11, i: true, border: false });
+            boxFn(nr, c1, nr, c2, it.name, { sz: 13, b: true, border: false });
+        });
+        return { sr, lastR: nr };
+    }
+
+    return { mount, load, activeSigners, printHeaderHtml, printSigHtml, writeExcel, toTitleNameVN, staffPool };
+})();
+
+const A5_SIG_KEY = 'a5_sig_cfg_v1';
+function a5LoadSigCfg() {
+    try { return Object.assign({ title: 'NGƯỜI CHẤM CÔNG', src: 'auto_cc', custom: '', align: 'right', showSub: true }, JSON.parse(localStorage.getItem(A5_SIG_KEY) || '{}')); }
+    catch (e) { return { title: 'NGƯỜI CHẤM CÔNG', src: 'auto_cc', custom: '', align: 'right', showSub: true }; }
+}
+function a5SaveSigCfg() {
+    const o = {
+        title: (document.getElementById('a5SigTitle')?.value || 'NGƯỜI CHẤM CÔNG').trim(),
+        src: document.getElementById('a5SigSrc')?.value || 'auto_cc',
+        custom: (document.getElementById('a5SigCustom')?.value || '').trim(),
+        align: document.getElementById('a5SigAlign')?.value || 'right',
+        showSub: !!document.getElementById('a5SigSub')?.checked,
+    };
+    try { localStorage.setItem(A5_SIG_KEY, JSON.stringify(o)); } catch (e) {}
+    return o;
+}
+function a5SyncSigUI() {
+    const cfg = a5LoadSigCfg();
+    const sel = document.getElementById('a5SigSrc'), pool = window.ND30Sig.staffPool(currentData);
+    if (sel) {
+        let h = `<option value="auto_cc">✨ Tự động: Người chấm công (ĐDHC)</option>`
+            + `<option value="auto_tk">✨ Tự động: Trưởng khoa (BSTK)</option>`
+            + `<option value="blank">— Để trống (ký tay) —</option>`
+            + `<option value="manual">✏️ Nhập tên khác…</option>`;
+        if (pool.length) {
+            h += '<optgroup label="👥 Chọn nhân viên trong khoa">'
+                + pool.map(nv => `<option value="emp:${escAttr(nv.ten)}">${esc(window.ND30Sig.toTitleNameVN(nv.ten))}${nv.cd ? ' (' + esc(nv.cd) + ')' : ''}</option>`).join('')
+                + '</optgroup>';
+        }
+        sel.innerHTML = h;
+        sel.value = [...sel.options].some(o => o.value === cfg.src) ? cfg.src : 'auto_cc';
+    }
+    if (document.getElementById('a5SigTitle')) document.getElementById('a5SigTitle').value = cfg.title || 'NGƯỜI CHẤM CÔNG';
+    if (document.getElementById('a5SigCustom')) document.getElementById('a5SigCustom').value = cfg.custom || '';
+    if (document.getElementById('a5SigAlign')) document.getElementById('a5SigAlign').value = cfg.align || 'right';
+    if (document.getElementById('a5SigSub')) document.getElementById('a5SigSub').checked = cfg.showSub !== false;
+    if (document.getElementById('a5SigCustomRow')) document.getElementById('a5SigCustomRow').style.display = (sel && sel.value === 'manual') ? '' : 'none';
+}
+['a5SigTitle', 'a5SigSrc', 'a5SigCustom', 'a5SigAlign', 'a5SigSub'].forEach(id => {
+    const ev = (id === 'a5SigTitle' || id === 'a5SigCustom') ? 'input' : 'change';
+    document.getElementById(id)?.addEventListener(ev, () => {
+        if (id === 'a5SigSrc' && document.getElementById('a5SigCustomRow')) {
+            document.getElementById('a5SigCustomRow').style.display = document.getElementById('a5SigSrc').value === 'manual' ? '' : 'none';
+        }
+        a5SaveSigCfg();
+    });
+});
+document.getElementById('btnPrint')?.addEventListener('click', () => { document.getElementById('printNgay1').value = ngayInput.value || todayStr(); document.getElementById('printNgay2Chk').checked = false; document.getElementById('printNgay2Row').style.display = 'none'; const d = parseNgay(document.getElementById('printNgay1').value); d.setDate(d.getDate() + 1); document.getElementById('printNgay2').value = formatNgayInput(d); a5SyncSigUI(); document.getElementById('printModal').style.display = 'flex'; });
 document.getElementById('btnPrintCancel')?.addEventListener('click', () => { document.getElementById('printModal').style.display = 'none'; });
 document.getElementById('printNgay2Chk')?.addEventListener('change', () => { document.getElementById('printNgay2Row').style.display = document.getElementById('printNgay2Chk').checked ? '' : 'none'; });
 
@@ -5001,14 +5541,24 @@ function buildGiayHtml(ngayStr, data) {
         }
     }
     
-    let ddhcRoles = (localStorage.getItem('roles_dd_hc') || 'ĐDHC').toUpperCase().split(',').map(s => s.trim());
-    let ddhcName = "";
-    for (let i = 0; i < data.length; i++) {
-        let cd = String(data[i].chucdanh || '').toUpperCase();
-        if (ddhcRoles.some(r => cd.includes(r) || cd === r)) { ddhcName = data[i].ten; break; }
-    }
-    
-    let signer = `<div class="giay-signer"><p style="font-style: italic; margin-bottom: 50px;">Người chấm công</p><p style="font-weight: bold; font-size: 15px;">${esc(ddhcName)}</p></div>`;
+    const a5Cfg = a5SaveSigCfg();
+    const roleMatch = (rolesStr) => {
+        const rs = String(rolesStr || '').toUpperCase().split(',').map(s => s.trim()).filter(Boolean);
+        for (let i = 0; i < data.length; i++) {
+            const cd = String(data[i].chucdanh || '').toUpperCase();
+            if (cd && rs.some(r => cd.includes(r) || cd === r)) return data[i].ten;
+        }
+        return '';
+    };
+    let sigName = '';
+    if (a5Cfg.src === 'auto_cc') sigName = window.ND30Sig.toTitleNameVN(roleMatch(localStorage.getItem('roles_dd_hc') || 'ĐDHC'));
+    else if (a5Cfg.src === 'auto_tk') sigName = window.ND30Sig.toTitleNameVN(roleMatch(localStorage.getItem('roles_bs_tk') || 'BSTK'));
+    else if (a5Cfg.src === 'blank') sigName = '';
+    else if (a5Cfg.src === 'manual') sigName = window.ND30Sig.toTitleNameVN(a5Cfg.custom);
+    else if (a5Cfg.src.startsWith('emp:')) sigName = window.ND30Sig.toTitleNameVN(a5Cfg.src.slice(4));
+    const sigTitle = String(a5Cfg.title || 'NGƯỜI CHẤM CÔNG').toLocaleUpperCase('vi-VN');
+    const flexJust = a5Cfg.align === 'left' ? 'flex-start' : (a5Cfg.align === 'center' ? 'center' : 'flex-end');
+    let signer = `<div class="giay-signer" style="display:flex; justify-content:${flexJust}; padding-right:${a5Cfg.align === 'right' ? '12px' : '0'};"><div style="text-align:center; min-width:150px;"><p style="font-weight:bold; margin:0; text-transform:uppercase;">${esc(sigTitle)}</p>${a5Cfg.showSub ? '<p style="font-style:italic; font-size:12px; margin:2px 0 0;">(Ký, ghi rõ họ tên)</p>' : ''}<div style="height:46px;"></div><p style="font-weight:bold; font-size:14px; margin:0;">${esc(sigName)}</p></div></div>`;
     
     return `<div class="giay-header"><strong>BV Phổi Đồng Nai – Khoa Cấp cứu</strong></div><h2 class="giay-title">GIẤY CHẤM CÔNG</h2><p class="giay-date">${ngayText}</p><div class="giay-body">${body}</div>${signer}`;
 }
@@ -5155,17 +5705,16 @@ function buildChamCongSheet(year, month, daysInMonth, employeesList) {
         put(cr, dayCol(d), c, { sz: 13, border: false, f: getDutySyms().map(k => `COUNTIF(${cl}${R0 + 1}:${cl}${lastEmp + 1},"${qf(k)}")`).join('+') || '0' });
     }
 
-    // ---- Chữ ký ----
-    const sg = cr + 2;
-    box(sg, 3, sg, 6, 'NGƯỜI CHẤM CÔNG', { sz: 11, b: true, border: false });
-    box(sg, 13, sg, 18, 'TRƯỞNG KHOA', { sz: 13, b: true, border: false });
-    box(sg, 25, sg, 30, 'THỦ TRƯỞNG ĐƠN VỊ', { sz: 13, b: true, border: false });
-    box(sg + 1, 3, sg + 1, 6, '(Ký, họ tên)', { sz: 13, i: true, border: false });
-    box(sg + 1, 13, sg + 1, 18, '(Ký, họ tên)', { sz: 13, i: true, border: false });
-    box(sg + 1, 26, sg + 1, 29, '(Ký, họ tên)', { sz: 13, i: true, border: false });
+    // ---- Độ rộng cột (tính trước để đặt đúng vị trí các cột chữ ký NĐ 30) ----
+    const cols = [{ wch: 5.3 }, { wch: 29 }];
+    for (let d = 1; d <= 31; d++) cols.push({ wch: 6 });
+    for (let k = 0; k < 3; k++) cols.push({ wch: 8.3 });
+
+    // ---- Chữ ký theo tùy chọn chuẩn NĐ 30/2020/NĐ-CP ----
+    const sigRes = window.ND30Sig.writeExcel('chamcong', employeesList, box, cols, cr + 2, year);
 
     // ---- Bảng ký hiệu chấm công ----
-    const L0 = lastEmp + 10;
+    const L0 = Math.max(lastEmp + 10, sigRes.lastR + 2);
     box(L0, 0, L0, 2, 'Ký hiệu chấm công:', { sz: 13, b: true, h: 'right', border: false });
     const legItems = getLegendItems(), half = Math.ceil(legItems.length / 2);
     const left = legItems.slice(0, half), right = legItems.slice(half);   // lấy từ sheet KyHieu
@@ -5175,11 +5724,8 @@ function buildChamCongSheet(year, month, daysInMonth, employeesList) {
     // ---- Kích thước, gộp ô ----
     const maxRow = Math.max(maxR, L0 + Math.max(left.length, right.length) + 1);
     const rows = []; const hts = [32.25, 30.75, 30.75, 18, 18, 18, 15.75];
-    for (let r = 0; r <= maxRow; r++) rows.push({ hpt: r < 7 ? hts[r] : (r >= R0 && r <= lastEmp) ? 24.75 : 16.5 });
+    for (let r = 0; r <= maxRow; r++) rows.push({ hpt: r < 7 ? hts[r] : (r >= R0 && r <= lastEmp) ? 24.75 : (r >= sigRes.sr && r <= sigRes.lastR ? 19.5 : 16.5) });
     ws['!rows'] = rows;
-    const cols = [{ wch: 5.3 }, { wch: 29 }];
-    for (let d = 1; d <= 31; d++) cols.push({ wch: 6 });
-    for (let k = 0; k < 3; k++) cols.push({ wch: 8.3 });
     ws['!cols'] = cols; ws['!merges'] = merges;
     ws['!margins'] = { left: 0, right: 0, top: 0, bottom: 0.157, header: 0, footer: 0 };
     ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: maxRow, c: MAXC } });
@@ -5244,7 +5790,7 @@ function buildChamCongPrintHtml(year, month, daysInMonth, employeesList) {
     for (let d = 1; d <= 31; d++) counts += `<span style="width:5.5mm">${d <= daysInMonth ? duty[d] : ''}</span>`;
     counts += '</div>';
 
-    const sign = `<div class="pm-sign"><div style="width:${offsetMm + 5.5 * 8}mm"><b>NGƯỜI CHẤM CÔNG</b><i>(Ký, họ tên)</i></div><div style="width:${5.5 * 11}mm"></div><div style="width:${5.5 * 8}mm"><b>TRƯỞNG KHOA</b><i>(Ký, họ tên)</i></div><div style="width:${5.5 * 6}mm"></div><div style="width:${5.5 * 9}mm"><b>THỦ TRƯỞNG ĐƠN VỊ</b><i>(Ký, họ tên)</i></div></div>`;
+    const sign = window.ND30Sig.printSigHtml('chamcong', employeesList, year, 'pm');
 
     const LEG = getLegendItems(), per = Math.ceil(LEG.length / 3);
     let legend = '<div class="pm-legend"><h4>Ký hiệu chấm công:</h4><div class="pm-legend-cols">';
@@ -5253,9 +5799,8 @@ function buildChamCongPrintHtml(year, month, daysInMonth, employeesList) {
     }
     legend += '</div></div>';
 
-    return `<div class="pm-page">
-        <div class="pm-head"><div class="pm-org">BỆNH VIỆN PHỔI ĐỒNG NAI<br>KHOA HSCC</div>
-        <div class="pm-title"><h1>BẢNG CHẤM CÔNG</h1><div><span>Tháng</span><span>${month}</span><span>Năm</span><span>${year}</span></div></div><div class="pm-spacer"></div></div>
+    const hdrHtml = window.ND30Sig.printHeaderHtml('chamcong', 'BẢNG CHẤM CÔNG', `<span>Tháng</span><span>${month}</span><span>Năm</span><span>${year}</span>`, year, 'KHOA CC – HSTC – CĐ');
+    return `<div class="pm-page">${hdrHtml}
         <table class="pm-tbl">${colgroup}<thead>${h1}${h2}${h3}${h4}</thead><tbody>${body}</tbody></table>
         ${counts}${sign}${legend}</div>`;
 }
@@ -5348,6 +5893,7 @@ document.getElementById('btnShowExportMonth')?.addEventListener('click', () => {
     let d = ngayInput.value ? parseNgay(ngayInput.value) : new Date();
     document.getElementById('thangExportFrom').value = `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
     document.getElementById('thangExportTo').value = `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+    window.ND30Sig.mount('chamcong', 'emSigHost');
 });
 document.getElementById('btnExportMonthCancel')?.addEventListener('click', () => document.getElementById('exportMonthModal').style.display = 'none');
 document.getElementById('btnExportMonthConfirm')?.addEventListener('click', async function() {
@@ -6061,254 +6607,6 @@ document.getElementById('btnBcClose')?.addEventListener('click', () => document.
 })();
 
 
-// ================= TÙY CHỌN CHỮ KÝ & VỊ TRÍ Ô KÝ (XUẤT TRỰC EXCEL & IN) =================
-const XT_SIG_STORE = 'xt_sig_cfg_v1';
-const XT_SIG_DEFAULT = () => ({
-    showSub: true,
-    showDate: false,
-    gapRows: 5,
-    slots: [
-        { on: true, pos: 'left',  title: 'Trưởng khoa',     source: 'auto_tk', name: '' },
-        { on: true, pos: 'right', title: 'Người chấm công', source: 'auto_cc', name: '' },
-        { on: false, pos: 'right', title: 'Thủ trưởng đơn vị', source: 'manual', name: '' },
-    ]
-});
-function xtLoadSigCfg() {
-    try {
-        const raw = JSON.parse(localStorage.getItem(XT_SIG_STORE) || 'null');
-        if (raw && Array.isArray(raw.slots) && raw.slots.length) {
-            return {
-                showSub: raw.showSub !== false,
-                showDate: !!raw.showDate,
-                gapRows: Math.max(3, Math.min(6, parseInt(raw.gapRows, 10) || 5)),
-                slots: raw.slots.map(s => ({
-                    on: s.on !== false,
-                    pos: ['auto', 'left', 'center', 'right'].includes(s.pos) ? s.pos : 'auto',
-                    title: String(s.title || ''),
-                    source: ['auto_tk', 'auto_cc', 'auto_pt', 'manual'].includes(s.source) ? s.source : 'manual',
-                    name: String(s.name || ''),
-                }))
-            };
-        }
-    } catch (e) {}
-    return XT_SIG_DEFAULT();
-}
-let xtSigCfg = xtLoadSigCfg();
-function xtSaveSigCfg() {
-    try { localStorage.setItem(XT_SIG_STORE, JSON.stringify(xtSigCfg)); } catch (e) {}
-}
-function xtResolveSigner(slot, employeesList) {
-    const srcList = (Array.isArray(employeesList) && employeesList.length) ? employeesList : (currentData || []);
-    const roleList = s => String(s || '').toUpperCase().split(',').map(x => x.trim()).filter(Boolean);
-    const findBy = roles => {
-        for (const nv of srcList) {
-            const cd = String(nv.chucdanh || nv.cd || '').toUpperCase();
-            if (cd && roles.some(r => cd === r || cd.includes(r))) return nv;
-        }
-        return null;
-    };
-    if (slot.source === 'auto_tk') {
-        const tk = findBy(roleList(rolesBsTkKhoa));
-        return tk ? `${String(tk.chucdanh || tk.cd || '').trim()} ${tk.ten}`.trim() : (slot.name || '');
-    }
-    if (slot.source === 'auto_cc') {
-        const cc = findBy(roleList(rolesDdHcKhoa));
-        return cc ? String(cc.ten || '').trim() : (slot.name || '');
-    }
-    if (slot.source === 'auto_pt') {
-        const pt = findBy(roleList(rolesDdPtKhoa));
-        return pt ? String(pt.ten || '').trim() : (slot.name || '');
-    }
-    return String(slot.name || '').trim();
-}
-// Sắp xếp và gán vị trí trực quan (0..1) + vùng (left/center/right) cho các ô chữ ký đang bật
-function xtActiveSigners(employeesList) {
-    const active = xtSigCfg.slots.filter(s => s.on);
-    const K = active.length;
-    if (!K) return [];
-    const autoFrac = (idx, n) => n === 1 ? 0.5 : (n === 2 ? (idx === 0 ? 0.16 : 0.84) : (n === 3 ? [0.15, 0.5, 0.85][idx] : (idx + 0.5) / n));
-    const explicitPos = { left: 0.14, center: 0.5, right: 0.86 };
-    const items = active.map((s, idx) => {
-        const frac = s.pos === 'auto' ? autoFrac(idx, K) : explicitPos[s.pos];
-        const zone = s.pos !== 'auto' ? s.pos : (frac < 0.34 ? 'left' : (frac > 0.66 ? 'right' : 'center'));
-        return {
-            title: String(s.title || '').trim(),
-            name: xtResolveSigner(s, employeesList),
-            pos: s.pos,
-            zone,
-            frac,
-            idx,
-        };
-    });
-    items.sort((a, b) => (a.frac - b.frac) || (a.idx - b.idx));
-    return items;
-}
-function xtFillStaffDatalist() {
-    const dl = document.getElementById('xtStaffNames'); if (!dl) return;
-    dl.innerHTML = (currentData || []).filter(r => r && r.ten).map(r => `<option value="${escAttr(r.ten)}">${esc(r.ten)}${r.chucdanh ? ' (' + esc(r.chucdanh) + ')' : ''}</option>`).join('');
-}
-function xtRenderSigPreview() {
-    const box = document.getElementById('xtSigPreview'), cntLbl = document.getElementById('xtSigCountLbl');
-    if (!box) return;
-    const items = xtActiveSigners(currentData);
-    if (cntLbl) cntLbl.textContent = items.length ? `${items.length} ô ký đang bật` : 'Không hiển thị ô ký';
-    if (!items.length) {
-        box.innerHTML = '<div style="text-align:center; color:#94a3b8; font-size:.76rem; padding:8px;">Tất cả ô chữ ký đang tắt.</div>';
-        return;
-    }
-    const zoneLbl = { left: 'Trái', center: 'Giữa', right: 'Phải' };
-    const allAuto = items.every(x => x.pos === 'auto');
-    const cardHtml = (it, isLastRight) => `<div class="xt-pv-card">
-        <span class="pv-pos">${zoneLbl[it.zone] || 'Tự động'}</span>
-        ${xtSigCfg.showDate && isLastRight ? '<div class="pv-date">Đồng Nai, ngày … tháng … năm …</div>' : ''}
-        <div class="pv-title">${esc(it.title || '(Chưa nhập tiêu đề)')}</div>
-        ${xtSigCfg.showSub ? '<div class="pv-sub">(Ký, họ tên)</div>' : ''}
-        <div class="pv-name">${esc(it.name || '(Để trống ký tay)')}</div>
-    </div>`;
-    if (allAuto && items.length >= 4) {
-        box.innerHTML = `<div class="xt-preview-grid" style="grid-template-columns:repeat(${items.length}, 1fr);">${items.map((it, i) => `<div class="xt-pv-zone" style="justify-content:center;">${cardHtml(it, i === items.length - 1)}</div>`).join('')}</div>`;
-        return;
-    }
-    const buckets = { left: [], center: [], right: [] };
-    items.forEach(it => buckets[it.zone].push(it));
-    const rightMost = items[items.length - 1];
-    const renderZone = (z, align) => `<div class="xt-pv-zone" style="justify-content:${align}; flex-wrap:wrap;">${buckets[z].map(it => cardHtml(it, it === rightMost)).join('')}</div>`;
-    box.innerHTML = `<div class="xt-preview-grid" style="grid-template-columns:1fr 1fr 1fr;">${renderZone('left', 'flex-start')}${renderZone('center', 'center')}${renderZone('right', 'flex-end')}</div>`;
-}
-function xtRenderSigTable() {
-    const tb = document.getElementById('xtSigTbody'); if (!tb) return;
-    xtFillStaffDatalist();
-    if (document.getElementById('xtSigSub')) document.getElementById('xtSigSub').checked = !!xtSigCfg.showSub;
-    if (document.getElementById('xtSigDate')) document.getElementById('xtSigDate').checked = !!xtSigCfg.showDate;
-    if (document.getElementById('xtSigGap')) document.getElementById('xtSigGap').value = String(xtSigCfg.gapRows || 5);
-    const n = xtSigCfg.slots.length;
-    tb.innerHTML = xtSigCfg.slots.map((s, i) => {
-        const autoPreview = s.source !== 'manual' ? xtResolveSigner(s, currentData) : '';
-        return `<tr data-i="${i}" class="${s.on ? '' : 'xt-off'}">
-            <td><input type="checkbox" class="xt-on" ${s.on ? 'checked' : ''} title="Hiện/ẩn ô chữ ký này"></td>
-            <td>
-                <div class="xt-mv">
-                    <button type="button" class="xt-up" ${i === 0 ? 'disabled' : ''} title="Dịch sang trái">◀</button>
-                    <select class="xt-pos" style="width:76px; padding:3px 2px;" title="Vị trí đặt ô chữ ký">
-                        <option value="left"${s.pos === 'left' ? ' selected' : ''}>Trái</option>
-                        <option value="center"${s.pos === 'center' ? ' selected' : ''}>Giữa</option>
-                        <option value="right"${s.pos === 'right' ? ' selected' : ''}>Phải</option>
-                        <option value="auto"${s.pos === 'auto' ? ' selected' : ''}>Tự động</option>
-                    </select>
-                    <button type="button" class="xt-dn" ${i === n - 1 ? 'disabled' : ''} title="Dịch sang phải">▶</button>
-                </div>
-            </td>
-            <td><input type="text" class="xt-title" list="xtSigTitles" value="${escAttr(s.title)}" placeholder="Vd: Trưởng khoa"></td>
-            <td style="text-align:left;">
-                <select class="xt-src" style="margin-bottom:${s.source === 'manual' ? '3px' : '0'};">
-                    <option value="auto_tk"${s.source === 'auto_tk' ? ' selected' : ''}>✨ Tự động: Trưởng khoa</option>
-                    <option value="auto_cc"${s.source === 'auto_cc' ? ' selected' : ''}>✨ Tự động: Người chấm công</option>
-                    <option value="auto_pt"${s.source === 'auto_pt' ? ' selected' : ''}>✨ Tự động: Phụ trách ĐD</option>
-                    <option value="manual"${s.source === 'manual' ? ' selected' : ''}>✏️ Chọn / Nhập tay</option>
-                </select>
-                ${s.source === 'manual'
-                    ? `<input type="text" class="xt-name" list="xtStaffNames" value="${escAttr(s.name)}" placeholder="Để trống nếu ký tay">`
-                    : `<div class="xt-auto-name">→ ${esc(autoPreview || '(Chưa tìm thấy trong DS)')}</div>`}
-            </td>
-            <td><button type="button" class="xt-del-btn" title="Xóa ô ký này">✕</button></td>
-        </tr>`;
-    }).join('');
-    xtRenderSigPreview();
-}
-document.getElementById('xtSigTbody')?.addEventListener('change', e => {
-    const tr = e.target.closest('tr[data-i]'); if (!tr) return;
-    const i = +tr.dataset.i, s = xtSigCfg.slots[i]; if (!s) return;
-    if (e.target.classList.contains('xt-on')) { s.on = e.target.checked; tr.classList.toggle('xt-off', !s.on); }
-    else if (e.target.classList.contains('xt-pos')) { s.pos = e.target.value; }
-    else if (e.target.classList.contains('xt-src')) { s.source = e.target.value; xtSaveSigCfg(); xtRenderSigTable(); return; }
-    xtSaveSigCfg(); xtRenderSigPreview();
-});
-document.getElementById('xtSigTbody')?.addEventListener('input', e => {
-    const tr = e.target.closest('tr[data-i]'); if (!tr) return;
-    const i = +tr.dataset.i, s = xtSigCfg.slots[i]; if (!s) return;
-    if (e.target.classList.contains('xt-title')) s.title = e.target.value;
-    else if (e.target.classList.contains('xt-name')) s.name = e.target.value;
-    xtSaveSigCfg(); xtRenderSigPreview();
-});
-document.getElementById('xtSigTbody')?.addEventListener('click', e => {
-    const tr = e.target.closest('tr[data-i]'); if (!tr) return;
-    const i = +tr.dataset.i;
-    if (e.target.closest('.xt-up') && i > 0) {
-        const tmp = xtSigCfg.slots[i - 1]; xtSigCfg.slots[i - 1] = xtSigCfg.slots[i]; xtSigCfg.slots[i] = tmp;
-        // Nếu cả 2 đang đặt cố định Trái/Giữa/Phải, tự hoán đổi luôn nhãn vị trí cho trực quan
-        const pA = xtSigCfg.slots[i - 1].pos, pB = xtSigCfg.slots[i].pos;
-        if (pA !== 'auto' && pB !== 'auto' && pA !== pB) { xtSigCfg.slots[i - 1].pos = pB; xtSigCfg.slots[i].pos = pA; }
-        xtSaveSigCfg(); xtRenderSigTable();
-    } else if (e.target.closest('.xt-dn') && i < xtSigCfg.slots.length - 1) {
-        const tmp = xtSigCfg.slots[i + 1]; xtSigCfg.slots[i + 1] = xtSigCfg.slots[i]; xtSigCfg.slots[i] = tmp;
-        const pA = xtSigCfg.slots[i].pos, pB = xtSigCfg.slots[i + 1].pos;
-        if (pA !== 'auto' && pB !== 'auto' && pA !== pB) { xtSigCfg.slots[i].pos = pB; xtSigCfg.slots[i + 1].pos = pA; }
-        xtSaveSigCfg(); xtRenderSigTable();
-    } else if (e.target.closest('.xt-del-btn')) {
-        if (xtSigCfg.slots.length <= 1) { xtSigCfg.slots[0].on = false; } else xtSigCfg.slots.splice(i, 1);
-        xtSaveSigCfg(); xtRenderSigTable();
-    }
-});
-document.querySelectorAll('#exportTrucModal button[data-xt-preset]').forEach(btn => btn.addEventListener('click', () => {
-    const k = btn.dataset.xtPreset;
-    if (k === 'tk_cc') {
-        xtSigCfg.slots = [
-            { on: true, pos: 'left',  title: 'Trưởng khoa',     source: 'auto_tk', name: '' },
-            { on: true, pos: 'right', title: 'Người chấm công', source: 'auto_cc', name: '' },
-        ];
-    } else if (k === 'cc_tk') {
-        xtSigCfg.slots = [
-            { on: true, pos: 'left',  title: 'Người chấm công', source: 'auto_cc', name: '' },
-            { on: true, pos: 'right', title: 'Trưởng khoa',     source: 'auto_tk', name: '' },
-        ];
-    } else if (k === 'cc_tk_gd') {
-        xtSigCfg.slots = [
-            { on: true, pos: 'left',   title: 'Người chấm công',   source: 'auto_cc', name: '' },
-            { on: true, pos: 'center', title: 'Trưởng khoa',       source: 'auto_tk', name: '' },
-            { on: true, pos: 'right',  title: 'Thủ trưởng đơn vị', source: 'manual',  name: '' },
-        ];
-    }
-    xtSaveSigCfg(); xtRenderSigTable();
-}));
-document.getElementById('btnXtSigAdd')?.addEventListener('click', () => {
-    if (xtSigCfg.slots.length >= 5) { alert('Tối đa 5 ô chữ ký trên một hàng.'); return; }
-    xtSigCfg.slots.push({ on: true, pos: 'auto', title: 'Phòng KHTH', source: 'manual', name: '' });
-    xtSaveSigCfg(); xtRenderSigTable();
-});
-document.getElementById('btnXtSigReset')?.addEventListener('click', () => {
-    xtSigCfg = XT_SIG_DEFAULT(); xtSaveSigCfg(); xtRenderSigTable();
-});
-document.getElementById('xtSigSub')?.addEventListener('change', function () { xtSigCfg.showSub = this.checked; xtSaveSigCfg(); xtRenderSigPreview(); });
-document.getElementById('xtSigDate')?.addEventListener('change', function () { xtSigCfg.showDate = this.checked; xtSaveSigCfg(); xtRenderSigPreview(); });
-document.getElementById('xtSigGap')?.addEventListener('change', function () { xtSigCfg.gapRows = parseInt(this.value, 10) || 5; xtSaveSigCfg(); });
-
-// Tính toán dải cột Excel không trùng nhau cho từng ô chữ ký theo độ rộng hiển thị thực tế
-function xtComputeExcelSpans(items, colsArr) {
-    const K = items.length, cEnd = colsArr.length - 1;
-    if (!K) return [];
-    const cum = [0];
-    for (let c = 0; c <= cEnd; c++) cum.push(cum[c] + (colsArr[c].wch || 5));
-    const W = cum[cum.length - 1];
-    const colAtX = x => {
-        for (let c = 0; c <= cEnd; c++) if (cum[c + 1] >= x) return c;
-        return cEnd;
-    };
-    const halfW = Math.min(20, Math.max(11, (W / (2 * K)) - 2));
-    const spans = [];
-    items.forEach((it, i) => {
-        const cx = it.frac * W;
-        let c1 = colAtX(Math.max(0, cx - halfW));
-        let c2 = colAtX(Math.min(W, cx + halfW));
-        const minC1 = i === 0 ? 0 : spans[i - 1].c2 + 1;
-        const maxC2 = cEnd - (K - 1 - i);
-        if (c1 < minC1) { const shift = minC1 - c1; c1 = minC1; c2 = Math.min(maxC2, c2 + shift); }
-        if (c2 > maxC2) { const shift = c2 - maxC2; c2 = maxC2; c1 = Math.max(minC1, c1 - shift); }
-        if (c1 > c2) c1 = c2;
-        spans.push({ c1, c2, it });
-    });
-    return spans;
-}
-
 // ================= XUẤT EXCEL BẢNG CHẤM TRỰC THEO FORM MẪU =================
 function buildChamTrucSheet(year, month, daysInMonth, employeesList) {
     const TNR = 'Times New Roman';
@@ -6498,24 +6796,7 @@ function buildChamTrucSheet(year, month, daysInMonth, employeesList) {
         box(nextR, 0, nextR, cEnd, 'Ghi chú: T = trực 24h · TN = trực ngày 12h · TĐ = trực đêm 12h. Nghỉ bù: Trực 24h = 1 ngày thường, ×2 (= 2 ngày) ngày lễ · Trực 12h (TN, TĐ) = 0,5 ngày thường, ×2 (= 1 ngày) ngày lễ. Tổng quy đổi (24h) = Tổng 24h + 0,5 × Tổng 12h.', { sz: 11, i: true, h: 'left', border: false });
         nextR += 1;
     }
-    const signers = xtActiveSigners(employeesList);
-    let lastR = nextR;
-    const sr = nextR + 1 + (xtSigCfg.showDate ? 1 : 0);
-    if (signers.length) {
-        const spans = xtComputeExcelSpans(signers, cols);
-        if (xtSigCfg.showDate) {
-            const lastSp = spans[spans.length - 1];
-            box(sr - 1, lastSp.c1, sr - 1, lastSp.c2, `Đồng Nai, ngày ...... tháng ...... năm ${year}`, { sz: 12, i: true, border: false });
-        }
-        const subR = xtSigCfg.showSub ? sr + 1 : sr;
-        const nr = subR + (xtSigCfg.gapRows || 5);
-        spans.forEach(({ c1, c2, it }) => {
-            box(sr, c1, sr, c2, it.title, { sz: 13, b: true, border: false });
-            if (xtSigCfg.showSub) box(subR, c1, subR, c2, '(Ký, họ tên)', { sz: 11, i: true, border: false });
-            box(nr, c1, nr, c2, it.name, { sz: 13, b: true, border: false });
-        });
-        lastR = nr;
-    }
+    const { sr, lastR } = window.ND30Sig.writeExcel('chamtruc', employeesList, box, cols, nextR + 1, year);
 
     // ---- Kích thước dòng ----
     const rows = []; const base = { 0: 30.75, 4: 15.75, 5: 15.75 };
@@ -6603,39 +6884,13 @@ function buildChamTrucPrintHtml(year, month, daysInMonth, employeesList) {
     const extraTot = has12h ? `${cf(sum.th12)}${cf(sum.t712)}${cf(sum.le12)}${cf(sum.tot12)}${cf(fmtT(sum.qd))}${cf(fmtT(sum.nb))}` : '';
     body += `<tr style="height:${rowH}mm"><td colspan="${2 + daysInMonth}" class="pm-sum" style="text-align:center;font-weight:bold;background:#f1f5f9">Tổng cộng</td>${cf(sum.th24)}${cf(sum.t724)}${cf(sum.le24)}${cf(sum.tot24)}${extraTot}</tr>`;
 
-    // ---- Khối chữ ký theo tùy chọn người dùng ----
-    const signers = xtActiveSigners(employeesList);
-    const sigGapMm = Math.max(12, (xtSigCfg.gapRows || 5) * 4);
-    let sign = '';
-    if (signers.length) {
-        const rightMost = signers[signers.length - 1];
-        const sigBlock = it => `<div style="min-width:48mm; text-align:center;">
-            ${xtSigCfg.showDate ? `<div style="font-style:italic; font-size:8.5pt; min-height:4.2mm; margin-bottom:1mm;">${it === rightMost ? `Đồng Nai, ngày ...... tháng ...... năm ${year}` : '&nbsp;'}</div>` : ''}
-            <b>${esc(it.title)}</b>${xtSigCfg.showSub ? '<i>(Ký, họ tên)</i>' : ''}
-            <div style="height:${sigGapMm}mm"></div>
-            <b>${esc(it.name)}</b>
-        </div>`;
-        const allAuto = signers.every(x => x.pos === 'auto');
-        if (allAuto && signers.length >= 4) {
-            sign = `<div class="pm-sign" style="display:grid; grid-template-columns:repeat(${signers.length}, 1fr); gap:4mm; margin-top:5mm; padding:0 6mm;">${signers.map(sigBlock).join('')}</div>`;
-        } else {
-            const buckets = { left: [], center: [], right: [] };
-            signers.forEach(it => buckets[it.zone].push(it));
-            sign = `<div class="pm-sign" style="display:grid; grid-template-columns:1fr 1fr 1fr; align-items:start; gap:4mm; margin-top:5mm; padding:0 10mm;">
-                <div style="display:flex; justify-content:flex-start; gap:8mm;">${buckets.left.map(sigBlock).join('')}</div>
-                <div style="display:flex; justify-content:center; gap:8mm;">${buckets.center.map(sigBlock).join('')}</div>
-                <div style="display:flex; justify-content:flex-end; gap:8mm;">${buckets.right.map(sigBlock).join('')}</div>
-            </div>`;
-        }
-    }
-
+    const sign = window.ND30Sig.printSigHtml('chamtruc', employeesList, year, 'pm');
     const noteHtml = has12h
         ? '<div style="font-size:8.5pt;font-style:italic;margin-top:2mm">Ghi chú: T = trực 24h · TN = trực ngày 12h · TĐ = trực đêm 12h. Nghỉ bù: Trực 24h = 1 ngày thường, ×2 (= 2) ngày lễ · Trực 12h (TN, TĐ) = 0,5 ngày thường, ×2 (= 1) ngày lễ. Quy đổi (24h) = Tổng 24h + 0,5 × Tổng 12h.</div>'
         : '';
+    const hdrHtml = window.ND30Sig.printHeaderHtml('chamtruc', 'BẢNG CHẤM TRỰC', `<span style="font-style:italic">Tháng ${month} Năm ${year}</span>`, year, 'KHOA CC – HSTC – CĐ');
 
-    return `<div class="pm-page">
-        <div class="pm-head"><div class="pm-org">BỆNH VIỆN PHỔI ĐỒNG NAI<br>KHOA BỆNH CẤP CỨU</div>
-        <div class="pm-title"><h1>BẢNG CHẤM TRỰC</h1><div style="font-style:italic">Tháng ${month} Năm ${year}</div></div><div class="pm-spacer"></div></div>
+    return `<div class="pm-page">${hdrHtml}
         <table class="pm-tbl">${colgroup}<thead>${h1}${h2}${h3}</thead><tbody>${body}</tbody></table>
         ${noteHtml}${sign}</div>`;
 }
@@ -6679,7 +6934,7 @@ document.getElementById('btnShowExportTruc')?.addEventListener('click', () => {
     let d = ngayInput.value ? parseNgay(ngayInput.value) : new Date();
     document.getElementById('thangExportTrucFrom').value = `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
     document.getElementById('thangExportTrucTo').value = `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
-    xtRenderSigTable();
+    window.ND30Sig.mount('chamtruc', 'xtSigHost');
 });
 document.getElementById('btnExportTrucCancel')?.addEventListener('click', () => document.getElementById('exportTrucModal').style.display = 'none');
 document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async function() {
@@ -11077,7 +11332,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 </style>
 
 <div id="ndPrintModal" class="print-modal-overlay" style="display:none; z-index:460;">
-  <div class="print-modal" style="max-width:640px; max-height:94vh; overflow-y:auto;">
+  <div class="print-modal xt-modal" style="max-width:780px; max-height:94vh; overflow-y:auto;">
     <h3 style="margin-top:0; color:#1e3a8a;">🖨️ In văn bản chuẩn Nghị định 30/2020/NĐ-CP</h3>
     <div style="font-size:.74rem; color:#475569; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:6px 9px; margin-bottom:8px; line-height:1.45;">
       Định dạng đúng thể thức hành chính: <b>Times New Roman</b>, khổ giấy <b>A4</b>, lề chuẩn (Trên 20mm · Dưới 20mm · Trái 30mm · Phải 15mm), Quốc hiệu – Tiêu ngữ, Cơ quan ban hành, Địa danh &amp; Ngày tháng, Khối chữ ký không ngắt trang. Thông tin đơn vị được tự động ghi nhớ cho các lần in sau.
@@ -11100,23 +11355,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     <label id="ndIncMaintWrap" style="display:none; align-items:center; gap:6px; font-size:.78rem; font-weight:700; color:#b91c1c; margin-top:8px; cursor:pointer;">
       <input type="checkbox" id="ndIncMaint" checked style="width:auto;"> Kèm bảng Lịch vệ sinh &amp; bảo dưỡng máy móc bên dưới lịch trực
     </label>
-    <div class="nd-sig-box">
-      <div style="font-size:.74rem; font-weight:800; color:#334155;">✍️ Khối chữ ký cuối trang (bỏ trống chức danh cột giữa nếu chỉ cần 2 chữ ký)</div>
-      <div class="nd-sig-grid">
-        <div>
-          <input type="text" id="ndSig1Role" placeholder="NGƯỜI LẬP BẢNG" style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:4px 6px; font-size:13px !important; margin-bottom:4px; font-weight:700;">
-          <input type="text" id="ndSig1Name" placeholder="Họ tên (có thể để trống)" style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:4px 6px; font-size:13px !important;">
-        </div>
-        <div>
-          <input type="text" id="ndSig2Role" placeholder="PHỤ TRÁCH ĐIỀU DƯỠNG" style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:4px 6px; font-size:13px !important; margin-bottom:4px; font-weight:700;">
-          <input type="text" id="ndSig2Name" placeholder="Họ tên (có thể để trống)" style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:4px 6px; font-size:13px !important;">
-        </div>
-        <div>
-          <input type="text" id="ndSig3Role" placeholder="TRƯỞNG KHOA" style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:4px 6px; font-size:13px !important; margin-bottom:4px; font-weight:700;">
-          <input type="text" id="ndSig3Name" placeholder="Họ tên (có thể để trống)" style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:4px 6px; font-size:13px !important;">
-        </div>
-      </div>
-    </div>
+    <div id="ndSigHost" style="margin-top:8px;"></div>
     <div class="print-modal-actions" style="flex-wrap:wrap;">
       <button type="button" id="ndCancel" class="btn-ghost-light">Đóng</button>
       <button type="button" id="ndDocBtn" class="btn btn-green" style="background:#2563eb;">📝 Tải Word (.doc)</button>
@@ -11205,9 +11444,6 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       orgParent: $('ndOrgParent').value.trim() || DEF_CFG.orgParent,
       orgUnit: $('ndOrgUnit').value.trim() || DEF_CFG.orgUnit,
       place: $('ndPlace').value.trim() || DEF_CFG.place,
-      sig1Role: $('ndSig1Role').value.trim(), sig1Name: $('ndSig1Name').value.trim(),
-      sig2Role: $('ndSig2Role').value.trim(), sig2Name: $('ndSig2Name').value.trim(),
-      sig3Role: $('ndSig3Role').value.trim(), sig3Name: $('ndSig3Name').value.trim(),
     };
     saveCfg(cfg);
 
@@ -11227,19 +11463,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       mainBody += buildMaintPrintHtml(curJob.maint);
     }
 
-    const sigs = [
-      { role: cfg.sig1Role, name: cfg.sig1Name },
-      { role: cfg.sig2Role, name: cfg.sig2Name },
-      { role: cfg.sig3Role, name: cfg.sig3Name },
-    ].filter((s) => s.role);
-    const sigHtml = sigs.length ? `<table class="nd-sig"><tr>` + sigs.map((s) =>
-      `<td style="width:${Math.floor(100 / sigs.length)}%;">
-        <div class="nd-sig-role">${esc(s.role.toUpperCase())}</div>
-        <div class="nd-sig-hint">(Ký, ghi rõ họ tên)</div>
-        <div class="nd-sig-space"></div>
-        <div class="nd-sig-name">${esc(s.name)}</div>
-      </td>`
-    ).join('') + `</tr></table>` : '';
+    const sigHtml = window.ND30Sig.printSigHtml('nd30doc', currentData, yy || new Date().getFullYear(), 'nd30');
 
     const baseCss = `
       * { box-sizing: border-box; }
@@ -11330,9 +11554,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     $('ndOrgParent').value = cfg.orgParent;
     $('ndOrgUnit').value = cfg.orgUnit;
     $('ndPlace').value = cfg.place;
-    $('ndSig1Role').value = cfg.sig1Role; $('ndSig1Name').value = cfg.sig1Name;
-    $('ndSig2Role').value = cfg.sig2Role; $('ndSig2Name').value = cfg.sig2Name;
-    $('ndSig3Role').value = cfg.sig3Role; $('ndSig3Name').value = cfg.sig3Name;
+    window.ND30Sig.mount('nd30doc', 'ndSigHost');
     $('ndDocTitle').value = curJob.title || 'LỊCH TRỰC';
     $('ndDocSub').value = curJob.subtitle || '';
     $('ndSoKyHieu').value = '';
