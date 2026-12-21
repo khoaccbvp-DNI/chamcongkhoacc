@@ -173,7 +173,8 @@
         .nv-du.neg { color:#dc2626; }
         .nv-du.zero { color:#ca8a04; }
         .nv-stt { font-size:.65rem; color:var(--muted); font-weight:700; padding-left:6px; }
-        .nv-truc { flex:1 1 0; min-width:0; padding:0 2px; text-align:center; font-size:.65rem; font-weight:700; color:#b45309; line-height:1.35; white-space:normal; }
+        .nv-truc { flex:1 1 0; min-width:0; padding:2px 4px; text-align:center; font-size:.65rem; font-weight:700; color:#b45309; line-height:1.35; white-space:normal; cursor:pointer; border-radius:6px; transition:background .15s; }
+        .nv-truc:hover { background:#f1f5f9; }
         .nv-truc:empty { display:none; }
         .nv-truc > span:not(.truc-sep) { white-space:nowrap; }
         .nv-bu { font-size:.65rem; font-weight:700; line-height:1.3; padding-left:6px; white-space:normal; }
@@ -2090,6 +2091,21 @@
     </div>
 </div>
 
+<div id="buDetailModal" class="print-modal-overlay" style="display:none; z-index:440;">
+    <div class="print-modal" style="max-width:620px; width:96vw; max-height:92vh; overflow:hidden; display:flex; flex-direction:column;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-shrink:0;">
+            <h3 id="buDetTitle" style="margin:0; text-align:left; font-size:.98rem; color:#1e40af;">📊 Chi tiết trực &amp; nghỉ bù</h3>
+            <button type="button" id="btnBuDetCloseTop" class="btn-ghost-light" style="padding:4px 10px;">✖</button>
+        </div>
+        <div id="buDetNote" style="display:none; font-size:.75rem; font-weight:700; color:#92400e; background:#fffbeb; border:1px solid #fcd34d; border-radius:7px; padding:5px 8px; margin-bottom:7px; flex-shrink:0;"></div>
+        <div id="buDetSummary" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(105px, 1fr)); gap:6px; margin-bottom:8px; flex-shrink:0;"></div>
+        <div id="buDetBody" style="flex:1 1 auto; min-height:120px; overflow:auto; border:1px solid var(--border); border-radius:8px; background:#fff;"></div>
+        <div class="print-modal-actions" style="flex-shrink:0; margin-top:8px; padding-top:8px;">
+            <button type="button" id="btnBuDetClose" class="btn-ghost-light" style="width:100%;">Đóng</button>
+        </div>
+    </div>
+</div>
+
 <div id="printMonthArea"></div>
 <div id="printArea" class="print-only"><div class="a5-sheet"><div class="a5-half" id="printHalf1"></div><div class="a5-half" id="printHalf2" style="display:none"></div></div></div>
 
@@ -3710,47 +3726,15 @@ function fitGridColumns() {
     gridCC.style.gridTemplateColumns = `repeat(auto-fill, minmax(min(${need}px, 100%), 1fr))`;
 }
 
-// ================= THỐNG KÊ SỐ NGÀY TRỰC TRONG THÁNG (hiện trên tên mỗi người) =================
+// ================= THỐNG KÊ SỐ NGÀY TRỰC & NGHỈ BÙ ĐỒNG BỘ (hiện trên thẻ nhân viên) =================
 let pendingTrucRefresh = false;
-let monthTrucCache = {}; // 'YYYY-MM' -> { time, stats: { [ten]: {le, thuong, t7cn, tong} } }
+let monthTrucCache = {}; // 'YYYY-MM' -> { time, year, month, daysInMonth, type, stats, byNorm }
 let currentTrucStats = {};
-const fmtSo = n => (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
-function duHtml(ten) { // "Dư" (dư tháng trước) - ẩn nếu trống hoặc 0
-    const row = currentData.find(r => r.ten === ten); if (!row) return '';
-    if (row.duTruoc === undefined || row.duTruoc === null || String(row.duTruoc).trim() === '') return '';
-    const t = Number(String(row.duTruoc).replace(',', '.'));
-    if (isNaN(t) || t === 0) return '';
-    return `<span class="du-truoc" title="Số ngày dư chuyển từ tháng trước">Dư trước: ${fmtSo(t)}</span>`;
-}
-function conHtml(ten) { // "Còn": âm -> "Âm" đỏ; đúng 0 -> đỏ đậm, to; còn lại -> xanh
-    const row = currentData.find(r => r.ten === ten); if (!row) return '';
-    if (row.du === undefined || row.du === null || String(row.du).trim() === '') return '';
-    const n = Number(String(row.du).replace(',', '.')); if (isNaN(n)) return '';
-    if (n < 0) return `<span class="bu-neg" title="Đang nợ ngày nghỉ bù">Âm: ${fmtSo(Math.abs(n))}</span>`;
-    return `<span class="${n === 0 ? 'bu-low' : 'bu-ok'}" title="Số ngày nghỉ bù còn lại trong tháng">Còn: ${fmtSo(n)}</span>`;
-}
-function buHtml(ten) { // dòng phía trên tên: Dư · Còn
-    return [duHtml(ten), conHtml(ten)].filter(Boolean).join('<span class="truc-sep"> · </span>');
-}
-function trucHtml(ten) {
-    const st = currentTrucStats[ten]; const parts = [];
-    if (st && st.tong) {
-        if (st.thuong) parts.push(`<span class="truc-thuong">Trực: ${fmtSo(st.thuong)}</span>`);
-        if (st.t7cn) parts.push(`<span class="truc-t7cn">T7CN: ${fmtSo(st.t7cn)}</span>`);
-        if (st.le) parts.push(`<span class="truc-le">Lễ: ${fmtSo(st.le)}</span>`);
-        parts.push(`<span class="truc-tong">Tổng: ${fmtSo(st.tong)}</span>`);
-    }
-    const du = duHtml(ten); if (du) parts.push(du);
-    const con = conHtml(ten); if (con) parts.push(con);
-    return parts.join('<span class="truc-sep"> · </span>');
-}
-function updateTrucBadges() {
-    gridCC.querySelectorAll('.nv-truc').forEach(el => { el.innerHTML = trucHtml(el.dataset.ten); });
-}
-// Ký hiệu TRỰC / TRỰC LỄ lấy từ cột "Trực" và "Trực lễ" của sheet KyHieu (Codechamcong.gs tự thêm 2 cột này, điền sẵn T / TL / TT).
-// Ký hiệu có đánh dấu "Trực lễ" tự được tính là trực. DUTY_FALLBACK chỉ dùng khi Apps Script CHƯA cập nhật (sheet chưa có cột Trực).
+const fmtSo = n => { const r = Math.round((Number(n) || 0) * 100) / 100; return (r < 0 ? '-' : '') + Math.abs(r).toLocaleString('vi-VN', { maximumFractionDigits: 2 }); };
+const round2Client = n => Math.round((Number(n) || 0) * 100) / 100;
+
+// Ký hiệu TRỰC / TRỰC LỄ lấy từ cột "Trực" và "Trực lễ" của bảng KyHieu.
 const DUTY_FALLBACK = { duty: ['T', 'TL', 'TT'], le: ['TL', 'TT'] };
-// Ký hiệu trực theo Xếp lịch: T = 24h · TN = 12h ngày · TĐ = 12h đêm (luôn tính là trực). Trọng số quy đổi: ca 12h = 0,5 trực (sửa số ở đây nếu cần)
 const DUTY_EXTRA = ['TN', 'TĐ'];
 const DUTY_W = { 'TN': 0.5, 'TĐ': 0.5 };
 function isDuty12Sym(v) {
@@ -3765,7 +3749,6 @@ const dutyW = v => {
     if (DUTY_W[u] !== undefined) return DUTY_W[u];
     return isDuty12Sym(u) ? 0.5 : 1;
 };
-// Số ngày nghỉ bù của 1 phiên trực: 24h = 1 (lễ x2 = 2); trực 12h (TN, TĐ) = 0,5 (lễ x2 = 1)
 function dutyBuDays(sym, isHoliday) {
     if (!isDutySym(sym)) return 0;
     const base = dutyW(sym);
@@ -3787,32 +3770,181 @@ function isLeSym(v) { return getDutyRules().le.has(String(v || '').trim().toUppe
 function isDutySym(v) { return getDutyRules().duty.has(String(v || '').trim().toUpperCase()); }
 function getDutySyms() { return getDutyRules().dutyList; }
 function getLeSyms() { return getDutyRules().leList; }
-const qf = k => String(k).replace(/"/g, '""');   // ký hiệu đặt trong chuỗi công thức Excel
+const qf = k => String(k).replace(/"/g, '""');
 function warnDutyFallbackOnce() {
     if (_dutyWarned || getDutyRules().fromSheet) return; _dutyWarned = true;
     alert('ℹ️ Danh mục ký hiệu chưa cấu hình cờ "Trực" / "Trực lễ". Tạm dùng T, TL, TT làm ký hiệu trực. Admin có thể cấu hình tại Admin → 🏷️ Danh mục.');
 }
-function tinhTrucThang(res, year, month) {
-    const daysInMonth = res.daysInMonth || new Date(year, month, 0).getDate();
+
+// Tính biến động nghỉ bù (+ hưởng / - dùng) của 1 ký hiệu (đồng bộ 100% với worker/src/du.js)
+function buCodeEffectClient(rawCode, isHoliday) {
+    const U = String(rawCode || '').trim().toUpperCase();
+    if (!U) return { earn: 0, use: 0, isDuty: false, w: 0, isLe: false };
+    if (isDutySym(U)) {
+        const w = dutyW(U), isLe = isLeSym(U) || !!isHoliday;
+        return { earn: isLe ? w * 2 : w, use: 0, isDuty: true, w, isLe };
+    }
+    if (U === 'N') return { earn: 0, use: 1, isDuty: false, w: 0, isLe: false };
+    if (U.includes('/')) {
+        const p = U.split('/').map(x => x.trim());
+        let earn = 0, use = 0, w = 0, isDuty = false, isLe = false;
+        p.slice(0, 2).forEach(half => {
+            if (!half) return;
+            if (half === 'N') use += 0.5;
+            else if (isDutySym(half) && isDuty12Sym(half)) {
+                const le = isLeSym(half) || !!isHoliday;
+                earn += le ? 1 : 0.5; w += 0.5; isDuty = true; if (le) isLe = true;
+            }
+        });
+        return { earn, use, isDuty, w, isLe };
+    }
+    return { earn: 0, use: 0, isDuty: false, w: 0, isLe: false };
+}
+
+function getDayTypeMap(year, month, daysInMonth) {
     const type = {};
     for (let d = 1; d <= daysInMonth; d++) {
         const dow = new Date(year, month - 1, d).getDay();
         const h = holidaysData[`${year}-${pad(month)}-${pad(d)}`];
         type[d] = h === 'le' ? 'le' : (h === 'nghi_bu' || (h !== 'lam_bu' && (dow === 0 || dow === 6))) ? 't7cn' : 'thuong';
     }
-    const stats = {};
-    (res.employees || res.data || []).forEach(nv => {
-        const dd = nv.days || nv.chamcong || {}; const st = { le: 0, thuong: 0, t7cn: 0, tong: 0, nghiBu: 0 };
-        for (let d = 1; d <= daysInMonth; d++) {
-            if (isDutySym(dd[d])) {
-                const w = dutyW(dd[d]), isLe = isLeSym(dd[d]) || type[d] === 'le';
-                st[isLe ? 'le' : type[d]] += w; st.tong += w;
-                st.nghiBu += isLe ? w * 2 : w;
-            }
+    return type;
+}
+
+function calcEmpMonthBreakdown(daysObj, ckDaysObj, year, month, daysInMonth, typeMap, duTruocVal, overrideDay, overrideCode) {
+    const st = { thuong: 0, t7cn: 0, le: 0, tong: 0, buDuoc: 0, buDung: 0, duTruoc: duTruocVal, du: null, items: [], hasOverride: false };
+    let running = (duTruocVal !== null && !isNaN(duTruocVal)) ? duTruocVal : 0;
+    for (let d = 1; d <= daysInMonth; d++) {
+        if (ckDaysObj && ckDaysObj[d]) continue;
+        const savedCode = String((daysObj && daysObj[d]) || '').trim();
+        const isOv = (overrideDay === d && overrideCode !== undefined);
+        const code = isOv ? String(overrideCode || '').trim() : savedCode;
+        if (isOv && code !== savedCode) st.hasOverride = true;
+        if (!code) continue;
+        const t = typeMap[d] || 'thuong';
+        const ef = buCodeEffectClient(code, t === 'le');
+        if (ef.isDuty && ef.w > 0) {
+            st[ef.isLe ? 'le' : t] = round2Client(st[ef.isLe ? 'le' : t] + ef.w);
+            st.tong = round2Client(st.tong + ef.w);
         }
-        stats[nv.ten] = st;
+        if (ef.earn > 0 || ef.use > 0) {
+            st.buDuoc = round2Client(st.buDuoc + ef.earn);
+            st.buDung = round2Client(st.buDung + ef.use);
+            running = round2Client(running + ef.earn - ef.use);
+            st.items.push({
+                d, ma: code, type: ef.isLe ? 'le' : t,
+                earn: ef.earn, use: ef.use, running,
+                unsaved: isOv && code !== savedCode
+            });
+        }
+    }
+    if (duTruocVal !== null && !isNaN(duTruocVal)) {
+        st.du = round2Client(duTruocVal + st.buDuoc - st.buDung);
+    }
+    return st;
+}
+
+function getCardSelectFor(ten) {
+    const nk = normNameSimple(ten);
+    return [...gridCC.querySelectorAll('.nv-select')].find(s => normNameSimple(s.dataset.ten) === nk) || null;
+}
+
+function liveEmpStats(ten) {
+    const nk = normNameSimple(ten);
+    const row = currentData.find(r => normNameSimple(r.ten) === nk);
+    const sel = getCardSelectFor(ten);
+    const curVal = sel ? sel.value : (row ? (row.kyhieu || '') : '');
+    const ym = (loadedDay || ngayInput.value || todayStr()).slice(0, 7);
+    const curDayNum = parseInt((loadedDay || ngayInput.value || '').slice(8, 10), 10) || 0;
+    const mc = monthTrucCache[ym];
+
+    const hasDuTruoc = row && row.duTruoc !== undefined && row.duTruoc !== null && String(row.duTruoc).trim() !== '';
+    const duTruocNum = hasDuTruoc ? Number(String(row.duTruoc).replace(',', '.')) : null;
+    const hasRowDu = row && row.du !== undefined && row.du !== null && String(row.du).trim() !== '';
+    const rowDuNum = hasRowDu ? Number(String(row.du).replace(',', '.')) : null;
+
+    if (mc && mc.byNorm && mc.byNorm[nk]) {
+        const rec = mc.byNorm[nk];
+        const st = calcEmpMonthBreakdown(
+            rec.days, rec.ckDays, mc.year, mc.month, mc.daysInMonth, mc.type,
+            (duTruocNum !== null && !isNaN(duTruocNum)) ? duTruocNum : null,
+            curDayNum, sel ? curVal : undefined
+        );
+        // Nếu chưa có duTruoc từ server, fallback về row.du + chênh lệch trực tiếp của ngày đang xem
+        if (st.du === null && rowDuNum !== null && !isNaN(rowDuNum)) {
+            const isLeToday = mc.type[curDayNum] === 'le';
+            const oldEf = buCodeEffectClient(row ? row.kyhieu : '', isLeToday);
+            const newEf = buCodeEffectClient(curVal, isLeToday);
+            st.du = round2Client(rowDuNum + (newEf.earn - newEf.use) - (oldEf.earn - oldEf.use));
+        }
+        return st;
+    }
+
+    // Khi dữ liệu cả tháng (GET month) đang tải: lấy số liệu từ server + điều chỉnh tức thời nếu người dùng đã đổi ô chọn
+    const fallbackSt = currentTrucStats[ten] ? Object.assign({}, currentTrucStats[ten]) : { thuong: 0, t7cn: 0, le: 0, tong: 0, buDuoc: 0, buDung: 0, items: [] };
+    fallbackSt.duTruoc = (duTruocNum !== null && !isNaN(duTruocNum)) ? duTruocNum : null;
+    if (rowDuNum !== null && !isNaN(rowDuNum)) {
+        const dayStr = loadedDay || ngayInput.value || todayStr();
+        const isLeToday = holidaysData[dayStr] === 'le';
+        const oldEf = buCodeEffectClient(row ? row.kyhieu : '', isLeToday);
+        const newEf = buCodeEffectClient(curVal, isLeToday);
+        fallbackSt.du = round2Client(rowDuNum + (newEf.earn - newEf.use) - (oldEf.earn - oldEf.use));
+    } else {
+        fallbackSt.du = null;
+    }
+    return fallbackSt;
+}
+
+function duHtml(ten, st) {
+    const t = st ? st.duTruoc : null;
+    if (t === null || t === undefined || isNaN(t) || t === 0) return '';
+    return `<span class="du-truoc" title="Số ngày dư chuyển từ tháng trước">Dư trước: ${fmtSo(t)}</span>`;
+}
+function conHtml(ten, st) {
+    const n = st ? st.du : null;
+    if (n === null || n === undefined || isNaN(n)) return '';
+    if (n < 0) return `<span class="bu-neg" title="Đang nợ ngày nghỉ bù — bấm để xem chi tiết từng ngày">Âm: ${fmtSo(Math.abs(n))}</span>`;
+    return `<span class="${n === 0 ? 'bu-low' : 'bu-ok'}" title="Số ngày nghỉ bù còn lại trong tháng — bấm để xem chi tiết từng ngày">Còn: ${fmtSo(n)}</span>`;
+}
+function buHtml(ten) {
+    const st = liveEmpStats(ten);
+    return [duHtml(ten, st), conHtml(ten, st)].filter(Boolean).join('<span class="truc-sep"> · </span>');
+}
+function trucHtml(ten) {
+    const st = liveEmpStats(ten); const parts = [];
+    if (st && st.tong) {
+        if (st.thuong) parts.push(`<span class="truc-thuong">Trực: ${fmtSo(st.thuong)}</span>`);
+        if (st.t7cn) parts.push(`<span class="truc-t7cn">T7CN: ${fmtSo(st.t7cn)}</span>`);
+        if (st.le) parts.push(`<span class="truc-le">Lễ: ${fmtSo(st.le)}</span>`);
+        parts.push(`<span class="truc-tong">Tổng: ${fmtSo(st.tong)}</span>`);
+    }
+    const du = duHtml(ten, st); if (du) parts.push(du);
+    const con = conHtml(ten, st); if (con) parts.push(con);
+    return parts.join('<span class="truc-sep"> · </span>');
+}
+function updateTrucBadgeFor(ten) {
+    const nk = normNameSimple(ten);
+    gridCC.querySelectorAll('.nv-truc').forEach(el => {
+        if (normNameSimple(el.dataset.ten) === nk) el.innerHTML = trucHtml(el.dataset.ten);
     });
-    return stats;
+}
+function updateTrucBadges() {
+    gridCC.querySelectorAll('.nv-truc').forEach(el => { el.innerHTML = trucHtml(el.dataset.ten); });
+}
+
+function tinhTrucThang(res, year, month) {
+    const daysInMonth = res.daysInMonth || new Date(year, month, 0).getDate();
+    const type = getDayTypeMap(year, month, daysInMonth);
+    const stats = {}, byNorm = {};
+    (res.employees || res.data || []).forEach(nv => {
+        if (!nv || !nv.ten) return;
+        const dd = nv.days || nv.chamcong || {};
+        const nk = normNameSimple(nv.ten);
+        byNorm[nk] = { ten: nv.ten, days: dd, ckDays: nv.ckDays || null };
+        const st = calcEmpMonthBreakdown(dd, nv.ckDays || null, year, month, daysInMonth, type, null, 0, undefined);
+        stats[nv.ten] = { le: st.le, thuong: st.thuong, t7cn: st.t7cn, tong: st.tong, nghiBu: st.buDuoc, buDuoc: st.buDuoc, buDung: st.buDung };
+    });
+    return { year, month, daysInMonth, type, stats, byNorm };
 }
 async function loadTrucStats(ngay, force) {
     if (!ngay) return;
@@ -3821,11 +3953,77 @@ async function loadTrucStats(ngay, force) {
     try {
         const res = await apiFetch('GET', 'month', { thang: ym });
         if (!res || !res.success || (!res.employees && !res.data)) return;
-        const stats = tinhTrucThang(res, +ym.slice(0, 4), +ym.slice(5, 7));
-        monthTrucCache[ym] = { time: Date.now(), stats };
-        if ((ngayInput.value || '').slice(0, 7) === ym) { currentTrucStats = stats; updateTrucBadges(); }
+        const parsed = tinhTrucThang(res, +ym.slice(0, 4), +ym.slice(5, 7));
+        monthTrucCache[ym] = Object.assign({ time: Date.now() }, parsed);
+        if ((ngayInput.value || '').slice(0, 7) === ym) { currentTrucStats = parsed.stats; updateTrucBadges(); }
     } catch (e) {}
 }
+
+// Mở hộp thoại giải trình chi tiết từng ngày trực & nghỉ bù khi bấm vào dòng số trực / Còn / Âm trên thẻ
+async function openBuDetailModal(ten) {
+    const modal = document.getElementById('buDetailModal'); if (!modal) return;
+    const dayStr = loadedDay || ngayInput.value || todayStr(), ym = dayStr.slice(0, 7);
+    const [yy, mm] = ym.split('-').map(Number);
+    document.getElementById('buDetTitle').textContent = `📊 Chi tiết trực & nghỉ bù · ${ten} (Tháng ${pad(mm)}/${yy})`;
+    document.getElementById('buDetNote').style.display = 'none';
+    document.getElementById('buDetSummary').innerHTML = '';
+    document.getElementById('buDetBody').innerHTML = '<div style="padding:24px; text-align:center; color:var(--primary); font-weight:700;">⏳ Đang tải dữ liệu cả tháng...</div>';
+    modal.style.display = 'flex';
+    if (!monthTrucCache[ym]) await loadTrucStats(dayStr, true);
+    const st = liveEmpStats(ten);
+    const duTruoc = (st.duTruoc !== null && !isNaN(st.duTruoc)) ? st.duTruoc : 0;
+    const duNow = (st.du !== null && !isNaN(st.du)) ? st.du : round2Client(duTruoc + (st.buDuoc || 0) - (st.buDung || 0));
+    if (st.hasOverride) {
+        const nt = document.getElementById('buDetNote');
+        nt.style.display = 'block';
+        nt.textContent = `⚡ Đang tính theo ký hiệu bạn vừa chọn ở ngày ${dayStr.split('-').reverse().join('/')} (chưa bấm Gửi báo công).`;
+    }
+    const chip = (val, lbl, color, bg) => `<div style="background:${bg}; border:1.5px solid ${color}; border-radius:8px; padding:6px 8px; text-align:center;">
+        <div style="font-size:1.05rem; font-weight:900; color:${color}; line-height:1.15;">${val}</div>
+        <div style="font-size:.68rem; font-weight:700; color:#334155; margin-top:2px;">${lbl}</div>
+    </div>`;
+    document.getElementById('buDetSummary').innerHTML =
+        chip(fmtSo(duTruoc), 'Dư tháng trước', '#7c3aed', '#f5f3ff')
+        + chip(`+${fmtSo(st.buDuoc || 0)}`, `Hưởng từ trực (${fmtSo(st.tong || 0)} tua)`, '#0f766e', '#f0fdfa')
+        + chip(`-${fmtSo(st.buDung || 0)}`, 'Nghỉ bù đã dùng', '#d97706', '#fffbeb')
+        + chip(duNow < 0 ? `Âm ${fmtSo(Math.abs(duNow))}` : `Còn ${fmtSo(duNow)}`, 'Số dư hiện tại', duNow < 0 ? '#dc2626' : (duNow === 0 ? '#b91c1c' : '#16a34a'), duNow < 0 ? '#fef2f2' : '#f0fdf4');
+
+    const typeLbl = { thuong: 'Ngày thường', t7cn: 'T7 / CN / Nghỉ bù lễ', le: '🌟 Ngày lễ (×2)' };
+    const items = st.items || [];
+    if (!items.length) {
+        document.getElementById('buDetBody').innerHTML = '<div style="padding:22px; text-align:center; color:#64748b; font-size:.82rem;">Trong tháng này chưa có ngày trực hoặc ngày nghỉ bù nào được chấm.</div>';
+        return;
+    }
+    const rowsHtml = items.map(it => {
+        const dow = THU[new Date(yy, mm - 1, it.d).getDay()];
+        const deltaNet = round2Client(it.earn - it.use);
+        const signTxt = deltaNet > 0 ? `+${fmtSo(deltaNet)}` : (deltaNet < 0 ? `-${fmtSo(Math.abs(deltaNet))}` : '0');
+        const signClr = deltaNet > 0 ? '#15803d' : (deltaNet < 0 ? '#dc2626' : '#64748b');
+        const khLbl = (KY_HIEU[it.ma] && KY_HIEU[it.ma].label) ? ` · ${KY_HIEU[it.ma].label}` : '';
+        return `<tr${it.unsaved ? ' style="background:#fffbeb;"' : ''}>
+            <td style="font-weight:700;">${pad(it.d)}/${pad(mm)} <span style="color:#64748b; font-weight:500;">(${dow})</span>${it.unsaved ? ' <span style="color:#d97706; font-size:.66rem;">● chưa lưu</span>' : ''}</td>
+            <td style="font-weight:800;">${esc(it.ma)}<span style="font-weight:500; color:#475569; font-size:.7rem;">${esc(khLbl)}</span></td>
+            <td>${typeLbl[it.type] || ''}</td>
+            <td style="font-weight:800; color:${signClr};">${signTxt}</td>
+            <td style="font-weight:800; color:${it.running < 0 ? '#dc2626' : '#0f172a'};">${it.running < 0 ? 'Âm ' + fmtSo(Math.abs(it.running)) : fmtSo(it.running)}</td>
+        </tr>`;
+    }).join('');
+    document.getElementById('buDetBody').innerHTML = `<table class="bc-table">
+        <thead><tr><th>Ngày</th><th>Ký hiệu</th><th>Loại ngày</th><th>Cộng / Trừ</th><th>Số dư</th></tr></thead>
+        <tbody>
+            <tr style="background:#f8fafc;"><td colspan="4" style="text-align:left; font-weight:700; color:#475569;">Số dư đầu tháng chuyển từ tháng trước</td><td style="font-weight:800; color:#7c3aed;">${fmtSo(duTruoc)}</td></tr>
+            ${rowsHtml}
+        </tbody>
+        <tfoot><tr>
+            <td colspan="3" style="text-align:left;">Tổng cộng: Trực thường ${fmtSo(st.thuong || 0)} · T7CN ${fmtSo(st.t7cn || 0)} · Lễ ${fmtSo(st.le || 0)}</td>
+            <td style="color:#0f766e;">+${fmtSo(st.buDuoc || 0)} / -${fmtSo(st.buDung || 0)}</td>
+            <td style="color:${duNow < 0 ? '#dc2626' : '#16a34a'};">${duNow < 0 ? 'Âm ' + fmtSo(Math.abs(duNow)) : fmtSo(duNow)}</td>
+        </tr></tfoot>
+    </table>`;
+}
+document.getElementById('btnBuDetClose')?.addEventListener('click', () => { document.getElementById('buDetailModal').style.display = 'none'; });
+document.getElementById('btnBuDetCloseTop')?.addEventListener('click', () => { document.getElementById('buDetailModal').style.display = 'none'; });
+document.getElementById('buDetailModal')?.addEventListener('click', e => { if (e.target.id === 'buDetailModal') e.target.style.display = 'none'; });
 
 function renderGrid() {
     fitGridColumns();
@@ -3869,15 +4067,19 @@ function renderGrid() {
           
         const pick = card.querySelector('.nv-pick');
         pick.addEventListener('change', function() { card.classList.toggle('picked', this.checked); updatePickCount(); });
+        card.querySelector('.nv-truc')?.addEventListener('click', e => {
+            e.stopPropagation();
+            openBuDetailModal(row.ten);
+        });
         card.addEventListener('click', e => {
-            if (!gridCC.classList.contains('pick-mode') || e.target.closest('select, .nv-pick')) return;
+            if (!gridCC.classList.contains('pick-mode') || e.target.closest('select, .nv-pick, .nv-truc')) return;
             pick.checked = !pick.checked; pick.dispatchEvent(new Event('change'));
         });
         card.querySelector('select').addEventListener('change', function() {
             const c = KY_HIEU[this.value]?.color;
             if (c) { card.classList.add('done'); card.style.setProperty('--card-color', c); } 
             else { card.classList.remove('done'); card.style.removeProperty('--card-color'); }
-            updateCount(); refreshDoiTruc();
+            updateCount(); refreshDoiTruc(); updateTrucBadgeFor(this.dataset.ten);
         });
         fragment.appendChild(card);
     });
@@ -4119,7 +4321,7 @@ btnSaveBottom?.addEventListener('click', async () => {
         
         if (res.success) { 
             isLocked = true; document.querySelectorAll('.nv-select').forEach(s => s.disabled = true); syncBulkBar();
-            delete monthDataCache[ngayInput.value.slice(0, 7)];
+            const _ymSaved = ngayInput.value.slice(0, 7); delete monthDataCache[_ymSaved]; delete monthTrucCache[_ymSaved]; if (typeof bcMonthCache === 'object') delete bcMonthCache[_ymSaved];
             const gbDay = ngayInput.value;
             // Đẩy giao ban chạy NỀN, không bắt người dùng chờ; xong sẽ cập nhật dòng thông báo
             const gbFuture = gbDay > todayStr();   // chấm công cho ngày SAU hôm nay: KHÔNG đẩy báo cáo giao ban / báo cáo P. Điều dưỡng (hôm nay và ngày trước vẫn đẩy bình thường)
@@ -6008,7 +6210,24 @@ const BC_EXTRA = [
     { k: 'bhxh', t: 'Nghỉ BHXH', c: '#be185d' }, { k: 'rieng', t: 'Phép tang/cưới', c: '#64748b' }, { k: 'kl', t: 'Không lương', c: '#dc2626' }
 ];
 const bcIsTrucLe = v => isLeSym(v);
-function bcWeight(k) { const K = String(k || '').trim().toUpperCase(); return BC_W[K] || (isDutySym(K) ? { lv: 1 } : undefined); }
+function bcWeight(k) {
+    const K = String(k || '').trim().toUpperCase();
+    if (!K) return undefined;
+    if (BC_W[K]) return BC_W[K];
+    if (isDutySym(K)) return { lv: 1 };
+    if (K.includes('/')) {
+        const p = K.split('/').map(x => x.trim()).filter(Boolean);
+        if (p.length === 2) {
+            const out = {};
+            p.forEach(half => {
+                const hw = BC_W[half] || (isDutySym(half) ? { lv: 1 } : null);
+                if (hw) for (const x in hw) out[x] = (out[x] || 0) + hw[x] * 0.5;
+            });
+            if (Object.keys(out).length) return out;
+        }
+    }
+    return undefined;
+}
 const BC_GROUPS = [{ k: 'lv', t: 'Làm việc' }, { k: 'phep', t: 'Nghỉ phép' }, { k: 'bu', t: 'Nghỉ bù' }, { k: 'ct', t: 'Công tác' }, { k: 'hoc', t: 'Đi học' }, { k: 'bhxh', t: 'Nghỉ BHXH' }, { k: 'rieng', t: 'Phép tang/cưới' }, { k: 'kl', t: 'Không lương' }];
 function bcFillSymbols() {
     const box = document.getElementById('bcSymList'); if (!box) return;
