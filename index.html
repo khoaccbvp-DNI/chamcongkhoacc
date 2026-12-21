@@ -119,6 +119,7 @@
         body.ft-off-hdr_xep_lich #btnHeaderXepLich { display:none !important; }
         body.ft-off-hdr_thong_bao #btnThongBao { display:none !important; }
         body.ft-off-tb_banner #tbBar { display:none !important; }
+        body.ft-off-remind_tb .rm-grp-tb, body.ft-off-remind_tb .rm-sep-tb { display:none !important; }
         body.ft-off-giao_ban #gbPanel { display:none !important; }
         body.ft-off-xem_cong_thang #btnViewMonthAll { display:none !important; }
         body.ft-off-in_bao_cong #btnPrint { display:none !important; }
@@ -239,6 +240,7 @@
         .ck-row .ck-tag.di { background:#fee2e2; color:#b91c1c; } .ck-row .ck-tag.den { background:#dcfce7; color:#166534; }
         .ck-row button { margin-left:auto; border:1px solid #fca5a5; background:#fff; color:#b91c1c; border-radius:6px; padding:1px 7px; font-size:.68rem; font-weight:700; cursor:pointer; }
         .nv-dt { font-size:.68rem; font-weight:800; color:#b45309; background:#fef3c7; border:1px solid #fcd34d; border-radius:6px; padding:1px 6px; line-height:1.35; }
+        .nv-tr { font-size:.67rem; font-weight:800; color:#0f766e; background:#f0fdfa; border:1px solid #99f6e4; border-radius:6px; padding:1px 6px; line-height:1.35; }
         .nv-card.dt-changed { outline:2px dashed #f59e0b; outline-offset:-2px; }
         #doiTrucBar { margin:6px 0; padding:7px 10px; border-radius:8px; font-size:.78rem; line-height:1.45; display:none; }
         #doiTrucBar.info { display:block; background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; }
@@ -647,8 +649,15 @@
         .rm-chip { border:1.5px solid #dc2626; background:#fff; color:#b91c1c; border-radius:14px; padding:2px 9px; font-size:.76rem; font-weight:800; cursor:pointer; }
         .rm-chip.partial { border-color:#ea580c; color:#c2410c; }
         .rm-chip.today { background:#dbeafe; border-color:#2563eb; color:#1d4ed8; }
+        .rm-chip.tb-kd-exp { background:#fef2f2; border-color:#b91c1c; color:#991b1b; }
+        .rm-chip.tb-kd-soon { background:#fff7ed; border-color:#d97706; color:#9a3412; }
+        .rm-chip.tb-vs-over { background:#fef2f2; border-color:#dc2626; color:#b91c1c; }
+        .rm-chip.tb-vs-now { background:#eff6ff; border-color:#0284c7; color:#0369a1; }
+        .rm-chip.tb-dc-over { background:#f5f3ff; border-color:#7c3aed; color:#5b21b6; }
         .rm-chip:hover { filter:brightness(.95); }
-        .rm-close { background:transparent; border:none; font-size:1rem; cursor:pointer; color:#92400e; padding:0 4px; }
+        .rm-grp { display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap; }
+        .rm-sep { width:1.5px; height:18px; background:#f59e0b; opacity:.55; margin:0 4px; }
+        .rm-close { background:transparent; border:none; font-size:1rem; cursor:pointer; color:#92400e; padding:0 4px; margin-left:auto; }
     </style>
 </head>
 <body>
@@ -879,6 +888,14 @@
                 <div style="flex:1;"><div style="font-size:0.65rem; color:#475569; margin-bottom:2px;">Hành chính (Ẩn)</div><input type="text" id="adminRolesDdHc" style="width:100%; border:1px solid var(--border); text-align:center; padding:4px;"></div>
                 <div style="flex:1;"><div style="font-size:0.65rem; color:#475569; margin-bottom:2px;">Phụ trách (Ẩn)</div><input type="text" id="adminRolesDdPt" style="width:100%; border:1px solid var(--border); text-align:center; padding:4px;"></div>
             </div>
+            <div id="adminTrucRiengBox" style="background:#fff; border:1px solid #99f6e4; border-radius:7px; padding:7px 8px; margin-top:8px;">
+                <div style="font-size:0.72rem; font-weight:800; color:#0f766e; margin-bottom:4px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                    <span>🏥 Lịch trực riêng (trực bệnh viện / bên ngoài)</span>
+                    <span id="adminTrucRiengCount" style="font-size:0.68rem; color:#64748b;"></span>
+                </div>
+                <div id="adminTrucRiengList" style="display:flex; flex-direction:column; gap:4px; max-height:210px; overflow-y:auto; font-size:0.76rem;"></div>
+                <div style="font-size:0.66rem; color:#64748b; margin-top:4px;">Tích chọn nhân sự trực theo lịch riêng của bệnh viện / bên khác (không nằm trong bảng xếp lịch của khoa, vd: trực lãnh đạo, trực ngoại viện…). Khi chấm trực cho người này sẽ <b>không báo đổi trực / trực ngoài lịch</b>.</div>
+            </div>
             </div></div>
             <div class="ft-cfg-box" id="adminFeatureBox">
                 <div class="ft-cfg-head">
@@ -890,7 +907,7 @@
                     </span>
                 </div>
                 <div class="ft-cfg-groups" id="adminFeatureList"></div>
-                <div style="font-size:.67rem; color:#64748b; margin-top:5px;">Bật/tắt xem thử trực tiếp ngay trên giao diện; bấm <b>Lưu cài đặt</b> bên dưới để lưu lên máy chủ D1 cho toàn bộ máy trong khoa.</div>
+                <div style="font-size:.67rem; color:#64748b; margin-top:5px;">Các nút có nhãn <b>theo quyền</b> vẫn <b>luôn hiển thị</b> đối với Admin và tài khoản được cấp quyền tương ứng, kể cả khi tắt công tắc chung. Bấm <b>Lưu cài đặt</b> để lưu lên D1 cho toàn khoa.</div>
             </div>
             <button id="btnSaveSettings" class="btn btn-green" style="width:100%; margin-top:8px; padding:7px;">💾 Lưu cài đặt</button>
         </div>
@@ -1157,11 +1174,46 @@
                 </label>
                 <button id="btnDbExportJson" class="btn btn-green" type="button" style="width:100%; padding:7px; background:#0891b2; margin-top:4px;">⬇️ Tải bản sao lưu D1 (.json)</button>
             </div>
-            <div style="background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:10px; border:1px solid #e2e8f0;">
-                <div style="font-weight:800; font-size:0.85rem; margin-bottom:6px; color:#334155; border-bottom:1px solid #e2e8f0; padding-bottom:5px;">🛡️ Sao lưu tự động &amp; Khôi phục D1</div>
-                <div class="emp-hint" style="color:#334155; line-height:1.5;">
-                    • <b>D1 Time Travel (mặc định):</b> Cloudflare tự giữ lịch sử khôi phục về từng phút trong <b>7 ngày</b> gần nhất.<br>
-                    • <b>Sao lưu file .sql tự động:</b> Đặt lịch chạy file <code>worker/tools/backup.sh</code> trên máy tính/NAS của khoa để tự xuất <code>.sql</code> hằng ngày (giữ 30 bản gần nhất).
+            <div class="db-rst-box" id="dbRestoreCard">
+                <div style="font-weight:800; font-size:0.85rem; margin-bottom:6px; color:#9a3412; border-bottom:1px solid #fed7aa; padding-bottom:5px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <span>♻️ Khôi phục (Restore) từ file sao lưu .json</span>
+                    <span style="font-size:0.68rem; font-weight:800; color:#9a3412; background:#ffedd5; padding:1px 7px; border-radius:999px;">Chỉ Admin</span>
+                </div>
+                <div class="emp-hint" style="color:#7c2d12; line-height:1.45;">
+                    Nạp ngược file <code>chamcong_d1_backup_*.json</code> đã tải về máy. Hệ thống sẽ <b>xem trước số dòng từng bảng</b> và so sánh với D1 hiện tại để bạn xác nhận trước khi ghi.
+                </div>
+                <input type="file" id="dbRestoreFile" accept=".json,application/json" style="display:none;">
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                    <button id="btnDbRestorePick" class="btn btn-green" type="button" style="flex:1; padding:7px; background:#ea580c;">📂 Chọn file sao lưu (.json) để xem trước</button>
+                </div>
+                <div id="dbRestorePreview" class="db-rst-preview" style="display:none;">
+                    <div id="dbRestoreMeta" style="font-size:0.75rem; color:#0f172a; line-height:1.45; margin-bottom:6px;"></div>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:5px;">
+                        <select id="dbRestoreMode" style="flex:1; min-width:190px; border:1px solid #fdba74; border-radius:6px; padding:4px 6px; font-size:13px !important; font-weight:700; color:#0f172a; background:#fff;">
+                            <option value="replace">♻️ Khôi phục nguyên trạng (Xóa cũ, nạp mới các bảng đã chọn)</option>
+                            <option value="merge">➕ Gộp dữ liệu (Giữ dữ liệu hiện có, ghi đè dòng trùng khóa)</option>
+                        </select>
+                        <button type="button" id="btnDbRstAll" class="btn-ghost-light" style="padding:3px 7px; font-size:0.7rem; border:1px solid #cbd5e1;">Chọn hết</button>
+                        <button type="button" id="btnDbRstSafe" class="btn-ghost-light" style="padding:3px 7px; font-size:0.7rem; border:1px solid #86efac; color:#166534; background:#f0fdf4;" title="Chọn tất cả bảng nghiệp vụ, giữ nguyên bảng accounts hiện tại">An toàn (trừ TK)</button>
+                        <button type="button" id="btnDbRstNone" class="btn-ghost-light" style="padding:3px 7px; font-size:0.7rem; border:1px solid #cbd5e1;">Bỏ chọn</button>
+                    </div>
+                    <div class="db-rst-tbl-wrap" id="dbRestoreTblWrap"></div>
+                    <div style="font-size:0.7rem; color:#9a3412; margin-bottom:5px;">💡 Mặc định <b>bỏ tích bảng <code>accounts</code></b> để tránh mất quyền đăng nhập hiện tại. Chỉ tích chọn nếu bạn muốn khôi phục cả danh sách tài khoản &amp; mật khẩu.</div>
+                    <label style="display:flex; align-items:flex-start; gap:6px; font-size:0.74rem; font-weight:700; color:#b91c1c; cursor:pointer; background:#fef2f2; border:1px solid #fecaca; border-radius:6px; padding:5px 7px;">
+                        <input type="checkbox" id="dbRestoreConfirmChk" style="margin-top:2px; cursor:pointer;">
+                        <span>Tôi đã kiểm tra kỹ số dòng các bảng ở trên và xác nhận ghi dữ liệu khôi phục lên Cloudflare D1.</span>
+                    </label>
+                    <div id="dbRestoreProgWrap" style="display:none;">
+                        <div class="db-rst-prog"><div id="dbRestoreProgBar"></div></div>
+                        <div id="dbRestoreProgTxt" style="font-size:0.72rem; font-weight:700; color:#9a3412;"></div>
+                    </div>
+                    <div style="display:flex; gap:6px; margin-top:6px;">
+                        <button type="button" id="btnDbRestoreCancel" class="btn-ghost-light" style="padding:6px 12px;">Hủy</button>
+                        <button type="button" id="btnDbRestoreGo" class="btn btn-green" style="flex:1; background:#dc2626; padding:6px 12px;" disabled>♻️ Xác nhận &amp; Khôi phục ngay</button>
+                    </div>
+                </div>
+                <div class="emp-hint" style="color:#64748b; line-height:1.4; margin-top:7px; margin-bottom:0; border-top:1px dashed #fed7aa; padding-top:5px;">
+                    🛡️ <b>Sao lưu tầng máy chủ:</b> Cloudflare D1 Time Travel tự giữ lịch sử khôi phục về từng phút trong <b>7 ngày</b>; đặt lịch chạy <code>worker/tools/backup.sh</code> trên NAS/PC để xuất file <code>.sql</code> hằng ngày.
                 </div>
             </div>
         </div>
@@ -1427,6 +1479,7 @@
                 <div class="xl-help-body">Ca 12h: bấm ô trống = ☀️ Ngày (đầy thì sang 🌙 Đêm) · bấm lại ô đã chọn: Ngày → Đêm → xóa · mỗi tua (ngày / đêm) tối đa theo “Số người/tua”; người 24h chiếm 1 chỗ ở cả hai tua · 🏖️ <b>Phép (P)</b>: bấm từng ô lẻ · <b>📋 Dài ngày</b> (góc trên): nhập <b>Từ ngày → Đến ngày</b> cho <b>Tăng cường, Hậu sản, Phép, Đi học, Công tác…</b> (tự hiện trên Xếp lịch, Lịch trực và tự điền vào Chấm công ngày thường) · <b>ĐDHC</b> đã được đưa vào tab Điều dưỡng để xếp khi cần.</div>
             </details>
         </div>
+        <div id="xlBalanceBar" class="xl-bal-bar"></div>
         <div id="xlGrid" class="xl-grid-wrap"></div>
         <div id="xlPhepBox"></div>
         <details id="xlXferBox" class="xl-xfer-wrap" style="display:none;">
@@ -1728,7 +1781,39 @@
 .xl-t td.dn-OT { background:#f1f5f9; color:#334155; }
 .xl-t td.dn-cell { font-weight:800; cursor:pointer; }
 .xl-t td.bad { outline:3px solid #f59e0b !important; outline-offset:-3px; }
-.xl-t td.warn { outline:2px solid #dc2626; outline-offset:-2px; }
+.xl-t td.warn { outline:2.5px solid #dc2626; outline-offset:-2.5px; box-shadow:inset 0 0 0 1px rgba(220,38,38,.25); }
+.xl-t td.warn-near { outline:2px dashed #ea580c; outline-offset:-2px; }
+.xl-t th.le { background:#d97706 !important; color:#fff !important; }
+.xl-t td.le { background:#fffbeb; }
+.xl-t td.col-wl { min-width:68px; font-size:0.68rem; font-weight:800; white-space:nowrap; background:#f8fafc; color:#334155; }
+.xl-wl-pill { display:inline-block; padding:1px 5px; border-radius:999px; font-size:0.65rem; font-weight:800; line-height:1.25; }
+.xl-wl-we { background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; }
+.xl-wl-high { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+.xl-wl-low { background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; }
+.xl-wl-le { background:#fef3c7; color:#b45309; border:1px solid #fcd34d; margin-left:2px; }
+.xl-wl-warn { background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; margin-left:2px; cursor:pointer; }
+.xl-wl-near { background:#ffedd5; color:#c2410c; border:1px solid #fdba74; margin-left:2px; cursor:pointer; }
+.xl-bal-bar { margin:0 0 6px; padding:6px 9px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; font-size:0.74rem; line-height:1.45; display:flex; flex-direction:column; gap:4px; flex-shrink:0; }
+.xl-bal-bar:empty { display:none; }
+.xl-bal-row { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+.xl-bal-chip { display:inline-flex; align-items:center; gap:3px; padding:1px 7px; border-radius:999px; font-size:0.71rem; font-weight:800; background:#fff; border:1px solid #cbd5e1; color:#334155; }
+.xl-bal-chip.ok { background:#f0fdf4; border-color:#86efac; color:#166534; }
+.xl-bal-chip.sug { background:#eff6ff; border-color:#93c5fd; color:#1d4ed8; }
+.xl-bal-chip.warn-hi { background:#fef2f2; border-color:#fca5a5; color:#b91c1c; cursor:pointer; }
+.xl-bal-chip.warn-lo { background:#fff7ed; border-color:#fdba74; color:#c2410c; cursor:pointer; }
+.xl-bal-chip.warn-hi:hover, .xl-bal-chip.warn-lo:hover { filter:brightness(.95); }
+.xl-day-warn.near { color:#c2410c; }
+.zalo-shot .xl-t td.warn, .zalo-shot .xl-t td.warn-near { outline:none !important; box-shadow:none !important; }
+.zalo-shot .col-wl { display:none !important; }
+.db-rst-box { background:#fff7ed; padding:10px; border-radius:8px; margin-bottom:10px; border:1.5px solid #fdba74; }
+.db-rst-preview { margin-top:8px; background:#fff; border:1px solid #fed7aa; border-radius:8px; padding:8px; }
+.db-rst-tbl-wrap { max-height:230px; overflow:auto; border:1px solid #e2e8f0; border-radius:6px; margin:6px 0; }
+.db-rst-tbl { width:100%; border-collapse:collapse; font-size:0.74rem; }
+.db-rst-tbl th, .db-rst-tbl td { padding:4px 6px; border-bottom:1px solid #f1f5f9; text-align:left; }
+.db-rst-tbl thead th { position:sticky; top:0; background:#f8fafc; border-bottom:1px solid #cbd5e1; font-weight:800; color:#334155; z-index:1; }
+.db-rst-tbl td.num, .db-rst-tbl th.num { text-align:right; font-variant-numeric:tabular-nums; }
+.db-rst-prog { height:8px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin:6px 0 4px; }
+.db-rst-prog > div { height:100%; width:0%; background:#ea580c; transition:width .2s; }
 .xl-t tfoot td { background:#f1f5f9; font-weight:800; position:sticky; bottom:0; z-index:2; }
 .xl-t tfoot td.nm { z-index:3; }
 .xl-t tfoot td.tf-ok { background:#dcfce7; color:#166534; }
@@ -1844,7 +1929,7 @@
   .xl-t { font-size:0.7rem; }
   .xl-t .nm { min-width:96px; max-width:108px; width:102px; white-space:normal; word-break:break-word; line-height:1.15; padding:4px 4px; font-size:0.7rem; }
   .xl-t.xl-week .xl-nm-tot { display:block; }
-  .xl-t.xl-week th.col-tot, .xl-t.xl-week td.tot, .xl-t.xl-week tfoot td.col-tot { display:none; }
+  .xl-t.xl-week th.col-tot, .xl-t.xl-week td.tot, .xl-t.xl-week tfoot td.col-tot, .xl-t.xl-week th.col-wl, .xl-t.xl-week td.col-wl, .xl-t.xl-week tfoot td.col-wl { display:none; }
   .xl-t.xl-week th.day-col { min-width:35px; font-size:0.72rem; padding:4px 1px; }
   .xl-t.xl-week td.day-cell { min-width:35px; height:42px; font-size:0.88rem; }
   /* Bảng Tháng trên điện thoại */
@@ -2309,6 +2394,7 @@ const UI_FEATURE_GROUPS = [
             ['xem_cong_thang', '📅 Nút Xem công tháng'],
             ['in_bao_cong',    '🖨️ Nút In báo công (A5)'],
             ['cham_nhanh',     '⚡ Thanh Chấm nhanh'],
+            ['remind_tb',      '🩺 Cảnh báo máy móc (đầu trang)'],
         ]
     },
     {
@@ -2326,14 +2412,32 @@ const UI_FEATURE_GROUPS = [
     }
 ];
 const ALL_UI_FEATURE_KEYS = UI_FEATURE_GROUPS.flatMap(g => g.items.map(it => it[0]));
+// Các nút gắn với quyền riêng: luôn hiển thị đối với tài khoản được cấp quyền tương ứng (và Admin), kể cả khi tắt công tắc chung
+const UI_FEATURE_PERM = {
+    hdr_may_moc:   'may_moc',
+    tool_may_moc:  'may_moc',
+    hdr_xep_lich:  '__xeplich__',
+    hdr_thong_bao: 'thong_bao',
+    phan_giuong:   'phan_giuong',
+    nghi_phep:     'phep',
+};
 let uiFeaturesKhoa = (() => { try { const o = JSON.parse(localStorage.getItem('ui_features') || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; } })();
+function uiFeatureGranted(k) {
+    const p = UI_FEATURE_PERM[k];
+    if (!p || !isLoggedIn()) return false;
+    if (isAdminActive()) return true;
+    if (p === '__xeplich__') return !!(window.myXepLich && String(window.myXepLich).trim());
+    return !!(window.myQuyen && window.myQuyen[p]);
+}
 function applyUiFeatures(cfg) {
     const f = cfg || uiFeaturesKhoa || {};
     ALL_UI_FEATURE_KEYS.forEach(k => {
-        document.body.classList.toggle('ft-off-' + k, f[k] === 0 || f[k] === false);
+        const off = (f[k] === 0 || f[k] === false) && !uiFeatureGranted(k);
+        document.body.classList.toggle('ft-off-' + k, off);
     });
     if (typeof window.syncTbBarLayout === 'function') requestAnimationFrame(() => window.syncTbBarLayout());
     if (typeof syncBottomPadding === 'function') setTimeout(syncBottomPadding, 30);
+    if (typeof renderRemindBar === 'function') renderRemindBar();
 }
 function renderAdminFeatureList() {
     const box = document.getElementById('adminFeatureList'); if (!box) return;
@@ -2342,7 +2446,9 @@ function renderAdminFeatureList() {
         <div class="ft-cfg-grp-t">${esc(g.title)}</div>
         ${g.items.map(([k, lbl]) => {
             const on = !(f[k] === 0 || f[k] === false);
-            return `<label class="ft-tgl"><span>${esc(lbl)}</span><input type="checkbox" class="ft-chk" data-fk="${escAttr(k)}"${on ? ' checked' : ''}></label>`;
+            const hasP = !!UI_FEATURE_PERM[k];
+            const tag = hasP ? ' <span style="font-size:.62rem; font-weight:800; color:#0f766e; background:#ccfbf1; padding:0 5px; border-radius:999px; margin-left:3px;" title="Luôn hiển thị với tài khoản được cấp quyền tương ứng">theo quyền</span>' : '';
+            return `<label class="ft-tgl"><span>${esc(lbl)}${tag}</span><input type="checkbox" class="ft-chk" data-fk="${escAttr(k)}"${on ? ' checked' : ''}></label>`;
         }).join('')}
     </div>`).join('');
 }
@@ -2360,7 +2466,7 @@ let loggedToken = localStorage.getItem('admin_token') || '';
 let loggedRole = localStorage.getItem('admin_role') || 'admin'; // phiên cũ chưa lưu quyền => Admin (tài khoản cũ đều là admin)
 const btnOpenLogin = document.getElementById('btnOpenLogin');
 
-window.myQuyen = null;
+window.myQuyen = null; window.myXepLich = '';
 function isLoggedIn() { return (loggedUser !== '' && loggedToken !== ''); }
 function isAdminActive() { return isLoggedIn() && String(loggedRole || '').toLowerCase() === 'admin'; }
 function hasPerm(k) {
@@ -2404,12 +2510,12 @@ async function applyQuyen() {
     const b = document.body, seq = ++quyenSeq;
     ['cham_cong', 'giao_ban', 'chot_thang'].forEach(k => b.classList.remove('nq-' + k));
     b.classList.toggle('nonadmin', isLoggedIn() && !isAdminActive());
-    if (!isLoggedIn()) { window.myQuyen = null; syncPermButtons(); return; }
+    if (!isLoggedIn()) { window.myQuyen = null; window.myXepLich = ''; syncPermButtons(); applyUiFeatures(uiFeaturesKhoa); return; }
     let r = null; try { r = await apiFetch('POST', 'my_perms', { user: loggedUser, token: loggedToken }); } catch (e) {}
     if (seq !== quyenSeq || !r || !r.success) return;
     // Phiên đã hết hạn / đổi SECRET / tài khoản bị đổi mật khẩu -> tự đăng xuất gọn, tránh hiện nhầm Admin rồi báo lỗi quyền
     if (r.valid === false || !r.role) {
-        loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null;
+        loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = '';
         localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role');
         checkLoginUI(true);
         const adm = document.getElementById('adminPanelModal'); if (adm) adm.style.display = 'none';
@@ -2423,11 +2529,13 @@ async function applyQuyen() {
     localStorage.setItem('admin_role', loggedRole);
     localStorage.setItem('admin_user', loggedUser);
     window.myQuyen = r.quyen || {};
+    window.myXepLich = String(r.xepLich || '').trim();
     b.classList.toggle('nonadmin', loggedRole !== 'admin');
     if (loggedRole !== 'admin') {
         ['cham_cong', 'giao_ban', 'chot_thang'].forEach(k => { if (r.quyen && !r.quyen[k]) b.classList.add('nq-' + k); });
     }
     if (roleChanged) checkLoginUI(true); else syncPermButtons();
+    applyUiFeatures(uiFeaturesKhoa);
 }
 setTimeout(applyQuyen, 0);
 
@@ -2545,7 +2653,7 @@ document.getElementById('btnCopyKey')?.addEventListener('click', async function(
 });
 
 document.getElementById('btnLogout')?.addEventListener('click', () => {
-    loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role');
+    loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = ''; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role');
     checkLoginUI(); document.getElementById('adminPanelModal').style.display = 'none';
     if (ngayInput.value) loadDay(ngayInput.value);
     if (window.xlRefreshAuth) window.xlRefreshAuth();
@@ -2592,6 +2700,47 @@ function updateAdminBsNoCchnCount() {
 }
 let bsNoLaoNamesKhoa = [], serverCoCchnLao = false;
 let diHocNamesKhoa = [], serverCoDiHoc = false, diHocLichKhoa = {};   // diHocLichKhoa: { [normNameSimple(tên)]: { thu: [1..5], ngay: 'text' } }
+let trucRiengNamesKhoa = (() => { try { const a = JSON.parse(localStorage.getItem('truc_rieng_names') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+let trucRiengNotesKhoa = (() => { try { const o = JSON.parse(localStorage.getItem('truc_rieng_notes') || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; } })();
+function setTrucRiengFromServer(names, notes) {
+    trucRiengNamesKhoa = Array.isArray(names) ? names.filter(Boolean) : [];
+    trucRiengNotesKhoa = {};
+    Object.keys(notes || {}).forEach(n => { const v = String(notes[n] || '').trim(); if (v) trucRiengNotesKhoa[normNameSimple(n)] = v; });
+    try { localStorage.setItem('truc_rieng_names', JSON.stringify(trucRiengNamesKhoa)); localStorage.setItem('truc_rieng_notes', JSON.stringify(trucRiengNotesKhoa)); } catch (e) {}
+}
+function isTrucRieng(ten) { const k = normNameSimple(ten); return !!k && trucRiengNamesKhoa.some(n => normNameSimple(n) === k); }
+function trucRiengNoteOf(ten) { return trucRiengNotesKhoa[normNameSimple(ten)] || ''; }
+function updateAdminTrucRiengCount() {
+    const box = document.getElementById('adminTrucRiengList'), lbl = document.getElementById('adminTrucRiengCount'); if (!box || !lbl) return;
+    const n = box.querySelectorAll('input.tr-rieng-chk:checked').length;
+    lbl.textContent = n ? `Đã chọn ${n} người` : 'Chưa chọn ai'; lbl.style.color = n ? '#0f766e' : '#64748b';
+}
+function collectTrucRieng() {
+    const names = [], notes = {};
+    document.querySelectorAll('#adminTrucRiengList .tr-row').forEach(row => {
+        const c = row.querySelector('input.tr-rieng-chk'); if (!c || !c.checked) return;
+        names.push(c.value);
+        const nt = (row.querySelector('input.tr-rieng-note')?.value || '').trim();
+        if (nt) notes[c.value] = nt;
+    });
+    return { names, notes };
+}
+function renderAdminTrucRiengList() {
+    const box = document.getElementById('adminTrucRiengList'); if (!box) return;
+    const sel = new Set(trucRiengNamesKhoa.map(normNameSimple)), people = new Map();
+    (currentData || []).forEach(r => { if (r && r.ten && !r.ck) people.set(normNameSimple(r.ten), { ten: r.ten, cd: r.chucdanh || '' }); });
+    trucRiengNamesKhoa.forEach(n => { const k = normNameSimple(n); if (k && !people.has(k)) people.set(k, { ten: n, cd: 'ngoài DS tháng này' }); });
+    box.innerHTML = [...people].map(([k, d]) => {
+        const on = sel.has(k), nt = trucRiengNotesKhoa[k] || '';
+        return `<div class="tr-row" style="padding:3px 6px; border-radius:6px; background:${on ? '#ccfbf1' : '#f8fafc'}; border:1px solid ${on ? '#5eead4' : '#e2e8f0'};">
+            <label style="display:flex; align-items:center; gap:5px; cursor:pointer; color:#0f172a; font-weight:600;"><input type="checkbox" class="tr-rieng-chk" value="${escAttr(d.ten)}"${on ? ' checked' : ''}><span>${esc(d.ten)}${d.cd ? ` <span style="font-size:0.66rem; color:#64748b;">(${esc(d.cd)})</span>` : ''}</span></label>
+            <div class="tr-opts" style="display:${on ? 'flex' : 'none'}; margin-top:3px;">
+                <input type="text" class="tr-rieng-note" maxlength="80" value="${escAttr(nt)}" placeholder="Ghi chú (vd: Trực lãnh đạo BV, Trực ngoại viện…)" style="width:100%; padding:2px 6px; border:1px solid #99f6e4; border-radius:5px; font-size:0.7rem !important; font-weight:600; color:#0f172a; background:#fff;">
+            </div>
+        </div>`;
+    }).join('') || '<span style="color:#94a3b8;">Chưa tải được danh sách nhân viên trong khoa.</span>';
+    updateAdminTrucRiengCount();
+}
 function updateAdminDiHocCount() {
     const box = document.getElementById('adminDiHocList'), lbl = document.getElementById('adminDiHocCount'); if (!box || !lbl) return;
     const n = box.querySelectorAll('input.di-hoc-chk:checked').length;
@@ -2627,6 +2776,12 @@ function renderAdminDiHocList() {
             </div></div>`; }).join('') || '<span style="color:#94a3b8;">Chưa tải được danh sách nhân viên trong khoa.</span>';
     updateAdminDiHocCount();
 }
+document.getElementById('adminTrucRiengList')?.addEventListener('change', e => {
+    const c = e.target.closest('input.tr-rieng-chk'); if (!c) return;
+    const row = c.closest('.tr-row');
+    if (row) { row.style.background = c.checked ? '#ccfbf1' : '#f8fafc'; row.style.borderColor = c.checked ? '#5eead4' : '#e2e8f0'; const o = row.querySelector('.tr-opts'); if (o) o.style.display = c.checked ? 'flex' : 'none'; }
+    updateAdminTrucRiengCount();
+});
 document.getElementById('adminDiHocList')?.addEventListener('change', e => {
     const c = e.target.closest('input.di-hoc-chk'); if (!c) return;
     const row = c.closest('.dh-row'); if (row) { row.style.background = c.checked ? '#dbeafe' : '#f8fafc'; row.style.borderColor = c.checked ? '#93c5fd' : '#e2e8f0'; const o = row.querySelector('.dh-opts'); if (o) o.style.display = c.checked ? 'flex' : 'none'; }
@@ -2641,7 +2796,7 @@ function renderAdminBsNoLaoList() {
     box.innerHTML = [...docs].map(([k, ten]) => `<label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; padding:2px 6px; border-radius:6px; border:1px solid #e2e8f0; color:#0f172a; font-weight:600;"><input type="checkbox" class="bs-nolao-chk" value="${escAttr(ten)}"${sel.has(k) ? ' checked' : ''}><span>${esc(ten)}</span></label>`).join('') || '<span style="color:#94a3b8;">Chưa tải được danh sách bác sĩ.</span>';
 }
 function renderAdminBsNoCchnList() {
-    renderAdminBsNoLaoList(); renderAdminDiHocList();
+    renderAdminBsNoLaoList(); renderAdminDiHocList(); renderAdminTrucRiengList();
     const box = document.getElementById('adminBsNoCchnList'); if (!box) return;
     const selectedSet = new Set((bsNoCchnNamesKhoa || []).map(normNameSimple));
     const docs = [], seen = new Set();
@@ -2701,6 +2856,8 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
         ...(serverCoCchnLao ? { bsNoLaoNames: JSON.stringify(bsNoLaoList) } : {}),
         ...(serverCoDiHoc ? { diHocNames: JSON.stringify(diHocList), diHocLich: JSON.stringify(diHoc.lich) } : {}),
         rolesDdCs: ddcs, rolesDdHc: ddhc, rolesDdPt: ddpt,
+        trucRiengNames: JSON.stringify(collectTrucRieng().names),
+        trucRiengNotes: JSON.stringify(collectTrucRieng().notes),
         uiFeatures: JSON.stringify(collectUiFeaturesFromAdmin()),
         user: loggedUser, token: loggedToken 
     });
@@ -2718,6 +2875,7 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
         localStorage.setItem('roles_bs_no_cchn', rolesBsNoCchnKhoa); localStorage.setItem('bs_no_cchn_names', JSON.stringify(bsNoCchnNamesKhoa));
         localStorage.setItem('roles_dd_cs', rolesDdCsKhoa); localStorage.setItem('roles_dd_hc', rolesDdHcKhoa); localStorage.setItem('roles_dd_pt', rolesDdPtKhoa);
         uiFeaturesKhoa = collectUiFeaturesFromAdmin(); localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); applyUiFeatures(uiFeaturesKhoa);
+        const _tr = collectTrucRieng(); setTrucRiengFromServer(_tr.names, _tr.notes); if (typeof refreshDoiTruc === 'function') refreshDoiTruc();
         
         document.getElementById('adminMsg').textContent = res.message; document.getElementById('adminMsg').style.color = '#16a34a'; 
     } else { document.getElementById('adminMsg').textContent = res.message; document.getElementById('adminMsg').style.color = '#dc2626'; }
@@ -3042,7 +3200,7 @@ function getDeviceId() {
 }
 function logHistory(action, params, out) {
     try {
-        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get']);
+        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts']);
         if (readOnly.has(action) || params.tb || (action === 'pc' && params.op === 'list') || (action === 'phep' && params.op !== 'save')) return;
         const isLoginAct = action === 'login' || action === 'redeem_key';
         const authUser = isLoginAct ? ((out && out.user) || params.user || '') : (isLoggedIn() ? loggedUser : '');
@@ -3084,6 +3242,7 @@ function logHistory(action, params, out) {
         else if (action === 'holiday_save') entry.summary = 'Cập nhật danh sách ngày lễ';
         else if (action === 'du_truoc_save') entry.summary = 'Lưu dư tháng trước (' + (params.thang || '') + ')';
         else if (action === 'du_warm') entry.summary = 'Tính đệm số dư tháng cũ';
+        else if (action === 'db_restore') entry.summary = params.finalize === '1' ? 'Hoàn tất khôi phục sao lưu D1' : ('Khôi phục bảng ' + (params.table || 'JSON'));
         else if (action === 'xl_save') entry.summary = 'Lưu lịch trực ' + (params.nhom || '') + ' tháng ' + (params.thang || '');
         else if (action === 'xl_chuyen') entry.summary = 'Chuyển quyền xếp lịch ' + (params.nhom || '') + ' cho ' + (params.nguoi_moi || '');
         else if (action === 'xl_dn_save') entry.summary = 'Lưu lịch dài ngày (' + (params.ma || '') + ') cho ' + (params.ten || '');
@@ -3141,7 +3300,7 @@ async function apiFetch(method, action, params={}) {
             const out = JSON.parse(text);
             if (out && Array.isArray(out.daiNgay)) dnNormList(out.daiNgay);   // tách dấu duyệt khỏi ghi chú
             if (out && out.authError && isLoggedIn() && action !== 'login' && action !== 'my_perms') {
-                loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null;
+                loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = '';
                 localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role');
                 checkLoginUI(true);
             }
@@ -3214,6 +3373,7 @@ async function apiFetch(method, action, params={}) {
             rolesDdCsKhoa = res.rolesDdCs || 'ĐD, Điều dưỡng'; localStorage.setItem('roles_dd_cs', rolesDdCsKhoa);
             rolesDdHcKhoa = res.rolesDdHc || 'ĐDHC'; localStorage.setItem('roles_dd_hc', rolesDdHcKhoa);
             rolesDdPtKhoa = res.rolesDdPt || 'PTĐD'; localStorage.setItem('roles_dd_pt', rolesDdPtKhoa);
+            if (Array.isArray(res.trucRiengNames)) setTrucRiengFromServer(res.trucRiengNames, res.trucRiengNotes || {});
             if (res.uiFeatures && typeof res.uiFeatures === 'object' && !Array.isArray(res.uiFeatures)) { uiFeaturesKhoa = res.uiFeatures; localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); }
             applyUiFeatures(uiFeaturesKhoa);
             
@@ -4630,36 +4790,126 @@ function renderGrid() {
 const trucNorm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
 const trucShort = n => { const p = String(n || '').trim().split(/\s+/); const l = p[p.length - 1] || ''; return l.charAt(0).toUpperCase() + l.slice(1).toLowerCase(); };
 function trucCodeOf(ma) { const u = String(ma || '').trim().toUpperCase(); return Object.keys(KY_HIEU).find(k => k.toUpperCase() === u) || ''; }   // ký hiệu lịch -> ký hiệu có trong bảng KyHieu
-function dtLoai(S, F) {   // S = ký hiệu theo lịch ('' = không có trong lịch), F = ký hiệu đang chấm
+function dtLoai(S, F, ten) {   // S = ký hiệu theo lịch ('' = không có trong lịch), F = ký hiệu đang chấm
     F = String(F || '').trim(); S = String(S || '').trim();
     if (!F) return '';
     const fDuty = isDutySym(F);
     if (S) { const sDuty = S.toUpperCase() === 'T' || isDutySym(S); if (sDuty) return fDuty ? '' : 'Nghỉ trực / đổi trực'; return F.toUpperCase() === S.toUpperCase() ? '' : 'Khác lịch xếp'; }
-    return fDuty ? 'Trực ngoài lịch' : '';
+    if (fDuty) return (ten && isTrucRieng(ten)) ? '' : 'Trực ngoài lịch';
+    return '';
 }
 function trucBar(html, cls) {
     let bar = document.getElementById('doiTrucBar');
     if (!bar) { bar = document.createElement('div'); bar.id = 'doiTrucBar'; gridCC.parentNode.insertBefore(bar, gridCC); }
     bar.className = cls || ''; bar.innerHTML = html || '';
 }
+function openTrucRiengSettings() {
+    if (!hasPerm('cai_dat')) return;
+    btnOpenLogin?.click();
+    setTimeout(() => {
+        showAdminTab('settings');
+        const box = document.getElementById('adminTrucRiengBox');
+        if (box) { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); box.style.outline = '2px solid #0f766e'; setTimeout(() => { box.style.outline = ''; }, 1800); }
+    }, 80);
+}
 function refreshDoiTruc() {
     if (!trucSched.map || trucSched.day !== loadedDay) return;
-    const changed = [];
-    gridCC.querySelectorAll('.nv-card').forEach(card => {
-        const sel = card.querySelector('.nv-select'); if (!sel) return;
-        const S = trucSched.map[trucNorm(sel.dataset.ten)] || '', loai = dtLoai(S, sel.value);
-        let tag = card.querySelector('.nv-dt');
-        if (loai) {
-            if (!tag) { tag = document.createElement('div'); tag.className = 'nv-dt'; card.insertBefore(tag, card.querySelector('.select-wrap')); }
-            const isDutyS = S && (S.toUpperCase() === 'T' || isDutySym(S));
-            const lbl = (S && !isDutyS) ? '🔄 Khác lịch xếp' : '🔄 Đổi trực';
-            tag.textContent = `${lbl} · lịch: ${S || 'không có'} → ${sel.value}`; tag.title = loai;
-            card.classList.add('dt-changed'); changed.push(`${trucShort(sel.dataset.ten)} (lịch ${S || '—'} → ${sel.value})`);
-        } else { if (tag) tag.remove(); card.classList.remove('dt-changed'); }
+    const cards = [...gridCC.querySelectorAll('.nv-card')];
+    const hasDutyTab = { BS: false, DD: false };
+    (trucSched.list || []).forEach(x => {
+        const ma = String(x.ma || '').trim();
+        if (ma.toUpperCase() === 'T' || isDutySym(ma)) {
+            const g = x.nhom || (roleGroupOf((currentData.find(r => trucNorm(r.ten) === trucNorm(x.ten)) || {}).chucdanh) === 'BS' ? 'BS' : 'DD');
+            if (g === 'BS') hasDutyTab.BS = true; else hasDutyTab.DD = true;
+        }
     });
+
+    // Bước 1: Gom người có lịch trực nhưng chấm khác (outs) & người không có lịch nhưng chấm trực (ins) theo nhóm
+    const outsByGrp = {}, insByGrp = {}, rowMeta = [];
+    cards.forEach(card => {
+        const sel = card.querySelector('.nv-select'); if (!sel) return;
+        const ten = sel.dataset.ten || '', cd = sel.dataset.cd || '', F = String(sel.value || '').trim();
+        const S = trucSched.map[trucNorm(ten)] || '', grp = roleGroupOf(cd);
+        const sDuty = !!(S && (S.toUpperCase() === 'T' || isDutySym(S)));
+        const fDuty = !!(F && isDutySym(F));
+        const rieng = !S && fDuty && isTrucRieng(ten);
+        const info = { card, sel, ten, cd, grp, S, F, sDuty, fDuty, rieng, loai: '', lbl: '' };
+        rowMeta.push(info);
+        if (!F) return;
+        if (S) {
+            if (sDuty) { if (!fDuty) (outsByGrp[grp] = outsByGrp[grp] || []).push(info); }
+            else if (F.toUpperCase() !== S.toUpperCase()) { info.loai = 'Khác lịch xếp'; info.lbl = '🔄 Khác lịch xếp'; }
+        } else if (fDuty && !rieng) {
+            (insByGrp[grp] = insByGrp[grp] || []).push(info);
+        }
+    });
+
+    // Bước 2: Ghép cặp đổi trực với người đã có lịch trong cùng nhóm (BS ↔ BS, ĐD ↔ ĐD, HL ↔ HL)
+    const barParts = [];
+    const allGrps = [...new Set([...Object.keys(outsByGrp), ...Object.keys(insByGrp)])];
+    allGrps.forEach(g => {
+        const outs = outsByGrp[g] || [], ins = insByGrp[g] || [];
+        const tabHasSched = g === 'BS' ? hasDutyTab.BS : hasDutyTab.DD;
+        if (outs.length && ins.length) {
+            const inShort = ins.map(x => trucShort(x.ten)).join(', ');
+            const outShort = outs.map(x => trucShort(x.ten)).join(', ');
+            outs.forEach(o => { o.loai = `Đổi trực với ${inShort}`; o.lbl = `🔄 Đổi trực với ${inShort}`; });
+            ins.forEach(i => { i.loai = `Đổi trực với ${outShort} (trực thay)`; i.lbl = `🔄 Đổi trực với ${outShort} (trực thay)`; });
+            barParts.push(`${outShort} ↔ ${inShort} (lịch ${outs.map(o => o.S).join('/')} → ${outs.map(o => o.F).join('/')}, trực thay ${ins.map(i => i.F).join('/')})`);
+        } else if (outs.length) {
+            outs.forEach(o => {
+                o.loai = 'Nghỉ trực / đổi trực (chưa có người trực thay)';
+                o.lbl = '🔄 Nghỉ trực / đổi trực';
+                barParts.push(`${trucShort(o.ten)} (lịch ${o.S} → ${o.F}, chưa có người thay)`);
+            });
+        } else if (ins.length && tabHasSched) {
+            ins.forEach(i => {
+                i.loai = 'Trực ngoài lịch';
+                i.lbl = '🔄 Trực ngoài lịch';
+                barParts.push(`${trucShort(i.ten)} (lịch — → ${i.F})`);
+            });
+        }
+    });
+    rowMeta.filter(x => x.loai === 'Khác lịch xếp').forEach(x => {
+        barParts.push(`${trucShort(x.ten)} (lịch ${x.S} → ${x.F})`);
+    });
+
+    // Bước 3: Cập nhật nhãn trên từng thẻ nhân viên
+    const riengNames = [];
+    rowMeta.forEach(m => {
+        const { card, ten, S, F, rieng, loai, lbl } = m;
+        let tag = card.querySelector('.nv-dt');
+        let trTag = card.querySelector('.nv-tr');
+        if (loai) {
+            if (trTag) trTag.remove();
+            if (!tag) { tag = document.createElement('div'); tag.className = 'nv-dt'; card.insertBefore(tag, card.querySelector('.select-wrap')); }
+            tag.textContent = `${lbl} · lịch: ${S || 'không có'} → ${F}`;
+            tag.title = loai;
+            card.classList.add('dt-changed');
+        } else {
+            if (tag) tag.remove();
+            card.classList.remove('dt-changed');
+            if (rieng) {
+                const nt = trucRiengNoteOf(ten);
+                if (!trTag) { trTag = document.createElement('div'); trTag.className = 'nv-tr'; card.insertBefore(trTag, card.querySelector('.select-wrap')); }
+                trTag.textContent = nt ? `🏥 Lịch trực riêng · ${nt}` : '🏥 Lịch trực riêng';
+                trTag.title = 'Nhân sự trực theo lịch riêng (không tính là đổi trực khoa)';
+                riengNames.push(trucShort(ten) + (nt ? ` (${nt})` : ''));
+            } else if (trTag) trTag.remove();
+        }
+    });
+
     const base = trucSched.baseHtml || '';
-    if (changed.length) trucBar(`${base}<div style="margin-top:3px; color:#92400e; font-weight:800;">🔄 Đổi trực so với lịch (${changed.length}): ${esc(changed.join(', '))}</div>`, 'warn');
-    else trucBar(base, base ? 'info' : '');
+    const riengHtml = riengNames.length ? `<div style="margin-top:2px; color:#0f766e; font-weight:700;">🏥 Trực theo lịch riêng (${riengNames.length}): ${esc(riengNames.join(', '))}</div>` : '';
+    const hasOutOfSched = rowMeta.some(m => m.loai === 'Trực ngoài lịch');
+    const cfgLink = (hasOutOfSched && hasPerm('cai_dat')) ? ` <button type="button" onclick="openTrucRiengSettings()" style="margin-left:4px; padding:1px 7px; border:1px solid #0f766e; background:#f0fdfa; color:#0f766e; border-radius:6px; font-size:.7rem; font-weight:800; cursor:pointer;">⚙️ Đặt lịch trực riêng</button>` : '';
+    if (barParts.length) {
+        trucBar(`${base}${riengHtml}<div style="margin-top:3px; color:#92400e; font-weight:800;">🔄 Đổi trực so với lịch (${barParts.length}): ${esc(barParts.join('; '))}${cfgLink}</div>`, 'warn');
+    } else if (base || riengHtml) {
+        trucBar(`${base}${riengHtml}`, 'info');
+    } else {
+        trucBar('', '');
+    }
 }
 async function applyTrucSchedule(day) {
     const seq = ++trucSeq;
@@ -4674,6 +4924,7 @@ async function applyTrucSchedule(day) {
         document.getElementById('btnTrucRetry').onclick = () => applyTrucSchedule(day);
         return;
     }
+    if (Array.isArray(res.trucRiengNames)) setTrucRiengFromServer(res.trucRiengNames, res.trucRiengNotes || {});
     const map = {}; res.list.forEach(x => { map[trucNorm(x.ten)] = x.ma; });
     trucSched = { day, map, list: res.list, baseHtml: '' };
     const selects = [...gridCC.querySelectorAll('.nv-select')];
@@ -4875,7 +5126,7 @@ btnSaveBottom?.addEventListener('click', async () => {
             pendingTrucRefresh = true;
             loadDay(ngayInput.value);
             setTimeout(() => checkReminders(true), 1500);
-            const dtTxt = (res.doiTruc && res.doiTruc.length) ? ` 🔄 Đổi trực so với lịch: ${res.doiTruc.map(x => trucShort(x.ten) + ' (' + (x.lich || '—') + '→' + x.thuc + ')').join(', ')}.` : '';
+            const dtTxt = (res.doiTruc && res.doiTruc.length) ? ` 🔄 Đổi trực so với lịch: ${res.doiTruc.map(x => trucShort(x.ten) + ' [' + (x.loai || ((x.lich || '—') + '→' + x.thuc)) + ']').join('; ')}.` : '';
             setMsg(saveMessage, '✅ ' + res.message + dtTxt + (gbFuture ? '' : ' <span style="opacity:.8">⏳ đang đẩy báo cáo...</span>'), 'msg-success');
             if (!res.isAdmin && res.toiDa) {   // cảnh báo số lượt sửa còn lại sau MỖI lần gửi (Admin không giới hạn)
                 const con = Math.max(0, res.toiDa - res.luotSua);
@@ -4942,8 +5193,9 @@ function buildMissedMessage(list) {
     return `⚠️ CẢNH BÁO: Còn nhân viên CHƯA ĐƯỢC CHẤM ở ${list.length} ngày làm việc thường (T2-T6):\n\n${lines.join('\n')}\n\nBạn vẫn muốn GỬI BÁO CÔNG và tiếp tục?\n[OK] = Vẫn gửi      [Hủy] = Quay lại chấm bổ sung`;
 }
 
-// ================= NHẮC NHỞ CHẤM CÔNG (ngày thường) =================
+// ================= NHẮC NHỞ CHẤM CÔNG & CẢNH BÁO TRANG THIẾT BỊ (đầu trang) =================
 let remindDismissed = false, remindLastRun = 0, remindBusy = false;
+let remindState = { y: 0, m: 0, attIssues: [], tb: null };
 function remindIsWorkday(y, m, d) { // ngày thường: không T7/CN, không lễ/nghỉ bù (ngày làm bù vẫn tính)
     const h = holidaysData[`${y}-${pad(m)}-${pad(d)}`];
     if (h === 'le' || h === 'nghi_bu') return false;
@@ -4951,31 +5203,90 @@ function remindIsWorkday(y, m, d) { // ngày thường: không T7/CN, không l�
     const dow = new Date(y, m - 1, d).getDay();
     return dow !== 0 && dow !== 6;
 }
+function remindFmtDmy(iso) { const p = String(iso || '').slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; }
+function remindTbTip(title, arr, fmtLine) {
+    const shown = arr.slice(0, 6).map(fmtLine);
+    if (arr.length > 6) shown.push(`… và ${arr.length - 6} mục khác`);
+    return `${title} (bấm để mở danh sách):
+` + shown.join('
+');
+}
+function renderRemindBar() {
+    const bar = document.getElementById('remindBar'); if (!bar) return;
+    if (remindDismissed) { bar.style.display = 'none'; return; }
+    const { y, m, attIssues, tb } = remindState;
+    const hasAtt = attIssues && attIssues.length > 0;
+    const hideTb = document.body.classList.contains('ft-off-remind_tb');
+    const tbChips = [];
+    if (!hideTb && tb && tb.success) {
+        if ((tb.kdExpired || []).length) {
+            const tip = remindTbTip('Thiết bị ĐÃ HẾT HẠN kiểm định', tb.kdExpired, x => `• ${x.ten}${x.ma ? ' (' + x.ma + ')' : ''}: hết hạn ${remindFmtDmy(x.han_kd)} (quá ${x.days} ngày)`);
+            tbChips.push(`<button type="button" class="rm-chip tb-kd-exp" data-eq-alert="kd_exp" title="${escAttr(tip)}">🧪 Hết hạn KĐ: ${tb.kdExpired.length} máy</button>`);
+        }
+        if ((tb.kdSoon || []).length) {
+            const tip = remindTbTip(`Thiết bị sắp hết hạn kiểm định (≤ ${tb.kdDays || 30} ngày)`, tb.kdSoon, x => `• ${x.ten}${x.ma ? ' (' + x.ma + ')' : ''}: hạn ${remindFmtDmy(x.han_kd)} (còn ${x.days} ngày)`);
+            tbChips.push(`<button type="button" class="rm-chip tb-kd-soon" data-eq-alert="kd_soon" title="${escAttr(tip)}">🧪 Sắp hết KĐ (30n): ${tb.kdSoon.length} máy</button>`);
+        }
+        if ((tb.vsOverdue || []).length) {
+            const tip = remindTbTip('Thiết bị QUÁ HẠN vệ sinh / bảo dưỡng', tb.vsOverdue, x => `• ${x.ten}${x.ma ? ' (' + x.ma + ')' : ''}: hạn ${remindFmtDmy(x.ngay_vs_tiep)} (quá ${x.days} ngày)`);
+            tbChips.push(`<button type="button" class="rm-chip tb-vs-over" data-eq-alert="vs_over" title="${escAttr(tip)}">🧼 Quá hạn VS: ${tb.vsOverdue.length} máy</button>`);
+        }
+        if ((tb.vsToday || []).length) {
+            const tip = remindTbTip('Thiết bị ĐẾN HẠN vệ sinh hôm nay', tb.vsToday, x => `• ${x.ten}${x.ma ? ' (' + x.ma + ')' : ''}${x.vi_tri ? ' · ' + x.vi_tri : ''}`);
+            tbChips.push(`<button type="button" class="rm-chip tb-vs-now" data-eq-alert="vs_today" title="${escAttr(tip)}">🧼 VS hôm nay: ${tb.vsToday.length} máy</button>`);
+        }
+        if ((tb.dcOverdue || []).length) {
+            const sumDevs = tb.dcOverdue.reduce((s, x) => s + (x.count || 1), 0);
+            const tip = remindTbTip('Máy cho mượn / điều chuyển QUÁ HẠN dự kiến trả', tb.dcOverdue, x => `• ${x.khoa_nhan}: ${x.names || (x.count + ' máy')} — hẹn trả ${remindFmtDmy(x.ngay_du_kien_tra)} (quá ${x.days} ngày)`);
+            tbChips.push(`<button type="button" class="rm-chip tb-dc-over" data-eq-alert="dc_over" title="${escAttr(tip)}">🚚 Quá hạn trả máy: ${tb.dcOverdue.length} phiếu (${sumDevs} máy)</button>`);
+        }
+    }
+    const hasTb = tbChips.length > 0;
+    if (!hasAtt && !hasTb) { bar.style.display = 'none'; return; }
+
+    const parts = [];
+    if (hasAtt) {
+        const iso = d => `${y}-${pad(m)}-${pad(d)}`;
+        const chips = attIssues.map(i => `<button type="button" class="rm-chip ${i.today ? 'today' : (i.all ? '' : 'partial')}" data-d="${iso(i.d)}" title="${i.all ? 'Chưa chấm công' : 'Còn thiếu ' + i.blank + ' người'}">${pad(i.d)}/${pad(m)}${i.today ? ' (hôm nay)' : (i.all ? '' : ' · thiếu ' + i.blank)}</button>`).join('');
+        const missed = attIssues.filter(i => !i.today).length;
+        parts.push(`<span class="rm-grp rm-grp-att"><span class="rm-title">🔔 Nhắc chấm công</span>${chips}<span class="rm-sec">${missed ? `${missed} ngày chưa đủ` : 'Hôm nay chưa đủ'}</span></span>`);
+    }
+    if (hasAtt && hasTb) parts.push('<span class="rm-sep rm-sep-tb"></span>');
+    if (hasTb) {
+        parts.push(`<span class="rm-grp rm-grp-tb"><span class="rm-title" style="color:#0369a1;">🩺 Nhắc máy móc</span>${tbChips.join('')}</span>`);
+    }
+    bar.innerHTML = `<span class="rm-chips">${parts.join('')}</span><button type="button" class="rm-close" title="Ẩn thanh nhắc việc">✖</button>`;
+    bar.style.display = 'flex';
+    bar.querySelectorAll('.rm-chip[data-d]').forEach(b => b.addEventListener('click', () => { ngayInput.value = b.dataset.d; ngayInput.dispatchEvent(new Event('change')); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
+    bar.querySelectorAll('.rm-chip[data-eq-alert]').forEach(b => b.addEventListener('click', () => {
+        if (typeof window.eqOpenAlert === 'function') window.eqOpenAlert(b.dataset.eqAlert);
+    }));
+    bar.querySelector('.rm-close')?.addEventListener('click', () => { remindDismissed = true; bar.style.display = 'none'; });
+}
 async function checkReminders(force) {
     const bar = document.getElementById('remindBar'); if (!bar || remindBusy) return;
     if (remindDismissed && !force) return;
+    if (force) remindDismissed = false;
     remindBusy = true;
     try {
         const now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1, today = now.getDate();
-        const res = await apiFetch('GET', 'month', { thang: `${y}-${pad(m)}` });
+        const [res, tbRes] = await Promise.all([
+            apiFetch('GET', 'month', { thang: `${y}-${pad(m)}` }),
+            apiFetch('GET', 'tb_alerts').catch(() => null),
+        ]);
         remindLastRun = Date.now();
         const emps = (res && res.success) ? (res.employees || res.data || []) : null;
-        if (!emps || !emps.length) { bar.style.display = 'none'; return; }
         const issues = [];
-        for (let d = 1; d <= today; d++) {
-            if (!remindIsWorkday(y, m, d)) continue;
-            let blank = 0, nAct = 0;
-            emps.forEach(nv => { if (nv.ckDays && nv.ckDays[d]) return; nAct++; const dd = nv.days || nv.chamcong || {}; if (!String(dd[d] || '').trim()) blank++; });
-            if (blank > 0) issues.push({ d, blank, all: blank === nAct, today: d === today });
+        if (emps && emps.length) {
+            for (let d = 1; d <= today; d++) {
+                if (!remindIsWorkday(y, m, d)) continue;
+                let blank = 0, nAct = 0;
+                emps.forEach(nv => { if (nv.ckDays && nv.ckDays[d]) return; nAct++; const dd = nv.days || nv.chamcong || {}; if (!String(dd[d] || '').trim()) blank++; });
+                if (blank > 0) issues.push({ d, blank, all: blank === nAct, today: d === today });
+            }
         }
-        if (!issues.length) { bar.style.display = 'none'; return; }
-        const iso = d => `${y}-${pad(m)}-${pad(d)}`;
-        const chips = issues.map(i => `<button type="button" class="rm-chip ${i.today ? 'today' : (i.all ? '' : 'partial')}" data-d="${iso(i.d)}" title="${i.all ? 'Chưa chấm công' : 'Còn thiếu ' + i.blank + ' người'}">${pad(i.d)}/${pad(m)}${i.today ? ' (hôm nay)' : (i.all ? '' : ' · thiếu ' + i.blank)}</button>`).join('');
-        const missed = issues.filter(i => !i.today).length;
-        bar.innerHTML = `<span class="rm-title">🔔 Nhắc chấm công</span><span class="rm-chips">${chips}<span class="rm-sec">${missed ? `${missed} ngày thường chưa chấm đủ` : 'Hôm nay chưa chấm đủ'} — bấm vào ngày để mở</span></span><button type="button" class="rm-close" title="Ẩn nhắc nhở">✖</button>`;
-        bar.style.display = 'flex';
-        bar.querySelectorAll('.rm-chip').forEach(b => b.addEventListener('click', () => { ngayInput.value = b.dataset.d; ngayInput.dispatchEvent(new Event('change')); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
-        bar.querySelector('.rm-close').addEventListener('click', () => { remindDismissed = true; bar.style.display = 'none'; });
+        remindState = { y, m, attIssues: issues, tb: (tbRes && tbRes.success) ? tbRes : null };
+        renderRemindBar();
     } catch (e) { /* nhắc nhở lỗi thì bỏ qua, không ảnh hưởng chấm công */ }
     finally { remindBusy = false; }
 }
@@ -8226,13 +8537,166 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const ad = xlAdjEntry(ym);
         return ad ? adjGetCell(ad, ten, dd) : '';
     }
-    function warnAtIso(ten, iso) {
-        const cur = cellAtIso(ten, iso);
-        if (!cur || cur === 'P') return false;
-        const prev = cellAtIso(ten, addDaysIso(iso, -1));
-        return prev === '24' || prev === 'D';
+    function xlDayKind(iso) {
+        const h = (typeof holidaysData === 'object' && holidaysData) ? holidaysData[iso] : '';
+        if (h === 'le') return 'le';
+        if (h === 'nghi_bu') return 'we';
+        if (h === 'lam_bu') return 'wd';
+        const p = String(iso || '').split('-');
+        if (p.length !== 3) return 'wd';
+        const w = new Date(+p[0], +p[1] - 1, +p[2]).getDay();
+        return (w === 0 || w === 6) ? 'we' : 'wd';
     }
+    const isDutyCa = c => c === 'N' || c === 'D' || c === '24';
+    function dutyStreakInfo(ten, iso) {
+        if (!isDutyCa(cellAtIso(ten, iso))) return null;
+        let back = 0, fwd = 0;
+        while (back < 31 && isDutyCa(cellAtIso(ten, addDaysIso(iso, -(back + 1))))) back++;
+        while (fwd < 31 && isDutyCa(cellAtIso(ten, addDaysIso(iso, fwd + 1)))) fwd++;
+        return {
+            len: back + 1 + fwd,
+            pos: back + 1,
+            startIso: addDaysIso(iso, -back),
+            endIso: addDaysIso(iso, fwd),
+        };
+    }
+    function shiftWarnInfo(ten, iso) {
+        const cur = cellAtIso(ten, iso);
+        if (!isDutyCa(cur)) return null;
+        const prev1 = cellAtIso(ten, addDaysIso(iso, -1));
+        const prev2 = cellAtIso(ten, addDaysIso(iso, -2));
+        const st = dutyStreakInfo(ten, iso);
+        let pair = null;
+        if (prev1 === '24') pair = { level: 'high', msg: 'Trực liên tiếp ngay sau ca 24h hôm trước (không nghỉ)' };
+        else if (prev1 === 'D' && (cur === 'N' || cur === '24')) pair = { level: 'high', msg: 'Nối ca ngay sau ca Đêm hôm trước (không có giờ nghỉ)' };
+        else if (prev1 === 'D' && cur === 'D') pair = { level: 'high', msg: 'Trực 2 ca Đêm liên tiếp (nghỉ chỉ 12h)' };
+        else if (prev1 === 'N' && cur === '24') pair = { level: 'high', msg: 'Trực ca 24h ngay sau ca Ngày hôm trước' };
+        else if (prev1 === 'N' && (cur === 'N' || cur === 'D')) pair = { level: 'near', msg: '2 ca 12h liên tiếp 2 ngày liền' };
+        else if (cur === '24' && prev2 === '24') pair = { level: 'near', msg: '2 ca 24h cách nhau chỉ 1 ngày (quá dày)' };
+        // Cảnh báo trực >2 ngày liên tiếp (từ ngày thứ 3 trở đi trong chuỗi)
+        if (st && st.len > 2 && st.pos >= 3) {
+            const base = `Trực ${st.len} ngày liên tiếp (>2 ngày · ngày ${st.pos}/${st.len}: ${xlDm(st.startIso)}→${xlDm(st.endIso)})`;
+            const extra = (pair && pair.level === 'high') ? ` · ${pair.msg}` : '';
+            return { level: 'high', isStreak: true, streak: st, msg: base + extra };
+        }
+        return pair;
+    }
+    function immediateShiftNotice(ten, iso) {
+        const st = dutyStreakInfo(ten, iso);
+        if (st && st.len > 2) {
+            return {
+                level: 'high',
+                msg: `đang xếp ${st.len} ngày trực liên tiếp (${xlDm(st.startIso)}→${xlDm(st.endIso)}, vượt quá 2 ngày liên tiếp)!`,
+            };
+        }
+        const wi = shiftWarnInfo(ten, iso) || shiftWarnInfo(ten, addDaysIso(iso, 1)) || shiftWarnInfo(ten, addDaysIso(iso, 2));
+        return wi ? { level: wi.level, msg: wi.msg } : null;
+    }
+    function warnAtIso(ten, iso) { return !!shiftWarnInfo(ten, iso); }
     function warnAt(ten, d) { return warnAtIso(ten, xlIso(d)); }
+    function fmtXlNum(n) { const r = Math.round((Number(n) || 0) * 10) / 10; return String(r).replace('.', ','); }
+    function empStatsOf(ten) {
+        const g = xl.grid[ten] || {};
+        let a = 0, b = 0, c = 0, we = 0, le = 0, warnHigh = 0, warnNear = 0;
+        const ex = {}, warns = [], streaks = [], seenStreak = new Set();
+        for (let d = 1; d <= xl.days; d++) {
+            const dn = dnAt(ten, d);
+            if (dn) { ex[dn.ma] = (ex[dn.ma] || 0) + 1; continue; }
+            const v = g[d];
+            if (v === 'N') a++; else if (v === 'D') b++; else if (v === '24') c++; else if (v === 'P') ex.P = (ex.P || 0) + 1;
+            if (v === 'N' || v === 'D' || v === '24') {
+                const iso = xlIso(d), w = v === '24' ? 1 : 0.5, dk = xlDayKind(iso);
+                if (dk === 'le') le += w;
+                else if (dk === 'we') we += w;
+                const wi = shiftWarnInfo(ten, iso);
+                if (wi) {
+                    if (wi.level === 'high') warnHigh++; else warnNear++;
+                    if (wi.isStreak && wi.streak) {
+                        const sk = wi.streak.startIso + '|' + wi.streak.endIso;
+                        if (!seenStreak.has(sk)) {
+                            seenStreak.add(sk);
+                            streaks.push({ ten, d, len: wi.streak.len, startIso: wi.streak.startIso, endIso: wi.streak.endIso });
+                        }
+                    } else {
+                        warns.push({ ten, d, iso, ca: v, level: wi.level, msg: wi.msg });
+                    }
+                }
+            }
+        }
+        const totalEquiv = Math.round((c + (a + b) * 0.5) * 10) / 10;
+        const weLe = Math.round((we + le) * 10) / 10;
+        return { n: a, d: b, c24: c, totalEquiv, we: Math.round(we * 10) / 10, le: Math.round(le * 10) / 10, weLe, warnHigh, warnNear, warns, streaks, ex };
+    }
+    function computeGroupBalance() {
+        const byTen = {}, allWarns = [], allStreaks = [];
+        const core = [], hlList = [];
+        let monthLeDays = 0;
+        for (let d = 1; d <= xl.days; d++) if (xlDayKind(xlIso(d)) === 'le') monthLeDays++;
+        xl.staff.forEach(s => {
+            const st = empStatsOf(s.ten);
+            byTen[s.ten] = st;
+            st.warns.forEach(w => allWarns.push(w));
+            st.streaks.forEach(sk => allStreaks.push(sk));
+            // Xét cân bằng cho nhân sự đang làm việc bình thường trong tháng (không nghỉ dài ngày > 15 ngày, không ĐDHC nếu chưa xếp)
+            let availDays = 0;
+            for (let d = 1; d <= xl.days; d++) {
+                if (ckAt(s, d)) continue;
+                const dn = dnAt(s.ten, d);
+                if (dn && dn.ma.toUpperCase() !== 'P') continue;
+                availDays++;
+            }
+            const item = { s, st, availDays };
+            if (s.hl) { if (availDays >= 10) hlList.push(item); }
+            else if (!s.ddhc && availDays >= 10) core.push(item);
+        });
+        const weVals = core.map(x => x.st.weLe), totVals = core.map(x => x.st.totalEquiv);
+        const minWe = weVals.length ? Math.min(...weVals) : 0, maxWe = weVals.length ? Math.max(...weVals) : 0;
+        const avgWe = weVals.length ? weVals.reduce((a, b) => a + b, 0) / weVals.length : 0;
+        const minTot = totVals.length ? Math.min(...totVals) : 0, maxTot = totVals.length ? Math.max(...totVals) : 0;
+        const suggest = [...core].sort((x, y) => (x.st.weLe - y.st.weLe) || (x.st.totalEquiv - y.st.totalEquiv) || x.s.ten.localeCompare(y.s.ten, 'vi')).slice(0, 4);
+        allStreaks.sort((a, b) => (b.len - a.len) || a.startIso.localeCompare(b.startIso));
+        allWarns.sort((a, b) => (a.level === b.level ? (a.d - b.d) : (a.level === 'high' ? -1 : 1)));
+        return { byTen, allWarns, allStreaks, core, hlList, monthLeDays, minWe, maxWe, avgWe, minTot, maxTot, suggest };
+    }
+    function renderBalanceBar(bal) {
+        const box = $('xlBalanceBar'); if (!box) return;
+        if (!xl.staff.length) { box.innerHTML = ''; return; }
+        const rows = [];
+        // Dòng 1: Gợi ý cân bằng cuối tuần / ngày lễ & tổng tua
+        const sumChips = [];
+        if (bal.core.length >= 2) {
+            const weSpread = Math.round((bal.maxWe - bal.minWe) * 10) / 10;
+            const totSpread = Math.round((bal.maxTot - bal.minTot) * 10) / 10;
+            sumChips.push(`<span class="xl-bal-chip ${weSpread <= 1 ? 'ok' : ''}" title="Số tua trực T7/CN/lễ quy đổi (24h=1, 12h=0,5) của nhóm chính">⚖️ T7/CN &amp; Lễ: ${fmtXlNum(bal.minWe)}–${fmtXlNum(bal.maxWe)} tua</span>`);
+            sumChips.push(`<span class="xl-bal-chip ${totSpread <= 1.5 ? 'ok' : ''}" title="Tổng số tua trực quy đổi 24h cả tháng của nhóm chính">📊 Tổng tua: ${fmtXlNum(bal.minTot)}–${fmtXlNum(bal.maxTot)}</span>`);
+            if (bal.monthLeDays > 0) sumChips.push(`<span class="xl-bal-chip" style="background:#fef3c7; border-color:#fcd34d; color:#92400e;">🌟 Tháng có ${bal.monthLeDays} ngày lễ</span>`);
+            if (bal.suggest.length && (bal.maxWe > 0 || xl.view === 'thang')) {
+                const sugTxt = bal.suggest.map(x => `${esc(trucShort(x.s.ten))} (${fmtXlNum(x.st.weLe)})`).join(', ');
+                sumChips.push(`<span class="xl-bal-chip sug" title="Nhân sự đang trực ít cuối tuần/ngày lễ nhất trong tháng — gợi ý ưu tiên xếp tiếp">💡 Gợi ý T7/CN: ${sugTxt}</span>`);
+            }
+        }
+        if (sumChips.length) rows.push(`<div class="xl-bal-row">${sumChips.join('')}</div>`);
+        // Dòng 2: Cảnh báo trực >2 ngày liên tiếp
+        if (bal.allStreaks.length) {
+            const shownS = bal.allStreaks.slice(0, 8).map(sk => {
+                const tip = `${sk.ten}: trực ${sk.len} ngày liên tiếp (${xlDm(sk.startIso)} → ${xlDm(sk.endIso)}) — bấm để tới ô ngày thứ 3`;
+                return `<button type="button" class="xl-bal-chip warn-hi" data-jump-xl-d="${sk.d}" data-jump-xl-ten="${escAttr(sk.ten)}" title="${escAttr(tip)}">🚨 ${esc(trucShort(sk.ten))}: ${sk.len} ngày (${xlDm(sk.startIso)}–${xlDm(sk.endIso)})</button>`;
+            }).join('');
+            const moreS = bal.allStreaks.length > 8 ? `<span style="color:#b91c1c; font-weight:700;">+${bal.allStreaks.length - 8} khác</span>` : '';
+            rows.push(`<div class="xl-bal-row"><b style="color:#b91c1c;">🚨 Trực &gt;2 ngày liên tiếp (${bal.allStreaks.length}):</b>${shownS}${moreS}</div>`);
+        }
+        // Dòng 3: Cảnh báo ca trực sát nhau quá gần
+        if (bal.allWarns.length) {
+            const shown = bal.allWarns.slice(0, 8).map(w => {
+                const cls = w.level === 'high' ? 'warn-hi' : 'warn-lo';
+                const ic = w.level === 'high' ? '🔴' : '🟠';
+                return `<button type="button" class="xl-bal-chip ${cls}" data-jump-xl-d="${w.d}" data-jump-xl-ten="${escAttr(w.ten)}" title="${escAttr(w.ten + ' · ngày ' + p2(w.d) + '/' + xl.thang.slice(5, 7) + ': ' + w.msg + ' (bấm để tới ô này)')}">${ic} ${esc(trucShort(w.ten))} (${p2(w.d)}/${xl.thang.slice(5, 7)})</button>`;
+            }).join('');
+            const more = bal.allWarns.length > 8 ? `<span style="color:#b91c1c; font-weight:700;">+${bal.allWarns.length - 8} khác</span>` : '';
+            rows.push(`<div class="xl-bal-row"><b style="color:#b91c1c;">⚠️ Ca sát nhau (${bal.allWarns.length}):</b>${shown}${more}</div>`);
+        }
+        box.innerHTML = rows.join('');
+    }
 
     function dayStatusObj(o) {
         if (!o.adj) {
@@ -8294,12 +8758,15 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             const cs = isAdj ? adjCkAt(ad, s.ten, d) : ckAt(s, d);
             const dn = isAdj ? adjDnAt(ad, s.ten, cur.iso) : dnAt(s.ten, d);
             const c = isAdj ? adjGetCell(ad, s.ten, d) : ((xl.grid[s.ten] || {})[d] || '');
-            const warn = !dn && warnAtIso(s.ten, cur.iso);
+            const wi = !dn ? shiftWarnInfo(s.ten, cur.iso) : null;
             const spDn = dn ? xlSpecInfo(dn.ma) : null;
             const dis = !canEditDay ? 'disabled' : '';
             const cardCls = cs ? ' is-ck' : (dn ? ' has-' + spDn.kind : (c ? ' has-' + c : ''));
             const tAttr = `data-i="${i}" data-d="${d}" data-thang="${cur.thang}"`;
-            h += `<div class="xl-day-card${cardCls}"><div class="xl-day-left"><div class="xl-day-name">${esc(s.ten)}${s.hl ? ' <span style="color:#9d174d; font-size:.7rem;">(HL)</span>' : ''}${s.ddhc ? '<span class="xl-ddhc-tag">ĐDHC</span>' : ''}</div><div class="xl-day-sub"><span>${totalOf(s.ten)}</span>${warn ? '<span class="xl-day-warn">⚠️ Liền sau ca đêm/24h</span>' : ''}${!isAdj && (s.ck || []).length ? `<span style="color:#b45309;">${ckNote(s)}</span>` : ''}${dn ? `<span style="color:#0e7490;">${spDn.icon} ${esc(spDn.label)} (${xlDm(dn.tu)}→${xlDm(dn.den)})${dn.ghichu ? ' · ' + esc(dn.ghichu) : ''}</span>` : ''}</div></div><div class="xl-day-btns">`;
+            const warnHtml = wi ? `<span class="xl-day-warn${wi.level === 'near' ? ' near' : ''}">${wi.level === 'high' ? '🔴' : '🟠'} ${esc(wi.msg)}</span>` : '';
+            const st = empStatsOf(s.ten);
+            const wlInline = (st.we > 0 || st.le > 0) ? `<span class="xl-wl-pill xl-wl-we">T7CN:${fmtXlNum(st.we)}${st.le ? ' · 🌟Lễ:' + fmtXlNum(st.le) : ''}</span>` : '';
+            h += `<div class="xl-day-card${cardCls}"><div class="xl-day-left"><div class="xl-day-name">${esc(s.ten)}${s.hl ? ' <span style="color:#9d174d; font-size:.7rem;">(HL)</span>' : ''}${s.ddhc ? '<span class="xl-ddhc-tag">ĐDHC</span>' : ''}</div><div class="xl-day-sub"><span>${totalOf(s.ten)}</span>${wlInline}${warnHtml}${!isAdj && (s.ck || []).length ? `<span style="color:#b45309;">${ckNote(s)}</span>` : ''}${dn ? `<span style="color:#0e7490;">${spDn.icon} ${esc(spDn.label)} (${xlDm(dn.tu)}→${xlDm(dn.den)})${dn.ghichu ? ' · ' + esc(dn.ghichu) : ''}</span>` : ''}</div></div><div class="xl-day-btns">`;
             if (cs) {
                 h += `<span class="xl-ck-badge">${cs.st === 'den' ? 'Chưa tới khoa' : 'Đã chuyển đi'}</span>`;
             } else if (dn) {
@@ -8340,12 +8807,15 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const c = adjGetCell(ad, s.ten, o.d);
         const locked = adjIsLocked(ad, o);
         const editable = ad.canEdit && !locked;
-        const warn = warnAtIso(s.ten, o.iso);
+        const wi = shiftWarnInfo(s.ten, o.iso);
+        const wCls = wi ? (wi.level === 'high' ? ' warn' : ' warn-near') : '';
         const bad = c && c !== 'P' && adjDayProblem(ad, o.d);
-        const tip = editable
+        const dk = xlDayKind(o.iso), leCls = dk === 'le' ? ' le' : '';
+        const baseTip = editable
             ? `Ngày ${p2(o.d)}/${p2(o.m)}/${o.y} (Tháng ${o.m}/${o.y}) — bấm để xếp trực tiếp`
             : (locked ? `Ngày ${p2(o.d)}/${p2(o.m)}/${o.y} đã chốt` : `Ngày ${p2(o.d)}/${p2(o.m)}/${o.y} (chỉ xem)`);
-        return `<td class="day-cell adj ${editable ? 'c' : 'ro'}${locked ? ' lk' : ''}${we}${c ? ' c' + c : ''}${warn ? ' warn' : ''}${bad ? ' bad' : ''}" data-i="${i}" data-d="${o.d}" data-thang="${o.thang}" title="${esc(tip)}">${CA_LABEL[c] || ''}</td>`;
+        const tip = wi ? `${baseTip} · ⚠️ ${wi.msg}` : baseTip;
+        return `<td class="day-cell adj ${editable ? 'c' : 'ro'}${locked ? ' lk' : ''}${leCls || we}${c ? ' c' + c : ''}${wCls}${bad ? ' bad' : ''}" data-i="${i}" data-d="${o.d}" data-thang="${o.thang}" title="${esc(tip)}">${CA_LABEL[c] || ''}</td>`;
     }
 
     function render() {
@@ -8388,6 +8858,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         }
         if (xl.isAdmin && $('xlChotBox')?.style.display !== 'none') chotRefreshForm();
 
+        const bal = computeGroupBalance();
+        renderBalanceBar(bal);
         if (xl.view === 'ngay') {
             gridEl.innerHTML = renderDayMode(y, m, seg);
             gridEl.scrollTop = prevTop;
@@ -8395,16 +8867,38 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         }
 
         const modeCls = xl.view === 'tuan' ? 'xl-week' : 'xl-month';
-        const thExt = o => `<th class="day-col adj${o.dw === 0 || o.dw === 6 ? ' we' : ''}" title="Ngày ${p2(o.d)}/${p2(o.m)}/${o.y} (Tháng ${o.m}/${o.y}) — có thể xếp trực tiếp tại tuần này">${p2(o.d)}/${p2(o.m)}<br><span style="font-weight:400;">${DOW_TXT[o.dw]}</span></th>`;
+        const thExt = o => {
+            const dk = xlDayKind(o.iso);
+            const cls = dk === 'le' ? ' le' : (dk === 'we' ? ' we' : '');
+            return `<th class="day-col adj${cls}" title="Ngày ${p2(o.d)}/${p2(o.m)}/${o.y}${dk === 'le' ? ' (🌟 Ngày lễ)' : ''} (Tháng ${o.m}/${o.y}) — có thể xếp trực tiếp tại tuần này">${p2(o.d)}/${p2(o.m)}${dk === 'le' ? '🌟' : ''}<br><span style="font-weight:400;">${DOW_TXT[o.dw]}</span></th>`;
+        };
         let h = `<table class="xl-t ${modeCls}"><thead><tr><th class="nm">Họ tên</th>`;
         ext.pre.forEach(o => { h += thExt(o); });
-        for (let d = from; d <= to; d++) h += `<th class="day-col${dow(d) === 0 || dow(d) === 6 ? ' we' : ''}">${d}<br><span style="font-weight:400;">${DOW_TXT[dow(d)]}</span></th>`;
+        for (let d = from; d <= to; d++) {
+            const dk = xlDayKind(xlIso(d));
+            const cls = dk === 'le' ? ' le' : (dk === 'we' ? ' we' : '');
+            h += `<th class="day-col${cls}"${dk === 'le' ? ' title="🌟 Ngày lễ (trực lễ tính x2 nghỉ bù)"' : ''}>${d}${dk === 'le' ? '🌟' : ''}<br><span style="font-weight:400;">${DOW_TXT[dow(d)]}</span></th>`;
+        }
         ext.post.forEach(o => { h += thExt(o); });
-        h += '<th class="col-tot">Tổng tháng</th></tr></thead><tbody>';
+        h += '<th class="col-wl" title="Số tua trực Cuối tuần (T7/CN/nghỉ bù) & Ngày lễ trong tháng (24h=1, 12h=0,5)">T7CN·Lễ</th><th class="col-tot">Tổng tháng</th></tr></thead><tbody>';
+        const totCols = to - from + 4 + ext.all.length;
+        const canCompareWe = bal.core.length >= 2 && (bal.maxWe - bal.minWe) >= 1.5;
         xl.staff.forEach((s, i) => {
-            if (s.hl && !(xl.staff[i - 1] && xl.staff[i - 1].hl)) h += `<tr><td colspan="${to - from + 3 + ext.all.length}" style="background:#fce7f3; color:#9d174d; font-weight:800; text-align:left; padding:4px 8px;">🧹 Hộ lý — mỗi ngày 1 người, trực 24h</td></tr>`;
+            if (s.hl && !(xl.staff[i - 1] && xl.staff[i - 1].hl)) h += `<tr><td colspan="${totCols}" style="background:#fce7f3; color:#9d174d; font-weight:800; text-align:left; padding:4px 8px;">🧹 Hộ lý — mỗi ngày 1 người, trực 24h</td></tr>`;
+            const st = bal.byTen[s.ten] || empStatsOf(s.ten);
             const totStr = totalOf(s.ten), dnStr = dnNoteHtml(s.ten);
-            h += `<tr><td class="nm" title="${esc(s.ten)} — ${esc(s.cd)}"><div>${esc(s.ten)}${s.hl ? ' <span style="color:#9d174d; font-size:.62rem;">(HL)</span>' : ''}${s.ddhc ? '<span class="xl-ddhc-tag">ĐDHC</span>' : ''}</div><div class="xl-nm-tot">${totStr}</div>${(s.ck || []).length ? `<div style="color:#b45309; font-size:.58rem; font-weight:700;">${ckNote(s)}</div>` : ''}${dnStr ? `<div class="xl-dn-note">${dnStr}</div>` : ''}</td>`;
+            const isCore = !s.hl && !s.ddhc && bal.core.some(x => x.s.ten === s.ten);
+            let weCls = 'xl-wl-we', weTip = `Cuối tuần (T7/CN/nghỉ bù): ${fmtXlNum(st.we)} tua`;
+            if (isCore && canCompareWe) {
+                if (st.weLe >= bal.maxWe) { weCls = 'xl-wl-high'; weTip += ' · Cao nhất nhóm'; }
+                else if (st.weLe <= bal.minWe) { weCls = 'xl-wl-low'; weTip += ' · Ít nhất nhóm (gợi ý xếp thêm)'; }
+            }
+            const wlHtml = `<span class="xl-wl-pill ${weCls}" title="${escAttr(weTip)}">${fmtXlNum(st.we)}</span>`
+                + ((st.le > 0 || bal.monthLeDays > 0) ? `<span class="xl-wl-pill xl-wl-le" title="Trực ngày lễ trong tháng: ${fmtXlNum(st.le)} tua">🌟${fmtXlNum(st.le)}</span>` : '')
+                + (st.warnHigh ? `<span class="xl-wl-pill xl-wl-warn" title="${st.warnHigh} ca trực sát liên tiếp (không nghỉ)">🔴${st.warnHigh}</span>` : '')
+                + (st.warnNear ? `<span class="xl-wl-pill xl-wl-near" title="${st.warnNear} ca trực cách nhau quá gần">🟠${st.warnNear}</span>` : '');
+            const mobWl = (st.we > 0 || st.le > 0) ? ` · CT:${fmtXlNum(st.we)}${st.le ? ' Lễ:' + fmtXlNum(st.le) : ''}` : '';
+            h += `<tr><td class="nm" title="${esc(s.ten)} — ${esc(s.cd)}"><div>${esc(s.ten)}${s.hl ? ' <span style="color:#9d174d; font-size:.62rem;">(HL)</span>' : ''}${s.ddhc ? '<span class="xl-ddhc-tag">ĐDHC</span>' : ''}</div><div class="xl-nm-tot">${totStr}${mobWl}${st.warnHigh ? ' 🔴' + st.warnHigh : (st.warnNear ? ' 🟠' + st.warnNear : '')}</div>${(s.ck || []).length ? `<div style="color:#b45309; font-size:.58rem; font-weight:700;">${ckNote(s)}</div>` : ''}${dnStr ? `<div class="xl-dn-note">${dnStr}</div>` : ''}</td>`;
             ext.pre.forEach(o => { h += xlExtCell(s, i, o); });
             for (let d = from; d <= to; d++) {
                 const cs = ckAt(s, d);
@@ -8417,12 +8911,17 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
                     continue;
                 }
                 const c = (xl.grid[s.ten] || {})[d] || '';
-                h += `<td class="day-cell ${xl.canEdit && !isLocked(d) ? 'c' : 'ro'} ${isLocked(d) ? 'lk ' : ''}${dow(d) === 0 || dow(d) === 6 ? 'we ' : ''}${c ? 'c' + c : ''} ${warnAt(s.ten, d) ? 'warn' : ''} ${c && c !== 'P' && dayProblem(d) ? 'bad' : ''}" data-i="${i}" data-d="${d}">${CA_LABEL[c] || ''}</td>`;
+                const dk = xlDayKind(xlIso(d));
+                const dayCls = dk === 'le' ? 'le ' : (dk === 'we' ? 'we ' : '');
+                const wi = shiftWarnInfo(s.ten, xlIso(d));
+                const wCls = wi ? (wi.level === 'high' ? 'warn ' : 'warn-near ') : '';
+                const cTip = wi ? ` title="${escAttr('⚠️ ' + wi.msg)}"` : '';
+                h += `<td class="day-cell ${xl.canEdit && !isLocked(d) ? 'c' : 'ro'} ${isLocked(d) ? 'lk ' : ''}${dayCls}${c ? 'c' + c : ''} ${wCls}${c && c !== 'P' && dayProblem(d) ? 'bad' : ''}" data-i="${i}" data-d="${d}"${cTip}>${CA_LABEL[c] || ''}</td>`;
             }
             ext.post.forEach(o => { h += xlExtCell(s, i, o); });
-            h += `<td class="tot">${totStr}</td></tr>`;
+            h += `<td class="col-wl">${wlHtml}</td><td class="tot">${totStr}</td></tr>`;
         });
-        if (!xl.staff.length) h += `<tr><td colspan="${to - from + 3 + ext.all.length}" style="padding:16px; color:#64748b;">Chưa có nhân viên nhóm này trong bảng chấm công tháng ${m}/${y}.</td></tr>`;
+        if (!xl.staff.length) h += `<tr><td colspan="${totCols}" style="padding:16px; color:#64748b;">Chưa có nhân viên nhóm này trong bảng chấm công tháng ${m}/${y}.</td></tr>`;
         h += '</tbody><tfoot>';
         [['N', '☀️ Ngày'], ['D', '🌙 Đêm'], ['24', '⏱️ 24h']].forEach(([ca, lb]) => {
             h += `<tr><td class="nm" style="background:#f1f5f9;">${lb}</td>`;
@@ -8445,7 +8944,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
                 h += `<td class="${tfCls.trim()}">${cntCa || ''}</td>`;
             }
             ext.post.forEach(o => { h += extCnt(o); });
-            h += '<td class="col-tot"></td></tr>';
+            h += '<td class="col-wl"></td><td class="col-tot"></td></tr>';
         });
         if (xl.staff.some(s => s.hl)) {
             h += '<tr><td class="nm" style="background:#fce7f3;">🧹 Hộ lý</td>';
@@ -8460,7 +8959,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
                 h += `<td class="${cntHl > 1 ? 'tf-bad' : (cntHl === 1 ? 'tf-ok' : '')}">${cntHl || ''}</td>`;
             }
             ext.post.forEach(o => { h += extHl(o); });
-            h += '<td class="col-tot"></td></tr>';
+            h += '<td class="col-wl"></td><td class="col-tot"></td></tr>';
         }
         const hasSpecial = xl.staff.some(s => {
             const g = xl.grid[s.ten] || {};
@@ -8480,7 +8979,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
                 h += `<td style="${cntS ? 'background:#cffafe; color:#155e75;' : ''}">${cntS || ''}</td>`;
             }
             ext.post.forEach(o => { h += extSp(o); });
-            h += '<td class="col-tot"></td></tr>';
+            h += '<td class="col-wl"></td><td class="col-tot"></td></tr>';
         }
         gridEl.innerHTML = h + '</tfoot></table>';
         gridEl.scrollTop = prevTop;
@@ -8541,7 +9040,10 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             if (neu === old) return;
             pushHist();
             adjSetCell(ad, s.ten, d, neu);
-            ad.dirty = true; xl.dirty = true; say('Có thay đổi chưa lưu (gồm cả ngày tháng ' + am + '/' + ay + ')', false); updBtns();
+            ad.dirty = true; xl.dirty = true; updBtns();
+            const _wiAdj = isDutyCa(neu) ? immediateShiftNotice(s.ten, `${ay}-${p2(am)}-${p2(d)}`) : null;
+            if (_wiAdj) say(`${_wiAdj.level === 'high' ? '🔴' : '🟠'} Cảnh báo (${trucShort(s.ten)} · ${p2(d)}/${p2(am)}): ${_wiAdj.msg}`, true);
+            else say('Có thay đổi chưa lưu (gồm cả ngày tháng ' + am + '/' + ay + ')', false);
             render();
             return;
         }
@@ -8569,7 +9071,10 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (neu === old) return;
         pushHist();
         if (neu) g[d] = neu; else delete g[d];
-        xl.mainDirty = true; xl.dirty = true; say('Có thay đổi chưa lưu', false); updBtns();
+        xl.mainDirty = true; xl.dirty = true; updBtns();
+        const _wi = isDutyCa(neu) ? immediateShiftNotice(s.ten, xlIso(d)) : null;
+        if (_wi) say(`${_wi.level === 'high' ? '🔴' : '🟠'} Cảnh báo (${trucShort(s.ten)} · ngày ${d}): ${_wi.msg}`, true);
+        else say('Có thay đổi chưa lưu', false);
         render();
     }
 
@@ -8599,7 +9104,10 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             if (neu === old) return;
             pushHist();
             adjSetCell(ad, s.ten, d, neu);
-            ad.dirty = true; xl.dirty = true; say('Có thay đổi chưa lưu (gồm cả ngày tháng ' + am + '/' + ay + ')', false); updBtns();
+            ad.dirty = true; xl.dirty = true; updBtns();
+            const _wiAdj = isDutyCa(neu) ? immediateShiftNotice(s.ten, `${ay}-${p2(am)}-${p2(d)}`) : null;
+            if (_wiAdj) say(`${_wiAdj.level === 'high' ? '🔴' : '🟠'} Cảnh báo (${trucShort(s.ten)} · ${p2(d)}/${p2(am)}): ${_wiAdj.msg}`, true);
+            else say('Có thay đổi chưa lưu (gồm cả ngày tháng ' + am + '/' + ay + ')', false);
             render();
             return;
         }
@@ -8624,7 +9132,10 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (neu === old) return;
         pushHist();
         if (neu) g[d] = neu; else delete g[d];
-        xl.mainDirty = true; xl.dirty = true; say('Có thay đổi chưa lưu', false); updBtns();
+        xl.mainDirty = true; xl.dirty = true; updBtns();
+        const _wi = isDutyCa(neu) ? immediateShiftNotice(s.ten, xlIso(d)) : null;
+        if (_wi) say(`${_wi.level === 'high' ? '🔴' : '🟠'} Cảnh báo (${trucShort(s.ten)} · ngày ${d}): ${_wi.msg}`, true);
+        else say('Có thay đổi chưa lưu', false);
         render();
     }
 
@@ -8684,6 +9195,19 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         for (const ad of dirtyAdj) {
             const b = adjBadDays(ad);
             if (b.length) { say('⚠ Chưa lưu: ngày ' + b.join(', ') + ' (tháng ' + ad.thang + ') đang vượt quá ' + ad.so + ' người/tua (hoặc có hơn 1 hộ lý).', true); return; }
+        }
+        const balSave = computeGroupBalance();
+        if (balSave.allStreaks && balSave.allStreaks.length) {
+            const lines = balSave.allStreaks.slice(0, 8).map(sk => `• ${sk.ten}: ${sk.len} ngày liên tiếp (${xlDm(sk.startIso)} → ${xlDm(sk.endIso)})`);
+            if (balSave.allStreaks.length > 8) lines.push(`• … và ${balSave.allStreaks.length - 8} chuỗi khác`);
+            if (!confirm(`🚨 CẢNH BÁO XẾP LỊCH TRỰC >2 NGÀY LIÊN TIẾP:\n\n${lines.join('\n')}\n\nBạn vẫn muốn LƯU lịch trực này?\n[OK] = Vẫn lưu      [Hủy] = Quay lại chỉnh sửa`)) {
+                const firstSk = balSave.allStreaks[0];
+                const sg = segs(), si = sg.findIndex(s => firstSk.d >= s[0] && firstSk.d <= s[1]);
+                if (si >= 0) xl.seg = si;
+                if (xl.view === 'ngay') { xl.selDay = firstSk.d; xl.selIso = xlIso(firstSk.d); }
+                render();
+                return;
+            }
         }
         if (xl.busy) return; xl.busy = true; say('Đang lưu…');
         const tasks = [];
@@ -8950,7 +9474,24 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     $('xlChotSave')?.addEventListener('click', () => chotSave(false));
     $('xlChotReset')?.addEventListener('click', () => chotSave(true));
 
-    $('xlGrid')?.addEventListener('click', e => {
+    $('xlBalanceBar')?.addEventListener('click', e => {
+        const b = e.target.closest('[data-jump-xl-d]'); if (!b) return;
+        const d = +b.dataset.jumpXlD, ten = b.dataset.jumpXlTen || '';
+        if (!d) return;
+        const sg = segs(), si = sg.findIndex(s => d >= s[0] && d <= s[1]);
+        if (si >= 0) xl.seg = si;
+        if (xl.view === 'ngay') { xl.selDay = d; xl.selIso = xlIso(d); }
+        render();
+        const idx = xl.staff.findIndex(s => s.ten === ten);
+        const cell = idx >= 0 ? $('xlGrid')?.querySelector(`td[data-i="${idx}"][data-d="${d}"]`) : null;
+        if (cell) {
+            cell.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+            const oldBg = cell.style.boxShadow;
+            cell.style.boxShadow = '0 0 0 4px #dc2626';
+            setTimeout(() => { cell.style.boxShadow = oldBg; }, 1600);
+        }
+    });
+        $('xlGrid')?.addEventListener('click', e => {
         const dp = e.target.closest('.xl-dp');
         if (dp) {
             if (dp.dataset.iso) xl.selIso = dp.dataset.iso;
@@ -10672,6 +11213,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 .eq-due-ok { background:#dcfce7; color:#166534; }
 .eq-ex-tag { display:inline-block; background:#f1f5f9; border:1px solid #e2e8f0; color:#334155; border-radius:6px; padding:1px 6px; font-size:.68rem; margin:2px 4px 0 0; }
 .eq-ex-tag.warn { background:#fef2f2; border-color:#fecaca; color:#b91c1c; font-weight:700; }
+.eq-ex-tag.soon { background:#fff7ed; border-color:#fed7aa; color:#9a3412; font-weight:700; }
 .eq-mgr-hdr td { background:#eff6ff !important; border-top:1.5px solid #93c5fd; border-bottom:1.5px solid #bfdbfe; padding:7px 9px !important; }
 .eq-mgr-hdr.unassigned td { background:#fffbeb !important; border-top-color:#fcd34d; border-bottom-color:#fde68a; }
 .eq-mgr-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; }
@@ -10772,10 +11314,12 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
           <option value="Ngưng sử dụng">Ngưng sử dụng</option>
         </select>
         <select id="eqFilterDue" class="eq-ctrl">
-          <option value="">Mọi hạn vệ sinh</option>
-          <option value="due">⚠️ Quá hạn &amp; Hôm nay</option>
-          <option value="soon">⏳ Sắp đến hạn (7 ngày)</option>
-          <option value="none">Chưa có hạn</option>
+          <option value="">Mọi hạn VS &amp; KĐ</option>
+          <option value="due">⚠️ Quá hạn &amp; Hôm nay (VS)</option>
+          <option value="vs_over">🔴 Chỉ quá hạn vệ sinh</option>
+          <option value="soon">⏳ Sắp đến hạn VS (7 ngày)</option>
+          <option value="kd_warn">🧪 Hết / Sắp hết kiểm định (30 ngày)</option>
+          <option value="none">Chưa có hạn VS</option>
         </select>
         <button type="button" id="eqBtnAssignMgr" class="btn btn-green" style="display:none; background:#0f766e;" disabled>👤 Phân người QL (<span id="eqListSelCnt">0</span>)</button>
         <button type="button" id="eqBtnBatchDc" class="btn btn-green" style="display:none; background:#7c3aed;" disabled title="Gộp các máy đã tích vào 1 phiếu điều chuyển">🚚 Điều chuyển (<span id="eqListSelCnt2">0</span>)</button>
@@ -10826,6 +11370,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         <select id="eqDcFilterKhoa" class="eq-ctrl" style="max-width:190px;"><option value="">🏥 Tất cả khoa nhận</option></select>
         <select id="eqDcFilterTT" class="eq-ctrl">
           <option value="">Tất cả trạng thái</option>
+          <option value="overdue">⚠️ Quá hạn dự kiến trả</option>
           <option value="Đang điều chuyển">🚚 Đang điều chuyển</option>
           <option value="Đã thu hồi">✅ Đã thu hồi</option>
           <option value="Đã chuyển hẳn">📦 Đã chuyển hẳn</option>
@@ -11392,6 +11937,30 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     if (df <= 7) return { kind: 'soon', html: `<span class="eq-badge eq-due-soon">⏳ Còn ${df} ngày (${dmy(due)})</span>` };
     return { kind: 'ok', html: `<span class="eq-badge eq-due-ok">✅ ${dmy(due)}</span>` };
   }
+  function kdKeysOf() {
+    const keys = ['han_kd'];
+    (state.customFields || []).forEach((f) => {
+      if (f && f.type === 'date' && f.key && !keys.includes(f.key)) {
+        const nl = norm(f.label);
+        if (nl.includes('kiem dinh') || nl.includes('hieu chuan')) keys.push(f.key);
+      }
+    });
+    return keys;
+  }
+  function kdInfo(dev) {
+    if (!dev || dev.tinh_trang === 'Ngưng sử dụng' || dev.tinh_trang === 'Điều chuyển') return { kind: 'none', date: '', days: 0 };
+    const ex = dev.extra || {}, keys = kdKeysOf();
+    let dt = '';
+    for (const k of keys) {
+      const raw = String(ex[k] || '').trim().slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) { dt = raw; break; }
+    }
+    if (!dt) return { kind: 'none', date: '', days: 0 };
+    const df = diffDays(dt, state.today);
+    if (df < 0) return { kind: 'expired', date: dt, days: -df };
+    if (df <= 30) return { kind: 'soon', date: dt, days: df };
+    return { kind: 'ok', date: dt, days: df };
+  }
   function openRepairsByDev() {
     const m = {};
     (state.repairs || []).forEach((r) => { if (OPEN_SC_SET.has(r.trang_thai)) (m[r.tb_id] = m[r.tb_id] || []).push(r); });
@@ -11413,8 +11982,11 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     const dcDevCnt = state.list.filter((d) => d.tinh_trang === 'Điều chuyển').length;
     const due = active.filter((d) => d.ngay_vs_tiep && d.ngay_vs_tiep <= state.today).length;
     const soon = active.filter((d) => d.ngay_vs_tiep && d.ngay_vs_tiep > state.today && diffDays(d.ngay_vs_tiep, state.today) <= 7).length;
+    const kdWarn = active.filter((d) => { const ki = kdInfo(d); return ki.kind === 'expired' || ki.kind === 'soon'; }).length;
+    const kdExp = active.filter((d) => kdInfo(d).kind === 'expired').length;
     const openSc = (state.repairs || []).filter((r) => OPEN_SC_SET.has(r.trang_thai)).length;
     const openDc = (state.transfers || []).filter((t) => t.trang_thai === 'Đang điều chuyển').length;
+    const overDc = (state.transfers || []).filter((t) => t.trang_thai === 'Đang điều chuyển' && t.ngay_du_kien_tra && t.ngay_du_kien_tra < state.today).length;
     const { list: mgrs, unassigned } = getManagerStats();
     const bSc = $('eqRepairBadge'); if (bSc) { bSc.textContent = String(openSc); bSc.style.display = openSc > 0 ? '' : 'none'; }
     const bDc = $('eqDcBadge'); if (bDc) { bDc.textContent = String(openDc); bDc.style.display = openDc > 0 ? '' : 'none'; }
@@ -11424,9 +11996,11 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       `<span class="eq-chip ok" data-f="ok">✅ Hoạt động: ${ok}</span>` +
       (bad ? `<span class="eq-chip bad" data-f="bad">🔧 Hư / Bảo trì: ${bad}</span>` : '') +
       `<span class="eq-chip purp" data-f="transfer">🚚 Điều chuyển: ${openDc} phiếu${dcDevCnt ? ` (${dcDevCnt} máy)` : ''}</span>` +
+      (overDc ? `<span class="eq-chip bad" data-f="dc_over">⚠️ Quá hạn trả: ${overDc} phiếu</span>` : '') +
       `<span class="eq-chip ${openSc ? 'bad' : 'ok'}" data-f="repair">🛠️ Sửa chữa mở: ${openSc}</span>` +
       `<span class="eq-chip ${due ? 'bad' : 'ok'}" data-f="due">🧼 Cần VS: ${due}</span>` +
-      (soon ? `<span class="eq-chip warn" data-f="soon">⏳ Sắp hạn: ${soon}</span>` : '');
+      (soon ? `<span class="eq-chip warn" data-f="soon">⏳ Sắp hạn VS: ${soon}</span>` : '') +
+      (kdWarn ? `<span class="eq-chip ${kdExp ? 'bad' : 'warn'}" data-f="kd_warn">🧪 Kiểm định ≤30n: ${kdWarn}</span>` : '');
   }
 
   // ==================== IN BIÊN BẢN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP ====================
@@ -11611,7 +12185,9 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       if (fdue) {
         const di = dueInfo(d);
         if (fdue === 'due' && !(di.kind === 'over' || di.kind === 'now')) return false;
+        if (fdue === 'vs_over' && di.kind !== 'over') return false;
         if (fdue === 'soon' && di.kind !== 'soon') return false;
+        if (fdue === 'kd_warn') { const ki = kdInfo(d); if (ki.kind !== 'expired' && ki.kind !== 'soon') return false; }
         if (fdue === 'none' && di.kind !== 'none') return false;
       }
       if (q) {
@@ -11641,8 +12217,13 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     const exTags = shownFields.map((f) => {
       const raw = (d.extra || {})[f.key];
       if (raw === undefined || raw === null || String(raw).trim() === '') return '';
-      const isOverDate = f.type === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(String(raw)) && String(raw) <= state.today;
-      return `<span class="eq-ex-tag${isOverDate ? ' warn' : ''}">${esc(f.label)}: ${esc(fmtExtraVal(f, raw))}</span>`;
+      let tagCls = '', suffix = '';
+      if (f.type === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(String(raw))) {
+        const df = diffDays(String(raw), state.today);
+        if (df < 0) { tagCls = ' warn'; suffix = ` (quá ${-df}n)`; }
+        else if (df <= 30) { tagCls = ' soon'; suffix = df === 0 ? ' (hôm nay)' : ` (còn ${df}n)`; }
+      }
+      return `<span class="eq-ex-tag${tagCls}">${esc(f.label)}: ${esc(fmtExtraVal(f, raw))}${suffix}</span>`;
     }).filter(Boolean).join('');
     const scTag = openSc.length
       ? `<div style="margin-top:2px;"><span class="eq-badge eq-sc-cho" style="cursor:pointer;" data-open-sc="${escAttr(openSc[0].id)}" title="Bấm để xem/cập nhật phiếu sửa chữa">🛠️ ${esc(openSc[0].trang_thai)}${openSc.length > 1 ? ` (+${openSc.length - 1})` : ''}</span></div>`
@@ -11894,7 +12475,9 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     const q = norm($('eqDcSearch').value), fk = $('eqDcFilterKhoa').value, ftt = $('eqDcFilterTT').value, fl = $('eqDcFilterLoai').value;
     return (state.transfers || []).filter((t) => {
       if (fk && t.khoa_nhan !== fk) return false;
-      if (ftt && t.trang_thai !== ftt) return false;
+      if (ftt === 'overdue') {
+        if (!(t.trang_thai === 'Đang điều chuyển' && t.ngay_du_kien_tra && t.ngay_du_kien_tra < state.today)) return false;
+      } else if (ftt && t.trang_thai !== ftt) return false;
       if (fl && t.loai !== fl) return false;
       if (q) {
         const itemsTxt = (t.items || []).map((x) => [x.ma, x.ten, x.model, x.serial, x.phu_kien].join(' ')).join(' ');
@@ -11911,8 +12494,10 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     const cRet = allT.filter((t) => t.trang_thai === 'Đã thu hồi').length;
     const cDone = allT.filter((t) => t.trang_thai === 'Đã chuyển hẳn').length;
     const totalDevsOut = allT.filter((t) => t.trang_thai === 'Đang điều chuyển').reduce((s, t) => s + (t.items || []).length, 0);
+    const cOver = allT.filter((t) => t.trang_thai === 'Đang điều chuyển' && t.ngay_du_kien_tra && t.ngay_du_kien_tra < state.today).length;
     $('eqDcKpis').innerHTML =
       `<span class="eq-sc-kpi" data-dctt="Đang điều chuyển" style="background:#f3e8ff; border-color:#d8b4fe; color:#6b21a8;">🚚 Đang điều chuyển: ${cOpen} phiếu (${totalDevsOut} máy)</span>` +
+      (cOver ? `<span class="eq-sc-kpi" data-dctt="overdue" style="background:#fef2f2; border-color:#fca5a5; color:#b91c1c;">⚠️ Quá hạn trả: ${cOver} phiếu</span>` : '') +
       `<span class="eq-sc-kpi" data-dctt="Đã thu hồi" style="background:#dcfce7; border-color:#86efac; color:#166534;">✅ Đã thu hồi: ${cRet}</span>` +
       `<span class="eq-sc-kpi" data-dctt="Đã chuyển hẳn" style="background:#e0f2fe; border-color:#7dd3fc; color:#075985;">📦 Đã chuyển hẳn: ${cDone}</span>` +
       `<span class="eq-sc-kpi" data-dctt="" style="background:#f8fafc; border-color:#cbd5e1; color:#334155; margin-left:auto;">📋 Tổng số phiếu: <b>${allT.length}</b></span>`;
@@ -12233,7 +12818,29 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     renderChips(); renderList(); renderRepairs(); renderTransfers(); renderSched(); renderLogs();
     say('');
     if ($('lichTrucModal')?.style.display === 'flex' && typeof loadLichTrucData === 'function') loadLichTrucData();
+    if (typeof checkReminders === 'function') checkReminders(false);
   }
+  window.eqOpenAlert = async function (kind) {
+    $('eqModal').style.display = 'flex';
+    await loadAll();
+    if (kind === 'kd_exp' || kind === 'kd_soon' || kind === 'kd') {
+      showTab('list');
+      $('eqSearch').value = ''; $('eqFilterTT').value = ''; $('eqFilterMgr').value = '';
+      $('eqFilterDue').value = 'kd_warn';
+      renderList();
+    } else if (kind === 'vs_over' || kind === 'vs_today') {
+      showTab('sched');
+      $('eqSchedFilterMgr').value = '';
+      renderSched();
+    } else if (kind === 'dc_over') {
+      showTab('transfer');
+      $('eqDcSearch').value = ''; $('eqDcFilterKhoa').value = ''; $('eqDcFilterLoai').value = '';
+      $('eqDcFilterTT').value = 'overdue';
+      renderTransfers();
+    } else {
+      showTab('list');
+    }
+  };
 
   function showTab(t) {
     state.tab = t;
@@ -12489,12 +13096,14 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     const f = ch.dataset.f;
     if (f === 'repair') { showTab('repair'); $('eqScFilterTT').value = 'open'; renderRepairs(); return; }
     if (f === 'transfer') { showTab('transfer'); $('eqDcFilterTT').value = ''; renderTransfers(); return; }
+    if (f === 'dc_over') { showTab('transfer'); $('eqDcFilterTT').value = 'overdue'; renderTransfers(); return; }
     showTab('list'); $('eqSearch').value = ''; $('eqFilterTT').value = ''; $('eqFilterDue').value = ''; $('eqFilterMgr').value = '';
     if (f === 'mgrs') state.groupByMgr = true;
     else if (f === 'ok') $('eqFilterTT').value = 'Hoạt động';
     else if (f === 'bad') $('eqFilterTT').value = 'Hư hỏng';
     else if (f === 'due') $('eqFilterDue').value = 'due';
     else if (f === 'soon') $('eqFilterDue').value = 'soon';
+    else if (f === 'kd_warn') $('eqFilterDue').value = 'kd_warn';
     renderList();
   });
 
@@ -13596,6 +14205,7 @@ window.makeQrImgSrc = function (text, pxSize) {
   const dmy = (s) => { const p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : (s || ''); };
 
   function renderStats(r) {
+    window._lastDbStats = r || null;
     const sum = $('dbSummaryBar'), wrap = $('dbTablesWrap');
     if (!sum || !wrap) return;
     const lim = r.limitBytes || (500 * 1024 * 1024);
@@ -13724,6 +14334,204 @@ window.makeQrImgSrc = function (text, pxSize) {
       say('❌ Lỗi xuất sao lưu: ' + e.message, false);
     } finally {
       this.disabled = false; this.textContent = oldTxt;
+    }
+  });
+  // ---- Khôi phục (Restore) từ file sao lưu JSON (có xem trước số dòng & xác nhận) ----
+  let rstParsed = null; // { fileName, exportedAt, today, tables: { name: rows[] } }
+  const RST_SKIP_AUTO = new Set(['accounts', 'api_history', 'edit_count', 'du_cache']);
+  const RST_FORBID = new Set(['d1_migrations', 'edit_count']);
+
+  function rstLiveMap() {
+    const m = {};
+    const st = window._lastDbStats;
+    if (st && Array.isArray(st.tables)) st.tables.forEach((t) => { m[t.name] = t; });
+    return m;
+  }
+
+  function rstUpdateGoBtn() {
+    const btn = $('btnDbRestoreGo'), chk = $('dbRestoreConfirmChk');
+    if (!btn || !chk) return;
+    const picked = [...document.querySelectorAll('#dbRestoreTblWrap input.rst-tbl-chk:checked')];
+    const rowsSel = picked.reduce((s, el) => s + (parseInt(el.dataset.rows, 10) || 0), 0);
+    btn.disabled = !(rstParsed && picked.length > 0 && chk.checked && isAdminActive());
+    btn.textContent = picked.length
+      ? `♻️ Khôi phục ${picked.length} bảng (${rowsSel.toLocaleString('vi-VN')} dòng)`
+      : '♻️ Xác nhận & Khôi phục ngay';
+  }
+
+  function rstRenderPreview() {
+    const prev = $('dbRestorePreview'), meta = $('dbRestoreMeta'), wrap = $('dbRestoreTblWrap');
+    if (!rstParsed || !prev || !meta || !wrap) return;
+    const live = rstLiveMap();
+    const names = Object.keys(rstParsed.tables).filter((n) => /^[A-Za-z0-9_]+$/.test(n) && !RST_FORBID.has(n) && Array.isArray(rstParsed.tables[n]));
+    names.sort((a, b) => (rstParsed.tables[b].length - rstParsed.tables[a].length) || a.localeCompare(b));
+    const totalBackupRows = names.reduce((s, n) => s + rstParsed.tables[n].length, 0);
+    const expTime = rstParsed.exportedAt ? new Date(rstParsed.exportedAt).toLocaleString('vi-VN') : (rstParsed.today || 'không rõ');
+
+    meta.innerHTML = `<b>📄 File:</b> ${esc(rstParsed.fileName)} · <b>Xuất lúc:</b> ${esc(expTime)}<br>`
+      + `<b>Tổng trong file:</b> ${names.length} bảng · <b>${totalBackupRows.toLocaleString('vi-VN')}</b> dòng`
+      + (!isAdminActive() ? '<div style="color:#dc2626; font-weight:800; margin-top:3px;">🔒 Chỉ tài khoản Admin mới được phép thực thi Khôi phục.</div>' : '');
+
+    wrap.innerHTML = `<table class="db-rst-tbl"><thead><tr>
+      <th style="width:26px;">✓</th>
+      <th>Bảng dữ liệu</th>
+      <th class="num" style="width:76px;">Trong file</th>
+      <th class="num" style="width:76px;">Hiện có D1</th>
+    </tr></thead><tbody>` + names.map((n) => {
+      const cnt = rstParsed.tables[n].length;
+      const cur = live[n];
+      const lbl = cur ? cur.label : n;
+      const curCnt = cur ? cur.rows : null;
+      const diffTxt = curCnt !== null && curCnt !== cnt
+        ? ` <span style="font-size:0.66rem; font-weight:700; color:${cnt > curCnt ? '#16a34a' : '#dc2626'};">(${cnt > curCnt ? '+' : ''}${(cnt - curCnt).toLocaleString('vi-VN')})</span>`
+        : '';
+      const defOn = !RST_SKIP_AUTO.has(n);
+      const isAcc = n === 'accounts';
+      return `<tr style="${isAcc ? 'background:#fef2f2;' : ''}">
+        <td><input type="checkbox" class="rst-tbl-chk" data-t="${escAttr(n)}" data-rows="${cnt}"${defOn ? ' checked' : ''} style="cursor:pointer;"></td>
+        <td><b>${esc(lbl)}</b> <code style="font-size:0.67rem; color:#64748b;">${esc(n)}</code>${isAcc ? ' <span style="font-size:0.64rem; color:#b91c1c; font-weight:800;">🛡️ TK</span>' : ''}</td>
+        <td class="num" style="font-weight:800; color:${cnt ? '#0f172a' : '#94a3b8'};">${cnt.toLocaleString('vi-VN')}</td>
+        <td class="num" style="color:#475569;">${curCnt !== null ? curCnt.toLocaleString('vi-VN') + diffTxt : '—'}</td>
+      </tr>`;
+    }).join('') + '</tbody></table>';
+
+    $('dbRestoreConfirmChk').checked = false;
+    $('dbRestoreProgWrap').style.display = 'none';
+    prev.style.display = '';
+    rstUpdateGoBtn();
+  }
+
+  $('btnDbRestorePick')?.addEventListener('click', () => {
+    if (!isAdminActive()) return say('🔒 Chỉ tài khoản Admin mới có quyền khôi phục dữ liệu D1!', false);
+    const inp = $('dbRestoreFile');
+    if (inp) { inp.value = ''; inp.click(); }
+  });
+
+  $('dbRestoreFile')?.addEventListener('change', async function () {
+    const file = this.files && this.files[0];
+    if (!file) return;
+    if (file.size > 40 * 1024 * 1024) return say('⚠️ File quá lớn (> 40 MB).', false);
+    try {
+      const txt = await file.text();
+      const json = JSON.parse(txt);
+      const tables = (json && json.tables && typeof json.tables === 'object' && !Array.isArray(json.tables)) ? json.tables : null;
+      if (!tables || !Object.keys(tables).length) {
+        return say('⚠️ File JSON không đúng cấu trúc bản sao lưu D1 (thiếu đối tượng "tables").', false);
+      }
+      if (!window._lastDbStats && typeof window.loadDbStats === 'function') await window.loadDbStats();
+      rstParsed = { fileName: file.name, exportedAt: json.exportedAt || '', today: json.today || '', tables };
+      rstRenderPreview();
+      say(`ℹ️ Đã đọc file ${file.name}. Kiểm tra số dòng từng bảng bên dưới rồi xác nhận để khôi phục.`, true);
+    } catch (e) {
+      say('❌ Không đọc được file JSON: ' + e.message, false);
+    }
+  });
+
+  $('dbRestoreTblWrap')?.addEventListener('change', (e) => {
+    if (e.target.classList.contains('rst-tbl-chk')) rstUpdateGoBtn();
+  });
+  $('dbRestoreConfirmChk')?.addEventListener('change', rstUpdateGoBtn);
+  $('btnDbRstAll')?.addEventListener('click', () => {
+    document.querySelectorAll('#dbRestoreTblWrap input.rst-tbl-chk').forEach((c) => { c.checked = true; });
+    rstUpdateGoBtn();
+  });
+  $('btnDbRstSafe')?.addEventListener('click', () => {
+    document.querySelectorAll('#dbRestoreTblWrap input.rst-tbl-chk').forEach((c) => { c.checked = !RST_SKIP_AUTO.has(c.dataset.t); });
+    rstUpdateGoBtn();
+  });
+  $('btnDbRstNone')?.addEventListener('click', () => {
+    document.querySelectorAll('#dbRestoreTblWrap input.rst-tbl-chk').forEach((c) => { c.checked = false; });
+    rstUpdateGoBtn();
+  });
+  $('btnDbRestoreCancel')?.addEventListener('click', () => {
+    rstParsed = null;
+    if ($('dbRestorePreview')) $('dbRestorePreview').style.display = 'none';
+    if ($('dbRestoreFile')) $('dbRestoreFile').value = '';
+    say('', true);
+  });
+
+  $('btnDbRestoreGo')?.addEventListener('click', async function () {
+    if (!rstParsed || !isAdminActive()) return;
+    const picked = [...document.querySelectorAll('#dbRestoreTblWrap input.rst-tbl-chk:checked')].map((c) => c.dataset.t);
+    if (!picked.length) return say('⚠️ Chưa chọn bảng nào để khôi phục.', false);
+    const mode = $('dbRestoreMode')?.value === 'merge' ? 'merge' : 'replace';
+    const totalRows = picked.reduce((s, t) => s + (rstParsed.tables[t] || []).length, 0);
+    const hasAcc = picked.includes('accounts');
+
+    if (hasAcc && mode === 'replace') {
+      const accRows = rstParsed.tables.accounts || [];
+      const hasAdmin = accRows.some((r) => r && String(r.role || '').toLowerCase() === 'admin' && r.user && r.pass_hash);
+      if (!hasAdmin) return say('❌ Bảng accounts trong file sao lưu không có tài khoản Admin nào — từ chối khôi phục bảng accounts!', false);
+    }
+
+    const modeDesc = mode === 'replace'
+      ? 'XÓA SẠCH dữ liệu hiện tại của các bảng đã chọn và thay bằng dữ liệu trong file sao lưu'
+      : 'GỘP dữ liệu từ file sao lưu vào D1 (giữ dữ liệu cũ, ghi đè dòng trùng khóa)';
+    if (!confirm(`⚠️ XÁC NHẬN KHÔI PHỤC DỮ LIỆU CLOUDFLARE D1
+
+• File: ${rstParsed.fileName}
+• Chế độ: ${modeDesc}
+• Phạm vi: ${picked.length} bảng (${totalRows.toLocaleString('vi-VN')} dòng)${hasAcc ? '
+• BAO GỒM CẢ BẢNG TÀI KHOẢN (accounts)!' : ''}
+
+Bạn chắc chắn muốn tiếp tục?`)) return;
+
+    this.disabled = true;
+    const btnPick = $('btnDbRestorePick'), btnCancel = $('btnDbRestoreCancel');
+    if (btnPick) btnPick.disabled = true;
+    if (btnCancel) btnCancel.disabled = true;
+    const progWrap = $('dbRestoreProgWrap'), progBar = $('dbRestoreProgBar'), progTxt = $('dbRestoreProgTxt');
+    if (progWrap) progWrap.style.display = '';
+    const CHUNK_SIZE = 200;
+    let doneRows = 0, doneTables = 0;
+
+    try {
+      for (let ti = 0; ti < picked.length; ti++) {
+        const tName = picked[ti];
+        const rows = rstParsed.tables[tName] || [];
+        const totalChunks = Math.max(1, Math.ceil(rows.length / CHUNK_SIZE));
+        for (let ci = 0; ci < totalChunks; ci++) {
+          const part = rows.slice(ci * CHUNK_SIZE, (ci + 1) * CHUNK_SIZE);
+          const clearFirst = (mode === 'replace' && ci === 0) ? '1' : '0';
+          const pct = totalRows > 0 ? Math.min(98, Math.round((doneRows / totalRows) * 95)) : Math.round(((ti + 1) / picked.length) * 95);
+          if (progBar) progBar.style.width = pct + '%';
+          if (progTxt) progTxt.textContent = `⏳ Đang khôi phục bảng ${ti + 1}/${picked.length}: ${tName} (${Math.min(rows.length, (ci + 1) * CHUNK_SIZE).toLocaleString('vi-VN')}/${rows.length.toLocaleString('vi-VN')} dòng)...`;
+          const r = await apiFetch('POST', 'db_restore', {
+            user: loggedUser, token: loggedToken,
+            table: tName, clear: clearFirst, rows: JSON.stringify(part),
+          });
+          if (!r || !r.success) throw new Error(`Lỗi tại bảng ${tName}: ${(r && r.message) || 'Không rõ nguyên nhân'}`);
+          doneRows += part.length;
+        }
+        doneTables++;
+      }
+      if (progBar) progBar.style.width = '100%';
+      if (progTxt) progTxt.textContent = '⏳ Đang làm mới bộ nhớ đệm & thống kê...';
+      const fin = await apiFetch('POST', 'db_restore', { user: loggedUser, token: loggedToken, finalize: '1' });
+      if (fin && fin.success && fin.stats && typeof window.loadDbStats === 'function') await window.loadDbStats();
+
+      // Làm mới dữ liệu giao diện chính
+      monthTrucCache = {}; monthDataCache = {};
+      try {
+        const [kh, hl] = await Promise.all([apiFetch('GET', 'kyhieu', { fresh: 1 }), apiFetch('GET', 'holidays')]);
+        if (kh && kh.success && Array.isArray(kh.list)) { KY_HIEU = {}; kh.list.forEach((i) => { KY_HIEU[i.ma] = i; }); localStorage.setItem('kyhieu', JSON.stringify(kh.list)); }
+        if (hl && hl.success && Array.isArray(hl.holidays)) { holidaysData = {}; hl.holidays.forEach((h) => { holidaysData[h.date] = h.type; }); localStorage.setItem('holidays', JSON.stringify(hl.holidays)); }
+      } catch (e) {}
+      if (typeof loadDay === 'function' && ngayInput && ngayInput.value) loadDay(ngayInput.value);
+      if (typeof checkReminders === 'function') setTimeout(() => checkReminders(true), 600);
+
+      if (progTxt) progTxt.textContent = `✅ Hoàn tất: đã khôi phục ${doneTables} bảng (${doneRows.toLocaleString('vi-VN')} dòng).`;
+      say(`✅ Khôi phục thành công ${doneTables} bảng (${doneRows.toLocaleString('vi-VN')} dòng) từ file ${rstParsed.fileName}.`, true);
+      rstParsed = null;
+      if ($('dbRestoreFile')) $('dbRestoreFile').value = '';
+      if ($('dbRestoreConfirmChk')) $('dbRestoreConfirmChk').checked = false;
+    } catch (e) {
+      if (progTxt) progTxt.textContent = '❌ ' + e.message;
+      say('❌ Khôi phục bị gián đoạn: ' + e.message, false);
+    } finally {
+      if (btnPick) btnPick.disabled = false;
+      if (btnCancel) btnCancel.disabled = false;
+      rstUpdateGoBtn();
     }
   });
 
