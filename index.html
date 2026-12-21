@@ -5241,9 +5241,7 @@ function remindFmtDmy(iso) { const p = String(iso || '').slice(0, 10).split('-')
 function remindTbTip(title, arr, fmtLine) {
     const shown = arr.slice(0, 6).map(fmtLine);
     if (arr.length > 6) shown.push(`… và ${arr.length - 6} mục khác`);
-    return `${title} (bấm để mở danh sách):
-` + shown.join('
-');
+    return `${title} (bấm để mở danh sách):\n` + shown.join('\n');
 }
 function renderRemindBar() {
     const bar = document.getElementById('remindBar'); if (!bar) return;
@@ -15685,14 +15683,7 @@ window.makeQrImgSrc = function (text, pxSize) {
     const modeDesc = mode === 'replace'
       ? 'XÓA SẠCH dữ liệu hiện tại của các bảng đã chọn và thay bằng dữ liệu trong file sao lưu'
       : 'GỘP dữ liệu từ file sao lưu vào D1 (giữ dữ liệu cũ, ghi đè dòng trùng khóa)';
-    if (!confirm(`⚠️ XÁC NHẬN KHÔI PHỤC DỮ LIỆU CLOUDFLARE D1
-
-• File: ${rstParsed.fileName}
-• Chế độ: ${modeDesc}
-• Phạm vi: ${picked.length} bảng (${totalRows.toLocaleString('vi-VN')} dòng)${hasAcc ? '
-• BAO GỒM CẢ BẢNG TÀI KHOẢN (accounts)!' : ''}
-
-Bạn chắc chắn muốn tiếp tục?`)) return;
+    if (!confirm(`⚠️ XÁC NHẬN KHÔI PHỤC DỮ LIỆU CLOUDFLARE D1\n\n• File: ${rstParsed.fileName}\n• Chế độ: ${modeDesc}\n• Phạm vi: ${picked.length} bảng (${totalRows.toLocaleString('vi-VN')} dòng)${hasAcc ? '\n• BAO GỒM CẢ BẢNG TÀI KHOẢN (accounts)!' : ''}\n\nBạn chắc chắn muốn tiếp tục?`)) return;
 
     this.disabled = true;
     const btnPick = $('btnDbRestorePick'), btnCancel = $('btnDbRestoreCancel');
