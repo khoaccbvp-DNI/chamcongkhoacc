@@ -529,6 +529,7 @@
         </div>
         <button id="btnHeaderXepLich" class="btn-login" type="button" style="display:none; background:#7c3aed;" title="Mở Xếp lịch trực Bác sĩ / Điều dưỡng">🗓️ Xếp lịch</button>
         <button id="btnThongBao" class="btn-login" type="button" style="display:none; background:#d97706;" title="Phát thông báo chạy trên màn hình">📢 Thông báo</button>
+        <button id="btnHeaderThietBi" class="btn-login" type="button" style="background:#0284c7;" title="Quản lý máy móc & lịch vệ sinh thiết bị">🩺 Máy móc</button>
         <button id="btnHeaderLichTruc" class="btn-login" type="button" style="background:#0f766e;" title="Xem lịch trực tuần">📅 Lịch trực</button>
         <button id="btnOpenLogin" class="btn-login">👤 Đăng nhập</button>
     </div>
@@ -603,6 +604,7 @@
         <button class="btn-tool tool-pg-day" id="btnShowPhanGiuongNgay" type="button">🛏️ Phân Giường Ngày</button>
         <button class="btn-tool tool-pg-month" id="btnShowPhanGiuongThang" type="button">🗓️ Mẫu PG Tháng</button>
         <button class="btn-tool tool-lt" id="btnShowLichTruc" type="button">📅 Lịch Trực</button>
+        <button class="btn-tool tool-tb" id="btnShowThietBi" type="button" style="color:#0369a1; background:#e0f2fe; border-color:#7dd3fc;">🩺 Máy móc &amp; VS</button>
         <button class="btn-tool tool-xt" id="btnShowExportTruc" type="button">🏥 Xuất Trực</button>
         <button class="btn-tool tool-xm" id="btnShowExportMonth" type="button">📅 Xuất Tháng</button>
         <button class="btn-tool tool-in" id="btnShowNhatKy" type="button" title="Ai sửa ký hiệu nào, lúc nào, từ gì sang gì">📜 Nhật ký</button>
@@ -1058,6 +1060,7 @@
             <button id="btnNextWeek" class="btn-ghost-light" style="padding: 5px 10px; border: 1px solid var(--border);">Sau ▶</button>
             <button id="btnShowXepLich" class="btn-ghost-light" type="button" style="display:none; padding:5px 11px; border:1px solid #7c3aed; color:#7c3aed; font-weight:800; white-space:nowrap;" title="Xếp lịch trực Bác sĩ / Điều dưỡng (ca 12h, 24h)">🗓️ Xếp lịch</button>
             <button id="btnLichTrucZalo" class="btn btn-green" type="button" style="background:#0068ff; padding:5px 11px; white-space:nowrap;" title="Chụp lịch trực tuần thành ảnh để gửi Zalo">📸 Gửi Zalo</button>
+            <button id="btnLichTrucPrint" class="btn btn-green" type="button" style="background:#334155; padding:5px 11px; white-space:nowrap;" title="In lịch trực chuẩn NĐ 30/2020/NĐ-CP">🖨️ In lịch</button>
         </div>
         <div id="lichTrucContent"></div>
         <div class="print-modal-actions" id="lichTrucCloseWrapper">
@@ -1152,6 +1155,7 @@
         <div class="print-modal-actions xl-actions">
             <button id="xlCopyLink" class="btn-ghost-light xl-btn-copy" type="button" title="Sao chép link mở thẳng màn Xếp lịch trực">🔗<span class="xl-copy-txt"> Sao chép link</span></button>
             <button id="xlZalo" class="btn btn-green" type="button" style="background:#0068ff;" title="Chụp lịch trực đang xem thành ảnh để gửi Zalo">📸 Gửi Zalo</button>
+            <button id="xlPrint" class="btn btn-green" type="button" style="background:#334155;" title="In lịch trực chuẩn NĐ 30/2020/NĐ-CP">🖨️ In lịch</button>
             <button id="xlClose" class="btn-ghost-light xl-btn-close" type="button">Đóng</button>
             <button id="xlLoginFooterBtn" class="btn btn-green xl-btn-main" type="button" style="background:#7c3aed;">👤 Đăng nhập để xếp lịch</button>
             <button id="xlSave" class="btn btn-green xl-btn-main" type="button" style="display:none;">💾 Lưu lịch trực</button>
@@ -4322,20 +4326,9 @@ async function loadLichTrucData() {
             return `<div>${esc(d)} · <b>${esc(trucShort(x.ten))}</b>: lịch ${esc(x.lich || 'không có')} → chấm ${esc(x.thuc)} <span style="opacity:.75">(${esc(x.loai)}${x.by ? ' · ' + esc(x.by) : ''})</span></div>`;
         }).join('') + `</div>`;
     }
+    window.__ltLastWeek = { dateVal, weekStart: res.weekStart, weekEnd: res.weekEnd, headers: res.headers, maintenance: res.maintenance || null };
     if (res.maintenance && res.maintenance.rows && res.maintenance.rows.length > 0) {
-        html += `<div class="maint-wrapper">
-                    <div class="maint-header">${esc(res.maintenance.title)}</div>
-                    <table class="maint-table"><tbody>`;
-        res.maintenance.rows.forEach(r => {
-            html += `<tr><td>${esc(r.name)}</td><td>${esc(r.time)}</td></tr>`;
-        });
-        html += `</tbody></table>`;
-        if (res.maintenance.note) {
-            let noteText = res.maintenance.note;
-            if(noteText.toLowerCase().startsWith('* lưu ý:')) { noteText = noteText.replace(/^\* lưu ý:\s*/i, ''); }
-            html += `<div class="maint-note"><b>* Lưu ý:</b> ${esc(noteText)}</div>`;
-        }
-        html += `</div>`;
+        html += window.renderMaintBox ? window.renderMaintBox(res.maintenance) : `<div class="maint-wrapper"><div class="maint-header">${esc(res.maintenance.title)}</div><table class="maint-table"><tbody>${res.maintenance.rows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.time)}</td></tr>`).join('')}</tbody></table>${res.maintenance.note ? `<div class="maint-note"><b>* Lưu ý:</b> ${esc(res.maintenance.note.replace(/^\* lưu ý:\s*/i, ''))}</div>` : ''}</div>`;
     }
 
     if (!hasData && (!res.maintenance || !res.maintenance.rows || res.maintenance.rows.length === 0)) html = `<div style="padding: 30px 10px; text-align: center; color: var(--muted); line-height: 1.5;">Không có nhân sự trực trong tuần này.</div>`;
@@ -7517,6 +7510,39 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         box.insertAdjacentHTML('beforeend', '<div class="zalo-shot-note">24: trực 24h · N: ngày 12h · Đ: đêm 12h · P: nghỉ phép</div>');
         chupLichGuiZalo(this, box, month ? 1220 : 760, 'LichTruc_' + xl.nhom + '_' + xl.thang + (month ? '' : '_tuan' + (xl.seg + 1)) + '.png');
     });
+    $('xlPrint')?.addEventListener('click', function () {
+        if (!$('xlGrid').children.length || !xl.staff.length) { say('Lịch chưa tải xong hoặc chưa có nhân viên', true); return; }
+        if (xl.dirty && !confirm('Lịch đang sửa CHƯA LƯU. Vẫn in bản đang sửa?')) return;
+        const view = xl.view;
+        if (view === 'ngay') { xl.view = 'tuan'; render(); }
+        const table = $('xlGrid').querySelector('table.xl-t')?.cloneNode(true);
+        const month = xl.view === 'thang', sg = segs(), seg = sg[Math.min(xl.seg, sg.length - 1)];
+        if (view === 'ngay') { xl.view = view; render(); }
+        if (!table) return;
+        table.querySelectorAll('tfoot, th.col-tot, td.tot').forEach(el => el.remove());
+        table.querySelectorAll('td[colspan]').forEach(td => td.colSpan = Math.max(1, td.colSpan - 1));
+        table.querySelectorAll('td').forEach(td => td.classList.remove('lk', 'warn', 'bad'));
+        table.querySelectorAll('.xl-nm-tot').forEach(el => el.remove());
+        const y = xl.thang.slice(0, 4), m = xl.thang.slice(5, 7);
+        const nhomLbl = xl.nhom === 'BS' ? 'BÁC SĨ' : 'ĐIỀU DƯỠNG – HỘ LÝ';
+        const sub = month ? `Tháng ${m} năm ${y}` : `Tuần từ ngày ${p2(seg[0])}/${m}/${y} đến ngày ${p2(seg[1])}/${m}/${y}`;
+        let extra = '<div class="nd-note"><b>Ghi chú ký hiệu:</b> 24 = Trực 24 giờ; N = Trực ngày 12 giờ; Đ = Trực đêm 12 giờ; P = Nghỉ phép.</div>';
+        const ym = xl.thang;
+        const dnM = (xl.daiNgay || []).filter(x => x.tu <= ym + '-31' && x.den >= ym + '-01');
+        if (dnM.length) {
+            extra += '<div class="nd-note" style="margin-top:4pt;"><b>Lịch dài ngày trong tháng:</b> ' +
+                dnM.map(x => `${esc(x.ten)} (${esc(x.ma)}: ${x.tu.split('-').reverse().join('/')} – ${x.den.split('-').reverse().join('/')}${x.ghichu ? ' – ' + esc(x.ghichu) : ''})`).join('; ') + '.</div>';
+        }
+        table.className = 'nd-tbl' + (month ? ' nd-compact' : '');
+        window.ndOpenPrint({
+            title: 'BẢNG PHÂN CÔNG LỊCH TRỰC ' + nhomLbl,
+            subtitle: sub,
+            soPrefix: 'LT',
+            orient: 'landscape',
+            fileName: `LichTruc_${xl.nhom}_${xl.thang}`,
+            bodyHtml: table.outerHTML + extra,
+        });
+    });
     $('xlCopyLink')?.addEventListener('click', async () => {
         const url = xlLink();
         try { await navigator.clipboard.writeText(url); say('🔗 Đã sao chép link: ' + url); }
@@ -8000,8 +8026,8 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 (function () {
     const box = document.getElementById('lichTrucContent'), head = document.getElementById('lichTrucHeaderUI');
     if (!box || !head) return;
-    head.insertAdjacentHTML('beforebegin', '<div id="ltModes"><button type="button" data-m="week" class="on">Tuần</button><button type="button" data-m="month">Tháng</button><button type="button" data-m="range">Khoảng tự chọn</button></div>');
-    box.insertAdjacentHTML('afterend', '<div id="ltRange"><div class="lt-pick"><span id="ltPickM"><button type="button" id="ltPrevM">◀</button> <input type="month" id="ltMonth"> <button type="button" id="ltNextM">▶</button></span><span id="ltPickR">Từ <input type="date" id="ltFrom"> đến <input type="date" id="ltTo"></span></div><div id="ltRangeBody"></div></div>');
+    head.insertAdjacentHTML('beforebegin', '<div id="ltModes" style="flex-wrap:wrap;"><button type="button" data-m="week" class="on">Tuần</button><button type="button" data-m="month">Tháng</button><button type="button" data-m="range">Khoảng tự chọn</button><button type="button" data-m="equip">🧼 Lịch máy móc</button></div>');
+    box.insertAdjacentHTML('afterend', '<div id="ltRange"><div class="lt-pick"><span id="ltPickM"><button type="button" id="ltPrevM">◀</button> <input type="month" id="ltMonth"> <button type="button" id="ltNextM">▶</button></span><span id="ltPickR">Từ <input type="date" id="ltFrom"> đến <input type="date" id="ltTo"></span><span id="ltPickE" style="display:none;"><input type="text" id="ltEquipQ" placeholder="🔍 Tìm máy, vị trí, phụ trách..." style="border:1px solid #cbd5e1; border-radius:6px; padding:4px 8px; font-size:13px !important; min-width:210px;"></span><button type="button" id="ltRangePrint" class="btn btn-green" style="background:#334155; padding:4px 11px; font-size:.78rem;" title="In chuẩn NĐ 30/2020/NĐ-CP">🖨️ In lịch</button></div><div id="ltRangeBody"></div></div>');
     const $ = i => document.getElementById(i), DAY = 86400000, ms = s => Date.parse(s + 'T00:00:00Z'), iso = t => new Date(t).toISOString().slice(0, 10);
     let mode = 'week', seq = 0, cache = {}; const XL_FROM = '2026-12-14';
     async function draw() {
@@ -8055,23 +8081,56 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         }
         const fmtD = d => String(d).slice(8, 10) + '/' + String(d).slice(5, 7);
         if (dnAll.size && window.ltDnBoxes) html += window.ltDnBoxes([...dnAll.values()], fmtD, '');
+        let maint = null;
+        try {
+            const mr = await apiFetch('GET', 'lichtruc', { date: to });
+            if (mr && mr.success && mr.maintenance && mr.maintenance.rows && mr.maintenance.rows.length) {
+                maint = mr.maintenance;
+                html += window.renderMaintBox ? window.renderMaintBox(maint) : '';
+            }
+        } catch (e) {}
+        if (n !== seq) return;
+        window.__ltRangeState = { mode, from, to, month: $('ltMonth').value, maint };
         body.innerHTML = html;
+    }
+    let equipCache = null;
+    async function drawEquip(force) {
+        const n = ++seq, body = $('ltRangeBody');
+        if (!equipCache || force) {
+            body.innerHTML = '<div style="padding:24px; text-align:center; color:var(--primary); font-weight:700;">⏳ Đang tải lịch máy móc…</div>';
+            const r = await apiFetch('GET', 'lichtruc', { date: $('lichTrucDate').value || iso(Date.now()) });
+            if (n !== seq) return;
+            equipCache = (r && r.success && r.maintenance) ? r.maintenance : { title: '🧼 LỊCH VỆ SINH & BẢO DƯỠNG MÁY MÓC', rows: [], note: '' };
+        }
+        const q = String(($('ltEquipQ') && $('ltEquipQ').value) || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const rows = (equipCache.rows || []).filter(r => !q || String([r.ma, r.ten, r.vi_tri, r.lich_text, r.nguoi_phu_trach, r.tinh_trang, r.time].join(' ')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '').includes(q));
+        window.__ltRangeState = { mode: 'equip', maint: { title: equipCache.title, rows, note: equipCache.note } };
+        if (!rows.length) {
+            body.innerHTML = `<div style="padding:28px; text-align:center; color:#64748b;">${(equipCache.rows || []).length ? 'Không có máy nào khớp từ khóa.' : 'Chưa có thiết bị nào trong danh sách. Admin bấm nút <b>🩺 Máy móc</b> để thêm hoặc nhập Excel.'}</div>`;
+            return;
+        }
+        body.innerHTML = window.renderMaintBox ? window.renderMaintBox({ title: equipCache.title, rows, note: equipCache.note }) : '';
     }
     function setMode(m) {
         mode = m;
         document.querySelectorAll('#ltModes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-        const week = m === 'week'; $('lichTrucWeekText').style.display = week ? '' : 'none';
+        const week = m === 'week', eqm = m === 'equip';
+        $('lichTrucWeekText').style.display = week ? '' : 'none';
         box.style.display = week ? '' : 'none'; head.style.display = week ? 'flex' : 'none';
         $('ltRange').style.display = week ? 'none' : 'block';
-        $('ltPickM').style.display = m === 'month' ? '' : 'none'; $('ltPickR').style.display = m === 'range' ? '' : 'none';
+        $('ltPickM').style.display = m === 'month' ? '' : 'none';
+        $('ltPickR').style.display = m === 'range' ? '' : 'none';
+        $('ltPickE').style.display = eqm ? '' : 'none';
         if (week) return;
+        if (eqm) { drawEquip(true); return; }
         const base = $('lichTrucDate').value || iso(Date.now());
         if (!$('ltMonth').value) $('ltMonth').value = base.slice(0, 7);
         if (!$('ltFrom').value) { $('ltFrom').value = base; $('ltTo').value = iso(ms(base) + 13 * DAY); }
-        cache = {}; draw();   // đổi chế độ thì tải lại để thấy lịch mới sửa
+        cache = {}; draw();
     }
     $('ltModes').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); };
     ['ltMonth', 'ltFrom', 'ltTo'].forEach(id => $(id).onchange = draw);
+    $('ltEquipQ')?.addEventListener('input', () => drawEquip(false));
     const step = k => { const [y, m] = $('ltMonth').value.split('-').map(Number); $('ltMonth').value = iso(Date.UTC(y, m - 1 + k, 1)).slice(0, 7); draw(); };
     $('ltPrevM').onclick = () => step(-1); $('ltNextM').onclick = () => step(1);
     $('btnLichTrucClose').addEventListener('click', () => setMode('week'));
@@ -8421,5 +8480,1477 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     setTimeout(() => tick(true), 1800);
 })();
 </script>
+
+<!-- ================= QUẢN LÝ MÁY MÓC & LỊCH VỆ SINH (CÁ NHÂN HÓA CỘT) ================= -->
+<style id="eqStyle">
+#eqModal .eq-modal { max-width:1220px; width:97vw; max-height:95vh; display:flex; flex-direction:column; }
+.eq-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; flex-wrap:wrap; }
+.eq-head h3 { margin:0; font-size:1.05rem; color:#0369a1; }
+.eq-chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; justify-content:center; }
+.eq-chip { border:1.5px solid #cbd5e1; background:#f8fafc; border-radius:999px; padding:3px 11px; font-size:.75rem; font-weight:800; color:#334155; cursor:pointer; }
+.eq-chip.ok { background:#dcfce7; border-color:#86efac; color:#166534; }
+.eq-chip.warn { background:#fef3c7; border-color:#fcd34d; color:#92400e; }
+.eq-chip.bad { background:#fee2e2; border-color:#fca5a5; color:#b91c1c; }
+.eq-tabs { display:flex; gap:4px; border-bottom:2px solid #e2e8f0; margin-bottom:8px; flex-shrink:0; overflow-x:auto; }
+.eq-tab { flex:1 0 auto; padding:7px 10px; border:none; border-bottom:3px solid transparent; margin-bottom:-2px; background:none; color:#64748b; font-size:.82rem; font-weight:800; cursor:pointer; white-space:nowrap; border-radius:6px 6px 0 0; }
+.eq-tab.active { color:#0369a1; border-bottom-color:#0284c7; background:#f0f9ff; }
+.eq-bar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px; flex-shrink:0; }
+.eq-ctrl { border:1.5px solid var(--border); border-radius:7px; padding:5px 8px; font-size:13px !important; font-weight:600; background:#fff; color:#0f172a; }
+.eq-wrap { flex:1 1 auto; min-height:180px; overflow:auto; border:1px solid var(--border); border-radius:8px; background:#fff; }
+.eq-tbl { width:100%; border-collapse:collapse; font-size:.78rem; }
+.eq-tbl th, .eq-tbl td { border-bottom:1px solid #e2e8f0; padding:6px 7px; text-align:left; vertical-align:middle; }
+.eq-tbl thead th { position:sticky; top:0; background:#f1f5f9; color:#334155; font-weight:800; z-index:2; white-space:nowrap; }
+.eq-tbl tbody tr:hover { background:#f8fafc; }
+.eq-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:.7rem; font-weight:800; white-space:nowrap; }
+.eq-tt-ok { background:#dcfce7; color:#166534; }
+.eq-tt-bt { background:#fef3c7; color:#92400e; }
+.eq-tt-hh { background:#fee2e2; color:#b91c1c; }
+.eq-tt-dp { background:#e0f2fe; color:#0369a1; }
+.eq-tt-ng { background:#f1f5f9; color:#64748b; }
+.eq-due-over { background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; }
+.eq-due-now { background:#ffedd5; color:#c2410c; border:1px solid #fdba74; }
+.eq-due-soon { background:#fef9c3; color:#854d0e; border:1px solid #fde047; }
+.eq-due-ok { background:#dcfce7; color:#166534; }
+.eq-ex-tag { display:inline-block; background:#f1f5f9; border:1px solid #e2e8f0; color:#334155; border-radius:6px; padding:1px 6px; font-size:.68rem; margin:2px 4px 0 0; }
+.eq-ex-tag.warn { background:#fef2f2; border-color:#fecaca; color:#b91c1c; font-weight:700; }
+.eq-acts { display:inline-flex; gap:4px; flex-wrap:nowrap; }
+.eq-acts button { border:1px solid #cbd5e1; background:#fff; color:#334155; border-radius:6px; padding:3px 7px; font-size:.72rem; font-weight:800; cursor:pointer; white-space:nowrap; }
+.eq-acts button.go { background:#16a34a; border-color:#16a34a; color:#fff; }
+.eq-acts button.del { color:#dc2626; border-color:#fca5a5; }
+.eq-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.eq-form-grid label { display:flex; flex-direction:column; gap:3px; font-size:.74rem; font-weight:700; color:#475569; }
+.eq-form-grid label.full { grid-column:1 / -1; }
+.eq-form-grid input, .eq-form-grid select, .eq-form-grid textarea { width:100%; border:1.5px solid var(--border); border-radius:7px; padding:6px 8px; font-size:14px !important; color:#0f172a; background:#fff; font-family:inherit; }
+.eq-sec-hdr { margin:10px 0 6px; padding-top:8px; border-top:1px dashed #cbd5e1; font-size:.78rem; font-weight:800; color:#0369a1; display:flex; justify-content:space-between; align-items:center; }
+.eq-cfg-box { margin-top:8px; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:8px 10px; font-size:.76rem; }
+.eq-msg { text-align:center; font-size:.78rem; font-weight:700; min-height:16px; margin-top:4px; }
+.eq-f-row { display:grid; grid-template-columns:1.3fr 115px 1.2fr 68px 86px; gap:6px; align-items:center; padding:5px 6px; border-bottom:1px solid #e2e8f0; }
+.eq-f-row input, .eq-f-row select { border:1.5px solid var(--border); border-radius:6px; padding:4px 6px; font-size:13px !important; color:#0f172a; background:#fff; width:100%; }
+.eq-presets { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
+.eq-presets button { border:1px solid #bae6fd; background:#f0f9ff; color:#0369a1; border-radius:999px; padding:3px 9px; font-size:.72rem; font-weight:700; cursor:pointer; }
+.eq-presets button:hover { background:#e0f2fe; }
+@media (max-width: 720px) {
+  #eqModal { padding:0 !important; }
+  #eqModal .eq-modal { width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; border-radius:0; padding:8px; }
+  .eq-form-grid { grid-template-columns:1fr; }
+  .eq-hide-m { display:none; }
+  .eq-f-row { grid-template-columns:1fr 1fr; gap:5px; }
+}
+</style>
+
+<div id="eqModal" class="print-modal-overlay" style="display:none; z-index:355;">
+  <div class="print-modal eq-modal">
+    <div class="eq-head">
+      <h3>🩺 Quản lý máy móc &amp; Lịch vệ sinh thiết bị</h3>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" id="eqBtnFields" class="btn-ghost-light" style="display:none; padding:5px 10px; font-size:.78rem; border:1px solid #7dd3fc; color:#0369a1; background:#f0f9ff;">⚙️ Tùy chỉnh cột</button>
+        <button type="button" id="eqBtnReload" class="btn-ghost-light" style="padding:5px 10px; font-size:.78rem;">🔄 Tải lại</button>
+        <button type="button" id="eqBtnZalo" class="btn btn-green" style="background:#0068ff; padding:5px 10px; font-size:.78rem;">📸 Chụp lịch VS gửi Zalo</button>
+        <button type="button" id="eqBtnPrint" class="btn btn-green" style="background:#334155; padding:5px 10px; font-size:.78rem;" title="In danh sách / lịch vệ sinh / nhật ký đúng chuẩn NĐ 30/2020/NĐ-CP">🖨️ In (NĐ 30)</button>
+      </div>
+    </div>
+    <div class="eq-chips" id="eqChips"></div>
+    <div class="eq-tabs" id="eqTabs">
+      <button type="button" class="eq-tab active" data-t="list">📋 Danh sách máy móc</button>
+      <button type="button" class="eq-tab" data-t="sched">🧼 Lịch vệ sinh</button>
+      <button type="button" class="eq-tab" data-t="log">📜 Nhật ký vệ sinh</button>
+    </div>
+
+    <!-- TAB 1: DANH SÁCH MÁY MÓC -->
+    <div id="eqPane_list" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+      <div class="eq-bar">
+        <input type="text" id="eqSearch" class="eq-ctrl" placeholder="🔍 Tìm mã, tên máy, model, hãng, vị trí, trường mở rộng..." style="flex:1 1 180px;">
+        <select id="eqFilterTT" class="eq-ctrl">
+          <option value="">Mọi tình trạng</option>
+          <option value="Hoạt động">Hoạt động</option>
+          <option value="Đang bảo trì">Đang bảo trì</option>
+          <option value="Hư hỏng">Hư hỏng</option>
+          <option value="Dự phòng">Dự phòng</option>
+          <option value="Ngưng sử dụng">Ngưng sử dụng</option>
+        </select>
+        <select id="eqFilterDue" class="eq-ctrl">
+          <option value="">Mọi hạn vệ sinh</option>
+          <option value="due">⚠️ Quá hạn &amp; Hôm nay</option>
+          <option value="soon">⏳ Sắp đến hạn (7 ngày)</option>
+          <option value="none">Chưa có hạn</option>
+        </select>
+        <button type="button" id="eqBtnAdd" class="btn btn-green" style="display:none; background:#0284c7;">➕ Thêm máy</button>
+        <button type="button" id="eqBtnImport" class="btn btn-green" style="display:none; background:#7c3aed;">📥 Nhập Excel</button>
+        <button type="button" id="eqBtnSample" class="btn-ghost-light" style="display:none; padding:5px 10px; font-size:.76rem; border:1px solid #cbd5e1;">📄 File mẫu</button>
+        <button type="button" id="eqBtnExport" class="btn-ghost-light" style="padding:5px 10px; font-size:.76rem; border:1px solid #cbd5e1;">📤 Xuất Excel</button>
+      </div>
+      <div class="eq-wrap" id="eqListWrap"></div>
+    </div>
+
+    <!-- TAB 2: LỊCH VỆ SINH -->
+    <div id="eqPane_sched" style="display:none; flex-direction:column; flex:1; min-height:0;">
+      <div class="eq-bar">
+        <button type="button" id="eqBulkClean" class="btn btn-green" style="display:none;">✅ Xác nhận đã vệ sinh các máy đã chọn (<span id="eqBulkCnt">0</span>)</button>
+        <button type="button" id="eqSelDue" class="btn-ghost-light" style="display:none; padding:5px 10px; font-size:.76rem; border:1px solid #cbd5e1;">☑ Chọn tất cả máy đến hạn</button>
+        <span style="font-size:.74rem; color:#475569; margin-left:auto;">Lịch vệ sinh tại đây tự động hiện ở bảng đỏ bên dưới màn <b>📅 Lịch Trực</b> và màn Tivi.</span>
+      </div>
+      <div class="eq-wrap" id="eqSchedWrap"></div>
+      <div class="eq-cfg-box" id="eqMaintCfgBox" style="display:none;">
+        <div style="font-weight:800; color:#92400e; margin-bottom:5px;">⚙️ Cấu hình hiển thị trên bảng Lịch Trực (Admin)</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+          <input type="text" id="eqMaintTitle" class="eq-ctrl" placeholder="Tiêu đề bảng lịch vệ sinh" style="flex:1 1 220px;">
+          <input type="text" id="eqMaintNote" class="eq-ctrl" placeholder="Dòng * Lưu ý bên dưới bảng" style="flex:2 1 300px;">
+          <button type="button" id="eqMaintSave" class="btn btn-green" style="background:#d97706;">💾 Lưu cấu hình</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: NHẬT KÝ VỆ SINH -->
+    <div id="eqPane_log" style="display:none; flex-direction:column; flex:1; min-height:0;">
+      <div class="eq-bar">
+        <input type="month" id="eqLogMonth" class="eq-ctrl" title="Lọc theo tháng">
+        <select id="eqLogDev" class="eq-ctrl" style="max-width:220px;"><option value="">Tất cả thiết bị</option></select>
+        <select id="eqLogLoai" class="eq-ctrl">
+          <option value="">Mọi loại</option>
+          <option value="Vệ sinh">Vệ sinh</option>
+          <option value="Khử khuẩn">Khử khuẩn</option>
+          <option value="Bảo dưỡng">Bảo dưỡng</option>
+          <option value="Kiểm tra">Kiểm tra</option>
+          <option value="Sửa chữa">Sửa chữa</option>
+        </select>
+        <button type="button" id="eqLogLoad" class="btn btn-green" style="background:#0284c7;">🔍 Lọc</button>
+        <button type="button" id="eqLogExport" class="btn-ghost-light" style="padding:5px 10px; font-size:.76rem; border:1px solid #cbd5e1;">⬇️ Xuất Excel nhật ký</button>
+      </div>
+      <div class="eq-wrap" id="eqLogWrap"></div>
+    </div>
+
+    <div id="eqMsg" class="eq-msg"></div>
+    <div class="print-modal-actions" style="margin-top:6px; padding-top:8px;">
+      <button type="button" id="eqClose" class="btn-ghost-light" style="width:100%; background:#e2e8f0;">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sub-modal Xem chi tiết thiết bị -->
+<div id="eqViewModal" class="print-modal-overlay" style="display:none; z-index:394;">
+  <div class="print-modal" style="max-width:560px; max-height:92vh; overflow-y:auto;">
+    <h3 id="eqViewTitle" style="margin-top:0; color:#0369a1;">📋 Hồ sơ thiết bị</h3>
+    <div id="eqViewBody" style="font-size:.82rem; line-height:1.55;"></div>
+    <div class="print-modal-actions">
+      <button type="button" id="eqViewClose" class="btn-ghost-light">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sub-modal Thêm / Sửa thiết bị -->
+<div id="eqFormModal" class="print-modal-overlay" style="display:none; z-index:395;">
+  <div class="print-modal" style="max-width:640px; max-height:92vh; overflow-y:auto;">
+    <h3 id="eqFormTitle" style="margin-top:0; color:#0369a1;">➕ Thêm thiết bị mới</h3>
+    <input type="hidden" id="eqFId">
+    <div class="eq-form-grid">
+      <label>Mã máy / Mã tài sản<input type="text" id="eqFMa" placeholder="Vd: MT-01, MON-02"></label>
+      <label>Tên thiết bị (*)<input type="text" id="eqFTen" placeholder="Vd: Máy thở Bennett 840"></label>
+      <label>Model<input type="text" id="eqFModel" placeholder="Vd: Puritan Bennett 840"></label>
+      <label>Số Serial<input type="text" id="eqFSerial" placeholder="Số máy / S/N"></label>
+      <label>Vị trí / Buồng / Giường<input type="text" id="eqFViTri" placeholder="Vd: Phòng Cấp cứu, Giường 1"></label>
+      <label>Tình trạng
+        <select id="eqFTinhTrang">
+          <option value="Hoạt động">Hoạt động</option>
+          <option value="Đang bảo trì">Đang bảo trì</option>
+          <option value="Hư hỏng">Hư hỏng</option>
+          <option value="Dự phòng">Dự phòng</option>
+          <option value="Ngưng sử dụng">Ngưng sử dụng</option>
+        </select>
+      </label>
+      <label>Chu kỳ vệ sinh (số ngày, 0 = không định kỳ)<input type="number" id="eqFChuKy" min="0" max="3650" value="7"></label>
+      <label>Lịch vệ sinh cố định (hiện trên Lịch Trực)<input type="text" id="eqFLichText" placeholder="Vd: Thứ 2, Thứ 5 · hoặc Chủ nhật"></label>
+      <label>Ngày vệ sinh gần nhất<input type="date" id="eqFCuoi"></label>
+      <label>Ngày vệ sinh kế tiếp (để trống = tự tính)<input type="date" id="eqFTiep"></label>
+      <label class="full">Người / Nhóm phụ trách<input type="text" id="eqFPhuTrach" placeholder="Vd: Tua trực tối / ĐD trực / Tên điều dưỡng"></label>
+      <label class="full">Ghi chú<textarea id="eqFGhiChu" rows="2" placeholder="Tình trạng kỹ thuật, lưu ý vệ sinh..."></textarea></label>
+    </div>
+    <div id="eqFExtraSec" style="display:none;">
+      <div class="eq-sec-hdr"><span>📌 Thông tin mở rộng (tùy chỉnh theo khoa)</span></div>
+      <div class="eq-form-grid" id="eqFExtraGrid"></div>
+    </div>
+    <div id="eqFMsg" class="eq-msg"></div>
+    <div class="print-modal-actions">
+      <button type="button" id="eqFCancel" class="btn-ghost-light">Hủy</button>
+      <button type="button" id="eqFSave" class="btn btn-green" style="background:#0284c7;">💾 Lưu thiết bị</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sub-modal Tùy chỉnh trường dữ liệu (Admin) -->
+<div id="eqFieldsModal" class="print-modal-overlay" style="display:none; z-index:398;">
+  <div class="print-modal" style="max-width:780px; width:96vw; max-height:92vh; display:flex; flex-direction:column;">
+    <h3 style="margin-top:0; color:#0369a1;">⚙️ Cá nhân hóa các trường dữ liệu máy móc</h3>
+    <div style="font-size:.76rem; color:#475569; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:7px 10px; margin-bottom:8px; line-height:1.45;">
+      Ngoài 11 cột cơ bản (Mã máy, Tên, Model, Serial, Vị trí, Tình trạng, Chu kỳ, Lịch VS, Ngày VS cuối, Người PT, Ghi chú), bạn có thể thêm / sửa / xóa thoải mái các trường bên dưới. Sau khi lưu, bấm <b>📄 File mẫu</b> sẽ tự xuất file Excel đúng theo các cột này. <i>(Hoặc cứ tự thêm cột trực tiếp trong file Excel rồi bấm Nhập Excel — hệ thống cũng tự nhận!)</i>
+    </div>
+    <div class="eq-presets" id="eqFieldPresets">
+      <span style="font-size:.72rem; font-weight:800; color:#475569; align-self:center;">Thêm nhanh:</span>
+      <button type="button" data-p="Hãng sản xuất|text">➕ Hãng SX</button>
+      <button type="button" data-p="Nước sản xuất|text">➕ Nước SX</button>
+      <button type="button" data-p="Năm sản xuất|number">➕ Năm SX</button>
+      <button type="button" data-p="Năm sử dụng|number">➕ Năm SD</button>
+      <button type="button" data-p="Nguồn kinh phí|text">➕ Nguồn KP</button>
+      <button type="button" data-p="Nguyên giá|number">➕ Nguyên giá</button>
+      <button type="button" data-p="Hạn kiểm định|date">➕ Hạn kiểm định</button>
+      <button type="button" data-p="Hạn bảo hành|date">➕ Hạn bảo hành</button>
+      <button type="button" data-p="Số hợp đồng|text">➕ Số hợp đồng</button>
+      <button type="button" data-p="Mã QR / Tài sản BV|text">➕ Mã TS BV</button>
+      <button type="button" data-p="Phân loại nhóm|select|Nhóm A,Nhóm B,Nhóm C,Nhóm D">➕ Phân loại A/B/C/D</button>
+    </div>
+    <div style="display:grid; grid-template-columns:1.3fr 115px 1.2fr 68px 86px; gap:6px; padding:5px 6px; background:#f1f5f9; border:1px solid var(--border); border-radius:8px 8px 0 0; font-size:.72rem; font-weight:800; color:#334155;" class="eq-hide-m">
+      <div>Tên trường (cột Excel)</div><div>Kiểu dữ liệu</div><div>Lựa chọn (nếu là Danh sách)</div><div style="text-align:center;">Hiện bảng</div><div style="text-align:center;">Sắp xếp / Xóa</div>
+    </div>
+    <div id="eqFieldsList" class="eq-wrap" style="border-radius:0 0 8px 8px; border-top:none; max-height:42vh;"></div>
+    <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+      <button type="button" id="eqFieldAddRow" class="btn-ghost-light" style="padding:5px 12px; font-size:.78rem; border:1px dashed #0284c7; color:#0369a1; background:#f0f9ff;">➕ Thêm trường trống</button>
+      <button type="button" id="eqFieldResetDef" class="btn-ghost-light" style="padding:5px 10px; font-size:.75rem;">↺ Khôi phục bộ mẫu bệnh viện</button>
+    </div>
+    <div id="eqFieldsMsg" class="eq-msg"></div>
+    <div class="print-modal-actions">
+      <button type="button" id="eqFieldsCancel" class="btn-ghost-light">Đóng</button>
+      <button type="button" id="eqFieldsSave" class="btn btn-green" style="background:#0284c7;">💾 Lưu cấu hình cột</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sub-modal Ghi nhận vệ sinh / bảo dưỡng -->
+<div id="eqLogModal" class="print-modal-overlay" style="display:none; z-index:396;">
+  <div class="print-modal" style="max-width:460px;">
+    <h3 style="margin-top:0; color:#15803d;">✅ Ghi nhận vệ sinh / bảo dưỡng</h3>
+    <div id="eqLTarget" style="font-size:.82rem; font-weight:800; color:#0f172a; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:7px 10px; margin-bottom:8px;"></div>
+    <div class="eq-form-grid">
+      <label>Ngày thực hiện<input type="date" id="eqLNgay"></label>
+      <label>Loại công việc
+        <select id="eqLLoai">
+          <option value="Vệ sinh">🧼 Vệ sinh</option>
+          <option value="Khử khuẩn">🧴 Khử khuẩn</option>
+          <option value="Bảo dưỡng">🔧 Bảo dưỡng</option>
+          <option value="Kiểm tra">🔍 Kiểm tra</option>
+          <option value="Sửa chữa">🛠️ Sửa chữa</option>
+        </select>
+      </label>
+      <label>Kết quả
+        <select id="eqLKq">
+          <option value="Đạt">✅ Đạt</option>
+          <option value="Cần theo dõi">⚠️ Cần theo dõi</option>
+          <option value="Hư hỏng">❌ Hư hỏng</option>
+        </select>
+      </label>
+      <label>Người thực hiện<input type="text" id="eqLNguoi" list="eqStaffDatalist" placeholder="Họ tên người thực hiện"></label>
+      <label class="full">Ghi chú<input type="text" id="eqLNote" placeholder="Vd: Lau bề mặt, kiểm tra dây cảm biến, thay lọc..."></label>
+    </div>
+    <datalist id="eqStaffDatalist"></datalist>
+    <label style="display:flex; align-items:center; gap:6px; font-size:.76rem; font-weight:700; color:#475569; margin-top:8px; cursor:pointer;">
+      <input type="checkbox" id="eqLUpdTT" checked style="width:auto;"> Tự cập nhật tình trạng máy nếu báo Hư hỏng / Sửa chữa Đạt
+    </label>
+    <div id="eqLMsg" class="eq-msg"></div>
+    <div class="print-modal-actions">
+      <button type="button" id="eqLCancel" class="btn-ghost-light">Hủy</button>
+      <button type="button" id="eqLSave" class="btn btn-green">💾 Xác nhận lưu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sub-modal Nhập Excel máy móc -->
+<div id="eqImportModal" class="print-modal-overlay" style="display:none; z-index:397;">
+  <div class="print-modal" style="max-width:920px; width:96vw; max-height:92vh; display:flex; flex-direction:column;">
+    <h3 style="margin-top:0; color:#6d28d9;">📥 Nhập danh sách máy móc từ file Excel</h3>
+    <div style="font-size:.78rem; color:#475569; background:#f5f3ff; border:1px solid #ddd6fe; border-radius:8px; padding:8px 10px; margin-bottom:8px; line-height:1.45;">
+      Chọn file <b>.xlsx / .xls / .csv</b> danh sách thiết bị của khoa. Hệ thống tự nhận diện dòng tiêu đề, các cột chuẩn và <b>tự động giữ lại mọi cột mở rộng bạn tự thêm vào Excel</b> (Hãng SX, Nước SX, Năm SX, Nguyên giá, Hạn kiểm định…).
+      <button type="button" id="eqImpSample2" class="btn-ghost-light" style="padding:2px 8px; font-size:.74rem; margin-left:6px; border:1px solid #c4b5fd; color:#6d28d9;">📄 Tải file Excel mẫu (đủ cột hiện tại)</button>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:6px;">
+      <input type="file" id="eqImpFile" accept=".xlsx,.xls,.csv" style="flex:1 1 220px; font-size:13px !important;">
+      <select id="eqImpSheet" class="eq-ctrl" style="display:none;"></select>
+      <select id="eqImpMode" class="eq-ctrl" title="Cách xử lý khi trùng mã máy">
+        <option value="merge">🔄 Gộp &amp; cập nhật theo Mã máy (an toàn)</option>
+        <option value="replace">♻️ Xóa danh sách cũ, thay mới hoàn toàn</option>
+      </select>
+    </div>
+    <label style="display:flex; align-items:center; gap:6px; font-size:.76rem; font-weight:700; color:#5b21b6; margin-bottom:6px; cursor:pointer;">
+      <input type="checkbox" id="eqImpAutoCols" checked style="width:auto;"> Tự động thêm các cột mới có trong file Excel thành trường mở rộng của hệ thống
+    </label>
+    <div id="eqImpInfo" style="font-size:.78rem; font-weight:700; color:#334155; margin-bottom:6px;"></div>
+    <div id="eqImpPreview" class="eq-wrap" style="max-height:42vh;"></div>
+    <div id="eqImpMsg" class="eq-msg"></div>
+    <div class="print-modal-actions">
+      <button type="button" id="eqImpCancel" class="btn-ghost-light">Đóng</button>
+      <button type="button" id="eqImpRun" class="btn btn-green" style="background:#7c3aed;" disabled>📥 Xác nhận nhập vào D1</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================= MODULE QUẢN LÝ MÁY MÓC & LỊCH VỆ SINH (HỖ TRỢ CÁ NHÂN HÓA CỘT) =================
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const DEF_FIELDS = [
+    { key: 'nhom_tb', label: 'Nhóm thiết bị', type: 'text', show: false, options: [] },
+    { key: 'hang_sx', label: 'Hãng sản xuất', type: 'text', show: false, options: [] },
+    { key: 'nuoc_sx', label: 'Nước sản xuất', type: 'text', show: false, options: [] },
+    { key: 'nam_sx', label: 'Năm sản xuất', type: 'number', show: false, options: [] },
+    { key: 'nam_sd', label: 'Năm sử dụng', type: 'number', show: false, options: [] },
+    { key: 'dvt', label: 'ĐVT', type: 'text', show: false, options: [] },
+    { key: 'so_luong', label: 'Số lượng', type: 'number', show: false, options: [] },
+    { key: 'nguon_kp', label: 'Nguồn kinh phí', type: 'text', show: false, options: [] },
+    { key: 'nguyen_gia', label: 'Nguyên giá', type: 'number', show: false, options: [] },
+    { key: 'han_kd', label: 'Hạn kiểm định', type: 'date', show: true, options: [] },
+    { key: 'bao_hanh', label: 'Nhà cung cấp / Bảo hành', type: 'text', show: false, options: [] },
+  ];
+
+  let state = { list: [], logs: [], customFields: DEF_FIELDS.slice(), maintTitle: '', maintNote: '', today: todayStr(), canManage: false, canLog: false, tab: 'list' };
+  let pickedLogIds = [];
+  let impWb = null, impItems = [], impNewFields = [];
+  let editFields = [];
+
+  const dmy = (s) => { const p = String(s || '').slice(0, 10).split('-'); return p.length === 3 && /^\d{4}$/.test(p[0]) ? `${p[2]}/${p[1]}/${p[0]}` : String(s || ''); };
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const slugKey = (s, used) => {
+    let base = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 32);
+    if (!base || /^\d/.test(base)) base = 'f_' + (base || Math.random().toString(36).slice(2, 6));
+    let k = base, i = 2; while (used.has(k)) { k = base.slice(0, 28) + '_' + i; i++; } used.add(k); return k;
+  };
+  const diffDays = (a, b) => {
+    if (!a || !b) return 9999;
+    const p1 = a.split('-').map(Number), p2 = b.split('-').map(Number);
+    return Math.round((Date.UTC(p1[0], p1[1] - 1, p1[2]) - Date.UTC(p2[0], p2[1] - 1, p2[2])) / 86400000);
+  };
+  const say = (t, err, id) => { const el = $(id || 'eqMsg'); if (!el) return; el.textContent = t || ''; el.style.color = err ? '#dc2626' : '#15803d'; };
+  const fmtExtraVal = (f, v) => {
+    if (v === undefined || v === null || String(v).trim() === '') return '';
+    if (f && f.type === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(String(v))) return dmy(v);
+    if (f && f.type === 'number' && !isNaN(Number(String(v).replace(/,/g, '')))) return Number(String(v).replace(/,/g, '')).toLocaleString('vi-VN');
+    return String(v);
+  };
+
+  function ttBadge(tt) {
+    const cls = tt === 'Hoạt động' ? 'eq-tt-ok' : (tt === 'Đang bảo trì' ? 'eq-tt-bt' : (tt === 'Hư hỏng' ? 'eq-tt-hh' : (tt === 'Dự phòng' ? 'eq-tt-dp' : 'eq-tt-ng')));
+    return `<span class="eq-badge ${cls}">${esc(tt)}</span>`;
+  }
+  function dueInfo(dev) {
+    if (dev.tinh_trang === 'Ngưng sử dụng') return { kind: 'none', html: '<span style="color:#94a3b8;">Ngưng SD</span>' };
+    const due = dev.ngay_vs_tiep;
+    if (!due) return { kind: 'none', html: dev.lich_text ? `<span style="color:#0369a1; font-weight:700;">${esc(dev.lich_text)}</span>` : '<span style="color:#94a3b8;">Chưa đặt hạn</span>' };
+    const df = diffDays(due, state.today);
+    if (df < 0) return { kind: 'over', html: `<span class="eq-badge eq-due-over">⚠️ Quá hạn ${-df} ngày (${dmy(due)})</span>` };
+    if (df === 0) return { kind: 'now', html: `<span class="eq-badge eq-due-now">🔔 Hôm nay (${dmy(due)})</span>` };
+    if (df <= 7) return { kind: 'soon', html: `<span class="eq-badge eq-due-soon">⏳ Còn ${df} ngày (${dmy(due)})</span>` };
+    return { kind: 'ok', html: `<span class="eq-badge eq-due-ok">✅ ${dmy(due)}</span>` };
+  }
+
+  function renderChips() {
+    const active = state.list.filter((d) => d.tinh_trang !== 'Ngưng sử dụng');
+    const ok = state.list.filter((d) => d.tinh_trang === 'Hoạt động').length;
+    const bad = state.list.filter((d) => d.tinh_trang === 'Hư hỏng' || d.tinh_trang === 'Đang bảo trì').length;
+    const due = active.filter((d) => d.ngay_vs_tiep && d.ngay_vs_tiep <= state.today).length;
+    const soon = active.filter((d) => d.ngay_vs_tiep && d.ngay_vs_tiep > state.today && diffDays(d.ngay_vs_tiep, state.today) <= 7).length;
+    $('eqChips').innerHTML =
+      `<span class="eq-chip" data-f="all">Tổng: ${state.list.length} máy</span>` +
+      `<span class="eq-chip ok" data-f="ok">✅ Hoạt động: ${ok}</span>` +
+      (bad ? `<span class="eq-chip bad" data-f="bad">🔧 Hư / Bảo trì: ${bad}</span>` : '') +
+      `<span class="eq-chip ${due ? 'bad' : 'ok'}" data-f="due">🧼 Cần vệ sinh ngay: ${due}</span>` +
+      `<span class="eq-chip warn" data-f="soon">⏳ Sắp đến hạn (7 ngày): ${soon}</span>`;
+  }
+
+  function renderList() {
+    const q = norm($('eqSearch').value), ftt = $('eqFilterTT').value, fdue = $('eqFilterDue').value;
+    const shownFields = (state.customFields || []).filter((f) => f.show);
+    const rows = state.list.filter((d) => {
+      if (ftt && d.tinh_trang !== ftt) return false;
+      if (fdue) {
+        const di = dueInfo(d);
+        if (fdue === 'due' && !(di.kind === 'over' || di.kind === 'now')) return false;
+        if (fdue === 'soon' && di.kind !== 'soon') return false;
+        if (fdue === 'none' && di.kind !== 'none') return false;
+      }
+      if (q) {
+        const extraVals = Object.values(d.extra || {}).join(' ');
+        if (!norm([d.ma, d.ten, d.model, d.serial, d.vi_tri, d.nguoi_phu_trach, d.lich_text, d.ghi_chu, extraVals].join(' ')).includes(q)) return false;
+      }
+      return true;
+    });
+    if (!rows.length) {
+      $('eqListWrap').innerHTML = `<div style="padding:28px; text-align:center; color:#64748b;">${state.list.length ? 'Không có máy nào khớp bộ lọc.' : 'Chưa có thiết bị nào. Admin có thể bấm <b>⚙️ Tùy chỉnh cột</b>, <b>➕ Thêm máy</b> hoặc <b>📥 Nhập Excel</b> để bắt đầu.'}</div>`;
+      return;
+    }
+    $('eqListWrap').innerHTML = `<table class="eq-tbl"><thead><tr>
+      <th style="width:76px;">Mã máy</th><th>Tên thiết bị / Vị trí</th><th class="eq-hide-m">Model / Serial</th>
+      <th>Tình trạng</th><th>Lịch &amp; Hạn vệ sinh</th><th style="width:142px; text-align:center;">Thao tác</th>
+    </tr></thead><tbody>` + rows.map((d) => {
+      const di = dueInfo(d);
+      const sub = [d.vi_tri ? '📍 ' + esc(d.vi_tri) : '', d.nguoi_phu_trach ? '👤 ' + esc(d.nguoi_phu_trach) : '', d.ghi_chu ? '📝 ' + esc(d.ghi_chu) : ''].filter(Boolean).join(' · ');
+      const exTags = shownFields.map((f) => {
+        const raw = (d.extra || {})[f.key];
+        if (raw === undefined || raw === null || String(raw).trim() === '') return '';
+        const isOverDate = f.type === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(String(raw)) && String(raw) <= state.today;
+        return `<span class="eq-ex-tag${isOverDate ? ' warn' : ''}">${esc(f.label)}: ${esc(fmtExtraVal(f, raw))}</span>`;
+      }).filter(Boolean).join('');
+      const lsub = [d.lich_text ? esc(d.lich_text) : '', d.chu_ky ? `Chu kỳ ${d.chu_ky}n` : '', d.ngay_vs_cuoi ? `Gần nhất: ${dmy(d.ngay_vs_cuoi)}` : ''].filter(Boolean).join(' · ');
+      return `<tr>
+        <td><b>${esc(d.ma || '—')}</b></td>
+        <td><b>${esc(d.ten)}</b>${sub ? `<div style="font-size:.7rem; color:#64748b; margin-top:2px;">${sub}</div>` : ''}${exTags ? `<div style="margin-top:2px;">${exTags}</div>` : ''}</td>
+        <td class="eq-hide-m">${esc(d.model || '—')}${d.serial ? `<div style="font-size:.7rem; color:#64748b;">S/N: ${esc(d.serial)}</div>` : ''}</td>
+        <td>${ttBadge(d.tinh_trang)}</td>
+        <td>${di.html}${lsub ? `<div style="font-size:.69rem; color:#64748b; margin-top:2px;">${lsub}</div>` : ''}</td>
+        <td style="text-align:center;"><div class="eq-acts">
+          <button type="button" data-view="${escAttr(d.id)}" title="Xem đầy đủ hồ sơ & trường mở rộng">👁️</button>
+          ${state.canLog ? `<button type="button" class="go" data-vs="${escAttr(d.id)}" title="Ghi nhận đã vệ sinh / bảo dưỡng">✅ VS</button>` : ''}
+          ${state.canManage ? `<button type="button" data-edit="${escAttr(d.id)}" title="Sửa thiết bị">✏️</button><button type="button" class="del" data-del="${escAttr(d.id)}" title="Xóa thiết bị">🗑️</button>` : ''}
+        </div></td>
+      </tr>`;
+    }).join('') + '</tbody></table>';
+  }
+
+  function openViewModal(d) {
+    $('eqViewTitle').textContent = '📋 ' + d.ten + (d.ma ? ' (' + d.ma + ')' : '');
+    const core = [
+      ['Mã máy', d.ma], ['Tên thiết bị', d.ten], ['Model', d.model], ['Số Serial', d.serial],
+      ['Vị trí', d.vi_tri], ['Tình trạng', d.tinh_trang], ['Chu kỳ vệ sinh', d.chu_ky ? d.chu_ky + ' ngày' : 'Không định kỳ'],
+      ['Lịch vệ sinh', d.lich_text], ['Ngày VS gần nhất', dmy(d.ngay_vs_cuoi)], ['Hạn VS kế tiếp', dmy(d.ngay_vs_tiep)],
+      ['Người phụ trách', d.nguoi_phu_trach], ['Ghi chú', d.ghi_chu],
+    ];
+    const extraObj = d.extra || {};
+    const shownKeys = new Set();
+    const extraRows = [];
+    (state.customFields || []).forEach((f) => {
+      shownKeys.add(f.key);
+      const val = extraObj[f.key];
+      if (val !== undefined && val !== null && String(val).trim() !== '') extraRows.push([f.label, fmtExtraVal(f, val)]);
+    });
+    Object.keys(extraObj).forEach((k) => {
+      if (!shownKeys.has(k) && String(extraObj[k] || '').trim() !== '') extraRows.push([k, String(extraObj[k])]);
+    });
+    const mkTbl = (arr) => '<table class="eq-tbl"><tbody>' + arr.filter((x) => x[1]).map(([k, v]) => `<tr><td style="width:40%; font-weight:700; color:#475569; background:#f8fafc;">${esc(k)}</td><td>${esc(v)}</td></tr>`).join('') + '</tbody></table>';
+    let html = mkTbl(core);
+    if (extraRows.length) html += '<div class="eq-sec-hdr"><span>📌 Thông tin mở rộng</span></div>' + mkTbl(extraRows);
+    $('eqViewBody').innerHTML = html;
+    $('eqViewModal').style.display = 'flex';
+  }
+
+  function renderSched() {
+    const active = state.list.filter((d) => d.tinh_trang !== 'Ngưng sử dụng').slice().sort((a, b) => {
+      const ka = a.ngay_vs_tiep || '9999-99-99', kb = b.ngay_vs_tiep || '9999-99-99';
+      return ka < kb ? -1 : (ka > kb ? 1 : a.ten.localeCompare(b.ten, 'vi'));
+    });
+    if (!active.length) {
+      $('eqSchedWrap').innerHTML = '<div style="padding:28px; text-align:center; color:#64748b;">Chưa có thiết bị nào đang hoạt động.</div>';
+      syncBulkBtn(); return;
+    }
+    $('eqSchedWrap').innerHTML = `<table class="eq-tbl"><thead><tr>
+      ${state.canLog ? '<th style="width:32px; text-align:center;"><input type="checkbox" id="eqChkAll"></th>' : ''}
+      <th>Thiết bị &amp; Vị trí</th><th>Lịch cố định / Chu kỳ</th><th>VS gần nhất</th><th>Hạn kế tiếp</th>
+      ${state.canLog ? '<th style="width:80px; text-align:center;">Ký VS</th>' : ''}
+    </tr></thead><tbody>` + active.map((d) => {
+      const di = dueInfo(d), isDue = di.kind === 'over' || di.kind === 'now';
+      return `<tr style="${di.kind === 'over' ? 'background:#fff1f2;' : (di.kind === 'now' ? 'background:#fff7ed;' : '')}">
+        ${state.canLog ? `<td style="text-align:center;"><input type="checkbox" class="eq-chk" value="${escAttr(d.id)}" data-due="${isDue ? '1' : '0'}"></td>` : ''}
+        <td><b>${esc(d.ten)}</b>${d.ma ? ` <span style="color:#64748b;">(${esc(d.ma)})</span>` : ''}${d.vi_tri ? `<div style="font-size:.7rem; color:#64748b;">📍 ${esc(d.vi_tri)}${d.nguoi_phu_trach ? ' · 👤 ' + esc(d.nguoi_phu_trach) : ''}</div>` : ''}</td>
+        <td>${d.lich_text ? `<b>${esc(d.lich_text)}</b>` : '—'}${d.chu_ky ? `<div style="font-size:.69rem; color:#64748b;">Chu kỳ ${d.chu_ky} ngày</div>` : ''}</td>
+        <td>${d.ngay_vs_cuoi ? dmy(d.ngay_vs_cuoi) : '<span style="color:#94a3b8;">Chưa ghi</span>'}</td>
+        <td>${di.html}</td>
+        ${state.canLog ? `<td style="text-align:center;"><div class="eq-acts"><button type="button" class="go" data-vs="${escAttr(d.id)}">✅ VS</button></div></td>` : ''}
+      </tr>`;
+    }).join('') + '</tbody></table>';
+    const chkAll = $('eqChkAll');
+    if (chkAll) chkAll.addEventListener('change', () => { document.querySelectorAll('#eqSchedWrap .eq-chk').forEach((c) => { c.checked = chkAll.checked; }); syncBulkBtn(); });
+    syncBulkBtn();
+  }
+
+  function syncBulkBtn() {
+    const n = document.querySelectorAll('#eqSchedWrap .eq-chk:checked').length;
+    $('eqBulkCnt').textContent = String(n);
+    $('eqBulkClean').disabled = n === 0;
+  }
+
+  function renderLogs() {
+    const devId = $('eqLogDev').value, loai = $('eqLogLoai').value;
+    const rows = state.logs.filter((r) => (!devId || r.tb_id === devId) && (!loai || r.loai === loai));
+    if (!rows.length) {
+      $('eqLogWrap').innerHTML = '<div style="padding:28px; text-align:center; color:#64748b;">Chưa có nhật ký vệ sinh nào theo bộ lọc này.</div>';
+      return;
+    }
+    $('eqLogWrap').innerHTML = `<table class="eq-tbl"><thead><tr>
+      <th style="width:92px;">Ngày</th><th>Thiết bị</th><th style="width:95px;">Loại</th><th style="width:100px;">Kết quả</th><th>Người thực hiện</th><th>Ghi chú</th><th style="width:48px;"></th>
+    </tr></thead><tbody>` + rows.map((r) => {
+      const kqCls = r.ket_qua === 'Đạt' ? 'eq-tt-ok' : (r.ket_qua === 'Hư hỏng' ? 'eq-tt-hh' : 'eq-tt-bt');
+      const canDel = state.canManage || (state.canLog && r.tao_boi === loggedUser && r.ngay === state.today);
+      return `<tr>
+        <td><b>${dmy(r.ngay)}</b></td>
+        <td><b>${esc(r.ten)}</b>${r.ma ? ` <span style="color:#64748b;">(${esc(r.ma)})</span>` : ''}</td>
+        <td>${esc(r.loai)}</td>
+        <td><span class="eq-badge ${kqCls}">${esc(r.ket_qua)}</span></td>
+        <td>${esc(r.nguoi_thuc_hien)}</td>
+        <td>${esc(r.ghi_chu)}</td>
+        <td style="text-align:center;">${canDel ? `<div class="eq-acts"><button type="button" class="del" data-del-log="${escAttr(r.id)}" title="Xóa dòng nhật ký">🗑️</button></div>` : ''}</td>
+      </tr>`;
+    }).join('') + '</tbody></table>';
+  }
+
+  function syncUiAuth() {
+    ['eqBtnAdd', 'eqBtnImport', 'eqBtnSample', 'eqBtnFields'].forEach((id) => { $(id).style.display = state.canManage ? '' : 'none'; });
+    $('eqMaintCfgBox').style.display = state.canManage ? '' : 'none';
+    ['eqBulkClean', 'eqSelDue'].forEach((id) => { $(id).style.display = state.canLog ? '' : 'none'; });
+  }
+
+  async function loadAll(thangLog) {
+    say('⏳ Đang tải danh sách máy móc...');
+    const params = { user: loggedUser || '', token: loggedToken || '' };
+    if (thangLog) params.thang = thangLog;
+    const r = await apiFetch('GET', 'tb_list', params);
+    if (!r || !r.success) { say('⚠️ ' + ((r && r.message) || 'Không tải được dữ liệu máy móc.'), true); return; }
+    state.list = r.list || []; state.logs = r.logs || [];
+    state.customFields = Array.isArray(r.customFields) ? r.customFields : DEF_FIELDS.slice();
+    state.maintTitle = r.maintTitle || ''; state.maintNote = r.maintNote || '';
+    state.today = r.today || todayStr();
+    state.canManage = !!r.canManage; state.canLog = !!r.canLog;
+    $('eqMaintTitle').value = state.maintTitle;
+    $('eqMaintNote').value = state.maintNote;
+    const curDev = $('eqLogDev').value;
+    $('eqLogDev').innerHTML = '<option value="">Tất cả thiết bị</option>' + state.list.map((d) => `<option value="${escAttr(d.id)}">${esc(d.ten)}${d.ma ? ' (' + esc(d.ma) + ')' : ''}</option>`).join('');
+    if (curDev) $('eqLogDev').value = curDev;
+    syncUiAuth(); renderChips(); renderList(); renderSched(); renderLogs();
+    say('');
+    if ($('lichTrucModal')?.style.display === 'flex' && typeof loadLichTrucData === 'function') loadLichTrucData();
+  }
+
+  function showTab(t) {
+    state.tab = t;
+    document.querySelectorAll('#eqTabs .eq-tab').forEach((b) => b.classList.toggle('active', b.dataset.t === t));
+    ['list', 'sched', 'log'].forEach((k) => { $('eqPane_' + k).style.display = k === t ? 'flex' : 'none'; });
+  }
+
+  function openModal() {
+    $('eqModal').style.display = 'flex';
+    if (!$('eqLogMonth').value) $('eqLogMonth').value = todayStr().slice(0, 7);
+    loadAll();
+  }
+
+  // ---- Form Thêm / Sửa máy (kèm các trường mở rộng tùy chỉnh) ----
+  function openDevForm(dev) {
+    $('eqFormTitle').textContent = dev ? '✏️ Sửa thông tin thiết bị' : '➕ Thêm thiết bị mới';
+    $('eqFId').value = dev ? dev.id : '';
+    $('eqFMa').value = dev ? dev.ma : '';
+    $('eqFTen').value = dev ? dev.ten : '';
+    $('eqFModel').value = dev ? dev.model : '';
+    $('eqFSerial').value = dev ? dev.serial : '';
+    $('eqFViTri').value = dev ? dev.vi_tri : '';
+    $('eqFTinhTrang').value = dev ? dev.tinh_trang : 'Hoạt động';
+    $('eqFChuKy').value = dev ? String(dev.chu_ky) : '7';
+    $('eqFLichText').value = dev ? dev.lich_text : '';
+    $('eqFCuoi').value = dev ? dev.ngay_vs_cuoi : '';
+    $('eqFTiep').value = dev ? dev.ngay_vs_tiep : '';
+    $('eqFPhuTrach').value = dev ? dev.nguoi_phu_trach : '';
+    $('eqFGhiChu').value = dev ? dev.ghi_chu : '';
+
+    const cf = state.customFields || [], ex = (dev && dev.extra) || {};
+    $('eqFExtraSec').style.display = cf.length ? '' : 'none';
+    $('eqFExtraGrid').innerHTML = cf.map((f) => {
+      const val = ex[f.key] !== undefined ? String(ex[f.key]) : '';
+      if (f.type === 'select' && Array.isArray(f.options) && f.options.length) {
+        const opts = [''].concat(f.options);
+        if (val && !opts.includes(val)) opts.push(val);
+        return `<label>${esc(f.label)}<select class="eq-ex-in" data-k="${escAttr(f.key)}">${opts.map((o) => `<option value="${escAttr(o)}"${o === val ? ' selected' : ''}>${o ? esc(o) : '— Chọn —'}</option>`).join('')}</select></label>`;
+      }
+      const itype = f.type === 'date' ? 'date' : (f.type === 'number' ? 'number' : 'text');
+      return `<label>${esc(f.label)}<input type="${itype}" class="eq-ex-in" data-k="${escAttr(f.key)}" value="${escAttr(val)}" step="any"></label>`;
+    }).join('');
+    say('', false, 'eqFMsg');
+    $('eqFormModal').style.display = 'flex';
+    $('eqFTen').focus();
+  }
+
+  // ---- Modal Tùy chỉnh trường dữ liệu ----
+  function renderFieldsEditor() {
+    if (!editFields.length) {
+      $('eqFieldsList').innerHTML = '<div style="padding:18px; text-align:center; color:#64748b;">Chưa có trường mở rộng nào (chỉ dùng 11 cột cơ bản). Bấm nút thêm nhanh hoặc "➕ Thêm trường trống".</div>';
+      return;
+    }
+    $('eqFieldsList').innerHTML = editFields.map((f, i) => `
+      <div class="eq-f-row" data-i="${i}">
+        <input type="text" class="ef-lbl" value="${escAttr(f.label)}" placeholder="Tên cột (vd: Hãng sản xuất)">
+        <select class="ef-type">
+          <option value="text"${f.type === 'text' ? ' selected' : ''}>Chữ</option>
+          <option value="number"${f.type === 'number' ? ' selected' : ''}>Số</option>
+          <option value="date"${f.type === 'date' ? ' selected' : ''}>Ngày</option>
+          <option value="select"${f.type === 'select' ? ' selected' : ''}>Danh sách</option>
+        </select>
+        <input type="text" class="ef-opts" value="${escAttr((f.options || []).join(', '))}" placeholder="Vd: Nhóm A, Nhóm B" style="${f.type === 'select' ? '' : 'opacity:.45;'}" ${f.type === 'select' ? '' : 'disabled'}>
+        <label style="display:flex; align-items:center; justify-content:center; gap:4px; font-size:.74rem; cursor:pointer;"><input type="checkbox" class="ef-show"${f.show ? ' checked' : ''} style="width:auto;"> Hiện</label>
+        <div class="eq-acts" style="justify-content:center;">
+          <button type="button" data-mv="-1" title="Lên"${i === 0 ? ' disabled' : ''}>▲</button>
+          <button type="button" data-mv="1" title="Xuống"${i === editFields.length - 1 ? ' disabled' : ''}>▼</button>
+          <button type="button" class="del" data-rm="1" title="Xóa cột">✕</button>
+        </div>
+      </div>`).join('');
+  }
+  function syncEditFieldsFromDom() {
+    document.querySelectorAll('#eqFieldsList .eq-f-row').forEach((row) => {
+      const i = +row.dataset.i; if (!editFields[i]) return;
+      editFields[i].label = row.querySelector('.ef-lbl').value.trim();
+      editFields[i].type = row.querySelector('.ef-type').value;
+      editFields[i].options = row.querySelector('.ef-opts').value.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
+      editFields[i].show = row.querySelector('.ef-show').checked;
+    });
+  }
+
+  // ---- Form Ghi nhận vệ sinh ----
+  function openLogForm(ids) {
+    pickedLogIds = ids.slice();
+    const devs = ids.map((id) => state.list.find((d) => d.id === id)).filter(Boolean);
+    if (!devs.length) return;
+    $('eqLTarget').innerHTML = devs.length === 1
+      ? `🩺 ${esc(devs[0].ten)}${devs[0].ma ? ' (' + esc(devs[0].ma) + ')' : ''}${devs[0].vi_tri ? ' · ' + esc(devs[0].vi_tri) : ''}`
+      : `🩺 Xác nhận hàng loạt cho <b>${devs.length} thiết bị</b>: ${devs.slice(0, 4).map((d) => esc(d.ten)).join(', ')}${devs.length > 4 ? '…' : ''}`;
+    $('eqLNgay').value = state.today || todayStr();
+    $('eqLLoai').value = 'Vệ sinh';
+    $('eqLKq').value = 'Đạt';
+    $('eqLNote').value = '';
+    $('eqLUpdTT').checked = true;
+    const dl = $('eqStaffDatalist');
+    dl.innerHTML = (currentData || []).filter((r) => r && r.ten).map((r) => `<option value="${escAttr(r.ten)}">`).join('');
+    if (!$('eqLNguoi').value) $('eqLNguoi').value = loggedUser || '';
+    say('', false, 'eqLMsg');
+    $('eqLogModal').style.display = 'flex';
+  }
+
+  // ---- Tạo & tải file mẫu Excel (động theo các trường tùy chỉnh hiện tại) ----
+  function downloadSampleExcel() {
+    if (typeof XLSX === 'undefined') { alert('Thư viện Excel chưa tải xong, hãy thử lại sau 2 giây.'); return; }
+    const cf = state.customFields || [];
+    const headers = ['Mã máy', 'Tên thiết bị', 'Model', 'Serial', 'Vị trí', 'Tình trạng', 'Chu kỳ (ngày)', 'Lịch vệ sinh', 'Ngày VS cuối', 'Người phụ trách', 'Ghi chú'].concat(cf.map((f) => f.label));
+    const sampleExtra = (rowMap) => cf.map((f) => (f.key in rowMap ? rowMap[f.key] : (f.type === 'date' ? '' : '')));
+    const sample = [
+      ['MT-01', 'Máy thở Bennett 840', 'Puritan Bennett 840', 'PB840-001', 'Phòng Cấp cứu - G1', 'Hoạt động', 7, 'Thứ 2, Thứ 5', state.today, 'ĐD trực', 'Thay lọc vi khuẩn định kỳ'].concat(sampleExtra({ nhom_tb: 'Hồi sức', hang_sx: 'Medtronic', nuoc_sx: 'Mỹ', nam_sx: 2022, nam_sd: 2023, dvt: 'Máy', so_luong: 1, nguon_kp: 'Ngân sách', nguyen_gia: 450000000, han_kd: '2027-06-30', bao_hanh: 'Công ty ABC' })),
+      ['MON-01', 'Monitor theo dõi 5 thông số', 'BSM-3562', 'NK-2025-11', 'Phòng Cấp cứu - G2', 'Hoạt động', 7, 'Chủ nhật hằng tuần', state.today, 'Tua trực tối', 'Lau dây SpO2, đo huyết áp'].concat(sampleExtra({ nhom_tb: 'Theo dõi', hang_sx: 'Nihon Kohden', nuoc_sx: 'Nhật Bản', nam_sx: 2024, nam_sd: 2024, dvt: 'Máy', so_luong: 1, nguon_kp: 'Quỹ PT', nguyen_gia: 85000000, han_kd: '2027-03-15', bao_hanh: 'Còn BH 12/2026' })),
+      ['BTD-01', 'Bơm tiêm điện Terumo', 'TE-331', 'TE-8812', 'Phòng Hồi sức', 'Hoạt động', 7, 'Thứ 4 hằng tuần', '', 'ĐD hành chính', ''].concat(sampleExtra({ nhom_tb: 'Truyền dịch', hang_sx: 'Terumo', nuoc_sx: 'Nhật Bản', nam_sx: 2021, nam_sd: 2022, dvt: 'Cái', so_luong: 1, nguon_kp: 'Ngân sách', nguyen_gia: 28000000, han_kd: '2027-01-20', bao_hanh: '' })),
+    ];
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...sample]);
+    ws['!cols'] = [{ wch: 11 }, { wch: 28 }, { wch: 20 }, { wch: 14 }, { wch: 20 }, { wch: 14 }, { wch: 14 }, { wch: 20 }, { wch: 14 }, { wch: 16 }, { wch: 26 }].concat(cf.map(() => ({ wch: 18 })));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'DanhSachMay');
+    XLSX.writeFile(wb, 'Mau_Danh_Sach_May_Moc.xlsx');
+  }
+
+  // ---- Xuất Excel danh sách máy (đủ cả cột mở rộng) & nhật ký ----
+  function exportDevsExcel() {
+    if (typeof XLSX === 'undefined') { alert('Thư viện Excel chưa tải xong.'); return; }
+    const cf = state.customFields || [];
+    const headers = ['STT', 'Mã máy', 'Tên thiết bị', 'Model', 'Serial', 'Vị trí', 'Tình trạng', 'Chu kỳ (ngày)', 'Lịch vệ sinh', 'Ngày VS cuối', 'Hạn VS kế tiếp', 'Người phụ trách', 'Ghi chú'].concat(cf.map((f) => f.label));
+    const rows = state.list.map((d, i) => [i + 1, d.ma, d.ten, d.model, d.serial, d.vi_tri, d.tinh_trang, d.chu_ky, d.lich_text, dmy(d.ngay_vs_cuoi), dmy(d.ngay_vs_tiep), d.nguoi_phu_trach, d.ghi_chu].concat(cf.map((f) => {
+      const v = (d.extra || {})[f.key];
+      return f.type === 'date' ? dmy(v) : (v ?? '');
+    })));
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    ws['!cols'] = [{ wch: 5 }, { wch: 11 }, { wch: 28 }, { wch: 20 }, { wch: 14 }, { wch: 18 }, { wch: 14 }, { wch: 12 }, { wch: 20 }, { wch: 13 }, { wch: 13 }, { wch: 16 }, { wch: 24 }].concat(cf.map(() => ({ wch: 18 })));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'MayMoc');
+    XLSX.writeFile(wb, `DanhSachMayMoc_${todayStr()}.xlsx`);
+  }
+  function exportLogsExcel() {
+    if (typeof XLSX === 'undefined') { alert('Thư viện Excel chưa tải xong.'); return; }
+    const headers = ['STT', 'Ngày', 'Mã máy', 'Tên thiết bị', 'Loại công việc', 'Kết quả', 'Người thực hiện', 'Ghi chú', 'Ghi lúc'];
+    const rows = state.logs.map((r, i) => [i + 1, dmy(r.ngay), r.ma, r.ten, r.loai, r.ket_qua, r.nguoi_thuc_hien, r.ghi_chu, r.tao_luc]);
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    ws['!cols'] = [{ wch: 5 }, { wch: 12 }, { wch: 11 }, { wch: 28 }, { wch: 14 }, { wch: 13 }, { wch: 20 }, { wch: 28 }, { wch: 18 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'NhatKyVeSinh');
+    XLSX.writeFile(wb, `NhatKyVeSinhMay_${todayStr()}.xlsx`);
+  }
+
+  // ---- Parse Excel linh hoạt: nhận diện cột chuẩn + cột tùy chỉnh sẵn có + TỰ ĐỘNG NHẬN CỘT MỚI ----
+  function excelDateStr(v) {
+    if (v === null || v === undefined || v === '') return '';
+    if (v instanceof Date && !isNaN(v.getTime())) return `${v.getFullYear()}-${pad(v.getMonth() + 1)}-${pad(v.getDate())}`;
+    if (typeof v === 'number' && v > 20000 && v < 80000) {
+      const dt = new Date(Math.round((v - 25569) * 86400 * 1000));
+      return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`;
+    }
+    const s = String(v).trim();
+    const m1 = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m1) return `${m1[1]}-${pad(+m1[2])}-${pad(+m1[3])}`;
+    const m2 = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m2) return `${m2[3]}-${pad(+m2[2])}-${pad(+m2[1])}`;
+    return '';
+  }
+  function mapCoreCol(h) {
+    const n = norm(h);
+    if (!n) return '';
+    if (/^(stt|tt|sott|no)$/.test(n)) return '_skip';
+    if (/^(ma|mamay|mathietbi|mats|mataisan|code|kyhieu)$/.test(n) || (n.includes('ma') && (n.includes('may') || n.includes('thietbi')))) return 'ma';
+    if (n.includes('tenthietbi') || n.includes('tenmay') || n.includes('tentaisan') || /^(ten|thietbi|may|maymoc|name|hangmuc)$/.test(n)) return 'ten';
+    if (n === 'model' || n === 'modelhang' || n.includes('kymahieu') || n.includes('chungloai')) return 'model';
+    if (n.includes('serial') || n.includes('somay') || n === 'sn' || n === 'soserie') return 'serial';
+    if (n.includes('vitri') || n.includes('phong') || n.includes('buong') || n.includes('giuong') || n.includes('khuvuc') || n.includes('noisu')) return 'vi_tri';
+    if (n.includes('tinhtrang') || n.includes('trangthai') || n.includes('hientrang') || n === 'status') return 'tinh_trang';
+    if (n.includes('chuky') || n.includes('dinhky') || n === 'songay') return 'chu_ky';
+    if (n.includes('lich') || n.includes('thoigianvs') || n === 'ngayvs') return 'lich_text';
+    if (n.includes('vscuoi') || n.includes('vesinhcuoi') || n.includes('ngaycuoi') || n.includes('lancuoi') || n.includes('ngaythuchien')) return 'ngay_vs_cuoi';
+    if (n.includes('vstiep') || n.includes('vesinhtiep') || n.includes('hantiep') || n.includes('ketiep') || n.includes('ngaytiep')) return 'ngay_vs_tiep';
+    if (n.includes('phutrach') || n.includes('nguoiquanly') || n.includes('nguoipt')) return 'nguoi_phu_trach';
+    if (n.includes('ghichu') || n === 'note' || n === 'mota') return 'ghi_chu';
+    return '';
+  }
+  function guessFieldType(label) {
+    const n = norm(label);
+    if (n.includes('ngay') || n.includes('han') || n.includes('date')) return 'date';
+    if (n.includes('soluong') || n.includes('namsx') || n.includes('namsudung') || n.includes('namsd') || n.includes('nguyengia') || n.includes('gia') || n === 'nam') return 'number';
+    return 'text';
+  }
+  function parseSheetToItems(sheetName) {
+    impItems = []; impNewFields = [];
+    if (!impWb || !impWb.Sheets[sheetName]) return;
+    const matrix = XLSX.utils.sheet_to_json(impWb.Sheets[sheetName], { header: 1, defval: '' });
+    let hdrIdx = -1, coreMap = {};
+    for (let r = 0; r < Math.min(12, matrix.length); r++) {
+      const m = {};
+      (matrix[r] || []).forEach((cell, ci) => { const k = mapCoreCol(cell); if (k && k !== '_skip' && !(k in m)) m[k] = ci; });
+      if ('ten' in m && Object.keys(m).length >= 2) { hdrIdx = r; coreMap = m; break; }
+    }
+    if (hdrIdx < 0) {
+      for (let r = 0; r < Math.min(12, matrix.length); r++) {
+        const m = {};
+        (matrix[r] || []).forEach((cell, ci) => { const k = mapCoreCol(cell); if (k && k !== '_skip' && !(k in m)) m[k] = ci; });
+        if ('ten' in m) { hdrIdx = r; coreMap = m; break; }
+      }
+    }
+    if (hdrIdx < 0) {
+      $('eqImpInfo').innerHTML = '<span style="color:#dc2626;">⚠️ Không nhận diện được cột <b>Tên thiết bị</b> trong sheet này. Hãy đặt tên cột dạng "Tên thiết bị" hoặc dùng File mẫu.</span>';
+      $('eqImpPreview').innerHTML = ''; $('eqImpRun').disabled = true; return;
+    }
+
+    // Ánh xạ các cột ngoài 11 cột chuẩn -> khớp với customFields sẵn có hoặc tự tạo trường mới
+    const coreIdxSet = new Set(Object.values(coreMap));
+    const existingCf = state.customFields || [];
+    const usedKeys = new Set(existingCf.map((f) => f.key));
+    const extraCols = []; // { ci, key, label, type, isNew }
+    const hdrRow = matrix[hdrIdx] || [];
+    hdrRow.forEach((cell, ci) => {
+      if (coreIdxSet.has(ci)) return;
+      const lbl = String(cell || '').replace(/\s+/g, ' ').trim();
+      if (!lbl || mapCoreCol(lbl) === '_skip') return;
+      const nl = norm(lbl);
+      const found = existingCf.find((f) => norm(f.label) === nl || norm(f.key) === nl);
+      if (found) {
+        extraCols.push({ ci, key: found.key, label: found.label, type: found.type, isNew: false });
+      } else {
+        const key = slugKey(lbl, usedKeys);
+        const type = guessFieldType(lbl);
+        const nf = { ci, key, label: lbl.slice(0, 60), type, show: false, isNew: true };
+        extraCols.push(nf);
+        impNewFields.push({ key: nf.key, label: nf.label, type: nf.type, show: false });
+      }
+    });
+
+    const get = (row, k) => (k in coreMap ? row[coreMap[k]] : '');
+    const keepNew = $('eqImpAutoCols').checked;
+    for (let r = hdrIdx + 1; r < matrix.length; r++) {
+      const row = matrix[r] || [];
+      const ten = String(get(row, 'ten') || '').replace(/\s+/g, ' ').trim();
+      if (!ten) continue;
+      const extra = {};
+      extraCols.forEach((ec) => {
+        if (ec.isNew && !keepNew) return;
+        const rawV = row[ec.ci];
+        if (rawV === null || rawV === undefined || String(rawV).trim() === '') return;
+        extra[ec.key] = ec.type === 'date' ? (excelDateStr(rawV) || String(rawV).trim()) : String(rawV).trim();
+      });
+      impItems.push({
+        ma: String(get(row, 'ma') || '').trim(),
+        ten,
+        model: String(get(row, 'model') || '').trim(),
+        serial: String(get(row, 'serial') || '').trim(),
+        vi_tri: String(get(row, 'vi_tri') || '').trim(),
+        tinh_trang: String(get(row, 'tinh_trang') || '').trim(),
+        chu_ky: get(row, 'chu_ky'),
+        lich_text: String(get(row, 'lich_text') || '').trim(),
+        ngay_vs_cuoi: excelDateStr(get(row, 'ngay_vs_cuoi')),
+        ngay_vs_tiep: excelDateStr(get(row, 'ngay_vs_tiep')),
+        nguoi_phu_trach: String(get(row, 'nguoi_phu_trach') || '').trim(),
+        ghi_chu: String(get(row, 'ghi_chu') || '').trim(),
+        extra,
+      });
+    }
+    const newNote = impNewFields.length
+      ? `<div style="margin-top:4px; color:#6d28d9;">🆕 Phát hiện <b>${impNewFields.length} cột mới</b> ngoài cấu hình hiện tại: ${impNewFields.map((x) => `<b>${esc(x.label)}</b>`).join(', ')}${keepNew ? ' → sẽ tự động thêm vào hệ thống!' : ' (đang tắt tự thêm cột mới)'}</div>`
+      : '';
+    const activeExtra = extraCols.filter((ec) => !ec.isNew || keepNew);
+    $('eqImpInfo').innerHTML = `✅ Đọc được <b>${impItems.length} thiết bị</b> từ sheet "<b>${esc(sheetName)}</b>" (dòng tiêu đề #${hdrIdx + 1}, gồm ${activeExtra.length} cột mở rộng). Xem trước tối đa 15 dòng đầu:${newNote}`;
+    $('eqImpPreview').innerHTML = impItems.length
+      ? `<table class="eq-tbl"><thead><tr><th>#</th><th>Mã</th><th>Tên thiết bị</th><th>Vị trí</th><th>Tình trạng</th><th>Lịch VS</th>${activeExtra.slice(0, 6).map((c) => `<th>${esc(c.label)}</th>`).join('')}${activeExtra.length > 6 ? `<th>+${activeExtra.length - 6} cột</th>` : ''}</tr></thead><tbody>` +
+        impItems.slice(0, 15).map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.ma)}</td><td><b>${esc(x.ten)}</b></td><td>${esc(x.vi_tri)}</td><td>${esc(x.tinh_trang || 'Hoạt động')}</td><td>${esc(x.lich_text || (x.chu_ky ? x.chu_ky + 'n' : ''))}</td>${activeExtra.slice(0, 6).map((c) => `<td>${esc(fmtExtraVal(c, (x.extra || {})[c.key]))}</td>`).join('')}${activeExtra.length > 6 ? '<td>…</td>' : ''}</tr>`).join('') + '</tbody></table>'
+      : '<div style="padding:18px; text-align:center; color:#64748b;">Không có dòng dữ liệu nào.</div>';
+    $('eqImpRun').disabled = impItems.length === 0;
+  }
+
+  // ---- Events ----
+  $('btnHeaderThietBi')?.addEventListener('click', openModal);
+  $('btnShowThietBi')?.addEventListener('click', openModal);
+  $('eqClose')?.addEventListener('click', () => { $('eqModal').style.display = 'none'; });
+  $('eqViewClose')?.addEventListener('click', () => { $('eqViewModal').style.display = 'none'; });
+  $('eqBtnReload')?.addEventListener('click', () => loadAll());
+  document.querySelectorAll('#eqTabs .eq-tab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.t)));
+  ['eqSearch', 'eqFilterTT', 'eqFilterDue'].forEach((id) => $(id)?.addEventListener(id === 'eqSearch' ? 'input' : 'change', renderList));
+  $('eqChips')?.addEventListener('click', (e) => {
+    const ch = e.target.closest('.eq-chip'); if (!ch) return;
+    const f = ch.dataset.f;
+    showTab('list'); $('eqSearch').value = ''; $('eqFilterTT').value = ''; $('eqFilterDue').value = '';
+    if (f === 'ok') $('eqFilterTT').value = 'Hoạt động';
+    else if (f === 'bad') $('eqFilterTT').value = 'Hư hỏng';
+    else if (f === 'due') $('eqFilterDue').value = 'due';
+    else if (f === 'soon') $('eqFilterDue').value = 'soon';
+    renderList();
+  });
+
+  $('eqBtnAdd')?.addEventListener('click', () => openDevForm(null));
+  $('eqBtnSample')?.addEventListener('click', downloadSampleExcel);
+  $('eqImpSample2')?.addEventListener('click', downloadSampleExcel);
+  $('eqBtnExport')?.addEventListener('click', exportDevsExcel);
+  $('eqLogExport')?.addEventListener('click', exportLogsExcel);
+
+  // Tùy chỉnh cột events
+  $('eqBtnFields')?.addEventListener('click', () => {
+    editFields = JSON.parse(JSON.stringify(state.customFields || []));
+    renderFieldsEditor(); say('', false, 'eqFieldsMsg');
+    $('eqFieldsModal').style.display = 'flex';
+  });
+  $('eqFieldsCancel')?.addEventListener('click', () => { $('eqFieldsModal').style.display = 'none'; });
+  $('eqFieldAddRow')?.addEventListener('click', () => {
+    syncEditFieldsFromDom();
+    editFields.push({ key: '', label: '', type: 'text', show: false, options: [] });
+    renderFieldsEditor();
+    const ins = document.querySelectorAll('#eqFieldsList .ef-lbl');
+    if (ins.length) ins[ins.length - 1].focus();
+  });
+  $('eqFieldResetDef')?.addEventListener('click', () => {
+    if (!confirm('Khôi phục bộ 11 trường mở rộng mẫu của bệnh viện? (Dữ liệu cũ đã nhập của máy không bị mất.)')) return;
+    editFields = JSON.parse(JSON.stringify(DEF_FIELDS));
+    renderFieldsEditor();
+  });
+  $('eqFieldPresets')?.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-p]'); if (!b) return;
+    syncEditFieldsFromDom();
+    const [lbl, tp, opts] = b.dataset.p.split('|');
+    if (editFields.some((f) => norm(f.label) === norm(lbl))) return say('Trường "' + lbl + '" đã có trong danh sách.', true, 'eqFieldsMsg');
+    editFields.push({ key: '', label: lbl, type: tp || 'text', show: tp === 'date', options: opts ? opts.split(',') : [] });
+    renderFieldsEditor(); say('', false, 'eqFieldsMsg');
+  });
+  $('eqFieldsList')?.addEventListener('change', (e) => {
+    if (e.target.classList.contains('ef-type')) {
+      const row = e.target.closest('.eq-f-row'), opt = row.querySelector('.ef-opts');
+      const isSel = e.target.value === 'select';
+      opt.disabled = !isSel; opt.style.opacity = isSel ? '1' : '.45';
+    }
+  });
+  $('eqFieldsList')?.addEventListener('click', (e) => {
+    const row = e.target.closest('.eq-f-row'); if (!row) return;
+    const i = +row.dataset.i;
+    const bMv = e.target.closest('[data-mv]');
+    if (bMv) {
+      syncEditFieldsFromDom();
+      const j = i + Number(bMv.dataset.mv);
+      if (j >= 0 && j < editFields.length) { const tmp = editFields[i]; editFields[i] = editFields[j]; editFields[j] = tmp; renderFieldsEditor(); }
+      return;
+    }
+    if (e.target.closest('[data-rm]')) {
+      syncEditFieldsFromDom();
+      editFields.splice(i, 1);
+      renderFieldsEditor();
+    }
+  });
+  $('eqFieldsSave')?.addEventListener('click', async function () {
+    syncEditFieldsFromDom();
+    const valid = editFields.filter((f) => f.label && f.label.trim());
+    this.disabled = true; say('⏳ Đang lưu cấu hình cột...', false, 'eqFieldsMsg');
+    const r = await apiFetch('POST', 'tb_fields_save', { fields: JSON.stringify(valid), user: loggedUser, token: loggedToken });
+    this.disabled = false;
+    if (r && r.success) {
+      state.customFields = r.customFields || valid;
+      $('eqFieldsModal').style.display = 'none';
+      renderList(); say('✅ ' + r.message + ' Bấm "📄 File mẫu" để tải Excel đúng theo các cột mới.');
+    } else say('⚠️ ' + ((r && r.message) || 'Lưu thất bại.'), true, 'eqFieldsMsg');
+  });
+
+  $('eqListWrap')?.addEventListener('click', async (e) => {
+    const bVw = e.target.closest('[data-view]'); if (bVw) { const d = state.list.find((x) => x.id === bVw.dataset.view); if (d) openViewModal(d); return; }
+    const bVs = e.target.closest('[data-vs]'); if (bVs) return openLogForm([bVs.dataset.vs]);
+    const bEd = e.target.closest('[data-edit]'); if (bEd) { const d = state.list.find((x) => x.id === bEd.dataset.edit); if (d) openDevForm(d); return; }
+    const bDl = e.target.closest('[data-del]');
+    if (bDl) {
+      const d = state.list.find((x) => x.id === bDl.dataset.del); if (!d) return;
+      if (!confirm(`Xóa thiết bị "${d.ten}"${d.ma ? ' (' + d.ma + ')' : ''}?\n(Nhật ký vệ sinh cũ vẫn được giữ để tra cứu.)`)) return;
+      const r = await apiFetch('POST', 'tb_del', { id: d.id, user: loggedUser, token: loggedToken });
+      say((r && r.success ? '✅ ' : '⚠️ ') + ((r && r.message) || 'Lỗi xóa.'), !(r && r.success));
+      if (r && r.success) loadAll();
+    }
+  });
+
+  $('eqSchedWrap')?.addEventListener('click', (e) => {
+    const bVs = e.target.closest('[data-vs]'); if (bVs) openLogForm([bVs.dataset.vs]);
+  });
+  $('eqSchedWrap')?.addEventListener('change', (e) => { if (e.target.classList.contains('eq-chk')) syncBulkBtn(); });
+  $('eqSelDue')?.addEventListener('click', () => {
+    document.querySelectorAll('#eqSchedWrap .eq-chk').forEach((c) => { c.checked = c.dataset.due === '1'; });
+    syncBulkBtn();
+  });
+  $('eqBulkClean')?.addEventListener('click', () => {
+    const ids = [...document.querySelectorAll('#eqSchedWrap .eq-chk:checked')].map((c) => c.value);
+    if (ids.length) openLogForm(ids);
+  });
+
+  $('eqMaintSave')?.addEventListener('click', async function () {
+    this.disabled = true;
+    const r = await apiFetch('POST', 'tb_maint_cfg', { title: $('eqMaintTitle').value.trim(), note: $('eqMaintNote').value.trim(), user: loggedUser, token: loggedToken });
+    this.disabled = false;
+    say((r && r.success ? '✅ ' : '⚠️ ') + ((r && r.message) || 'Lỗi lưu cấu hình.'), !(r && r.success));
+    if (r && r.success) { state.maintTitle = r.maintTitle; state.maintNote = r.maintNote; if ($('lichTrucModal')?.style.display === 'flex' && typeof loadLichTrucData === 'function') loadLichTrucData(); }
+  });
+
+  $('eqLogLoad')?.addEventListener('click', () => loadAll($('eqLogMonth').value));
+  $('eqLogDev')?.addEventListener('change', renderLogs);
+  $('eqLogLoai')?.addEventListener('change', renderLogs);
+  $('eqLogWrap')?.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-del-log]'); if (!b) return;
+    if (!confirm('Xóa dòng nhật ký vệ sinh này?')) return;
+    const r = await apiFetch('POST', 'tb_vs_del', { id: b.dataset.delLog, user: loggedUser, token: loggedToken });
+    say((r && r.success ? '✅ ' : '⚠️ ') + ((r && r.message) || 'Lỗi xóa nhật ký.'), !(r && r.success));
+    if (r && r.success) loadAll($('eqLogMonth').value);
+  });
+
+  // Form save device (including extra custom fields)
+  $('eqFCancel')?.addEventListener('click', () => { $('eqFormModal').style.display = 'none'; });
+  $('eqFSave')?.addEventListener('click', async function () {
+    const ten = $('eqFTen').value.trim();
+    if (!ten) return say('⚠️ Vui lòng nhập tên thiết bị.', true, 'eqFMsg');
+    const extra = {};
+    document.querySelectorAll('#eqFExtraGrid .eq-ex-in').forEach((el) => {
+      const v = String(el.value || '').trim();
+      if (v !== '') extra[el.dataset.k] = v;
+    });
+    this.disabled = true; say('⏳ Đang lưu...', false, 'eqFMsg');
+    const r = await apiFetch('POST', 'tb_save', {
+      id: $('eqFId').value, ma: $('eqFMa').value.trim(), ten, model: $('eqFModel').value.trim(),
+      serial: $('eqFSerial').value.trim(), vi_tri: $('eqFViTri').value.trim(), tinh_trang: $('eqFTinhTrang').value,
+      chu_ky: $('eqFChuKy').value, lich_text: $('eqFLichText').value.trim(), ngay_vs_cuoi: $('eqFCuoi').value,
+      ngay_vs_tiep: $('eqFTiep').value, nguoi_phu_trach: $('eqFPhuTrach').value.trim(), ghi_chu: $('eqFGhiChu').value.trim(),
+      extra: JSON.stringify(extra), user: loggedUser, token: loggedToken,
+    });
+    this.disabled = false;
+    if (r && r.success) { $('eqFormModal').style.display = 'none'; say('✅ ' + r.message); loadAll(); }
+    else say('⚠️ ' + ((r && r.message) || 'Lưu thất bại.'), true, 'eqFMsg');
+  });
+
+  // Form save cleaning log
+  $('eqLCancel')?.addEventListener('click', () => { $('eqLogModal').style.display = 'none'; });
+  $('eqLSave')?.addEventListener('click', async function () {
+    if (!pickedLogIds.length) return;
+    this.disabled = true; say('⏳ Đang lưu...', false, 'eqLMsg');
+    const r = await apiFetch('POST', 'tb_vs_save', {
+      tb_ids: JSON.stringify(pickedLogIds), ngay: $('eqLNgay').value, loai: $('eqLLoai').value,
+      ket_qua: $('eqLKq').value, nguoi_thuc_hien: $('eqLNguoi').value.trim(), ghi_chu: $('eqLNote').value.trim(),
+      update_tt: $('eqLUpdTT').checked ? '1' : '0', user: loggedUser, token: loggedToken,
+    });
+    this.disabled = false;
+    if (r && r.success) { $('eqLogModal').style.display = 'none'; say('✅ ' + r.message); loadAll(); }
+    else say('⚠️ ' + ((r && r.message) || 'Lưu thất bại.'), true, 'eqLMsg');
+  });
+
+  // Import Excel modal
+  $('eqBtnImport')?.addEventListener('click', () => {
+    impWb = null; impItems = []; impNewFields = [];
+    $('eqImpFile').value = ''; $('eqImpSheet').style.display = 'none'; $('eqImpInfo').textContent = '';
+    $('eqImpPreview').innerHTML = ''; $('eqImpRun').disabled = true; say('', false, 'eqImpMsg');
+    $('eqImportModal').style.display = 'flex';
+  });
+  $('eqImpCancel')?.addEventListener('click', () => { $('eqImportModal').style.display = 'none'; });
+  $('eqImpFile')?.addEventListener('change', async function () {
+    const file = this.files && this.files[0]; if (!file) return;
+    if (typeof XLSX === 'undefined') { say('⚠️ Thư viện đọc Excel chưa tải xong, vui lòng thử lại sau vài giây.', true, 'eqImpMsg'); return; }
+    try {
+      const buf = await file.arrayBuffer();
+      impWb = XLSX.read(buf, { type: 'array', cellDates: true });
+      const names = impWb.SheetNames || [];
+      $('eqImpSheet').innerHTML = names.map((n) => `<option value="${escAttr(n)}">${esc(n)}</option>`).join('');
+      $('eqImpSheet').style.display = names.length > 1 ? '' : 'none';
+      parseSheetToItems(names[0]);
+      say('', false, 'eqImpMsg');
+    } catch (err) {
+      say('❌ Không đọc được file Excel: ' + err.message, true, 'eqImpMsg');
+    }
+  });
+  $('eqImpSheet')?.addEventListener('change', function () { parseSheetToItems(this.value); });
+  $('eqImpAutoCols')?.addEventListener('change', () => { if (impWb && $('eqImpSheet').value) parseSheetToItems($('eqImpSheet').value); });
+  $('eqImpRun')?.addEventListener('click', async function () {
+    if (!impItems.length) return;
+    const mode = $('eqImpMode').value;
+    if (mode === 'replace' && !confirm(`XÓA TOÀN BỘ danh sách máy hiện có và thay bằng ${impItems.length} máy từ file Excel?`)) return;
+    this.disabled = true; say('⏳ Đang nhập dữ liệu lên Cloudflare D1...', false, 'eqImpMsg');
+    const payload = { mode, items: JSON.stringify(impItems), user: loggedUser, token: loggedToken };
+    if ($('eqImpAutoCols').checked && impNewFields.length) payload.new_fields = JSON.stringify(impNewFields);
+    const r = await apiFetch('POST', 'tb_import', payload);
+    this.disabled = false;
+    if (r && r.success) { $('eqImportModal').style.display = 'none'; say('✅ ' + r.message); loadAll(); }
+    else say('⚠️ ' + ((r && r.message) || 'Nhập Excel thất bại.'), true, 'eqImpMsg');
+  });
+
+  // In chuẩn NĐ 30/2020/NĐ-CP cho 3 tab của Quản lý máy móc
+  $('eqBtnPrint')?.addEventListener('click', function () {
+    if (!window.ndOpenPrint) return;
+    if (state.tab === 'list') {
+      if (!state.list.length) { alert('Chưa có thiết bị nào để in.'); return; }
+      const cf = state.customFields || [];
+      const shownCf = cf.filter((f) => f.show);
+      const useCf = shownCf.length ? shownCf : cf.slice(0, 6);
+      const rows = state.list.map((d, i) =>
+        `<tr><td class="c">${i + 1}</td><td class="c">${esc(d.ma)}</td><td><b>${esc(d.ten)}</b>${d.model || d.serial ? `<br><span style="font-size:9.5pt;">${esc([d.model, d.serial ? 'S/N: ' + d.serial : ''].filter(Boolean).join(' · '))}</span>` : ''}</td><td>${esc(d.vi_tri)}</td><td class="c">${esc(d.tinh_trang)}</td><td>${esc([d.lich_text, d.chu_ky ? d.chu_ky + ' ngày/lần' : ''].filter(Boolean).join(' · '))}</td><td class="c">${dmy(d.ngay_vs_tiep)}</td>${useCf.map((f) => `<td>${esc(fmtExtraVal(f, (d.extra || {})[f.key]))}</td>`).join('')}<td>${esc(d.ghi_chu)}</td></tr>`
+      ).join('');
+      const bodyHtml = `<table class="nd-tbl nd-compact"><thead><tr><th style="width:28px;">STT</th><th>Mã máy</th><th>Tên thiết bị / Model / Serial</th><th>Vị trí</th><th>Tình trạng</th><th>Lịch vệ sinh</th><th>Hạn VS tiếp</th>${useCf.map((f) => `<th>${esc(f.label)}</th>`).join('')}<th>Ghi chú</th></tr></thead><tbody>${rows}</tbody></table>`;
+      window.ndOpenPrint({
+        title: 'DANH MỤC QUẢN LÝ TRANG THIẾT BỊ Y TẾ',
+        subtitle: `Tổng số: ${state.list.length} thiết bị (cập nhật ngày ${dmy(state.today)})`,
+        soPrefix: 'DMTB',
+        orient: 'landscape',
+        fileName: `DanhMucMayMoc_${todayStr()}`,
+        bodyHtml,
+      });
+    } else if (state.tab === 'sched') {
+      const active = state.list.filter((d) => d.tinh_trang !== 'Ngưng sử dụng');
+      if (!active.length) { alert('Chưa có thiết bị nào để in lịch vệ sinh.'); return; }
+      const rows = active.map((d, i) =>
+        `<tr><td class="c">${i + 1}</td><td class="c">${esc(d.ma)}</td><td><b>${esc(d.ten)}</b></td><td>${esc(d.vi_tri)}</td><td>${esc(d.lich_text || (d.chu_ky ? `Định kỳ ${d.chu_ky} ngày` : ''))}</td><td class="c">${dmy(d.ngay_vs_cuoi)}</td><td class="c">${dmy(d.ngay_vs_tiep)}</td><td>${esc(d.nguoi_phu_trach)}</td><td style="width:70px;"></td></tr>`
+      ).join('');
+      const bodyHtml = `<table class="nd-tbl"><thead><tr><th style="width:28px;">STT</th><th>Mã máy</th><th>Tên thiết bị</th><th>Vị trí</th><th>Lịch vệ sinh / Chu kỳ</th><th>VS gần nhất</th><th>Hạn kế tiếp</th><th>Người phụ trách</th><th>Ký xác nhận</th></tr></thead><tbody>${rows}</tbody></table>` +
+        (state.maintNote ? `<div class="nd-note"><b>Lưu ý:</b> ${esc(state.maintNote)}</div>` : '');
+      window.ndOpenPrint({
+        title: 'LỊCH VỆ SINH VÀ BẢO DƯỠNG TRANG THIẾT BỊ Y TẾ',
+        subtitle: `Áp dụng từ tháng ${todayStr().slice(5, 7)} năm ${todayStr().slice(0, 4)}`,
+        soPrefix: 'LVS',
+        orient: 'landscape',
+        fileName: `LichVeSinhMay_${todayStr()}`,
+        bodyHtml,
+      });
+    } else {
+      const devId = $('eqLogDev').value, loai = $('eqLogLoai').value;
+      const filtered = state.logs.filter((r) => (!devId || r.tb_id === devId) && (!loai || r.loai === loai));
+      if (!filtered.length) { alert('Chưa có dòng nhật ký vệ sinh nào để in.'); return; }
+      const rows = filtered.map((r, i) =>
+        `<tr><td class="c">${i + 1}</td><td class="c">${dmy(r.ngay)}</td><td class="c">${esc(r.ma)}</td><td><b>${esc(r.ten)}</b></td><td class="c">${esc(r.loai)}</td><td class="c">${esc(r.ket_qua)}</td><td>${esc(r.nguoi_thuc_hien)}</td><td>${esc(r.ghi_chu)}</td></tr>`
+      ).join('');
+      const ym = $('eqLogMonth').value;
+      const sub = ym ? `Tháng ${ym.slice(5, 7)} năm ${ym.slice(0, 4)}` : `Tính đến ngày ${dmy(state.today)}`;
+      const bodyHtml = `<table class="nd-tbl"><thead><tr><th style="width:28px;">STT</th><th>Ngày</th><th>Mã máy</th><th>Tên thiết bị</th><th>Nội dung</th><th>Kết quả</th><th>Người thực hiện</th><th>Ghi chú</th></tr></thead><tbody>${rows}</tbody></table>`;
+      window.ndOpenPrint({
+        title: 'SỔ NHẬT KÝ VỆ SINH VÀ BẢO DƯỠNG THIẾT BỊ Y TẾ',
+        subtitle: sub,
+        soPrefix: 'NKVS',
+        orient: 'landscape',
+        fileName: `NhatKyVeSinh_${ym || todayStr()}`,
+        bodyHtml,
+      });
+    }
+  });
+
+  // Snapshot cleaning schedule to Zalo
+  $('eqBtnZalo')?.addEventListener('click', function () {
+    const active = state.list.filter((d) => d.tinh_trang !== 'Ngưng sử dụng');
+    if (!active.length) { alert('Chưa có thiết bị nào để chụp lịch vệ sinh.'); return; }
+    const box = document.createElement('div');
+    const rowsHtml = active.map((d) => {
+      const di = dueInfo(d);
+      const timeTxt = [d.lich_text, d.ngay_vs_tiep ? 'Hạn: ' + dmy(d.ngay_vs_tiep) : '', d.nguoi_phu_trach ? 'PT: ' + d.nguoi_phu_trach : ''].filter(Boolean).join(' · ');
+      return `<tr><td><b>${esc(d.ten)}</b>${d.ma ? ' (' + esc(d.ma) + ')' : ''}${d.vi_tri ? ' · ' + esc(d.vi_tri) : ''}</td><td>${esc(timeTxt || 'Định kỳ')}</td><td>${di.html}</td></tr>`;
+    }).join('');
+    box.innerHTML = `<h2>${esc(state.maintTitle || 'LỊCH VỆ SINH & BẢO DƯỠNG MÁY MÓC')}</h2>
+      <div class="maint-wrapper"><table class="maint-table"><thead><tr><th style="padding:6px; text-align:left; background:#fee2e2; color:#b91c1c;">Thiết bị</th><th style="padding:6px; background:#fee2e2; color:#b91c1c;">Lịch &amp; Phụ trách</th><th style="padding:6px; background:#fee2e2; color:#b91c1c;">Trạng thái</th></tr></thead><tbody>${rowsHtml}</tbody></table>${state.maintNote ? `<div class="maint-note"><b>* Lưu ý:</b> ${esc(state.maintNote)}</div>` : ''}</div>`;
+    chupLichGuiZalo(this, box, 820, `LichVeSinhMay_${todayStr()}.png`);
+  });
+})();
+</script>
+
+
+<!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
+<style id="ndPrintStyle">
+.maint-rich-tbl { width:100%; border-collapse:collapse; font-size:.74rem; }
+.maint-rich-tbl th, .maint-rich-tbl td { border:1px solid #fecaca; padding:4px 6px; text-align:left; vertical-align:middle; }
+.maint-rich-tbl th { background:#fef2f2; color:#991b1b; font-weight:800; text-align:center; white-space:nowrap; }
+.maint-rich-tbl tr.m-over td { background:#fff1f2; }
+.maint-rich-tbl tr.m-now td { background:#fff7ed; }
+.maint-rich-tbl .m-tag { display:inline-block; padding:1px 6px; border-radius:999px; font-size:.66rem; font-weight:800; white-space:nowrap; }
+.maint-rich-tbl .m-over-t { background:#fee2e2; color:#b91c1c; }
+.maint-rich-tbl .m-now-t { background:#ffedd5; color:#c2410c; }
+.maint-rich-tbl .m-week-t { background:#fef9c3; color:#854d0e; }
+.maint-rich-tbl .m-ok-t { background:#dcfce7; color:#166534; }
+.maint-rich-tbl .m-hh-t { background:#fee2e2; color:#b91c1c; }
+#ndPrintModal .nd-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+#ndPrintModal .nd-grid label { display:flex; flex-direction:column; gap:3px; font-size:.74rem; font-weight:700; color:#475569; }
+#ndPrintModal .nd-grid input, #ndPrintModal .nd-grid select { width:100%; border:1.5px solid var(--border); border-radius:7px; padding:6px 8px; font-size:14px !important; color:#0f172a; background:#fff; }
+#ndPrintModal .nd-sig-box { margin-top:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:8px; }
+#ndPrintModal .nd-sig-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:6px; }
+@media (max-width: 680px) {
+  #ndPrintModal .nd-grid, #ndPrintModal .nd-sig-grid { grid-template-columns:1fr; }
+}
+</style>
+
+<div id="ndPrintModal" class="print-modal-overlay" style="display:none; z-index:460;">
+  <div class="print-modal" style="max-width:640px; max-height:94vh; overflow-y:auto;">
+    <h3 style="margin-top:0; color:#1e3a8a;">🖨️ In văn bản chuẩn Nghị định 30/2020/NĐ-CP</h3>
+    <div style="font-size:.74rem; color:#475569; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:6px 9px; margin-bottom:8px; line-height:1.45;">
+      Định dạng đúng thể thức hành chính: <b>Times New Roman</b>, khổ giấy <b>A4</b>, lề chuẩn (Trên 20mm · Dưới 20mm · Trái 30mm · Phải 15mm), Quốc hiệu – Tiêu ngữ, Cơ quan ban hành, Địa danh &amp; Ngày tháng, Khối chữ ký không ngắt trang. Thông tin đơn vị được tự động ghi nhớ cho các lần in sau.
+    </div>
+    <div class="nd-grid">
+      <label>Cơ quan chủ quản (dòng trên)<input type="text" id="ndOrgParent" placeholder="BỆNH VIỆN PHỔI ĐỒNG NAI"></label>
+      <label>Đơn vị ban hành (dòng dưới, đậm)<input type="text" id="ndOrgUnit" placeholder="KHOA CC – HSTC – CĐ"></label>
+      <label>Tiêu đề văn bản<input type="text" id="ndDocTitle"></label>
+      <label>Phụ đề / Thời gian áp dụng<input type="text" id="ndDocSub"></label>
+      <label>Số, ký hiệu (để trống = in chừa trống)<input type="text" id="ndSoKyHieu" placeholder="Vd: 12/LT-KCC"></label>
+      <label>Địa danh<input type="text" id="ndPlace" placeholder="Đồng Nai"></label>
+      <label>Ngày ban hành<input type="date" id="ndDate"></label>
+      <label>Khổ giấy in (A4)
+        <select id="ndOrient">
+          <option value="landscape">A4 Ngang (khuyên dùng cho bảng lịch)</option>
+          <option value="portrait">A4 Dọc</option>
+        </select>
+      </label>
+    </div>
+    <label id="ndIncMaintWrap" style="display:none; align-items:center; gap:6px; font-size:.78rem; font-weight:700; color:#b91c1c; margin-top:8px; cursor:pointer;">
+      <input type="checkbox" id="ndIncMaint" checked style="width:auto;"> Kèm bảng Lịch vệ sinh &amp; bảo dưỡng máy móc bên dưới lịch trực
+    </label>
+    <div class="nd-sig-box">
+      <div style="font-size:.74rem; font-weight:800; color:#334155;">✍️ Khối chữ ký cuối trang (bỏ trống chức danh cột giữa nếu chỉ cần 2 chữ ký)</div>
+      <div class="nd-sig-grid">
+        <div>
+          <input type="text" id="ndSig1Role" placeholder="NGƯỜI LẬP BẢNG" style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:4px 6px; font-size:13px !important; margin-bottom:4px; font-weight:700;">
+          <input type="text" id="ndSig1Name" placeholder="Họ tên (có thể để trống)" style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:4px 6px; font-size:13px !important;">
+        </div>
+        <div>
+          <input type="text" id="ndSig2Role" placeholder="PHỤ TRÁCH ĐIỀU DƯỠNG" style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:4px 6px; font-size:13px !important; margin-bottom:4px; font-weight:700;">
+          <input type="text" id="ndSig2Name" placeholder="Họ tên (có thể để trống)" style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:4px 6px; font-size:13px !important;">
+        </div>
+        <div>
+          <input type="text" id="ndSig3Role" placeholder="TRƯỞNG KHOA" style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:4px 6px; font-size:13px !important; margin-bottom:4px; font-weight:700;">
+          <input type="text" id="ndSig3Name" placeholder="Họ tên (có thể để trống)" style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:4px 6px; font-size:13px !important;">
+        </div>
+      </div>
+    </div>
+    <div class="print-modal-actions" style="flex-wrap:wrap;">
+      <button type="button" id="ndCancel" class="btn-ghost-light">Đóng</button>
+      <button type="button" id="ndDocBtn" class="btn btn-green" style="background:#2563eb;">📝 Tải Word (.doc)</button>
+      <button type="button" id="ndPrintBtn" class="btn btn-green" style="background:#1e3a8a;">🖨️ In ngay (NĐ 30)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================= HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC + IN CHUẨN NĐ 30/2020/NĐ-CP =================
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const CFG_KEY = 'nd30_print_cfg_v1';
+  const DEF_CFG = {
+    orgParent: 'BỆNH VIỆN PHỔI ĐỒNG NAI',
+    orgUnit: 'KHOA CC – HSTC – CĐ',
+    place: 'Đồng Nai',
+    sig1Role: 'NGƯỜI LẬP BẢNG', sig1Name: '',
+    sig2Role: 'PHỤ TRÁCH ĐIỀU DƯỠNG', sig2Name: '',
+    sig3Role: 'TRƯỞNG KHOA', sig3Name: '',
+  };
+  let curJob = null;
+
+  function loadCfg() {
+    try { return Object.assign({}, DEF_CFG, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); }
+    catch (e) { return Object.assign({}, DEF_CFG); }
+  }
+  function saveCfg(c) {
+    try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch (e) {}
+  }
+
+  window.renderMaintBox = function (maint) {
+    if (!maint || !Array.isArray(maint.rows) || !maint.rows.length) return '';
+    const hasRich = maint.rows.some((r) => r && ('ten' in r || 'vi_tri' in r));
+    let body = '';
+    if (hasRich) {
+      body = `<table class="maint-rich-tbl"><thead><tr>
+        <th style="width:28px;">TT</th><th>Thiết bị / Vị trí</th><th>Lịch vệ sinh / Chu kỳ</th><th>VS gần nhất &amp; Hạn kế tiếp</th><th>Phụ trách / Tình trạng</th>
+      </tr></thead><tbody>` + maint.rows.map((r, i) => {
+        const trCls = r.due_status === 'over' ? 'm-over' : (r.due_status === 'now' ? 'm-now' : '');
+        const dueCls = r.due_status === 'over' ? 'm-over-t' : (r.due_status === 'now' ? 'm-now-t' : (r.due_status === 'week' ? 'm-week-t' : 'm-ok-t'));
+        const dueBadge = r.due_text ? `<span class="m-tag ${dueCls}">${esc(r.due_text)}</span>` : '<span style="color:#64748b;">—</span>';
+        const ttHtml = r.tinh_trang && r.tinh_trang !== 'Hoạt động' ? `<span class="m-tag m-hh-t">${esc(r.tinh_trang)}</span>` : '';
+        return `<tr class="${trCls}">
+          <td style="text-align:center; font-weight:700;">${i + 1}</td>
+          <td><b>${esc(r.ten || r.name)}</b>${r.ma ? ` <span style="color:#64748b;">(${esc(r.ma)})</span>` : ''}${r.vi_tri ? `<div style="font-size:.68rem; color:#64748b;">📍 ${esc(r.vi_tri)}</div>` : ''}</td>
+          <td style="text-align:center;">${esc(r.lich_text || (r.chu_ky ? `Chu kỳ ${r.chu_ky} ngày` : 'Định kỳ'))}</td>
+          <td style="text-align:center;">${dueBadge}${r.cuoi_dmy ? `<div style="font-size:.66rem; color:#64748b;">Gần nhất: ${esc(r.cuoi_dmy)}</div>` : ''}</td>
+          <td style="text-align:center;">${esc(r.nguoi_phu_trach || '—')}${ttHtml ? `<div>${ttHtml}</div>` : ''}</td>
+        </tr>`;
+      }).join('') + '</tbody></table>';
+    } else {
+      body = '<table class="maint-table"><tbody>' + maint.rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.time)}</td></tr>`).join('') + '</tbody></table>';
+    }
+    let noteHtml = '';
+    if (maint.note) {
+      const nt = String(maint.note).replace(/^\*\s*lưu ý:\s*/i, '');
+      noteHtml = `<div class="maint-note"><b>* Lưu ý:</b> ${esc(nt)}</div>`;
+    }
+    return `<div class="maint-wrapper"><div class="maint-header">${esc(maint.title || '🧼 LỊCH VỆ SINH & BẢO DƯỠNG MÁY MÓC')}</div>${body}${noteHtml}</div>`;
+  };
+
+  function buildMaintPrintHtml(maint) {
+    if (!maint || !Array.isArray(maint.rows) || !maint.rows.length) return '';
+    const hasRich = maint.rows.some((r) => r && ('ten' in r || 'vi_tri' in r));
+    let tbl = '';
+    if (hasRich) {
+      tbl = `<table class="nd-tbl"><thead><tr>
+        <th style="width:28px;">STT</th><th>Mã máy</th><th>Tên thiết bị</th><th>Vị trí</th><th>Lịch vệ sinh / Chu kỳ</th><th>VS gần nhất</th><th>Hạn kế tiếp</th><th>Người phụ trách</th><th>Tình trạng</th>
+      </tr></thead><tbody>` + maint.rows.map((r, i) => `<tr>
+        <td class="c">${i + 1}</td><td class="c">${esc(r.ma)}</td><td><b>${esc(r.ten || r.name)}</b></td><td>${esc(r.vi_tri)}</td>
+        <td>${esc(r.lich_text || (r.chu_ky ? `Định kỳ ${r.chu_ky} ngày` : ''))}</td>
+        <td class="c">${esc(r.cuoi_dmy || '')}</td><td class="c">${esc(r.tiep_dmy || '')}</td>
+        <td>${esc(r.nguoi_phu_trach || '')}</td><td class="c">${esc(r.tinh_trang || '')}</td>
+      </tr>`).join('') + '</tbody></table>';
+    } else {
+      tbl = `<table class="nd-tbl"><thead><tr><th style="width:32px;">STT</th><th>Tên thiết bị / Hạng mục</th><th>Lịch vệ sinh / Thời gian</th></tr></thead><tbody>` +
+        maint.rows.map((r, i) => `<tr><td class="c">${i + 1}</td><td>${esc(r.name)}</td><td class="c">${esc(r.time)}</td></tr>`).join('') + '</tbody></table>';
+    }
+    const nt = maint.note ? `<div class="nd-note"><b>Lưu ý:</b> ${esc(String(maint.note).replace(/^\*\s*lưu ý:\s*/i, ''))}</div>` : '';
+    return `<div class="nd-sec-title">${esc(String(maint.title || 'LỊCH VỆ SINH VÀ BẢO DƯỠNG MÁY MÓC').replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\s]+/u, ''))}</div>${tbl}${nt}`;
+  }
+
+  function buildNd30Html(mode) {
+    const cfg = {
+      orgParent: $('ndOrgParent').value.trim() || DEF_CFG.orgParent,
+      orgUnit: $('ndOrgUnit').value.trim() || DEF_CFG.orgUnit,
+      place: $('ndPlace').value.trim() || DEF_CFG.place,
+      sig1Role: $('ndSig1Role').value.trim(), sig1Name: $('ndSig1Name').value.trim(),
+      sig2Role: $('ndSig2Role').value.trim(), sig2Name: $('ndSig2Name').value.trim(),
+      sig3Role: $('ndSig3Role').value.trim(), sig3Name: $('ndSig3Name').value.trim(),
+    };
+    saveCfg(cfg);
+
+    const docTitle = $('ndDocTitle').value.trim() || 'LỊCH CÔNG TÁC';
+    const docSub = $('ndDocSub').value.trim();
+    const soKh = $('ndSoKyHieu').value.trim();
+    const orient = $('ndOrient').value === 'portrait' ? 'portrait' : 'landscape';
+    const dtStr = $('ndDate').value || todayStr();
+    const [yy, mm, dd] = dtStr.split('-');
+    const dateLine = `${esc(cfg.place)}, ngày ${dd || '...'} tháng ${mm || '...'} năm ${yy || '....'}`;
+    const soLine = soKh
+      ? `Số: ${esc(soKh)}`
+      : (curJob && curJob.soPrefix ? `Số: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/${esc(curJob.soPrefix)}-KCC` : '');
+
+    let mainBody = (curJob && curJob.bodyHtml) || '';
+    if (curJob && curJob.maint && $('ndIncMaint').checked) {
+      mainBody += buildMaintPrintHtml(curJob.maint);
+    }
+
+    const sigs = [
+      { role: cfg.sig1Role, name: cfg.sig1Name },
+      { role: cfg.sig2Role, name: cfg.sig2Name },
+      { role: cfg.sig3Role, name: cfg.sig3Name },
+    ].filter((s) => s.role);
+    const sigHtml = sigs.length ? `<table class="nd-sig"><tr>` + sigs.map((s) =>
+      `<td style="width:${Math.floor(100 / sigs.length)}%;">
+        <div class="nd-sig-role">${esc(s.role.toUpperCase())}</div>
+        <div class="nd-sig-hint">(Ký, ghi rõ họ tên)</div>
+        <div class="nd-sig-space"></div>
+        <div class="nd-sig-name">${esc(s.name)}</div>
+      </td>`
+    ).join('') + `</tr></table>` : '';
+
+    const baseCss = `
+      * { box-sizing: border-box; }
+      body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.3; color: #000; background: #fff; margin: 0; padding: 0; }
+      .nd-hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
+      .nd-hdr td { vertical-align: top; text-align: center; padding: 0; border: none; }
+      .nd-org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; }
+      .nd-org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; margin-top: 1pt; }
+      .nd-line-l { width: 42%; border-top: 0.75pt solid #000; margin: 3pt auto 4pt; }
+      .nd-so { font-size: 12.5pt; margin-top: 2pt; }
+      .nd-qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; }
+      .nd-tn { font-size: 13pt; font-weight: bold; line-height: 1.25; margin-top: 1pt; }
+      .nd-line-r { width: 58%; border-top: 1pt solid #000; margin: 3pt auto 5pt; }
+      .nd-date { font-size: 13pt; font-style: italic; margin-top: 2pt; }
+      .nd-title { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 10pt 0 2pt; line-height: 1.3; }
+      .nd-sub { text-align: center; font-size: 13pt; font-style: italic; margin: 0 0 10pt; }
+      .nd-sec-title { font-size: 12.5pt; font-weight: bold; text-transform: uppercase; margin: 12pt 0 5pt; }
+      .nd-week-title { font-size: 12pt; font-weight: bold; margin: 9pt 0 4pt; }
+      table.nd-tbl { width: 100%; border-collapse: collapse; margin-bottom: 6pt; font-size: 11pt; }
+      table.nd-tbl.nd-compact { font-size: 9.5pt; }
+      table.nd-tbl th, table.nd-tbl td { border: 0.5pt solid #000; padding: 3.5pt 4pt; vertical-align: middle; word-wrap: break-word; }
+      table.nd-tbl.nd-compact th, table.nd-tbl.nd-compact td { padding: 2.5pt 2pt; }
+      table.nd-tbl thead { display: table-header-group; }
+      table.nd-tbl tr { page-break-inside: avoid; }
+      table.nd-tbl th { font-weight: bold; text-align: center; background: #f2f2f2; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      table.nd-tbl td.c { text-align: center; }
+      table.nd-tbl td.nd-band { font-weight: bold; text-align: left; background: #ebebeb; text-transform: uppercase; font-size: 10.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      table.nd-tbl .xl-lt { display: block; padding: 1pt 0; background: none !important; border: none !important; color: #000 !important; font-weight: bold; font-size: 10.5pt; }
+      table.nd-tbl .xl-lt small { display: block; font-weight: normal; font-size: 9pt; }
+      table.nd-tbl .cell-p, table.nd-tbl .cell-other { background: none !important; color: #000 !important; font-weight: normal; }
+      .nd-note { font-size: 11.5pt; margin: 4pt 0; line-height: 1.35; }
+      table.nd-sig { width: 100%; border-collapse: collapse; margin-top: 14pt; page-break-inside: avoid; break-inside: avoid; }
+      table.nd-sig td { border: none; text-align: center; vertical-align: top; padding: 0 6pt; }
+      .nd-sig-role { font-size: 12.5pt; font-weight: bold; text-transform: uppercase; }
+      .nd-sig-hint { font-size: 12pt; font-style: italic; margin-top: 2pt; }
+      .nd-sig-space { height: 22mm; }
+      .nd-sig-name { font-size: 13pt; font-weight: bold; }
+    `;
+
+    const content = `
+      <table class="nd-hdr">
+        <tr>
+          <td style="width:42%;">
+            <div class="nd-org-p">${esc(cfg.orgParent)}</div>
+            <div class="nd-org-u">${esc(cfg.orgUnit)}</div>
+            <div class="nd-line-l"></div>
+            ${soLine ? `<div class="nd-so">${soLine}</div>` : ''}
+          </td>
+          <td style="width:58%;">
+            <div class="nd-qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+            <div class="nd-tn">Độc lập - Tự do - Hạnh phúc</div>
+            <div class="nd-line-r"></div>
+            <div class="nd-date">${dateLine}</div>
+          </td>
+        </tr>
+      </table>
+      <div class="nd-title">${esc(docTitle)}</div>
+      ${docSub ? `<div class="nd-sub">(${esc(docSub)})</div>` : ''}
+      ${mainBody}
+      ${sigHtml}
+    `;
+
+    if (mode === 'doc') {
+      const sz = orient === 'portrait' ? '21cm 29.7cm' : '29.7cm 21cm';
+      return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><title>${esc(docTitle)}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>@page Section1 { size: ${sz}; mso-page-orientation: ${orient}; margin: 2cm 1.5cm 2cm 3cm; } div.Section1 { page: Section1; }\n${baseCss}</style></head><body><div class="Section1">${content}</div></body></html>`;
+    }
+    return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(docTitle)}</title><style>@page { size: A4 ${orient}; margin: 20mm 15mm 20mm 30mm; }\n${baseCss}</style></head><body>${content}</body></html>`;
+  }
+
+  function doPrintHtml(html) {
+    const win = window.open('', '_blank', 'width=1024,height=740');
+    if (win && !win.closed) {
+      win.document.open();
+      win.document.write(html.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>'));
+      win.document.close();
+      return;
+    }
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
+    document.body.appendChild(f);
+    const d = f.contentWindow.document; d.open(); d.write(html); d.close();
+    setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 3000); }, 350);
+  }
+
+  window.ndOpenPrint = function (job) {
+    curJob = job || {};
+    const cfg = loadCfg();
+    $('ndOrgParent').value = cfg.orgParent;
+    $('ndOrgUnit').value = cfg.orgUnit;
+    $('ndPlace').value = cfg.place;
+    $('ndSig1Role').value = cfg.sig1Role; $('ndSig1Name').value = cfg.sig1Name;
+    $('ndSig2Role').value = cfg.sig2Role; $('ndSig2Name').value = cfg.sig2Name;
+    $('ndSig3Role').value = cfg.sig3Role; $('ndSig3Name').value = cfg.sig3Name;
+    $('ndDocTitle').value = curJob.title || 'LỊCH TRỰC';
+    $('ndDocSub').value = curJob.subtitle || '';
+    $('ndSoKyHieu').value = '';
+    $('ndDate').value = todayStr();
+    $('ndOrient').value = curJob.orient || 'landscape';
+    const hasM = !!(curJob.maint && curJob.maint.rows && curJob.maint.rows.length);
+    $('ndIncMaintWrap').style.display = hasM ? 'flex' : 'none';
+    $('ndIncMaint').checked = hasM;
+    $('ndPrintModal').style.display = 'flex';
+  };
+
+  $('ndCancel')?.addEventListener('click', () => { $('ndPrintModal').style.display = 'none'; });
+  $('ndPrintBtn')?.addEventListener('click', () => {
+    const html = buildNd30Html('print');
+    $('ndPrintModal').style.display = 'none';
+    doPrintHtml(html);
+  });
+  $('ndDocBtn')?.addEventListener('click', () => {
+    const html = buildNd30Html('doc');
+    const blob = new Blob(['\ufeff' + html], { type: 'application/msword;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = ((curJob && curJob.fileName) || 'VanBan_ND30') + '.doc';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    $('ndPrintModal').style.display = 'none';
+  });
+
+  function cleanLtTable(tbl) {
+    const cl = tbl.cloneNode(true);
+    cl.className = 'nd-tbl';
+    cl.querySelectorAll('td.lt-band').forEach((td) => { td.className = 'nd-band'; });
+    cl.querySelectorAll('td:not(.nd-band)').forEach((td) => { td.classList.add('c'); });
+    return cl.outerHTML;
+  }
+  function extractLtNotes(container) {
+    let out = '';
+    container.querySelectorAll('.lt-dn-box, .lt-doitruc').forEach((el) => {
+      out += `<div class="nd-note">${el.innerHTML}</div>`;
+    });
+    return out;
+  }
+
+  $('btnLichTrucPrint')?.addEventListener('click', () => {
+    const content = $('lichTrucContent');
+    const tbl = content && content.querySelector('.lich-truc-table');
+    if (!tbl) { alert('Lịch trực chưa tải xong hoặc tuần này chưa có dữ liệu.'); return; }
+    const lw = window.__ltLastWeek || {};
+    const sub = lw.weekStart && lw.weekEnd ? `Từ ngày ${lw.weekStart} đến ngày ${lw.weekEnd}` : String($('lichTrucWeekText').textContent || '').replace(/[()]/g, '');
+    window.ndOpenPrint({
+      title: 'LỊCH TRỰC TUẦN',
+      subtitle: sub,
+      soPrefix: 'LT',
+      orient: 'landscape',
+      fileName: `LichTrucTuan_${lw.dateVal || todayStr()}`,
+      bodyHtml: cleanLtTable(tbl) + extractLtNotes(content),
+      maint: lw.maintenance || null,
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#ltRangePrint')) return;
+    const st = window.__ltRangeState || {};
+    const body = $('ltRangeBody');
+    if (!body) return;
+    if (st.mode === 'equip') {
+      if (!st.maint || !st.maint.rows || !st.maint.rows.length) { alert('Chưa có thiết bị nào để in.'); return; }
+      window.ndOpenPrint({
+        title: 'LỊCH VỆ SINH VÀ BẢO DƯỠNG TRANG THIẾT BỊ Y TẾ',
+        subtitle: `Cập nhật ngày ${todayStr().split('-').reverse().join('/')}`,
+        soPrefix: 'LVS',
+        orient: 'landscape',
+        fileName: `LichVeSinhMay_${todayStr()}`,
+        bodyHtml: buildMaintPrintHtml(st.maint),
+      });
+      return;
+    }
+    const tables = [...body.querySelectorAll('.lich-truc-table')];
+    if (!tables.length) { alert('Chưa có bảng lịch trực trong khoảng thời gian đã chọn.'); return; }
+    let html = '';
+    [...body.children].forEach((ch) => {
+      if (ch.classList.contains('table-wrapper')) {
+        const t = ch.querySelector('.lich-truc-table');
+        if (t) html += cleanLtTable(t);
+      } else if (ch.classList.contains('lt-dn-box') || ch.classList.contains('lt-doitruc')) {
+        html += `<div class="nd-note">${ch.innerHTML}</div>`;
+      } else if (!ch.classList.contains('maint-wrapper') && ch.textContent.trim().startsWith('Tuần ')) {
+        html += `<div class="nd-week-title">${esc(ch.textContent.trim())}</div>`;
+      }
+    });
+    const dmy = (s) => String(s || '').split('-').reverse().join('/');
+    const isM = st.mode === 'month' && st.month;
+    window.ndOpenPrint({
+      title: isM ? `LỊCH TRỰC THÁNG ${st.month.slice(5, 7)}/${st.month.slice(0, 4)}` : 'LỊCH TRỰC KHOA',
+      subtitle: isM ? `Tháng ${st.month.slice(5, 7)} năm ${st.month.slice(0, 4)}` : `Từ ngày ${dmy(st.from)} đến ngày ${dmy(st.to)}`,
+      soPrefix: 'LT',
+      orient: 'landscape',
+      fileName: isM ? `LichTruc_${st.month}` : `LichTruc_${st.from || todayStr()}`,
+      bodyHtml: html,
+      maint: st.maint || null,
+    });
+  });
+})();
+</script>
+
 </body>
 </html>
