@@ -1015,7 +1015,7 @@
             </div>
         </div>
         </div>
-        <div class="adm-pane" id="admPane_leave\" style="display:none;">
+        <div class="adm-pane" id="admPane_leave" style="display:none;">
             <div id="admPhepSum" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; font-size:.74rem; font-weight:700;"></div>
             <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px;">
                 <input type="text" id="admPhepQ" placeholder="🔍 Tìm theo họ tên…" autocomplete="off" style="flex:1; min-width:140px; border:1px solid var(--border); padding:5px 8px; border-radius:6px;">
@@ -1071,7 +1071,7 @@
                 </label>
             </div>
             <div class="ba-cfg-row ba-cfg-perms">
-                <span style="font-weight:800; color:#334155;">Quyền mặc định:</span>
+                <span style="font-weight:800; color:#334155;">Cơ bản:</span>
                 <label><input type="checkbox" class="ba-q" data-q="cham_cong" checked> ✍️ Chấm công</label>
                 <label><input type="checkbox" class="ba-q" data-q="giao_ban" checked> 📋 Giao ban</label>
                 <label><input type="checkbox" class="ba-q" data-q="chot_thang" checked> 🔒 Chốt tháng</label>
@@ -1079,6 +1079,17 @@
                 <span style="font-weight:800; color:#334155;">Xếp lịch:</span>
                 <label><input type="checkbox" id="baXlBs"> Bác sĩ</label>
                 <label><input type="checkbox" id="baXlDd"> Điều dưỡng</label>
+            </div>
+            <div class="ba-cfg-row ba-cfg-perms" style="border-top:1px dashed #99f6e4; padding-top:4px;">
+                <span style="font-weight:800; color:#0f766e;">Ủy quyền quản trị:</span>
+                <label><input type="checkbox" class="ba-q" data-q="phan_giuong"> 🛏️ Phân giường</label>
+                <label><input type="checkbox" class="ba-q" data-q="may_moc"> 🩺 Máy móc</label>
+                <label><input type="checkbox" class="ba-q" data-q="thong_bao"> 📢 Thông báo</label>
+                <label><input type="checkbox" class="ba-q" data-q="nhan_vien"> 👥 Nhân viên</label>
+                <label><input type="checkbox" class="ba-q" data-q="danh_muc"> 🏷️ Danh mục</label>
+                <label><input type="checkbox" class="ba-q" data-q="phep"> 🏖️ Duyệt phép</label>
+                <label><input type="checkbox" class="ba-q" data-q="cai_dat"> ⚙️ Cài đặt</label>
+                <label><input type="checkbox" class="ba-q" data-q="sao_luu"> 💾 Sao lưu D1</label>
             </div>
         </div>
         <div class="ba-bar">
@@ -1901,48 +1912,73 @@ let loggedToken = localStorage.getItem('admin_token') || '';
 let loggedRole = localStorage.getItem('admin_role') || 'admin'; // phiên cũ chưa lưu quyền => Admin (tài khoản cũ đều là admin)
 const btnOpenLogin = document.getElementById('btnOpenLogin');
 
+window.myQuyen = null;
 function isLoggedIn() { return (loggedUser !== '' && loggedToken !== ''); }
-function isAdminActive() { return isLoggedIn() && loggedRole === 'admin'; } // tài khoản Nhân viên đăng nhập nhưng không có quyền Admin
+function isAdminActive() { return isLoggedIn() && String(loggedRole || '').toLowerCase() === 'admin'; }
+function hasPerm(k) {
+    if (!isLoggedIn()) return false;
+    if (isAdminActive()) return true;
+    return !!(window.myQuyen && window.myQuyen[k]);
+}
 
 function setMsg(el, t, cls) { if(el) { el.textContent = t; el.className = cls || ''; } }
 function clearMsg(el) { if(el) { el.textContent = ''; el.className = ''; } }
 function esc(s) { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; }
 function escAttr(s) { return esc(s).replace(/"/g, '&quot;'); }
 
-function checkLoginUI() {
-    if (typeof applyQuyen === 'function') setTimeout(applyQuyen, 0);
-    const gpBtn = document.getElementById('btnGiayPhep'); if (gpBtn) gpBtn.style.display = isLoggedIn() ? '' : 'none';   // Giấy phép nghỉ: mọi tài khoản đăng nhập đều thấy
-    document.body.classList.toggle('guest', !isLoggedIn());   // chưa đăng nhập: chỉ xem
-    const phepBtn = document.getElementById('btnPhep'); if (phepBtn) phepBtn.style.display = isAdminActive() ? '' : 'none';   // chỉ Admin thấy nút Phép năm
-    if(isAdminActive()) { 
-        if(btnOpenLogin) { const bdg = btnOpenLogin.querySelector('.req-badge'); btnOpenLogin.innerHTML = '👑 <span class="lg-role">Admin: </span><span class="lg-name">' + esc(loggedUser) + '</span>'; if (bdg) btnOpenLogin.appendChild(bdg); btnOpenLogin.style.background = '#eab308'; }
-        if(document.getElementById('btnForceAutoChia')) document.getElementById('btnForceAutoChia').style.display = 'block';
-        if(document.getElementById('btnPhanGiuongNgaySave')) document.getElementById('btnPhanGiuongNgaySave').style.display = 'block';
-        if(document.getElementById('btnPhanGiuongThangSave')) document.getElementById('btnPhanGiuongThangSave').style.display = 'block';
-    } else if(isLoggedIn()) { 
-        if(btnOpenLogin) { btnOpenLogin.innerHTML = '👤 <span class="lg-name">' + esc(loggedUser) + '</span>'; btnOpenLogin.style.background = '#0ea5e9'; }
-        if(document.getElementById('btnForceAutoChia')) document.getElementById('btnForceAutoChia').style.display = 'none';
-        if(document.getElementById('btnPhanGiuongNgaySave')) document.getElementById('btnPhanGiuongNgaySave').style.display = 'none';
-        if(document.getElementById('btnPhanGiuongThangSave')) document.getElementById('btnPhanGiuongThangSave').style.display = 'none';
-    } else { 
-        if(btnOpenLogin) { btnOpenLogin.innerHTML = '👤 <span class="lg-name">Đăng nhập</span>'; btnOpenLogin.style.background = 'rgba(255,255,255,0.2)'; }
-        if(document.getElementById('btnForceAutoChia')) document.getElementById('btnForceAutoChia').style.display = 'none';
-        if(document.getElementById('btnPhanGiuongNgaySave')) document.getElementById('btnPhanGiuongNgaySave').style.display = 'none';
-        if(document.getElementById('btnPhanGiuongThangSave')) document.getElementById('btnPhanGiuongThangSave').style.display = 'none';
+function syncPermButtons() {
+    const gpBtn = document.getElementById('btnGiayPhep'); if (gpBtn) gpBtn.style.display = isLoggedIn() ? '' : 'none';
+    const phepBtn = document.getElementById('btnPhep'); if (phepBtn) phepBtn.style.display = hasPerm('phep') ? '' : 'none';
+    const canPG = hasPerm('phan_giuong');
+    ['btnForceAutoChia', 'btnPhanGiuongNgaySave', 'btnPhanGiuongThangSave'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.style.display = canPG ? 'block' : 'none';
+    });
+}
+function checkLoginUI(skipVerify) {
+    document.body.classList.toggle('guest', !isLoggedIn());
+    syncPermButtons();
+    if (isAdminActive()) {
+        if (btnOpenLogin) { const bdg = btnOpenLogin.querySelector('.req-badge'); btnOpenLogin.innerHTML = '👑 <span class="lg-role">Admin: </span><span class="lg-name">' + esc(loggedUser) + '</span>'; if (bdg) btnOpenLogin.appendChild(bdg); btnOpenLogin.style.background = '#eab308'; }
+    } else if (isLoggedIn()) {
+        if (btnOpenLogin) { const bdg = btnOpenLogin.querySelector('.req-badge'); btnOpenLogin.innerHTML = '👤 <span class="lg-name">' + esc(loggedUser) + '</span>'; if (bdg) btnOpenLogin.appendChild(bdg); btnOpenLogin.style.background = '#0ea5e9'; }
+    } else {
+        window.myQuyen = null;
+        if (btnOpenLogin) { btnOpenLogin.innerHTML = '👤 <span class="lg-name">Đăng nhập</span>'; btnOpenLogin.style.background = 'rgba(255,255,255,0.2)'; }
     }
+    if (!skipVerify && typeof applyQuyen === 'function') setTimeout(applyQuyen, 0);
 }
 checkLoginUI();
 
-// Quyền sử dụng của tài khoản (my_perms): thiếu quyền nào thì ẩn nút thuộc quyền đó. Lỗi/không đọc được => không ẩn (máy chủ vẫn kiểm tra khi thực hiện)
+// Xác thực phiên & tải đầy đủ 11 quyền cho CẢ Admin lẫn Nhân viên
 let quyenSeq = 0;
 async function applyQuyen() {
     const b = document.body, seq = ++quyenSeq;
     ['cham_cong', 'giao_ban', 'chot_thang'].forEach(k => b.classList.remove('nq-' + k));
     b.classList.toggle('nonadmin', isLoggedIn() && !isAdminActive());
-    if (!isLoggedIn() || isAdminActive()) return;
+    if (!isLoggedIn()) { window.myQuyen = null; syncPermButtons(); return; }
     let r = null; try { r = await apiFetch('POST', 'my_perms', { user: loggedUser, token: loggedToken }); } catch (e) {}
-    if (seq !== quyenSeq || !r || !r.success || !r.quyen) return;
-    Object.keys(r.quyen).forEach(k => { if (!r.quyen[k]) b.classList.add('nq-' + k); });
+    if (seq !== quyenSeq || !r || !r.success) return;
+    // Phiên đã hết hạn / đổi SECRET / tài khoản bị đổi mật khẩu -> tự đăng xuất gọn, tránh hiện nhầm Admin rồi báo lỗi quyền
+    if (r.valid === false || !r.role) {
+        loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null;
+        localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role');
+        checkLoginUI(true);
+        const adm = document.getElementById('adminPanelModal'); if (adm) adm.style.display = 'none';
+        setMsg(loadMessage, '⚠️ Phiên đăng nhập trước đã hết hạn. Vui lòng bấm "👤 Đăng nhập" để đăng nhập lại.', 'msg-error');
+        return;
+    }
+    const srvRole = String(r.role).toLowerCase() === 'admin' ? 'admin' : 'nhanvien';
+    const roleChanged = srvRole !== loggedRole;
+    loggedRole = srvRole;
+    if (r.user) loggedUser = r.user;
+    localStorage.setItem('admin_role', loggedRole);
+    localStorage.setItem('admin_user', loggedUser);
+    window.myQuyen = r.quyen || {};
+    b.classList.toggle('nonadmin', loggedRole !== 'admin');
+    if (loggedRole !== 'admin') {
+        ['cham_cong', 'giao_ban', 'chot_thang'].forEach(k => { if (r.quyen && !r.quyen[k]) b.classList.add('nq-' + k); });
+    }
+    if (roleChanged) checkLoginUI(true); else syncPermButtons();
 }
 setTimeout(applyQuyen, 0);
 
@@ -1976,7 +2012,7 @@ document.getElementById('btnDoLogin')?.addEventListener('click', async function(
     try {
         let res = await apiFetch('POST', 'login', { user: u, pass: p });
         if(res.success) {
-            loggedUser = res.user; loggedToken = res.token; loggedRole = (res.role === 'admin') ? 'admin' : 'nhanvien';
+            loggedUser = res.user; loggedToken = res.token; loggedRole = (String(res.role || '').toLowerCase() === 'admin') ? 'admin' : 'nhanvien'; window.myQuyen = res.quyen || null;
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole);
             checkLoginUI(); document.getElementById('loginModal').style.display = 'none';
             if (ngayInput.value) loadDay(ngayInput.value);
@@ -2007,7 +2043,7 @@ document.getElementById('btnDoKey')?.addEventListener('click', async function() 
     try {
         const res = await apiFetch('POST', 'redeem_key', { key: key, user: u, pass: p });
         if (res.success) {
-            loggedUser = res.user; loggedToken = res.token; loggedRole = (res.role === 'admin') ? 'admin' : 'nhanvien';
+            loggedUser = res.user; loggedToken = res.token; loggedRole = (String(res.role || '').toLowerCase() === 'admin') ? 'admin' : 'nhanvien'; window.myQuyen = res.quyen || null;
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole);
             checkLoginUI(); document.getElementById('keyModal').style.display = 'none';
             if (ngayInput.value) loadDay(ngayInput.value);
@@ -2059,7 +2095,7 @@ document.getElementById('btnCopyKey')?.addEventListener('click', async function(
 });
 
 document.getElementById('btnLogout')?.addEventListener('click', () => {
-    loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role');
+    loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role');
     checkLoginUI(); document.getElementById('adminPanelModal').style.display = 'none';
     if (ngayInput.value) loadDay(ngayInput.value);
     if (window.xlRefreshAuth) window.xlRefreshAuth();
@@ -2075,11 +2111,20 @@ function showAdminTab(name) {
     if (name === 'leave' && window.admPhepLoad) window.admPhepLoad();
     if (name === 'acc') { loadKeyList(); if (window.accLoad) window.accLoad(); }
 }
-function setupAdminTabs() { // Admin: đủ 4 tab. Nhân viên: chỉ tab Mật khẩu
+function setupAdminTabs() {
     const isAdm = isAdminActive();
-    document.querySelectorAll('#admTabs .adm-tab').forEach(b => b.style.display = (isAdm || b.dataset.tab === 'pw') ? '' : 'none');
-    document.getElementById('adminTitle').textContent = isAdm ? '👑 Bảng điều khiển Admin' : '👤 Tài khoản: ' + loggedUser;
-    showAdminTab(isAdm ? 'settings' : 'pw');
+    const tabPerm = { settings: 'cai_dat', catalog: 'danh_muc', emp: 'nhan_vien', leave: 'phep', acc: '__admin__', backup: 'sao_luu', pw: '__all__' };
+    let firstTab = 'pw';
+    document.querySelectorAll('#admTabs .adm-tab').forEach(b => {
+        const k = tabPerm[b.dataset.tab];
+        const ok = k === '__all__' || (k === '__admin__' ? isAdm : hasPerm(k));
+        b.style.display = ok ? '' : 'none';
+        if (ok && firstTab === 'pw' && b.dataset.tab !== 'pw') firstTab = b.dataset.tab;
+    });
+    document.getElementById('adminTitle').textContent = isAdm
+        ? '👑 Bảng điều khiển Admin'
+        : (firstTab !== 'pw' ? '🛠️ Quản trị được ủy quyền: ' + loggedUser : '👤 Tài khoản: ' + loggedUser);
+    showAdminTab(firstTab);
 }
 document.querySelectorAll('#admTabs .adm-tab').forEach(b => b.addEventListener('click', () => showAdminTab(b.dataset.tab)));
 
@@ -2318,7 +2363,7 @@ document.querySelectorAll('.emp-tab').forEach(btn => btn.addEventListener('click
 bindRoleSelect('newEmpRole', 'newEmpRoleCustom', updateNewEmpHint);
 bindRoleSelect('editEmpRole', 'editEmpRoleCustom');
 document.getElementById('editEmpPick')?.addEventListener('change', fillEditFromPick);
-document.getElementById('btnOpenLogin')?.addEventListener('click', () => { if (isAdminActive()) { refreshEmpTools(); document.getElementById('newEmpName').value = ''; } });
+document.getElementById('btnOpenLogin')?.addEventListener('click', () => { if (hasPerm('nhan_vien')) { refreshEmpTools(); document.getElementById('newEmpName').value = ''; } });
 
 // ---- THÊM ----
 document.getElementById('btnAddEmp')?.addEventListener('click', async function() {
@@ -2575,6 +2620,11 @@ async function apiFetch(method, action, params={}) {
         try {
             const out = JSON.parse(text);
             if (out && Array.isArray(out.daiNgay)) dnNormList(out.daiNgay);   // tách dấu duyệt khỏi ghi chú
+            if (out && out.authError && isLoggedIn() && action !== 'login' && action !== 'my_perms') {
+                loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null;
+                localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role');
+                checkLoginUI(true);
+            }
             if (method !== 'GET' && out && out.success) logHistory(action, params);
             return out;
         } catch(e) {
@@ -3330,7 +3380,7 @@ window.updateBedCount = function(inp) {
 // AUTO LƯU PHÂN GIƯỜNG NGÀY
 let pgSaveTimeout = null;
 function triggerAutoSavePG() {
-    if (!isAdminActive()) return;
+    if (!hasPerm('phan_giuong')) return;
     const btnSave = document.getElementById('btnPhanGiuongNgaySave');
     if(!btnSave) return;
     btnSave.textContent = '⏳ Đang lưu...'; btnSave.style.background = '#eab308';
@@ -3356,7 +3406,7 @@ document.getElementById('btnPhanGiuongNgaySave')?.addEventListener('click', () =
 // AUTO LƯU PHÂN GIƯỜNG THÁNG
 let pgmSaveTimeout = null;
 function triggerAutoSavePGM() {
-    if (!isAdminActive()) return;
+    if (!hasPerm('phan_giuong')) return;
     const btnSave = document.getElementById('btnPhanGiuongThangSave');
     if(!btnSave) return;
     btnSave.textContent = '⏳ Đang lưu...'; btnSave.style.background = '#eab308';
@@ -4003,8 +4053,8 @@ async function loadPhanGiuongNgay(isForceAuto, liveEntries) {
                 let badgeBg = nv.shift === 'Cả ngày' ? '#dcfce7' : (nv.shift === 'Sáng' ? '#fef9c3' : '#e0f2fe'); 
                 let badgeColor = nv.shift === 'Cả ngày' ? '#166534' : (nv.shift === 'Sáng' ? '#854d0e' : '#075985');
                 
-                let disSangAttr = (nv.shift === 'Chiều' || !isAdminActive()) ? 'disabled' : ''; 
-                let disChieuAttr = (nv.shift === 'Sáng' || !isAdminActive()) ? 'disabled' : '';
+                let disSangAttr = (nv.shift === 'Chiều' || !hasPerm('phan_giuong')) ? 'disabled' : ''; 
+                let disChieuAttr = (nv.shift === 'Sáng' || !hasPerm('phan_giuong')) ? 'disabled' : '';
                 let classSang = disSangAttr ? 'disabled' : '';
                 let classChieu = disChieuAttr ? 'disabled' : '';
                 let placeSang = nv.shift === 'Chiều' ? 'Nghỉ' : '';
@@ -4045,7 +4095,7 @@ async function loadPhanGiuongNgay(isForceAuto, liveEntries) {
         document.querySelectorAll('.pgn-sang, .pgn-chieu').forEach(inp => updateBedCount(inp));
         
         document.getElementById('btnSendZalo').style.display = 'block';
-        if(isAdminActive()) {
+        if(hasPerm('phan_giuong')) {
             document.getElementById('btnPhanGiuongNgaySave').disabled = false;
             if (isForceAuto || (!res.isSaved && res.list.length > 0)) triggerAutoSavePG();
         }
@@ -4197,7 +4247,7 @@ document.getElementById('btnLoadPhanGiuongThang')?.addEventListener('click', asy
         }
         
         const bsList = res.list.filter(i => i.category === 'BS'); const ddList = res.list.filter(i => i.category === 'DD');
-        let disAttr = isAdminActive() ? '' : 'disabled';
+        let disAttr = hasPerm('phan_giuong') ? '' : 'disabled';
         
         if (bsList.length > 0) { 
             html += `<div class="pg-group-title">👨‍⚕️ BÁC SĨ KHÁM BỆNH</div>`; 
@@ -4209,7 +4259,7 @@ document.getElementById('btnLoadPhanGiuongThang')?.addEventListener('click', asy
             html += `</div>`;
         }
         document.getElementById('phanGiuongThangContent').innerHTML = html; 
-        if(isAdminActive()) document.getElementById('btnPhanGiuongThangSave').disabled = false;
+        if(hasPerm('phan_giuong')) document.getElementById('btnPhanGiuongThangSave').disabled = false;
     } else { document.getElementById('phanGiuongThangContent').innerHTML = `<div style="text-align: center; color: #dc2626; padding: 20px;">⚠️ Lỗi: Không thể lấy Mẫu Tháng. Cần tải bảng chấm công tháng trước.</div>`; }
 });
 
@@ -7627,7 +7677,13 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     const normKey = s => norm(s).replace(/\s+/g, '');
     const say = (t, ok) => { const m = $('adminMsg'); if (m) { m.textContent = t || ''; m.style.color = ok ? '#16a34a' : '#dc2626'; } };
     let list = [], me = '', staff = [], lastBulkCreated = [];
-    const QUYEN = [['cham_cong', '✍️ Chấm công'], ['giao_ban', '📋 Giao ban'], ['chot_thang', '🔒 Chốt tháng']];
+    const QUYEN_BASIC = [['cham_cong', '✍️ Chấm công'], ['giao_ban', '📋 Giao ban'], ['chot_thang', '🔒 Chốt tháng']];
+    const QUYEN_ADMIN = [
+        ['phan_giuong', '🛏️ Phân giường'], ['may_moc', '🩺 Máy móc'], ['thong_bao', '📢 Thông báo'],
+        ['nhan_vien', '👥 Nhân viên'], ['danh_muc', '🏷️ Danh mục'], ['phep', '🏖️ Duyệt phép'],
+        ['cai_dat', '⚙️ Cài đặt'], ['sao_luu', '💾 Sao lưu D1'],
+    ];
+    const QUYEN = [...QUYEN_BASIC, ...QUYEN_ADMIN];
 
     // Tự sinh tên đăng nhập từ họ tên tiếng Việt:
     //  - short: TRƯƠNG MINH HUY -> huytm
@@ -7718,10 +7774,25 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
               </div>
               <div style="font-size:0.75rem; margin-bottom:6px;"><b>Gán nhân viên:</b>
                 <select class="acc-nv emp-in" style="margin:4px 0 0; width:100%;">${nvOptions(a.nhanVien || '')}</select></div>
-              <div style="font-size:0.75rem; margin-bottom:6px;"><b>Quyền sử dụng:</b>${a.role === 'admin' ? ' <i style="color:#64748b;">Admin có toàn quyền</i>' : QUYEN.map(([k, lb]) => `<label style="margin-left:6px; white-space:nowrap;"><input type="checkbox" class="acc-q" data-q="${k}" ${(a.quyen || '').split(',').includes(k) ? 'checked' : ''}> ${lb}</label>`).join('')}</div>
-              <div style="font-size:0.75rem; margin-bottom:6px;"><b>Quyền xếp lịch trực:</b>
-                <label style="margin-left:6px;"><input type="checkbox" class="acc-bs" ${has('BS') ? 'checked' : ''}> Bác sĩ</label>
-                <label style="margin-left:6px;"><input type="checkbox" class="acc-dd" ${has('DD') ? 'checked' : ''}> Điều dưỡng</label></div>
+              ${a.role === 'admin'
+                ? `<div style="font-size:0.74rem; margin-bottom:6px; background:#fefce8; border:1px solid #fde047; color:#854d0e; border-radius:6px; padding:5px 7px; font-weight:700;">👑 Admin mặc định có toàn bộ tất cả các quyền (11 quyền quản trị &amp; nghiệp vụ + Xếp lịch BS &amp; ĐD + Quản lý tài khoản)</div>`
+                : `<div style="font-size:0.73rem; margin-bottom:5px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:5px 6px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:4px;">
+                      <b style="color:#334155;">Quyền cơ bản:</b>
+                      <span style="display:inline-flex; gap:4px;">
+                        <button type="button" data-qpreset="basic" style="border:1px solid #cbd5e1; background:#fff; color:#475569; border-radius:4px; padding:1px 6px; font-size:0.68rem; font-weight:700; cursor:pointer;">Cơ bản</button>
+                        <button type="button" data-qpreset="all" style="border:1px solid #93c5fd; background:#eff6ff; color:#1d4ed8; border-radius:4px; padding:1px 6px; font-size:0.68rem; font-weight:700; cursor:pointer;">Chọn hết</button>
+                      </span>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:3px 8px; margin-bottom:5px;">${QUYEN_BASIC.map(([k, lb]) => `<label style="white-space:nowrap; cursor:pointer;"><input type="checkbox" class="acc-q" data-q="${k}" ${(a.quyen || '').split(',').includes(k) ? 'checked' : ''}> ${lb}</label>`).join('')}</div>
+                    <div style="border-top:1px dashed #cbd5e1; padding-top:4px; margin-top:2px;">
+                      <b style="color:#0f766e; display:block; margin-bottom:3px;">Ủy quyền quản trị:</b>
+                      <div style="display:flex; flex-wrap:wrap; gap:3px 8px;">${QUYEN_ADMIN.map(([k, lb]) => `<label style="white-space:nowrap; cursor:pointer;"><input type="checkbox" class="acc-q" data-q="${k}" ${(a.quyen || '').split(',').includes(k) ? 'checked' : ''}> ${lb}</label>`).join('')}</div>
+                    </div>
+                  </div>
+                  <div style="font-size:0.74rem; margin-bottom:6px;"><b>Quyền xếp lịch trực:</b>
+                    <label style="margin-left:6px; cursor:pointer;"><input type="checkbox" class="acc-bs" ${has('BS') ? 'checked' : ''}> Bác sĩ</label>
+                    <label style="margin-left:6px; cursor:pointer;"><input type="checkbox" class="acc-dd" ${has('DD') ? 'checked' : ''}> Điều dưỡng</label></div>`}
               <div style="display:flex; gap:6px;">
                 <button type="button" data-act="save" class="btn btn-green" style="flex:1; padding:4px; font-size:0.75rem; background:#7c3aed;">💾 Lưu</button>
                 <button type="button" data-act="pw" class="btn btn-green" style="flex:1; padding:4px; font-size:0.75rem; background:#d97706;" ${self ? 'disabled' : ''}>🔑 Đặt lại MK</button>
@@ -7733,10 +7804,13 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     $('accFilter')?.addEventListener('change', draw);
 
     function collect(card, a) {
-        const xl = [card.querySelector('.acc-bs').checked ? 'BS' : '', card.querySelector('.acc-dd').checked ? 'DD' : ''].filter(Boolean).join(',');
-        const o = { target: a.user, role: card.querySelector('.acc-role').value, hetHan: card.querySelector('.acc-exp').value || '', xeplich: xl, nhanvien: card.querySelector('.acc-nv').value };
-        if (card.querySelector('.acc-q')) o.quyen = [...card.querySelectorAll('.acc-q:checked')].map(x => x.dataset.q).join(',');
-        else o.quyen = a.quyen || '';   // Admin: giữ nguyên
+        const role = card.querySelector('.acc-role').value;
+        const bsEl = card.querySelector('.acc-bs'), ddEl = card.querySelector('.acc-dd');
+        const xl = role === 'admin' ? 'BS,DD' : [(bsEl && bsEl.checked) ? 'BS' : '', (ddEl && ddEl.checked) ? 'DD' : ''].filter(Boolean).join(',');
+        const o = { target: a.user, role, hetHan: card.querySelector('.acc-exp').value || '', xeplich: xl, nhanvien: card.querySelector('.acc-nv').value };
+        if (role === 'admin') o.quyen = QUYEN.map(x => x[0]).join(',');
+        else if (card.querySelector('.acc-q')) o.quyen = [...card.querySelectorAll('.acc-q:checked')].map(x => x.dataset.q).join(',');
+        else o.quyen = QUYEN_BASIC.map(x => x[0]).join(',');
         return o;
     }
     function markDirty(card, on) { card.dataset.dirty = on ? '1' : ''; card.style.borderColor = on ? '#f59e0b' : '#e2e8f0'; card.style.background = on ? '#fffbeb' : '#fff'; updAll(); }
@@ -7775,6 +7849,16 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     }
 
     $('accListBox')?.addEventListener('click', async e => {
+        const qp = e.target.closest('button[data-qpreset]');
+        if (qp) {
+            const card = qp.closest('.acc-card'); if (!card) return;
+            const allOn = qp.dataset.qpreset === 'all';
+            const basicSet = new Set(QUYEN_BASIC.map(x => x[0]));
+            card.querySelectorAll('.acc-q').forEach(cb => { cb.checked = allOn || basicSet.has(cb.dataset.q); });
+            card.querySelectorAll('.acc-bs, .acc-dd').forEach(cb => { cb.checked = allOn; });
+            markDirty(card, true);
+            return;
+        }
         const btn = e.target.closest('button[data-act]'); if (!btn) return;
         const card = btn.closest('.acc-card'), a = list[+card.dataset.i]; if (!a) return;
         const act = btn.dataset.act; let r;
@@ -8452,7 +8536,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 // ===== ADMIN: nhân viên gửi đơn nghỉ phép -> popup + số đơn chờ ở góc tài khoản; bấm để mở thẳng danh sách chờ duyệt =====
 (function () {
     const $ = id => document.getElementById(id), lc = v => String(v == null ? '' : v).trim().toLowerCase();
-    const isAdm = () => typeof isAdminActive === 'function' && isAdminActive();
+    const isAdm = () => typeof hasPerm === 'function' && hasPerm('phep');
     const dmy = iso => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || ''); };
     const btn = $('btnOpenLogin');
     let pending = [], busy = false, lastRun = 0, who = '', open = false;
@@ -10069,7 +10153,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   }
 
   async function loadDbStats() {
-    if (!isAdminActive()) return;
+    if (!hasPerm('sao_luu')) return;
     const sum = $('dbSummaryBar');
     if (sum) sum.textContent = '⏳ Đang tải thống kê cơ sở dữ liệu D1...';
     try {
