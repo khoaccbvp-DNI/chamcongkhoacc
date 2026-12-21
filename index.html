@@ -224,10 +224,25 @@
         .bottom-container { position:fixed; bottom:0; left:0; right:0; z-index:100; background:#fff; box-shadow:0 -4px 15px rgba(0,0,0,0.08); display:flex; flex-direction:column; }
         .save-bar { padding:8px 12px; border-bottom:1px solid var(--border); display:none; align-items:center; justify-content:space-between; gap:10px; background:var(--surface); }
         .save-bar.visible { display:flex; }
-        .save-count { font-size:.8rem; color:var(--muted); font-weight:600; }
+        .save-count { font-size:.8rem; color:var(--muted); font-weight:600; white-space:nowrap; }
         #saveMessage { font-size:.8rem; padding:4px 10px; border-radius:6px; flex:1; text-align:center; }
-        .btn-save-big { padding:8px 20px; background:var(--primary); color:#fff; border:none; border-radius:8px; font-size:.9rem; font-weight:700; cursor:pointer; }
+        #saveMessage:empty { padding:0; }
+        .save-actions { display:inline-flex; align-items:center; gap:7px; flex-shrink:0; }
+        .btn-print-footer { padding:8px 14px; background:#334155; color:#fff; border:none; border-radius:8px; font-size:.85rem; font-weight:700; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:4px; transition:opacity .15s, transform .12s; }
+        .btn-print-footer:hover { opacity:.9; }
+        .btn-print-footer:active { transform:scale(0.97); }
+        .btn-save-big { padding:8px 20px; background:var(--primary); color:#fff; border:none; border-radius:8px; font-size:.9rem; font-weight:700; cursor:pointer; white-space:nowrap; }
         .btn-save-big:disabled { background:#94a3b8; }
+        @media (max-width: 640px) {
+            .save-bar { flex-wrap:wrap; padding:7px 8px; gap:5px 6px; }
+            .save-bar #btnToggleTools { order:1; padding:7px 9px; font-size:.76rem; }
+            .save-bar .save-actions { order:2; margin-left:auto; gap:5px; }
+            .save-bar .btn-print-footer { padding:7px 10px; font-size:.78rem; }
+            .save-bar .btn-save-big { padding:7px 12px; font-size:.82rem; }
+            .save-bar .save-count { order:3; font-size:.73rem; }
+            .save-bar #saveMessage { order:4; font-size:.74rem; text-align:right; }
+            .save-bar #saveMessage:empty { display:none; }
+        }
         .bulk-bar { padding:6px 12px; border-bottom:1px solid var(--border); display:none; align-items:center; gap:6px; flex-wrap:wrap; background:#f8fafc; font-size:.78rem; }
         .bulk-bar.visible { display:flex; }
         .bulk-bar.visible.hidden-user { display:none; }
@@ -636,7 +651,10 @@
     <div class="save-bar" id="saveFooter">
         <button class="btn-tools-toggle" id="btnToggleTools" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="toolsBar" title="Mở menu công cụ"><span class="tt-ic">🛠️</span><span class="tt-txt">Công cụ</span><span class="tt-arr">▲</span></button>
         <span class="save-count" id="saveCount"></span><span id="saveMessage"></span>
-        <button class="btn-save-big" id="btnSaveBottom" type="button">Gửi báo công</button>
+        <div class="save-actions">
+            <button class="btn-print-footer" id="btnPrint" type="button" title="In giấy báo công (A5)">🖨️ In báo công</button>
+            <button class="btn-save-big" id="btnSaveBottom" type="button">Gửi báo công</button>
+        </div>
     </div>
     <div class="tools-mini-tab" id="toolsMiniTab">
         <button class="btn-tools-toggle" id="btnToggleToolsMini" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="toolsBar" title="Mở menu công cụ"><span class="tt-ic">🛠️</span><span>Công cụ</span><span class="tt-arr">▲</span></button>
@@ -654,7 +672,6 @@
         <button class="btn-tool tool-bc" id="btnShowBaoCao" type="button">📊 Báo cáo</button>
         <a class="btn-tool tool-in" id="btnPhep" href="#" style="display:none">🏖️ Phép năm</a>
         <a class="btn-tool tool-in" id="btnGiayPhep" href="#" style="display:none">📝 Giấy phép nghỉ</a>
-        <button class="btn-tool tool-in" id="btnPrint" type="button">🖨️ In</button>
     </div>
 </div>
 
@@ -1867,7 +1884,7 @@
 
 <div id="printModal" class="print-modal-overlay" style="display:none">
     <div class="print-modal print-modal-small">
-        <h3 style="margin-top:0">🖨️ In giấy chấm công (A5)</h3>
+        <h3 style="margin-top:0">🖨️ In báo công (A5)</h3>
         <div class="print-modal-row"><label for="printNgay1">Ngày 1</label><input type="date" id="printNgay1"></div>
         <label class="print-modal-chk" style="display:flex; align-items:center; gap:8px; margin-bottom:12px; font-size:0.9rem; font-weight:600;"><input type="checkbox" id="printNgay2Chk" style="cursor:pointer;"> In thêm ngày 2</label>
         <div class="print-modal-row" id="printNgay2Row" style="display:none"><label for="printNgay2">Ngày 2</label><input type="date" id="printNgay2"></div>
