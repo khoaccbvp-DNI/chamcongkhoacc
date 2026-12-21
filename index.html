@@ -557,15 +557,19 @@
         .pm-sign b { display: block; font-size: 9pt; }
         .pm-sign i { display: block; margin-top: 0.5mm; }
         .pm-head-nd { display: flex; justify-content: space-between; align-items: flex-start; gap: 4mm; margin-bottom: 1mm; }
-        .pm-head-nd .pm-nd-l { width: 88mm; text-align: center; line-height: 1.15; }
-        .pm-head-nd .pm-nd-l .org-p { font-size: 8.5pt; font-weight: normal; text-transform: uppercase; }
-        .pm-head-nd .pm-nd-l .org-u { font-size: 8.5pt; font-weight: bold; text-transform: uppercase; }
-        .pm-head-nd .pm-nd-l .org-line { width: 34mm; border-top: 0.6pt solid #000; margin: 0.8mm auto 0; }
-        .pm-head-nd .pm-nd-r { width: 92mm; text-align: center; line-height: 1.15; }
-        .pm-head-nd .pm-nd-r .qh { font-size: 8.5pt; font-weight: bold; text-transform: uppercase; }
-        .pm-head-nd .pm-nd-r .tn { font-size: 9pt; font-weight: bold; }
-        .pm-head-nd .pm-nd-r .tn-line { width: 44mm; border-top: 0.7pt solid #000; margin: 0.8mm auto 0.8mm; }
-        .pm-head-nd .pm-nd-r .dt { font-size: 8.5pt; font-style: italic; }
+        .pm-head-nd .pm-nd-l { width: 88mm; text-align: center; line-height: 1.2; }
+        .pm-head-nd .pm-nd-l .org-p { font-size: 8.5pt; font-weight: normal; text-transform: uppercase; white-space: nowrap; }
+        .pm-head-nd .pm-nd-r { width: 92mm; text-align: center; line-height: 1.2; }
+        .pm-head-nd .pm-nd-r .qh { font-size: 8.5pt; font-weight: bold; text-transform: uppercase; white-space: nowrap; }
+        .pm-head-nd .pm-nd-r .dt { font-size: 8.5pt; font-style: italic; margin-top: 0.9mm; }
+        /* Đường kẻ ngang chuẩn NĐ 30/2020/NĐ-CP: trái = 1/3..1/2 (42%) độ dài dòng đơn vị; phải = 100% độ dài dòng Tiêu ngữ */
+        table.pm-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
+        table.pm-ctr td { border: none !important; padding: 0; text-align: center; vertical-align: top; }
+        table.pm-ctr td.org-u { font-size: 8.5pt; font-weight: bold; text-transform: uppercase; white-space: nowrap; padding-bottom: 0.8mm; }
+        table.pm-ctr td.tn { font-size: 9.5pt; font-weight: bold; white-space: nowrap; padding-bottom: 0.8mm; }
+        table.pm-ctr td.pm-sp { height: 0.5pt; font-size: 0.5pt; line-height: 0.5pt; }
+        table.pm-ctr td.org-line { border-top: 0.75pt solid #000 !important; height: 0.5pt; font-size: 0.5pt; line-height: 0.5pt; }
+        table.pm-ctr td.tn-line { border-top: 0.85pt solid #000 !important; height: 0.5pt; font-size: 0.5pt; line-height: 0.5pt; }
         .pm-sign { page-break-inside: avoid; break-inside: avoid; }
         .pm-legend { margin-top: 1.8mm; page-break-inside: avoid; break-inside: avoid; }
         .pm-legend-title { font-size: 7.5pt; font-weight: bold; margin: 0 0 0.8mm; }
@@ -5943,9 +5947,9 @@ window.ND30Sig = (function () {
         } catch (e) {}
         if (cfg.nd30Header) {
             return `<div class="pm-head-nd">
-                <div class="pm-nd-l"><div class="org-p">${esc(orgParent)}</div><div class="org-u">${esc(orgUnit)}</div><div class="org-line"></div></div>
+                <div class="pm-nd-l"><div class="org-p">${esc(orgParent)}</div><table class="pm-ctr" align="center"><tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr><tr><td class="pm-sp" style="width:29%;">&nbsp;</td><td class="org-line" style="width:42%;">&nbsp;</td><td class="pm-sp" style="width:29%;">&nbsp;</td></tr></table></div>
                 <div class="pm-title"><h1>${esc(title)}</h1><div>${subHtml}</div></div>
-                <div class="pm-nd-r"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><div class="tn">Độc lập - Tự do - Hạnh phúc</div><div class="tn-line"></div><div class="dt">${esc(place)}, ngày ...... tháng ...... năm ${year}</div></div>
+                <div class="pm-nd-r"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="pm-ctr" align="center"><tr><td class="tn">Độc lập - Tự do - Hạnh phúc</td></tr><tr><td class="tn-line">&nbsp;</td></tr></table><div class="dt">${esc(place)}, ngày ...... tháng ...... năm ${year}</div></div>
             </div>`;
         }
         return `<div class="pm-head"><div class="pm-org">${esc(orgParent)}<br>${esc(orgUnit)}</div>
@@ -9421,7 +9425,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         } else {
             tg = `<p class="ln">Thời gian xin nghỉ phép : ${gpNum(pl.total)} ngày, gồm ${pl.ranges.length} đợt:</p>` + pl.ranges.map((r, i) => `<p class="ln ind2">Đợt ${i + 1}: từ ngày ${ds(r.tu)} đến hết ngày ${ds(r.den)} (${gpNum(r.total)} ngày${bt(r.buoi).replace(' (', ', ').replace(')', '')})</p>`).join('');
         }
-        return `<table class="hd"><tr><td class="l"><div style="white-space:nowrap;">SỞ Y TẾ ĐỒNG NAI</div><table class="ctr"><tr><td colspan="3" class="cq">BỆNH VIỆN PHỔI</td></tr><tr><td style="width:30%"></td><td class="sh" style="width:40%">&nbsp;</td><td style="width:30%"></td></tr></table></td><td class="r"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="ctr"><tr><td class="ul tn">Độc lập - Tự do - Hạnh phúc</td></tr></table></td></tr></table>
+        return `<table class="hd"><tr><td class="l"><div style="white-space:nowrap;">SỞ Y TẾ ĐỒNG NAI</div><table class="ctr" align="center"><tr><td colspan="3" class="cq">BỆNH VIỆN PHỔI</td></tr><tr><td class="sp" style="width:29%">&nbsp;</td><td class="sh" style="width:42%">&nbsp;</td><td class="sp" style="width:29%">&nbsp;</td></tr></table></td><td class="r"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="ctr" align="center"><tr><td class="tn">Độc lập - Tự do - Hạnh phúc</td></tr><tr><td class="ul">&nbsp;</td></tr></table></td></tr></table>
 <h1>ĐƠN XIN NGHỈ PHÉP</h1>
 <p class="ln">Họ và tên : <b>${esc(st.ten)}</b></p>
 <p class="ln">Chức vụ : ${esc(cv)}</p>
@@ -9445,11 +9449,12 @@ body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-heigh
 .hd .l { width: 42%; font-size: 13pt; } .hd .r { width: 58%; } .u { text-decoration: underline; }
 /* Thể thức theo Nghị định 30/2020/NĐ-CP: quốc hiệu in hoa 13pt đậm; tiêu ngữ 14pt đậm, kẻ ngang dài bằng dòng chữ; tên cơ quan in hoa 13pt, kẻ ngang dài 1/3–1/2 dòng tên */
 .qh { font-size: 13pt; font-weight: bold; white-space: nowrap; }
-.tn { font-size: 14pt; font-weight: bold; white-space: nowrap; }
-.ctr { margin: 0 auto; border-collapse: collapse; text-align: center; } .ctr td { padding: 0; }
-.ctr .ul { border-bottom: 1px solid #000; padding-bottom: 1px; white-space: nowrap; }
-.cq { font-size: 13pt; font-weight: bold; white-space: nowrap; padding-bottom: 2px !important; }
-.ctr .sh { border-top: 1px solid #000; font-size: 1pt; line-height: 1pt; height: 1px; }
+.tn { font-size: 14pt; font-weight: bold; white-space: nowrap; padding-bottom: 2.5pt !important; }
+.ctr { margin: 0 auto; border-collapse: collapse; text-align: center; width: auto; } .ctr td { padding: 0; }
+.ctr .ul { border-top: 1pt solid #000; font-size: 1pt; line-height: 1pt; height: 1pt; }
+.cq { font-size: 13pt; font-weight: bold; white-space: nowrap; padding-bottom: 2.5pt !important; }
+.ctr .sp { font-size: 1pt; line-height: 1pt; height: 1pt; }
+.ctr .sh { border-top: 0.75pt solid #000; font-size: 1pt; line-height: 1pt; height: 1pt; }
 h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 .ln { margin: 0; } .ind { margin-left: 52mm; } .ind2 { margin-left: 8mm; }
 .dt { text-align: right; margin: 4px 0 8px; }
@@ -12792,13 +12797,16 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       .nd-hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
       .nd-hdr td { vertical-align: top; text-align: center; padding: 0; border: none; }
       .nd-org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; }
-      .nd-org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; margin-top: 1pt; }
-      .nd-line-l { width: 42%; border-top: 0.75pt solid #000; margin: 3pt auto 4pt; }
-      .nd-so { font-size: 12.5pt; margin-top: 2pt; }
-      .nd-qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; }
-      .nd-tn { font-size: 13pt; font-weight: bold; line-height: 1.25; margin-top: 1pt; }
-      .nd-line-r { width: 58%; border-top: 1pt solid #000; margin: 3pt auto 5pt; }
-      .nd-date { font-size: 13pt; font-style: italic; margin-top: 2pt; }
+      table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
+      table.nd-ctr td { border: none; padding: 0; text-align: center; vertical-align: top; }
+      table.nd-ctr td.nd-org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; white-space: nowrap; }
+      table.nd-ctr td.nd-tn { font-size: 13pt; font-weight: bold; line-height: 1.25; padding: 1pt 0 2.5pt; white-space: nowrap; }
+      table.nd-ctr td.nd-sp { height: 1pt; font-size: 1pt; line-height: 1pt; }
+      table.nd-ctr td.nd-line-l { border-top: 0.75pt solid #000; height: 1pt; font-size: 1pt; line-height: 1pt; }
+      table.nd-ctr td.nd-line-r { border-top: 1pt solid #000; height: 1pt; font-size: 1pt; line-height: 1pt; }
+      .nd-so { font-size: 13pt; margin-top: 4pt; }
+      .nd-qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; }
+      .nd-date { font-size: 13pt; font-style: italic; margin-top: 4pt; }
       .nd-title { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 10pt 0 2pt; line-height: 1.3; }
       .nd-sub { text-align: center; font-size: 13pt; font-style: italic; margin: 0 0 10pt; }
       .nd-sec-title { font-size: 12.5pt; font-weight: bold; text-transform: uppercase; margin: 12pt 0 5pt; }
@@ -12834,14 +12842,18 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         <tr>
           <td style="width:42%;">
             <div class="nd-org-p">${esc(cfg.orgParent)}</div>
-            <div class="nd-org-u">${esc(cfg.orgUnit)}</div>
-            <div class="nd-line-l"></div>
+            <table class="nd-ctr" align="center">
+              <tr><td colspan="3" class="nd-org-u">${esc(cfg.orgUnit)}</td></tr>
+              <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="nd-line-l" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
+            </table>
             ${soLine ? `<div class="nd-so">${soLine}</div>` : ''}
           </td>
           <td style="width:58%;">
             <div class="nd-qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
-            <div class="nd-tn">Độc lập - Tự do - Hạnh phúc</div>
-            <div class="nd-line-r"></div>
+            <table class="nd-ctr" align="center">
+              <tr><td class="nd-tn">Độc lập - Tự do - Hạnh phúc</td></tr>
+              <tr><td class="nd-line-r">&nbsp;</td></tr>
+            </table>
             <div class="nd-date">${dateLine}</div>
           </td>
         </tr>
