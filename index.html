@@ -101,11 +101,52 @@
         #tbText font[size="2"] { font-size:12px; } #tbText font[size="3"] { font-size:14px; } #tbText font[size="5"] { font-size:20px; } #tbText font[size="6"] { font-size:24px; }
         .tb-item .tb-body { background:#fef3c7; color:#92400e; border-radius:6px; padding:3px 6px; font-size:14px; }
         .header-right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-        /* Thông báo chạy: nằm giữa thanh tiêu đề; thiếu chỗ thì tự đẩy lên hàng trên (class tb-mid do JS bật/tắt) */
+        /* Thông báo chạy: tự động nằm ở khoảng trống giữa thanh tiêu đề; nếu nội dung dài hơn khoảng trống sẽ tự đẩy lên hàng trên (class tb-mid do JS bật/tắt) */
         .app-header.tb-mid { flex-wrap:nowrap; }
         .app-header.tb-mid h1 { order:1; flex:none; }
-        .app-header.tb-mid .tb-bar { order:2; flex:1 1 200px; min-width:200px; }
+        .app-header.tb-mid .tb-bar { order:2; flex:1 1 0; min-width:0; }
         .app-header.tb-mid .header-right { order:3; flex:none; flex-wrap:nowrap; }
+        .app-header .hdr-actions.hdr-act-empty { display:none !important; }
+        @media (max-width: 768px) {
+            .app-header.tb-mid { flex-wrap:wrap; }
+            .app-header.tb-mid .tb-bar { order:0; flex:1 0 100%; }
+            .app-header.tb-mid h1 { order:1; flex:1 1 auto; }
+            .app-header.tb-mid .header-right { display:contents; }
+        }
+        /* Tắt / bật các nút chức năng (cấu hình trong Admin -> Cài đặt, đồng bộ D1) */
+        body.ft-off-hdr_lich_truc #btnHeaderLichTruc { display:none !important; }
+        body.ft-off-hdr_may_moc #btnHeaderThietBi { display:none !important; }
+        body.ft-off-hdr_xep_lich #btnHeaderXepLich { display:none !important; }
+        body.ft-off-hdr_thong_bao #btnThongBao { display:none !important; }
+        body.ft-off-tb_banner #tbBar { display:none !important; }
+        body.ft-off-giao_ban #gbPanel { display:none !important; }
+        body.ft-off-xem_cong_thang #btnViewMonthAll { display:none !important; }
+        body.ft-off-in_bao_cong #btnPrint { display:none !important; }
+        body.ft-off-cham_nhanh #bulkBar, body.ft-off-cham_nhanh #btnToggleBulk { display:none !important; }
+        body.ft-off-tool_lich_truc #btnShowLichTruc { display:none !important; }
+        body.ft-off-tool_may_moc #btnShowThietBi { display:none !important; }
+        body.ft-off-phan_giuong #btnShowPhanGiuongNgay, body.ft-off-phan_giuong #btnShowPhanGiuongThang { display:none !important; }
+        body.ft-off-xuat_truc #btnShowExportTruc { display:none !important; }
+        body.ft-off-xuat_thang #btnShowExportMonth { display:none !important; }
+        body.ft-off-bao_cao #btnShowBaoCao, body.ft-off-bao_cao #btnShowGbReport { display:none !important; }
+        body.ft-off-nhat_ky #btnShowNhatKy { display:none !important; }
+        body.ft-off-nghi_phep #btnPhep, body.ft-off-nghi_phep #btnGiayPhep { display:none !important; }
+        .ft-cfg-box { background:#fff; border:1px solid #93c5fd; border-radius:8px; padding:8px 10px; margin-top:8px; }
+        .ft-cfg-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px; padding-bottom:5px; border-bottom:1px solid #dbeafe; }
+        .ft-cfg-head b { font-size:.8rem; color:#1e40af; }
+        .ft-cfg-presets { display:inline-flex; flex-wrap:wrap; gap:4px; }
+        .ft-cfg-presets button { border:1px solid #bfdbfe; background:#eff6ff; color:#1d4ed8; border-radius:6px; padding:2px 8px; font-size:.7rem; font-weight:700; cursor:pointer; }
+        .ft-cfg-presets button:hover { background:#dbeafe; }
+        .ft-cfg-groups { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+        .ft-cfg-grp { background:#f8fafc; border:1px solid #e2e8f0; border-radius:7px; padding:6px 8px; }
+        .ft-cfg-grp-t { font-size:.7rem; font-weight:800; color:#475569; text-transform:uppercase; margin-bottom:5px; }
+        .ft-tgl { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:3px 2px; font-size:.76rem; font-weight:600; color:#0f172a; cursor:pointer; border-bottom:1px dashed #e2e8f0; }
+        .ft-tgl:last-child { border-bottom:none; }
+        .ft-tgl input[type="checkbox"] { appearance:none; -webkit-appearance:none; width:34px; height:19px; border-radius:999px; background:#cbd5e1; position:relative; cursor:pointer; flex-shrink:0; transition:background .18s; border:none; outline:none; }
+        .ft-tgl input[type="checkbox"]::after { content:''; position:absolute; top:2px; left:2px; width:15px; height:15px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.25); transition:transform .18s; }
+        .ft-tgl input[type="checkbox"]:checked { background:#16a34a; }
+        .ft-tgl input[type="checkbox"]:checked::after { transform:translateX(15px); }
+        @media (max-width: 860px) { .ft-cfg-groups { grid-template-columns:1fr; } }
         .date-display { font-size:.88rem; font-weight:700; color:#fde68a; white-space:nowrap; }
         
         .date-picker-group { display:flex; align-items:center; background:rgba(255,255,255,0.15); border-radius:7px; overflow:hidden; }
@@ -839,7 +880,19 @@
                 <div style="flex:1;"><div style="font-size:0.65rem; color:#475569; margin-bottom:2px;">Phụ trách (Ẩn)</div><input type="text" id="adminRolesDdPt" style="width:100%; border:1px solid var(--border); text-align:center; padding:4px;"></div>
             </div>
             </div></div>
-            <button id="btnSaveSettings" class="btn btn-green" style="width:100%; margin-top:5px; padding:6px;">Lưu cài đặt</button>
+            <div class="ft-cfg-box" id="adminFeatureBox">
+                <div class="ft-cfg-head">
+                    <b>🎛️ Tắt / bật các nút chức năng (áp dụng cho toàn khoa)</b>
+                    <span class="ft-cfg-presets">
+                        <button type="button" id="ftPresetAll">✅ Bật tất cả</button>
+                        <button type="button" id="ftPresetCleanTop" title="Tắt các nút trên thanh tiêu đề để chừa tối đa khoảng trống cho dòng thông báo, vẫn giữ đủ trong menu Công cụ">✨ Gọn thanh trên</button>
+                        <button type="button" id="ftPresetBasic" title="Chỉ giữ chấm công, xem công tháng, in báo công, xuất tháng">🎯 Chỉ chấm công cơ bản</button>
+                    </span>
+                </div>
+                <div class="ft-cfg-groups" id="adminFeatureList"></div>
+                <div style="font-size:.67rem; color:#64748b; margin-top:5px;">Bật/tắt xem thử trực tiếp ngay trên giao diện; bấm <b>Lưu cài đặt</b> bên dưới để lưu lên máy chủ D1 cho toàn bộ máy trong khoa.</div>
+            </div>
+            <button id="btnSaveSettings" class="btn btn-green" style="width:100%; margin-top:8px; padding:7px;">💾 Lưu cài đặt</button>
         </div>
         </div>
         <div class="adm-pane" id="admPane_catalog" style="display:none;">
@@ -1137,7 +1190,7 @@
         <div id="adminMsg" style="text-align:center; font-size:0.8rem; font-weight:600; margin-bottom:8px;"></div>
         <div class="print-modal-actions" style="justify-content:space-between; margin-top:0; padding-top:0; border:none;">
             <button id="btnLogout" class="btn-ghost-light" style="color:#dc2626;">Đăng xuất</button>
-            <button class="btn-ghost-light" onclick="document.getElementById('adminPanelModal').style.display='none'">Đóng</button>
+            <button class="btn-ghost-light" onclick="document.getElementById('adminPanelModal').style.display='none'; applyUiFeatures(uiFeaturesKhoa);">Đóng</button>
         </div>
     </div>
 </div>
@@ -2238,6 +2291,69 @@ let bsNoCchnNamesKhoa = (() => { try { const a = JSON.parse(localStorage.getItem
 let rolesDdCsKhoa = localStorage.getItem('roles_dd_cs') || 'ĐD, Điều dưỡng';
 let rolesDdHcKhoa = localStorage.getItem('roles_dd_hc') || 'ĐDHC';
 let rolesDdPtKhoa = localStorage.getItem('roles_dd_pt') || 'PTĐD';
+const UI_FEATURE_GROUPS = [
+    {
+        title: 'Thanh tiêu đề (phía trên)',
+        items: [
+            ['hdr_lich_truc', '📅 Nút Lịch trực'],
+            ['hdr_may_moc',   '🩺 Nút Máy móc'],
+            ['hdr_xep_lich',  '🗓️ Nút Xếp lịch'],
+            ['hdr_thong_bao', '📢 Nút Thông báo'],
+            ['tb_banner',     '📣 Dòng thông báo chạy'],
+        ]
+    },
+    {
+        title: 'Màn hình chính & Chân trang',
+        items: [
+            ['giao_ban',       '📋 Báo cáo giao ban'],
+            ['xem_cong_thang', '📅 Nút Xem công tháng'],
+            ['in_bao_cong',    '🖨️ Nút In báo công (A5)'],
+            ['cham_nhanh',     '⚡ Thanh Chấm nhanh'],
+        ]
+    },
+    {
+        title: 'Menu 🛠️ Công cụ (bên dưới)',
+        items: [
+            ['tool_lich_truc', '📅 Lịch trực (trong Công cụ)'],
+            ['tool_may_moc',   '🩺 Máy móc & VS (trong Công cụ)'],
+            ['phan_giuong',    '🛏️ Phân giường (Ngày & Tháng)'],
+            ['xuat_truc',      '🏥 Xuất / In bảng trực'],
+            ['xuat_thang',     '📅 Xuất / In bảng tháng'],
+            ['bao_cao',        '📊 Báo cáo công & Giao ban'],
+            ['nhat_ky',        '📜 Nhật ký sửa công'],
+            ['nghi_phep',      '🏖️ Phép năm & Giấy phép'],
+        ]
+    }
+];
+const ALL_UI_FEATURE_KEYS = UI_FEATURE_GROUPS.flatMap(g => g.items.map(it => it[0]));
+let uiFeaturesKhoa = (() => { try { const o = JSON.parse(localStorage.getItem('ui_features') || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; } })();
+function applyUiFeatures(cfg) {
+    const f = cfg || uiFeaturesKhoa || {};
+    ALL_UI_FEATURE_KEYS.forEach(k => {
+        document.body.classList.toggle('ft-off-' + k, f[k] === 0 || f[k] === false);
+    });
+    if (typeof window.syncTbBarLayout === 'function') requestAnimationFrame(() => window.syncTbBarLayout());
+    if (typeof syncBottomPadding === 'function') setTimeout(syncBottomPadding, 30);
+}
+function renderAdminFeatureList() {
+    const box = document.getElementById('adminFeatureList'); if (!box) return;
+    const f = uiFeaturesKhoa || {};
+    box.innerHTML = UI_FEATURE_GROUPS.map(g => `<div class="ft-cfg-grp">
+        <div class="ft-cfg-grp-t">${esc(g.title)}</div>
+        ${g.items.map(([k, lbl]) => {
+            const on = !(f[k] === 0 || f[k] === false);
+            return `<label class="ft-tgl"><span>${esc(lbl)}</span><input type="checkbox" class="ft-chk" data-fk="${escAttr(k)}"${on ? ' checked' : ''}></label>`;
+        }).join('')}
+    </div>`).join('');
+}
+function collectUiFeaturesFromAdmin() {
+    const out = {};
+    document.querySelectorAll('#adminFeatureList input.ft-chk').forEach(cb => {
+        if (!cb.checked) out[cb.dataset.fk] = 0;
+    });
+    return out;
+}
+applyUiFeatures(uiFeaturesKhoa);
 
 let loggedUser = localStorage.getItem('admin_user') || '';
 let loggedToken = localStorage.getItem('admin_token') || '';
@@ -2278,6 +2394,7 @@ function checkLoginUI(skipVerify) {
         if (btnOpenLogin) { btnOpenLogin.innerHTML = '👤 <span class="lg-name">Đăng nhập</span>'; btnOpenLogin.style.background = 'rgba(255,255,255,0.2)'; }
     }
     if (!skipVerify && typeof applyQuyen === 'function') setTimeout(applyQuyen, 0);
+    if (typeof window.syncTbBarLayout === 'function') setTimeout(() => window.syncTbBarLayout(), 40);
 }
 checkLoginUI();
 
@@ -2327,6 +2444,7 @@ btnOpenLogin?.addEventListener('click', () => {
         document.getElementById('adminRolesBsTk').value = rolesBsTkKhoa;
         if (document.getElementById('adminRolesBsNoCchn')) document.getElementById('adminRolesBsNoCchn').value = rolesBsNoCchnKhoa;
         renderAdminBsNoCchnList();
+        renderAdminFeatureList();
         document.getElementById('adminRolesDdCs').value = rolesDdCsKhoa;
         document.getElementById('adminRolesDdHc').value = rolesDdHcKhoa;
         document.getElementById('adminRolesDdPt').value = rolesDdPtKhoa;
@@ -2583,6 +2701,7 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
         ...(serverCoCchnLao ? { bsNoLaoNames: JSON.stringify(bsNoLaoList) } : {}),
         ...(serverCoDiHoc ? { diHocNames: JSON.stringify(diHocList), diHocLich: JSON.stringify(diHoc.lich) } : {}),
         rolesDdCs: ddcs, rolesDdHc: ddhc, rolesDdPt: ddpt,
+        uiFeatures: JSON.stringify(collectUiFeaturesFromAdmin()),
         user: loggedUser, token: loggedToken 
     });
     
@@ -2598,11 +2717,25 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
         localStorage.setItem('roles_bs_kb', rolesBsKbKhoa); localStorage.setItem('roles_bs_tk', rolesBsTkKhoa);
         localStorage.setItem('roles_bs_no_cchn', rolesBsNoCchnKhoa); localStorage.setItem('bs_no_cchn_names', JSON.stringify(bsNoCchnNamesKhoa));
         localStorage.setItem('roles_dd_cs', rolesDdCsKhoa); localStorage.setItem('roles_dd_hc', rolesDdHcKhoa); localStorage.setItem('roles_dd_pt', rolesDdPtKhoa);
+        uiFeaturesKhoa = collectUiFeaturesFromAdmin(); localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); applyUiFeatures(uiFeaturesKhoa);
         
         document.getElementById('adminMsg').textContent = res.message; document.getElementById('adminMsg').style.color = '#16a34a'; 
     } else { document.getElementById('adminMsg').textContent = res.message; document.getElementById('adminMsg').style.color = '#dc2626'; }
-    this.disabled = false; this.textContent = 'Lưu cài đặt';
+    this.disabled = false; this.textContent = '💾 Lưu cài đặt';
 });
+document.getElementById('adminFeatureList')?.addEventListener('change', (e) => {
+    if (e.target.classList.contains('ft-chk')) applyUiFeatures(collectUiFeaturesFromAdmin());
+});
+(function () {
+    const applyPreset = (offKeys) => {
+        const s = new Set(offKeys || []);
+        document.querySelectorAll('#adminFeatureList input.ft-chk').forEach(cb => { cb.checked = !s.has(cb.dataset.fk); });
+        applyUiFeatures(collectUiFeaturesFromAdmin());
+    };
+    document.getElementById('ftPresetAll')?.addEventListener('click', () => applyPreset([]));
+    document.getElementById('ftPresetCleanTop')?.addEventListener('click', () => applyPreset(['hdr_lich_truc', 'hdr_may_moc', 'hdr_xep_lich', 'hdr_thong_bao']));
+    document.getElementById('ftPresetBasic')?.addEventListener('click', () => applyPreset(['hdr_lich_truc', 'hdr_may_moc', 'hdr_xep_lich', 'hdr_thong_bao', 'giao_ban', 'tool_lich_truc', 'tool_may_moc', 'phan_giuong', 'xuat_truc', 'bao_cao', 'nhat_ky', 'nghi_phep']));
+})();
 
 document.getElementById('btnChangePw')?.addEventListener('click', async function() {
     const msg = document.getElementById('adminMsg'), say = (t, ok) => { msg.textContent = t; msg.style.color = ok ? '#16a34a' : '#dc2626'; };
@@ -3081,6 +3214,8 @@ async function apiFetch(method, action, params={}) {
             rolesDdCsKhoa = res.rolesDdCs || 'ĐD, Điều dưỡng'; localStorage.setItem('roles_dd_cs', rolesDdCsKhoa);
             rolesDdHcKhoa = res.rolesDdHc || 'ĐDHC'; localStorage.setItem('roles_dd_hc', rolesDdHcKhoa);
             rolesDdPtKhoa = res.rolesDdPt || 'PTĐD'; localStorage.setItem('roles_dd_pt', rolesDdPtKhoa);
+            if (res.uiFeatures && typeof res.uiFeatures === 'object' && !Array.isArray(res.uiFeatures)) { uiFeaturesKhoa = res.uiFeatures; localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); }
+            applyUiFeatures(uiFeaturesKhoa);
             
             updateDateDisplay(today); loadedDay = today; processDayData(res.data || res.dayData, res.sheetName, res.sheetGid, res.isLocked24h, lockInfoOf(res));
             setTimeout(() => checkReminders(true), 800);
@@ -5372,16 +5507,76 @@ async function loadLichTrucData() {
     const privOf = s => { const m = String(s || '').match(PRIV_RE); return m ? m[1].split(',').map(x => x.trim()).filter(Boolean) : null; };
     const stripPriv = s => String(s || '').replace(PRIV_RE, '');
     const pickedTargets = () => [...document.querySelectorAll('#tbTargetUsers input:checked')].map(i => i.value);
+    // Tự đặt dòng thông báo vào khoảng trống giữa thanh tiêu đề; nếu nội dung dài hơn khoảng trống mới đẩy lên hàng trên
+    let tbCurHtml = '', tbResizeTimer = null;
+    window.syncTbBarLayout = function (htmlOpt) {
+        const hdr = document.querySelector('.app-header');
+        const bar = $('tbBar');
+        const track = $('tbTrack');
+        if (!hdr || !bar) return false;
+        const actWrap = hdr.querySelector('.hdr-actions');
+        if (actWrap) {
+            actWrap.classList.remove('hdr-act-empty');
+            const anyActVis = [...actWrap.children].some(ch => getComputedStyle(ch).display !== 'none');
+            actWrap.classList.toggle('hdr-act-empty', !anyActVis);
+        }
+        if (bar.style.display === 'none' || getComputedStyle(bar).display === 'none' || window.innerWidth <= 768) {
+            hdr.classList.remove('tb-mid');
+            return false;
+        }
+        const h1 = hdr.querySelector('h1');
+        const right = hdr.querySelector('.header-right');
+        const cs = getComputedStyle(hdr);
+        const hdrInnerW = hdr.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+        const h1W = h1 ? h1.getBoundingClientRect().width : 0;
+        let rightW = 0;
+        if (right) {
+            const visKids = [...right.children].filter(ch => getComputedStyle(ch).display !== 'none');
+            visKids.forEach(ch => { rightW += ch.getBoundingClientRect().width; });
+            if (visKids.length > 1) rightW += (visKids.length - 1) * 8;
+        }
+        const avail = hdrInnerW - h1W - rightW - 28;
+        if (avail < 180) {
+            hdr.classList.remove('tb-mid');
+            return false;
+        }
+        let meas = $('tbMeas');
+        if (!meas) {
+            meas = document.createElement('span');
+            meas.id = 'tbMeas';
+            meas.style.cssText = 'position:fixed; left:-99999px; top:-99999px; visibility:hidden; pointer-events:none; white-space:nowrap;';
+            document.body.appendChild(meas);
+        }
+        const bcs = getComputedStyle(bar);
+        meas.style.font = `${bcs.fontWeight} ${bcs.fontSize} ${bcs.fontFamily}`;
+        const h = (htmlOpt !== undefined) ? htmlOpt : (tbCurHtml || (track ? track.innerHTML : ''));
+        meas.innerHTML = h;
+        const textW = meas.getBoundingClientRect().width;
+        const fitsMiddle = (textW + 48 <= avail);
+        hdr.classList.toggle('tb-mid', fitsMiddle);
+        return fitsMiddle;
+    };
+
     // Bộ chạy: lần lượt từng thông báo theo kiểu và tốc độ riêng, hết vòng thì quay lại
-    function player(track) {
+    function player(track, isMainBar) {
         let list = [], i = 0, sig = '';
         function run() {
             const x = list[i];
             track.style.animation = 'none';
-            if (!x) { track.innerHTML = ''; return; }
-            const kieu = x.kieu || 'trai', toc = x.toc || 'vua', w = track.parentNode.clientWidth;
+            if (!x) {
+                track.innerHTML = '';
+                if (isMainBar) { tbCurHtml = ''; window.syncTbBarLayout(''); }
+                return;
+            }
+            const kieu = x.kieu || 'trai', toc = x.toc || 'vua';
+            const renderedHtml = clean(x.noidung);
+            if (isMainBar) {
+                tbCurHtml = renderedHtml;
+                window.syncTbBarLayout(renderedHtml);
+            }
+            const w = track.parentNode.clientWidth;
             track.className = 'tb-track k-' + kieu;
-            track.innerHTML = clean(x.noidung);
+            track.innerHTML = renderedHtml;
             const dur = (kieu === 'trai' || kieu === 'phai')
                 ? (w + track.scrollWidth) / ({ cham: 45, vua: 75, nhanh: 125 }[toc] || 75)             // px/giây
                 : Math.max(5, track.textContent.length / 12) * ({ cham: 1.5, vua: 1, nhanh: .7 }[toc] || 1);
@@ -5392,12 +5587,22 @@ async function loadLichTrucData() {
         track.addEventListener('animationend', e => { if (e.target === track && e.animationName !== 'tbBlink') { i = (i + 1) % list.length; run(); } });
         return (items, force) => { const s = JSON.stringify(items); if (s === sig && !force) return; sig = s; list = items; i = 0; run(); };
     }
-    const playBar = player($('tbTrack')), playDemo = player($('tbDemo'));
-    function renderBar() {
+    const playBar = player($('tbTrack'), true), playDemo = player($('tbDemo'), false);
+    function renderBar(force) {
         const t = now(), items = (data.active || []).filter(x => x.tu <= t && t < x.den && !privOf(x.noidung));   // thông báo riêng không chạy trên thanh chung
         $('tbBar').style.display = items.length ? 'flex' : 'none';
-        playBar(items.map(x => ({ noidung: x.noidung, kieu: x.kieu, toc: x.toc })));
+        if (!items.length) { tbCurHtml = ''; window.syncTbBarLayout(''); }
+        playBar(items.map(x => ({ noidung: x.noidung, kieu: x.kieu, toc: x.toc })), !!force);
     }
+    window.addEventListener('resize', () => {
+        clearTimeout(tbResizeTimer);
+        tbResizeTimer = setTimeout(() => {
+            const hdr = document.querySelector('.app-header');
+            const wasMid = hdr && hdr.classList.contains('tb-mid');
+            const nowMid = window.syncTbBarLayout();
+            if (wasMid !== nowMid && $('tbBar')?.style.display !== 'none') renderBar(true);
+        }, 120);
+    });
     function renderDemo() {
         const html = $('tbText').innerHTML;
         playDemo(plain(html) ? [{ noidung: clean(html), kieu: $('tbKieu').value, toc: $('tbToc').value }] : [], true);
@@ -8556,7 +8761,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const b = $('btnShowXepLich');
         const seq = ++xlPermSeq;
         const hb0 = $('btnHeaderXepLich'), gp = $('btnGiayPhep');   // nút Xếp lịch ở thanh tiêu đề + nút Giấy phép nghỉ: chỉ hiện khi tài khoản được cấp quyền xếp lịch
-        const hb = { style: { set display(v) { if (hb0) hb0.style.display = v; } } };
+        const hb = { style: { set display(v) { if (hb0) { hb0.style.display = v; if (typeof window.syncTbBarLayout === 'function') requestAnimationFrame(() => window.syncTbBarLayout()); } } } };
         if (gp) gp.style.display = isLoggedIn() ? '' : 'none';   // Giấy phép nghỉ: mọi tài khoản đã đăng nhập đều vào được (không phụ thuộc quyền xếp lịch)
         if (!isLoggedIn()) {
             if (hb) hb.style.display = 'none';
