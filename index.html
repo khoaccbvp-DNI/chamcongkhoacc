@@ -465,7 +465,7 @@
         .pm-head { display: flex; justify-content: space-between; align-items: flex-start; }
         .pm-org { font-size: 8pt; font-weight: bold; text-align: center; line-height: 1.25; width: 62mm; }
         .pm-title { text-align: center; flex: 1; }
-        .pm-title h1 { font-size: 15pt; margin: 2mm 0 1mm; font-weight: bold; }
+        .pm-title h1 { font-size: 13.5pt; margin: 0.8mm 0 0.4mm; font-weight: bold; }
         .pm-title div { font-size: 9pt; font-weight: bold; }
         .pm-title div span { margin: 0 3mm; }
         .pm-spacer { width: 62mm; }
@@ -491,24 +491,23 @@
         .pm-sign > div { text-align: center; }
         .pm-sign b { display: block; font-size: 9pt; }
         .pm-sign i { display: block; margin-top: 0.5mm; }
-        .pm-legend { margin-top: 5mm; page-break-inside: avoid; break-inside: avoid; }
-        .pm-head-nd { display: flex; justify-content: space-between; align-items: flex-start; gap: 4mm; margin-bottom: 1.5mm; }
-        .pm-head-nd .pm-nd-l { width: 88mm; text-align: center; line-height: 1.2; }
-        .pm-head-nd .pm-nd-l .org-p { font-size: 9pt; font-weight: normal; text-transform: uppercase; }
-        .pm-head-nd .pm-nd-l .org-u { font-size: 9pt; font-weight: bold; text-transform: uppercase; }
-        .pm-head-nd .pm-nd-l .org-line { width: 36mm; border-top: 0.6pt solid #000; margin: 1mm auto 0; }
-        .pm-head-nd .pm-nd-r { width: 92mm; text-align: center; line-height: 1.2; }
-        .pm-head-nd .pm-nd-r .qh { font-size: 9pt; font-weight: bold; text-transform: uppercase; }
-        .pm-head-nd .pm-nd-r .tn { font-size: 9.5pt; font-weight: bold; }
-        .pm-head-nd .pm-nd-r .tn-line { width: 46mm; border-top: 0.7pt solid #000; margin: 1mm auto 1.2mm; }
-        .pm-head-nd .pm-nd-r .dt { font-size: 9pt; font-style: italic; }
+        .pm-head-nd { display: flex; justify-content: space-between; align-items: flex-start; gap: 4mm; margin-bottom: 1mm; }
+        .pm-head-nd .pm-nd-l { width: 88mm; text-align: center; line-height: 1.15; }
+        .pm-head-nd .pm-nd-l .org-p { font-size: 8.5pt; font-weight: normal; text-transform: uppercase; }
+        .pm-head-nd .pm-nd-l .org-u { font-size: 8.5pt; font-weight: bold; text-transform: uppercase; }
+        .pm-head-nd .pm-nd-l .org-line { width: 34mm; border-top: 0.6pt solid #000; margin: 0.8mm auto 0; }
+        .pm-head-nd .pm-nd-r { width: 92mm; text-align: center; line-height: 1.15; }
+        .pm-head-nd .pm-nd-r .qh { font-size: 8.5pt; font-weight: bold; text-transform: uppercase; }
+        .pm-head-nd .pm-nd-r .tn { font-size: 9pt; font-weight: bold; }
+        .pm-head-nd .pm-nd-r .tn-line { width: 44mm; border-top: 0.7pt solid #000; margin: 0.8mm auto 0.8mm; }
+        .pm-head-nd .pm-nd-r .dt { font-size: 8.5pt; font-style: italic; }
         .pm-sign { page-break-inside: avoid; break-inside: avoid; }
-        .pm-legend h4 { font-size: 9pt; margin: 0 0 1mm 8mm; font-weight: bold; }
-        .pm-legend-cols { display: flex; gap: 6mm; align-items: flex-start; }
-        .pm-legend table { border-collapse: collapse; width: 78mm; }
-        .pm-legend td { border: 0.2mm solid #000; font-size: 7pt; padding: 0 1.2mm; height: 3.6mm; line-height: 1; }
-        .pm-legend td:first-child { text-align: right; }
-        .pm-legend td:last-child { width: 14mm; text-align: center; }
+        .pm-legend { margin-top: 1.8mm; page-break-inside: avoid; break-inside: avoid; }
+        .pm-legend-title { font-size: 7.5pt; font-weight: bold; margin: 0 0 0.8mm; }
+        .pm-legend-grid { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 0.2mm solid #000; border-left: 0.2mm solid #000; }
+        .pm-legend-cell { display: flex; align-items: center; border-right: 0.2mm solid #000; border-bottom: 0.2mm solid #000; font-size: 6.5pt; line-height: 1.1; min-height: 2.8mm; padding: 0.25mm 0.8mm; overflow: hidden; white-space: nowrap; }
+        .pm-legend-cell b { display: inline-block; min-width: 8.5mm; text-align: center; font-weight: bold; border-right: 0.15mm solid #94a3b8; margin-right: 1mm; padding-right: 0.6mm; flex-shrink: 0; }
+        .pm-legend-cell span { overflow: hidden; text-overflow: ellipsis; }
         @media print {
             html.printing-month, html.printing-month body { height: auto !important; overflow: visible !important; background: #fff !important; }
             html.printing-month body > *:not(#printMonthArea) { display: none !important; }
@@ -5553,12 +5552,14 @@ window.ND30Sig = (function () {
     }
 
     // Dựng khối chữ ký HTML chuẩn NĐ 30 cho cả bản in bảng (.pm-page) và văn bản NĐ 30 (.nd-sig / Word)
-    function printSigHtml(profile, employeesList, year, mode) {
+    function printSigHtml(profile, employeesList, year, mode, opts) {
         const cfg = load(profile), signers = activeSigners(profile, employeesList);
         if (!signers.length) return '';
         let place = 'Đồng Nai';
         try { const nd = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}'); if (nd.place) place = nd.place; } catch (e) {}
-        const gapMm = Math.max(12, (cfg.gapRows || 5) * 4);
+        const o = opts || {};
+        const gapMm = o.gapMm !== undefined ? o.gapMm : Math.max(12, (cfg.gapRows || 5) * 4);
+        const mtMm = o.marginTopMm !== undefined ? o.marginTopMm : 4;
         const rightMost = signers[signers.length - 1];
         const isDoc = mode === 'nd30';
         const sigCell = it => {
@@ -5588,11 +5589,11 @@ window.ND30Sig = (function () {
         }
         const allAuto = signers.every(x => x.pos === 'auto');
         if (allAuto && signers.length >= 4) {
-            return `<div class="pm-sign" style="display:grid; grid-template-columns:repeat(${signers.length}, 1fr); gap:4mm; margin-top:4mm; padding:0 6mm;">${signers.map(sigCell).join('')}</div>`;
+            return `<div class="pm-sign" style="display:grid; grid-template-columns:repeat(${signers.length}, 1fr); gap:4mm; margin-top:${mtMm}mm; padding:0 6mm;">${signers.map(sigCell).join('')}</div>`;
         }
         const buckets = { left: [], center: [], right: [] };
         signers.forEach(it => buckets[it.zone].push(it));
-        return `<div class="pm-sign" style="display:grid; grid-template-columns:1fr 1fr 1fr; align-items:start; gap:4mm; margin-top:4mm; padding:0 8mm;">
+        return `<div class="pm-sign" style="display:grid; grid-template-columns:1fr 1fr 1fr; align-items:start; gap:4mm; margin-top:${mtMm}mm; padding:0 8mm;">
             <div style="display:flex; justify-content:flex-start; gap:8mm;">${buckets.left.map(sigCell).join('')}</div>
             <div style="display:flex; justify-content:center; gap:8mm;">${buckets.center.map(sigCell).join('')}</div>
             <div style="display:flex; justify-content:flex-end; gap:8mm;">${buckets.right.map(sigCell).join('')}</div>
@@ -5899,34 +5900,42 @@ function buildChamCongSheet(year, month, daysInMonth, employeesList) {
         }
     });
 
-    // ---- Dòng tổng số người trực mỗi ngày ----
-    const cr = lastEmp + 1;
-    for (let d = 1; d <= 31; d++) {
-        const cl = colL(dayCol(d));
-        let c = 0; employeesList.forEach(nv => { if (d <= daysInMonth && isDutySym((nv.days || nv.chamcong || {})[d])) c++; });
-        put(cr, dayCol(d), c, { sz: 13, border: false, f: getDutySyms().map(k => `COUNTIF(${cl}${R0 + 1}:${cl}${lastEmp + 1},"${qf(k)}")`).join('+') || '0' });
-    }
-
     // ---- Độ rộng cột (tính trước để đặt đúng vị trí các cột chữ ký NĐ 30) ----
     const cols = [{ wch: 5.3 }, { wch: 29 }];
     for (let d = 1; d <= 31; d++) cols.push({ wch: 6 });
     for (let k = 0; k < 3; k++) cols.push({ wch: 8.3 });
 
-    // ---- Chữ ký theo tùy chọn chuẩn NĐ 30/2020/NĐ-CP ----
-    const sigRes = window.ND30Sig.writeExcel('chamcong', employeesList, box, cols, cr + 2, year);
+    // ---- Bảng ký hiệu chấm công (gọn 4 cột ngay dưới bảng chấm công, cùng 1 trang) ----
+    const L0 = lastEmp + 2;
+    box(L0, 0, L0, 5, 'Ký hiệu chấm công:', { sz: 11, b: true, h: 'left', border: false });
+    const legItems = getLegendItems();
+    const legCols = 4, legRows = Math.ceil(legItems.length / legCols);
+    // 4 nhóm cột cân đối trên 36 cột (0..35): [cCodeStart, cCodeEnd, cLblStart, cLblEnd]
+    const legZones = [[0, 0, 1, 5], [7, 8, 9, 15], [17, 18, 19, 25], [27, 28, 29, 35]];
+    for (let g = 0; g < legCols; g++) {
+        const z = legZones[g];
+        legItems.slice(g * legRows, (g + 1) * legRows).forEach((it, k) => {
+            const r = L0 + 1 + k;
+            box(r, z[0], r, z[1], it[1], { sz: 10, b: true, h: 'center' });
+            box(r, z[2], r, z[3], it[0], { sz: 10, h: 'left' });
+        });
+    }
+    const legEnd = L0 + legRows;
 
-    // ---- Bảng ký hiệu chấm công ----
-    const L0 = Math.max(lastEmp + 10, sigRes.lastR + 2);
-    box(L0, 0, L0, 2, 'Ký hiệu chấm công:', { sz: 13, b: true, h: 'right', border: false });
-    const legItems = getLegendItems(), half = Math.ceil(legItems.length / 2);
-    const left = legItems.slice(0, half), right = legItems.slice(half);   // lấy từ sheet KyHieu
-    left.forEach((it, k) => { const r = L0 + 1 + k; box(r, 0, r, 1, it[0], { h: 'right' }); put(r, 2, it[1], {}); });
-    right.forEach((it, k) => { const r = L0 + k; box(r, 9, r, 13, it[0], { h: 'left' }); put(r, 14, it[1], {}); });
+    // ---- Chữ ký theo tùy chọn chuẩn NĐ 30/2020/NĐ-CP (cuối trang) ----
+    const sigRes = window.ND30Sig.writeExcel('chamcong', employeesList, box, cols, legEnd + 2, year);
 
     // ---- Kích thước, gộp ô ----
-    const maxRow = Math.max(maxR, L0 + Math.max(left.length, right.length) + 1);
-    const rows = []; const hts = [32.25, 30.75, 30.75, 18, 18, 18, 15.75];
-    for (let r = 0; r <= maxRow; r++) rows.push({ hpt: r < 7 ? hts[r] : (r >= R0 && r <= lastEmp) ? 24.75 : (r >= sigRes.sr && r <= sigRes.lastR ? 19.5 : 16.5) });
+    const maxRow = Math.max(maxR, sigRes.lastR);
+    const rows = []; const hts = [30, 26, 22, 18, 18, 18, 15];
+    for (let r = 0; r <= maxRow; r++) {
+        let hpt = 15.5;
+        if (r < 7) hpt = hts[r];
+        else if (r >= R0 && r <= lastEmp) hpt = 21;
+        else if (r > L0 && r <= legEnd) hpt = 14.5;
+        else if (r >= sigRes.sr && r <= sigRes.lastR) hpt = 18.5;
+        rows.push({ hpt });
+    }
     ws['!rows'] = rows;
     ws['!cols'] = cols; ws['!merges'] = merges;
     ws['!margins'] = { left: 0, right: 0, top: 0, bottom: 0.157, header: 0, footer: 0 };
@@ -5940,10 +5949,22 @@ function buildChamCongSheet(year, month, daysInMonth, employeesList) {
 function buildChamCongPrintHtml(year, month, daysInMonth, employeesList) {
     const THU_NGAN = ['CN','T2','T3','T4','T5','T6','T7'];
     const n = employeesList.length;
-    const rowH = Math.min(6.2, Math.max(3.6, 100 / Math.max(n, 1)));
-    const fmt1 = v => v.toFixed(1).replace('.', ',');
+    const LEG = getLegendItems();
+    const legCols = LEG.length <= 20 ? 5 : 6;
+    const legRows = Math.max(1, Math.ceil(LEG.length / legCols));
+    const sigCfg = window.ND30Sig.load('chamcong');
+    const hasSign = window.ND30Sig.activeSigners('chamcong', employeesList).length > 0;
+    // Tính quỹ chiều cao trong 1 trang A4 ngang (210mm - 2×5mm lề = 200mm) để bảng + ký hiệu + chữ ký luôn nằm gọn trên CÙNG 1 TRANG
+    const sigGapMm = Math.max(11, Math.min(18, ((sigCfg && sigCfg.gapRows) || 5) * 3.2));
+    const hdrMm = (sigCfg && sigCfg.nd30Header) ? 15 : 13;
+    const tblHdrMm = 14.5;
+    const legMm = 5 + legRows * 3.2;
+    const sigMm = hasSign ? (13 + sigGapMm + (sigCfg && sigCfg.showDate ? 4.5 : 0)) : 0;
+    const availBodyMm = Math.max(70, 195 - hdrMm - tblHdrMm - legMm - sigMm);
+    const rowH = Number(Math.min(5.8, Math.max(3.1, availBodyMm / Math.max(n, 1))).toFixed(2));
+
     const cnt = (set, vals) => vals.filter(v => set.includes(v)).length;
-    const RULES = getCongRules(), up = a => a.map(x => x.toUpperCase());   // quy ước lấy từ sheet KyHieu
+    const RULES = getCongRules(), up = a => a.map(x => x.toUpperCase());
     const sLuong = up(RULES.luong), sKl = up(RULES.kl), sBhxh = up(RULES.bhxh);
     const dayType = {};
     for (let d = 1; d <= daysInMonth; d++) {
@@ -5954,7 +5975,6 @@ function buildChamCongPrintHtml(year, month, daysInMonth, employeesList) {
     const cls = d => dayType[d] === 'le' ? 'pm-le' : dayType[d] === 'off' ? 'pm-off' : '';
     const hcls = d => dayType[d] ? ' pm-red' : '';
 
-    // cột: TT, tên, 31 ngày, 3 quy ra công, 1 độc hại
     let colgroup = '<colgroup><col style="width:7mm"><col style="width:40mm">' + '<col style="width:5.5mm">'.repeat(31) + '<col style="width:13mm"><col style="width:13mm"><col style="width:13mm"></colgroup>';
     let h1 = '<tr><th rowspan="3" class="pm-b">Số<br>TT</th><th rowspan="3" class="pm-b">Họ và tên</th><th colspan="31" class="pm-b">Ngày trong tháng</th><th colspan="3" class="pm-b">Quy ra công</th></tr>';
     let h2 = '<tr>', h3 = '<tr>', h4 = '<tr><th class="pm-idx">A</th><th class="pm-idx">B</th>';
@@ -5970,15 +5990,14 @@ function buildChamCongPrintHtml(year, month, daysInMonth, employeesList) {
     h4 += '<th class="pm-idx">32</th><th class="pm-idx">33</th><th class="pm-idx">34</th></tr>';
 
     let body = '';
-    const duty = new Array(32).fill(0);
     employeesList.forEach((nv, i) => {
         const days = nv.days || nv.chamcong || {}; const vals = [];
         let tds = '';
         for (let d = 1; d <= 31; d++) {
-            const seg = d <= daysInMonth ? ckSegAt(nv, d) : null;   // đoạn chuyển khoa: gộp thành 1 ô
+            const seg = d <= daysInMonth ? ckSegAt(nv, d) : null;
             if (seg) { if (d === seg.tu) tds += `<td class="pm-ck" colspan="${seg.den - seg.tu + 1}">${esc(ckSegText(seg))}</td>`; continue; }
             const v = d <= daysInMonth ? String(days[d] || '').trim() : '';
-            if (v) { vals.push(v.toUpperCase()); if (isDutySym(v)) duty[d]++; }
+            if (v) vals.push(v.toUpperCase());
             tds += `<td class="${d <= daysInMonth ? cls(d) : ''}">${esc(v)}</td>`;
         }
         const luong = cnt(sLuong, vals), kl = cnt(sKl, vals), bh = cnt(sBhxh, vals);
@@ -5986,25 +6005,23 @@ function buildChamCongPrintHtml(year, month, daysInMonth, employeesList) {
             (HIEN_SO_QUY_RA_CONG ? `<td class="pm-sum">${luong || ''}</td><td class="pm-sum">${kl || ''}</td><td class="pm-sum">${bh || ''}</td></tr>` : '<td class="pm-sum"></td><td class="pm-sum"></td><td class="pm-sum"></td></tr>');
     });
 
-    // dòng tổng số người trực mỗi ngày (căn theo cột ngày)
-    const offsetMm = 7 + 40;
-    let counts = `<div class="pm-count" style="margin-left:${offsetMm}mm">`;
-    for (let d = 1; d <= 31; d++) counts += `<span style="width:5.5mm">${d <= daysInMonth ? duty[d] : ''}</span>`;
-    counts += '</div>';
-
-    const sign = window.ND30Sig.printSigHtml('chamcong', employeesList, year, 'pm');
-
-    const LEG = getLegendItems(), per = Math.ceil(LEG.length / 3);
-    let legend = '<div class="pm-legend"><h4>Ký hiệu chấm công:</h4><div class="pm-legend-cols">';
-    for (let c = 0; c < 3; c++) {
-        legend += '<table>' + LEG.slice(c * per, (c + 1) * per).map(it => `<tr><td>${esc(it[0])}</td><td>${esc(it[1])}</td></tr>`).join('') + '</table>';
+    // Bảng ký hiệu chấm công gọn (5-6 cột) nằm ngay dưới bảng, vừa khít trong cùng 1 trang A4 ngang
+    const totalCells = legRows * legCols;
+    let legCellsHtml = '';
+    for (let idx = 0; idx < totalCells; idx++) {
+        const it = LEG[idx];
+        legCellsHtml += it
+            ? `<div class="pm-legend-cell"><b>${esc(it[1])}</b><span>${esc(it[0])}</span></div>`
+            : '<div class="pm-legend-cell"></div>';
     }
-    legend += '</div></div>';
+    const legend = `<div class="pm-legend"><div class="pm-legend-title">Ký hiệu chấm công:</div><div class="pm-legend-grid" style="grid-template-columns:repeat(${legCols},1fr);">${legCellsHtml}</div></div>`;
+
+    const sign = window.ND30Sig.printSigHtml('chamcong', employeesList, year, 'pm', { gapMm: sigGapMm, marginTopMm: 2.5 });
 
     const hdrHtml = window.ND30Sig.printHeaderHtml('chamcong', 'BẢNG CHẤM CÔNG', `<span>Tháng</span><span>${month}</span><span>Năm</span><span>${year}</span>`, year, 'KHOA CC – HSTC – CĐ');
     return `<div class="pm-page">${hdrHtml}
-        <table class="pm-tbl">${colgroup}<thead>${h1}${h2}${h3}${h4}</thead><tbody>${body}</tbody></table>
-        ${counts}${sign}${legend}</div>`;
+        <table class="pm-tbl" style="margin-top:1.2mm;">${colgroup}<thead>${h1}${h2}${h3}${h4}</thead><tbody>${body}</tbody></table>
+        ${legend}${sign}</div>`;
 }
 
 // ---- Lấy dữ liệu các tháng cần xuất / in ----
@@ -6075,7 +6092,7 @@ document.getElementById('btnPrintMonth')?.addEventListener('click', async functi
         if (unk.length && !(await showUnknownSymbolsDialog(unk))) return;
         let html = ''; monthsData.forEach(m => { html += buildChamCongPrintHtml(m.year, m.month, m.daysInMonth, m.employees); });
         document.getElementById('printMonthArea').innerHTML = html;
-        document.getElementById('pmPageRule').textContent = '@page { size: A4 landscape; margin: 6mm; }';
+        document.getElementById('pmPageRule').textContent = '@page { size: A4 landscape; margin: 5mm 6mm; }';
         document.documentElement.classList.add('printing-month');
         document.getElementById('exportMonthModal').style.display = 'none';
         const cleanup = () => {
