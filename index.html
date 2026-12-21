@@ -183,6 +183,7 @@
         .nv-truc .truc-thuong { color:#2563eb; }
         .nv-truc .truc-t7cn { color:#ea580c; }
         .nv-truc .truc-tong { color:#16a34a; }
+        .nv-truc .truc-bu { color:#0f766e; }
         .nv-truc .truc-sep, .nv-bu .truc-sep { color:#94a3b8; }
         .nv-truc .du-truoc { color:#7c3aed; }
         .bu-ok { color:#16a34a; }
@@ -214,20 +215,84 @@
         #saveMessage { font-size:.8rem; padding:4px 10px; border-radius:6px; flex:1; text-align:center; }
         #saveMessage:empty { padding:0; }
         .save-actions { display:inline-flex; align-items:center; gap:7px; flex-shrink:0; }
+        .btn-month-footer { padding:8px 13px; background:#0284c7; color:#fff; border:none; border-radius:8px; font-size:.85rem; font-weight:700; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:4px; transition:opacity .15s, transform .12s; }
+        .btn-month-footer:hover { opacity:.9; }
+        .btn-month-footer:active { transform:scale(0.97); }
         .btn-print-footer { padding:8px 14px; background:#334155; color:#fff; border:none; border-radius:8px; font-size:.85rem; font-weight:700; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:4px; transition:opacity .15s, transform .12s; }
         .btn-print-footer:hover { opacity:.9; }
         .btn-print-footer:active { transform:scale(0.97); }
+        .bf-short { display:none; }
         .btn-save-big { padding:8px 20px; background:var(--primary); color:#fff; border:none; border-radius:8px; font-size:.9rem; font-weight:700; cursor:pointer; white-space:nowrap; }
         .btn-save-big:disabled { background:#94a3b8; }
         @media (max-width: 640px) {
             .save-bar { flex-wrap:wrap; padding:7px 8px; gap:5px 6px; }
-            .save-bar #btnToggleTools { order:1; padding:7px 9px; font-size:.76rem; }
-            .save-bar .save-actions { order:2; margin-left:auto; gap:5px; }
-            .save-bar .btn-print-footer { padding:7px 10px; font-size:.78rem; }
-            .save-bar .btn-save-big { padding:7px 12px; font-size:.82rem; }
+            .save-bar #btnToggleTools { order:1; padding:7px 8px; font-size:.74rem; }
+            .save-bar .save-actions { order:2; margin-left:auto; gap:4px; }
+            .save-bar .bf-full { display:none; }
+            .save-bar .bf-short { display:inline; }
+            .save-bar .btn-month-footer, .save-bar .btn-print-footer { padding:7px 8px; font-size:.75rem; }
+            .save-bar .btn-save-big { padding:7px 11px; font-size:.79rem; }
             .save-bar .save-count { order:3; font-size:.73rem; }
             .save-bar #saveMessage { order:4; font-size:.74rem; text-align:right; }
             .save-bar #saveMessage:empty { display:none; }
+        }
+        @media (max-width: 400px) {
+            .save-bar #btnToggleTools .tt-txt { display:none; }
+            .save-bar .btn-month-footer, .save-bar .btn-print-footer { padding:6px 7px; font-size:.72rem; }
+            .save-bar .btn-save-big { padding:6px 9px; font-size:.75rem; }
+        }
+
+        /* ===== MODAL XEM CÔNG CẢ THÁNG TẤT CẢ NHÂN VIÊN ===== */
+        #monthViewModal { padding:4px; }
+        #monthViewModal .mv-modal { max-width:none; width:100%; height:98vh; max-height:98vh; padding:10px 12px; border-radius:10px; display:flex; flex-direction:column; }
+        .mv-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; flex-wrap:wrap; flex-shrink:0; }
+        .mv-head h3 { margin:0; font-size:1rem; color:#1e40af; text-align:left; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+        .mv-bar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px; padding:6px 8px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:9px; flex-shrink:0; }
+        .mv-ctrl { border:1.5px solid var(--border); border-radius:7px; padding:4px 8px; font-size:13px !important; font-weight:700; background:#fff; color:#0f172a; }
+        .mv-nav-btn { border:1px solid #93c5fd; background:#fff; color:#1d4ed8; border-radius:7px; padding:4px 9px; font-size:.82rem; font-weight:800; cursor:pointer; }
+        .mv-nav-btn:hover { background:#dbeafe; }
+        .mv-chips { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px; align-items:center; font-size:.73rem; font-weight:700; flex-shrink:0; }
+        .mv-chip { padding:2px 9px; border-radius:999px; background:#f8fafc; border:1px solid #cbd5e1; color:#334155; }
+        .mv-chip.ok { background:#dcfce7; border-color:#86efac; color:#166534; }
+        .mv-chip.warn { background:#fef3c7; border-color:#fcd34d; color:#92400e; }
+        .mv-chip.info { background:#e0f2fe; border-color:#7dd3fc; color:#0369a1; }
+        .mv-wrap { flex:1 1 auto; min-height:0; overflow:auto; border:1px solid var(--border); border-radius:8px; background:#fff; }
+        .mv-tbl { border-collapse:separate; border-spacing:0; width:max-content; min-width:100%; font-size:.73rem; }
+        .mv-tbl th, .mv-tbl td { border-right:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; padding:3px 4px; text-align:center; white-space:nowrap; }
+        .mv-tbl thead th { position:sticky; top:0; background:#f1f5f9; color:#1e293b; font-weight:800; z-index:4; border-bottom:1.5px solid #cbd5e1; }
+        .mv-tbl thead th.mv-day-th { min-width:34px; cursor:pointer; line-height:1.15; transition:background .12s; }
+        .mv-tbl thead th.mv-day-th:hover { background:#dbeafe !important; color:#1d4ed8 !important; }
+        .mv-tbl thead th.mv-off { background:#e2e8f0; color:#dc2626; }
+        .mv-tbl thead th.mv-le { background:#fef08a; color:#b91c1c; }
+        .mv-tbl thead th.mv-today { background:#1d4ed8 !important; color:#fff !important; }
+        .mv-tbl th.mv-c-stt, .mv-tbl td.mv-c-stt { position:sticky; left:0; width:34px; min-width:34px; max-width:34px; z-index:3; background:#fff; }
+        .mv-tbl th.mv-c-name, .mv-tbl td.mv-c-name { position:sticky; left:34px; min-width:158px; max-width:195px; text-align:left; padding-left:7px; z-index:3; background:#fff; box-shadow:2px 0 4px rgba(15,23,42,.08); overflow:hidden; text-overflow:ellipsis; }
+        .mv-tbl thead th.mv-c-stt, .mv-tbl thead th.mv-c-name { z-index:6; background:#f1f5f9; }
+        .mv-tbl tfoot td.mv-c-stt, .mv-tbl tfoot td.mv-c-name { z-index:5; background:#f1f5f9; }
+        .mv-tbl tbody tr:hover td { background:#f8fafc; }
+        .mv-tbl tbody tr:hover td.mv-c-stt, .mv-tbl tbody tr:hover td.mv-c-name { background:#eff6ff; }
+        .mv-tbl td.mv-cell { cursor:pointer; font-weight:800; min-width:34px; transition:filter .1s; }
+        .mv-tbl td.mv-cell:hover { outline:2px solid #2563eb; outline-offset:-2px; }
+        .mv-tbl td.mv-off { background:#f1f5f9; }
+        .mv-tbl td.mv-le { background:#fef9c3; }
+        .mv-tbl td.mv-today-col { box-shadow:inset 1px 0 0 #93c5fd, inset -1px 0 0 #93c5fd; }
+        .mv-tbl td.mv-miss { background:#fff7ed; color:#ea580c; }
+        .mv-tbl td.mv-ck { background:#ffe4e6 !important; color:#b91c1c; font-size:.66rem; font-weight:800; }
+        .mv-tbl td.mv-sum { font-weight:800; background:#f8fafc; min-width:46px; }
+        .mv-tbl td.mv-sum-truc { color:#1d4ed8; }
+        .mv-tbl td.mv-sum-bu { color:#0f766e; }
+        .mv-tbl td.mv-sum-du { color:#7c3aed; }
+        .mv-tbl td.mv-sum-con { cursor:pointer; }
+        .mv-tbl td.mv-sum-con.ok { color:#15803d; background:#f0fdf4; }
+        .mv-tbl td.mv-sum-con.neg { color:#dc2626; background:#fef2f2; }
+        .mv-tbl td.mv-sum-con.zero { color:#991b1b; background:#fffbeb; }
+        .mv-tbl tfoot td { position:sticky; bottom:0; background:#f1f5f9; font-weight:800; z-index:4; border-top:1.5px solid #cbd5e1; color:#1e293b; }
+        .mv-cd-tag { font-size:.62rem; font-weight:700; color:#64748b; background:#f1f5f9; border-radius:4px; padding:0 4px; margin-left:4px; }
+        .mv-note { font-size:.71rem; color:#64748b; margin-top:4px; flex-shrink:0; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; }
+        @media (max-width: 650px) {
+            #monthViewModal { padding:0; }
+            #monthViewModal .mv-modal { height:100dvh; max-height:100dvh; border-radius:0; padding:7px; }
+            .mv-tbl th.mv-c-name, .mv-tbl td.mv-c-name { min-width:118px; max-width:138px; font-size:.7rem; }
         }
         .bulk-bar { padding:6px 12px; border-bottom:1px solid var(--border); display:none; align-items:center; gap:6px; flex-wrap:wrap; background:#f8fafc; font-size:.78rem; }
         .bulk-bar.visible { display:flex; }
@@ -629,7 +694,8 @@
         <button class="btn-tools-toggle" id="btnToggleTools" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="toolsBar" title="Mở menu công cụ"><span class="tt-ic">🛠️</span><span class="tt-txt">Công cụ</span><span class="tt-arr">▲</span></button>
         <span class="save-count" id="saveCount"></span><span id="saveMessage"></span>
         <div class="save-actions">
-            <button class="btn-print-footer" id="btnPrint" type="button" title="In giấy báo công (A5)">🖨️ In báo công</button>
+            <button class="btn-month-footer" id="btnViewMonthAll" type="button" title="Xem bảng chấm công cả tháng của tất cả nhân viên">📅 <span class="bf-full">Xem công tháng</span><span class="bf-short">Công tháng</span></button>
+            <button class="btn-print-footer" id="btnPrint" type="button" title="In giấy báo công (A5)">🖨️ <span class="bf-full">In báo công</span><span class="bf-short">In</span></button>
             <button class="btn-save-big" id="btnSaveBottom" type="button">Gửi báo công</button>
         </div>
     </div>
@@ -2086,6 +2152,40 @@
         <div class="print-modal-actions">
             <button id="btnPrintCancel" class="btn-ghost-light" type="button">Đóng</button>
             <button id="btnPrintConfirm" class="btn btn-green" type="button">🖨️ In ngay</button>
+        </div>
+    </div>
+</div>
+
+<div id="monthViewModal" class="print-modal-overlay" style="display:none; z-index:435;">
+    <div class="print-modal mv-modal">
+        <div class="mv-head">
+            <h3 id="mvTitle">📅 Bảng chấm công cả tháng</h3>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                <button type="button" id="mvBtnPrint" class="btn btn-green" style="background:#2563eb; padding:5px 11px; font-size:.78rem;">🖨️ In bảng tháng</button>
+                <button type="button" id="mvBtnExcel" class="btn btn-green" style="padding:5px 11px; font-size:.78rem;">⬇️ Xuất Excel</button>
+                <button type="button" id="mvCloseTop" class="btn-ghost-light" style="padding:4px 10px;">✖</button>
+            </div>
+        </div>
+        <div class="mv-bar">
+            <span style="display:inline-flex; align-items:center; gap:4px;">
+                <button type="button" id="mvPrev" class="mv-nav-btn" title="Tháng trước">◀</button>
+                <input type="month" id="mvMonth" class="mv-ctrl">
+                <button type="button" id="mvNext" class="mv-nav-btn" title="Tháng sau">▶</button>
+            </span>
+            <input type="text" id="mvSearch" class="mv-ctrl" placeholder="🔍 Tìm họ tên nhân viên..." style="flex:1 1 160px; min-width:130px;">
+            <select id="mvGroup" class="mv-ctrl">
+                <option value="">👥 Tất cả nhân viên</option>
+                <option value="BS">👨‍⚕️ Bác sĩ</option>
+                <option value="DD">👩‍⚕️ Điều dưỡng</option>
+                <option value="HL">🧹 Hộ lý</option>
+            </select>
+            <button type="button" id="mvReload" class="btn-ghost-light" style="padding:5px 10px; font-size:.76rem; border:1px solid #93c5fd; color:#1d4ed8; background:#fff;">🔄 Tải lại</button>
+        </div>
+        <div class="mv-chips" id="mvChips"></div>
+        <div class="mv-wrap" id="mvBody"><div style="padding:30px; text-align:center; color:#64748b;">Đang tải dữ liệu...</div></div>
+        <div class="mv-note">
+            <span>💡 Bấm vào <b>cột ngày</b> hoặc <b>ô chấm công</b> bất kỳ để mở nhanh ngày đó trên màn hình chính. Bấm vào ô <b>Còn / Âm</b> để xem chi tiết cộng/trừ nghỉ bù.</span>
+            <span id="mvStatus"></span>
         </div>
     </div>
 </div>
@@ -3885,11 +3985,14 @@ function liveEmpStats(ten) {
     // Khi dữ liệu cả tháng (GET month) đang tải: lấy số liệu từ server + điều chỉnh tức thời nếu người dùng đã đổi ô chọn
     const fallbackSt = currentTrucStats[ten] ? Object.assign({}, currentTrucStats[ten]) : { thuong: 0, t7cn: 0, le: 0, tong: 0, buDuoc: 0, buDung: 0, items: [] };
     fallbackSt.duTruoc = (duTruocNum !== null && !isNaN(duTruocNum)) ? duTruocNum : null;
+    const dayStr = loadedDay || ngayInput.value || todayStr();
+    const isLeToday = holidaysData[dayStr] === 'le';
+    const oldEf = buCodeEffectClient(row ? row.kyhieu : '', isLeToday);
+    const newEf = buCodeEffectClient(curVal, isLeToday);
+    fallbackSt.buDung = round2Client(Math.max(0, (fallbackSt.buDung || 0) + newEf.use - oldEf.use));
+    fallbackSt.buDuoc = round2Client(Math.max(0, (fallbackSt.buDuoc || 0) + newEf.earn - oldEf.earn));
+    fallbackSt.tong = round2Client(Math.max(0, (fallbackSt.tong || 0) + newEf.w - oldEf.w));
     if (rowDuNum !== null && !isNaN(rowDuNum)) {
-        const dayStr = loadedDay || ngayInput.value || todayStr();
-        const isLeToday = holidaysData[dayStr] === 'le';
-        const oldEf = buCodeEffectClient(row ? row.kyhieu : '', isLeToday);
-        const newEf = buCodeEffectClient(curVal, isLeToday);
         fallbackSt.du = round2Client(rowDuNum + (newEf.earn - newEf.use) - (oldEf.earn - oldEf.use));
     } else {
         fallbackSt.du = null;
@@ -3919,6 +4022,9 @@ function trucHtml(ten) {
         if (st.t7cn) parts.push(`<span class="truc-t7cn">T7CN: ${fmtSo(st.t7cn)}</span>`);
         if (st.le) parts.push(`<span class="truc-le">Lễ: ${fmtSo(st.le)}</span>`);
         parts.push(`<span class="truc-tong">Tổng: ${fmtSo(st.tong)}</span>`);
+    }
+    if (st && (st.buDung > 0 || st.tong > 0 || (st.duTruoc !== null && !isNaN(st.duTruoc) && st.duTruoc !== 0))) {
+        parts.push(`<span class="truc-bu" title="Số ngày nghỉ bù đã nghỉ trong tháng (N = 1; +/N, N/+ = 0,5) — bấm để xem chi tiết">Nghỉ bù: ${fmtSo(st.buDung || 0)}</span>`);
     }
     const du = duHtml(ten, st); if (du) parts.push(du);
     const con = conHtml(ten, st); if (con) parts.push(con);
@@ -3962,17 +4068,23 @@ async function loadTrucStats(ngay, force) {
 }
 
 // Mở hộp thoại giải trình chi tiết từng ngày trực & nghỉ bù khi bấm vào dòng số trực / Còn / Âm trên thẻ
-async function openBuDetailModal(ten) {
+async function openBuDetailModal(ten, optCtx) {
     const modal = document.getElementById('buDetailModal'); if (!modal) return;
-    const dayStr = loadedDay || ngayInput.value || todayStr(), ym = dayStr.slice(0, 7);
+    const dayStr = (optCtx && optCtx.ym) ? (optCtx.ym + '-01') : (loadedDay || ngayInput.value || todayStr());
+    const ym = (optCtx && optCtx.ym) ? optCtx.ym : dayStr.slice(0, 7);
     const [yy, mm] = ym.split('-').map(Number);
     document.getElementById('buDetTitle').textContent = `📊 Chi tiết trực & nghỉ bù · ${ten} (Tháng ${pad(mm)}/${yy})`;
     document.getElementById('buDetNote').style.display = 'none';
     document.getElementById('buDetSummary').innerHTML = '';
     document.getElementById('buDetBody').innerHTML = '<div style="padding:24px; text-align:center; color:var(--primary); font-weight:700;">⏳ Đang tải dữ liệu cả tháng...</div>';
     modal.style.display = 'flex';
-    if (!monthTrucCache[ym]) await loadTrucStats(dayStr, true);
-    const st = liveEmpStats(ten);
+    let st;
+    if (optCtx && optCtx.st) {
+        st = optCtx.st;
+    } else {
+        if (!monthTrucCache[ym]) await loadTrucStats(dayStr, true);
+        st = liveEmpStats(ten);
+    }
     const duTruoc = (st.duTruoc !== null && !isNaN(st.duTruoc)) ? st.duTruoc : 0;
     const duNow = (st.du !== null && !isNaN(st.du)) ? st.du : round2Client(duTruoc + (st.buDuoc || 0) - (st.buDung || 0));
     if (st.hasOverride) {
@@ -4026,6 +4138,289 @@ async function openBuDetailModal(ten) {
 document.getElementById('btnBuDetClose')?.addEventListener('click', () => { document.getElementById('buDetailModal').style.display = 'none'; });
 document.getElementById('btnBuDetCloseTop')?.addEventListener('click', () => { document.getElementById('buDetailModal').style.display = 'none'; });
 document.getElementById('buDetailModal')?.addEventListener('click', e => { if (e.target.id === 'buDetailModal') e.target.style.display = 'none'; });
+
+// ================= XEM CÔNG CẢ THÁNG TẤT CẢ NHÂN VIÊN =================
+(function () {
+    const $ = id => document.getElementById(id);
+    const THU_N = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+    let mvData = null; // { ym, year, month, dim, res, duMap, rows, statsByNorm }
+    let mvSeq = 0;
+
+    function shiftMonth(ym, delta) {
+        const [y, m] = String(ym || todayStr().slice(0, 7)).split('-').map(Number);
+        const d = new Date(y, (m || 1) - 1 + delta, 1);
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+    }
+
+    function cellStyleOf(code) {
+        const info = KY_HIEU[code] || Object.values(KY_HIEU || {}).find(i => i && i.ma && i.ma.toUpperCase() === String(code || '').toUpperCase());
+        const c = info && info.color ? info.color : '';
+        if (!c) return '';
+        return `color:${escAttr(c)}; background:color-mix(in srgb, ${escAttr(c)} 13%, white);`;
+    }
+
+    function computeMvRowStats(nv, year, month, dim, typeMap, duInfo, liveDayNum, liveCode) {
+        const duTruocVal = (duInfo && duInfo.duTruoc !== undefined && duInfo.duTruoc !== '' && duInfo.duTruoc !== null)
+            ? Number(String(duInfo.duTruoc).replace(',', '.')) : 0;
+        const buSt = calcEmpMonthBreakdown(
+            nv.days || {}, nv.ckDays || null, year, month, dim, typeMap,
+            isNaN(duTruocVal) ? 0 : duTruocVal,
+            liveDayNum || 0, liveCode
+        );
+        let phep = 0, cong = 0;
+        for (let d = 1; d <= dim; d++) {
+            if (nv.ckDays && nv.ckDays[d]) continue;
+            const code = (liveDayNum === d && liveCode !== undefined) ? String(liveCode || '').trim() : String((nv.days && nv.days[d]) || '').trim();
+            if (!code) continue;
+            const w = typeof bcWeight === 'function' ? bcWeight(code) : null;
+            if (w) {
+                if (w.phep) phep += w.phep;
+                if (w.lv) cong += w.lv;
+            }
+        }
+        return { buSt, phep: round2Client(phep), cong: round2Client(cong) };
+    }
+
+    function renderMonthView() {
+        const wrap = $('mvBody'), chips = $('mvChips');
+        if (!mvData || !wrap) return;
+        const { ym, year, month, dim, res, duMap } = mvData;
+        const allEmps = res.employees || res.data || [];
+        const q = normNameSimple($('mvSearch').value || '');
+        const grp = $('mvGroup').value;
+        const today = todayStr();
+        const typeMap = getDayTypeMap(year, month, dim);
+
+        // Nếu đang xem đúng tháng của màn hình chính, phản ánh cả ký hiệu vừa chọn trên form chưa lưu
+        const mainYm = (loadedDay || ngayInput.value || '').slice(0, 7);
+        const mainDayNum = (mainYm === ym) ? (parseInt((loadedDay || ngayInput.value || '').slice(8, 10), 10) || 0) : 0;
+        const liveForm = {};
+        if (mainDayNum > 0) {
+            gridCC.querySelectorAll('.nv-select').forEach(s => { liveForm[normNameSimple(s.dataset.ten)] = s.value; });
+        }
+
+        const filtered = allEmps.filter(nv => {
+            if (!nv || !nv.ten) return false;
+            if (grp && roleGroupOf(nv.chucdanh) !== grp) return false;
+            if (q && !normNameSimple(nv.ten + ' ' + (nv.chucdanh || '')).includes(q)) return false;
+            return true;
+        });
+
+        // Header
+        let thDays = '';
+        for (let d = 1; d <= dim; d++) {
+            const iso = `${ym}-${pad(d)}`;
+            const dow = new Date(year, month - 1, d).getDay();
+            const t = typeMap[d];
+            const cls = iso === today ? 'mv-today' : (t === 'le' ? 'mv-le' : (t === 't7cn' ? 'mv-off' : ''));
+            thDays += `<th class="mv-day-th ${cls}" data-jump-day="${iso}" title="Bấm để mở chấm công ngày ${pad(d)}/${pad(month)}/${year}">${pad(d)}<br><span style="font-size:.62rem; font-weight:700; opacity:.85;">${THU_N[dow]}</span></th>`;
+        }
+
+        const dayDutyCnt = new Array(dim + 1).fill(0);
+        const dayMarkedCnt = new Array(dim + 1).fill(0);
+        let sumTruc = 0, sumBuDung = 0, sumPhep = 0, sumCong = 0, missCells = 0;
+        const roleCnt = { BS: 0, DD: 0, HL: 0 };
+        mvData.statsByNorm = {};
+
+        const bodyHtml = filtered.map((nv, idx) => {
+            const nk = normNameSimple(nv.ten);
+            const rg = roleGroupOf(nv.chucdanh); if (rg) roleCnt[rg]++;
+            const liveCode = (mainDayNum > 0 && (nk in liveForm)) ? liveForm[nk] : undefined;
+            const { buSt, phep, cong } = computeMvRowStats(nv, year, month, dim, typeMap, duMap[nk], mainDayNum, liveCode);
+            mvData.statsByNorm[nk] = buSt;
+            sumTruc = round2Client(sumTruc + (buSt.tong || 0));
+            sumBuDung = round2Client(sumBuDung + (buSt.buDung || 0));
+            sumPhep = round2Client(sumPhep + phep);
+            sumCong = round2Client(sumCong + cong);
+
+            let tds = '';
+            for (let d = 1; d <= dim; d++) {
+                const seg = ckSegAt(nv, d);
+                if (seg) {
+                    if (d === seg.tu) tds += `<td class="mv-ck" colspan="${seg.den - seg.tu + 1}" title="${escAttr(ckLabelFull(seg.st, seg.khoa))}">${esc(ckSegText(seg))}</td>`;
+                    continue;
+                }
+                const iso = `${ym}-${pad(d)}`;
+                const t = typeMap[d];
+                const isLiveCell = (mainDayNum === d && liveCode !== undefined);
+                const code = isLiveCell ? String(liveCode || '').trim() : String((nv.days && nv.days[d]) || '').trim();
+                const isWork = remindIsWorkday(year, month, d);
+                if (code) {
+                    dayMarkedCnt[d]++;
+                    if (isDutySym(code)) dayDutyCnt[d] = round2Client(dayDutyCnt[d] + dutyW(code));
+                } else if (isWork && iso <= today) {
+                    missCells++;
+                }
+                const colCls = (t === 'le' ? 'mv-le' : (t === 't7cn' ? 'mv-off' : '')) + (iso === today ? ' mv-today-col' : '') + (!code && isWork && iso <= today ? ' mv-miss' : '');
+                const stStyle = code ? cellStyleOf(code) : '';
+                const khLbl = (code && KY_HIEU[code] && KY_HIEU[code].label) ? ` · ${KY_HIEU[code].label}` : '';
+                tds += `<td class="mv-cell ${colCls}" style="${stStyle}" data-jump-day="${iso}" data-jump-ten="${escAttr(nv.ten)}" title="${escAttr(nv.ten)} · ${pad(d)}/${pad(month)}: ${code ? code + khLbl : 'Chưa chấm'}${isLiveCell && code !== String((nv.days && nv.days[d]) || '').trim() ? ' (chưa lưu)' : ''}">${code ? esc(code) : (isWork && iso <= today ? '·' : '')}</td>`;
+            }
+
+            const duTruoc = (buSt.duTruoc !== null && !isNaN(buSt.duTruoc)) ? buSt.duTruoc : 0;
+            const duNow = (buSt.du !== null && !isNaN(buSt.du)) ? buSt.du : round2Client(duTruoc + (buSt.buDuoc || 0) - (buSt.buDung || 0));
+            const conCls = duNow < 0 ? 'neg' : (duNow === 0 ? 'zero' : 'ok');
+            const conTxt = duNow < 0 ? `Âm ${fmtSo(Math.abs(duNow))}` : fmtSo(duNow);
+            const trucTip = `Thường: ${fmtSo(buSt.thuong || 0)} · T7CN: ${fmtSo(buSt.t7cn || 0)} · Lễ: ${fmtSo(buSt.le || 0)} (hưởng ${fmtSo(buSt.buDuoc || 0)} ngày bù)`;
+            return `<tr>
+                <td class="mv-c-stt" style="color:#64748b; font-weight:700;">${idx + 1}</td>
+                <td class="mv-c-name" title="${escAttr(nv.ten)} (${escAttr(nv.chucdanh || '')})"><b>${esc(nv.ten)}</b>${nv.chucdanh ? `<span class="mv-cd-tag">${esc(nv.chucdanh)}</span>` : ''}</td>
+                ${tds}
+                <td class="mv-sum mv-sum-truc" title="${escAttr(trucTip)}">${buSt.tong ? fmtSo(buSt.tong) : '<span style="color:#cbd5e1;">0</span>'}</td>
+                <td class="mv-sum mv-sum-bu" title="Số ngày nghỉ bù đã nghỉ trong tháng">${buSt.buDung ? fmtSo(buSt.buDung) : '<span style="color:#cbd5e1;">0</span>'}</td>
+                <td class="mv-sum mv-sum-du" title="Dư chuyển từ tháng trước">${duTruoc ? fmtSo(duTruoc) : '<span style="color:#cbd5e1;">0</span>'}</td>
+                <td class="mv-sum mv-sum-con ${conCls}" data-bu-ten="${escAttr(nv.ten)}" title="Bấm để xem chi tiết từng ngày trực & nghỉ bù">${conTxt}</td>
+                <td class="mv-sum" style="color:#ea580c;" title="Số ngày nghỉ phép trong tháng">${phep ? fmtSo(phep) : '<span style="color:#cbd5e1;">0</span>'}</td>
+                <td class="mv-sum" style="color:#0369a1;" title="Số ngày làm việc trong tháng">${cong ? fmtSo(cong) : '<span style="color:#cbd5e1;">0</span>'}</td>
+            </tr>`;
+        }).join('');
+
+        let footDays = '';
+        for (let d = 1; d <= dim; d++) {
+            footDays += `<td title="Ngày ${pad(d)}/${pad(month)}: ${fmtSo(dayDutyCnt[d])} trực · ${dayMarkedCnt[d]}/${filtered.length} đã chấm">${dayDutyCnt[d] ? fmtSo(dayDutyCnt[d]) : ''}</td>`;
+        }
+
+        if (chips) {
+            chips.innerHTML =
+                `<span class="mv-chip info">👥 ${filtered.length} NV (BS: ${roleCnt.BS} · ĐD: ${roleCnt.DD} · HL: ${roleCnt.HL})</span>` +
+                `<span class="mv-chip" style="color:#1d4ed8; border-color:#93c5fd; background:#eff6ff;">🏥 Tổng trực: ${fmtSo(sumTruc)}</span>` +
+                `<span class="mv-chip ok">🛋️ Tổng nghỉ bù đã dùng: ${fmtSo(sumBuDung)}</span>` +
+                `<span class="mv-chip" style="color:#ea580c; border-color:#fed7aa; background:#fff7ed;">🏖️ Tổng phép: ${fmtSo(sumPhep)}</span>` +
+                (missCells > 0 ? `<span class="mv-chip warn">⚠️ ${missCells} ô ngày thường chưa chấm</span>` : '<span class="mv-chip ok">✅ Đã chấm đủ ngày thường</span>');
+        }
+
+        if (!filtered.length) {
+            wrap.innerHTML = '<div style="padding:30px; text-align:center; color:#64748b;">Không có nhân viên nào khớp bộ lọc.</div>';
+            return;
+        }
+        wrap.innerHTML = `<table class="mv-tbl">
+            <thead><tr>
+                <th class="mv-c-stt">STT</th>
+                <th class="mv-c-name">Họ và tên</th>
+                ${thDays}
+                <th title="Tổng số tua trực quy đổi 24h">Trực</th>
+                <th title="Số ngày nghỉ bù đã nghỉ trong tháng">Nghỉ bù</th>
+                <th title="Dư nghỉ bù từ tháng trước">Dư trước</th>
+                <th title="Nghỉ bù còn lại / âm">Còn/Âm</th>
+                <th title="Số ngày nghỉ phép">Phép</th>
+                <th title="Số ngày làm việc">Công</th>
+            </tr></thead>
+            <tbody>${bodyHtml}</tbody>
+            <tfoot><tr>
+                <td class="mv-c-stt"></td>
+                <td class="mv-c-name">Tổng trực / ngày</td>
+                ${footDays}
+                <td style="color:#1d4ed8;">${fmtSo(sumTruc)}</td>
+                <td style="color:#0f766e;">${fmtSo(sumBuDung)}</td>
+                <td></td><td></td>
+                <td style="color:#ea580c;">${fmtSo(sumPhep)}</td>
+                <td style="color:#0369a1;">${fmtSo(sumCong)}</td>
+            </tr></tfoot>
+        </table>`;
+    }
+
+    async function loadMonthView(ym) {
+        if (!ym || !/^\d{4}-\d{2}$/.test(ym)) ym = (ngayInput.value || todayStr()).slice(0, 7);
+        $('mvMonth').value = ym;
+        const [year, month] = ym.split('-').map(Number);
+        const seq = ++mvSeq;
+        $('mvTitle').innerHTML = `📅 Bảng chấm công cả tháng · Tháng ${pad(month)}/${year}`;
+        $('mvChips').innerHTML = '';
+        $('mvStatus').textContent = '⏳ Đang tải...';
+        $('mvBody').innerHTML = '<div style="padding:34px; text-align:center; color:var(--primary); font-weight:700;">⏳ Đang tải bảng chấm công tháng ' + pad(month) + '/' + year + '...</div>';
+
+        const needDay = (ym !== (loadedDay || '').slice(0, 7)) || !currentData.length;
+        const [mRes, dRes] = await Promise.all([
+            apiFetch('GET', 'month', { thang: ym }),
+            needDay ? apiFetch('GET', 'day', { ngay: ym + '-01' }) : Promise.resolve(null),
+        ]);
+        if (seq !== mvSeq) return;
+        if (!mRes || !mRes.success) {
+            $('mvBody').innerHTML = `<div style="padding:30px; text-align:center; color:#dc2626; font-weight:700;">⚠️ ${esc((mRes && mRes.message) || 'Không tải được dữ liệu tháng này.')}</div>`;
+            $('mvStatus').textContent = '';
+            return;
+        }
+        const duMap = {};
+        const srcRows = (dRes && dRes.success && Array.isArray(dRes.data)) ? dRes.data : (ym === (loadedDay || '').slice(0, 7) ? currentData : []);
+        srcRows.forEach(r => {
+            if (!r || !r.ten) return;
+            duMap[normNameSimple(r.ten)] = { du: r.du, duTruoc: r.duTruoc };
+        });
+
+        const dim = mRes.daysInMonth || new Date(year, month, 0).getDate();
+        // Đồng bộ cache để các màn hình khác dùng luôn
+        monthDataCache[ym] = { t: Date.now(), res: mRes };
+        const parsed = tinhTrucThang(mRes, year, month);
+        monthTrucCache[ym] = Object.assign({ time: Date.now() }, parsed);
+        if ((ngayInput.value || '').slice(0, 7) === ym) { currentTrucStats = parsed.stats; updateTrucBadges(); }
+
+        const lockTag = mRes.monthLocked ? ' <span class="sheet-tag" style="background:#fee2e2; color:#b91c1c;">🔒 Đã chốt</span>' : '';
+        $('mvTitle').innerHTML = `📅 Bảng chấm công cả tháng · Tháng ${pad(month)}/${year}${lockTag}`;
+        $('mvStatus').textContent = `Cập nhật: ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
+        mvData = { ym, year, month, dim, res: mRes, duMap, statsByNorm: {} };
+        renderMonthView();
+    }
+
+    function openMonthView() {
+        const ym = (ngayInput.value || todayStr()).slice(0, 7);
+        $('monthViewModal').style.display = 'flex';
+        loadMonthView(ym);
+    }
+
+    $('btnViewMonthAll')?.addEventListener('click', openMonthView);
+    $('mvCloseTop')?.addEventListener('click', () => { $('monthViewModal').style.display = 'none'; });
+    $('monthViewModal')?.addEventListener('click', e => { if (e.target.id === 'monthViewModal') e.target.style.display = 'none'; });
+    $('mvPrev')?.addEventListener('click', () => loadMonthView(shiftMonth($('mvMonth').value, -1)));
+    $('mvNext')?.addEventListener('click', () => loadMonthView(shiftMonth($('mvMonth').value, 1)));
+    $('mvMonth')?.addEventListener('change', () => loadMonthView($('mvMonth').value));
+    $('mvReload')?.addEventListener('click', () => loadMonthView($('mvMonth').value));
+    $('mvSearch')?.addEventListener('input', renderMonthView);
+    $('mvGroup')?.addEventListener('change', renderMonthView);
+
+    $('mvBtnPrint')?.addEventListener('click', () => {
+        const ym = $('mvMonth').value || (ngayInput.value || todayStr()).slice(0, 7);
+        $('thangExportFrom').value = ym; $('thangExportTo').value = ym;
+        $('monthViewModal').style.display = 'none';
+        $('btnPrintMonth')?.click();
+    });
+    $('mvBtnExcel')?.addEventListener('click', () => {
+        const ym = $('mvMonth').value || (ngayInput.value || todayStr()).slice(0, 7);
+        $('thangExportFrom').value = ym; $('thangExportTo').value = ym;
+        $('btnExportMonthConfirm')?.click();
+    });
+
+    $('mvBody')?.addEventListener('click', async e => {
+        const buCell = e.target.closest('[data-bu-ten]');
+        if (buCell && mvData) {
+            const ten = buCell.dataset.buTen, nk = normNameSimple(ten);
+            openBuDetailModal(ten, { ym: mvData.ym, st: mvData.statsByNorm[nk] });
+            return;
+        }
+        const jumpEl = e.target.closest('[data-jump-day]');
+        if (!jumpEl) return;
+        const targetDay = jumpEl.dataset.jumpDay, targetTen = jumpEl.dataset.jumpTen || '';
+        if (!targetDay) return;
+        if (targetDay !== loadedDay && !confirmLeaveDay()) return;
+        $('monthViewModal').style.display = 'none';
+        if (targetDay !== loadedDay) {
+            ngayInput.value = targetDay;
+            updateDateDisplay(targetDay);
+            await loadDay(targetDay);
+        }
+        if (targetTen) {
+            const nk = normNameSimple(targetTen);
+            const sel = [...gridCC.querySelectorAll('.nv-select')].find(s => normNameSimple(s.dataset.ten) === nk);
+            const card = sel && sel.closest('.nv-card');
+            if (card) {
+                card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                const oldOutline = card.style.outline;
+                card.style.outline = '3px solid #2563eb';
+                setTimeout(() => { card.style.outline = oldOutline; }, 1800);
+            }
+        }
+    });
+})();
+
 
 function renderGrid() {
     fitGridColumns();
