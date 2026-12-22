@@ -2430,6 +2430,21 @@
     </div>
 </div>
 
+<div id="buNegWarnModal" class="print-modal-overlay" style="display:none; z-index:438;">
+    <div class="print-modal" style="max-width:560px; width:96vw; max-height:90vh; overflow:hidden; display:flex; flex-direction:column; border-top:4px solid #dc2626;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; flex-shrink:0;">
+            <h3 id="buNegTitle" style="margin:0; text-align:left; font-size:1rem; color:#b91c1c;">⚠️ Cảnh báo ngày nghỉ bù dưới 0</h3>
+            <button type="button" id="btnBuNegCloseTop" class="modal-x-btn" title="Đóng cảnh báo (Esc)" aria-label="Đóng">✖</button>
+        </div>
+        <div id="buNegSub" style="font-size:.8rem; font-weight:600; color:#7f1d1d; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:7px 10px; margin-bottom:8px; line-height:1.45; flex-shrink:0;"></div>
+        <div id="buNegBody" style="flex:1 1 auto; min-height:80px; overflow:auto; border:1px solid #fecaca; border-radius:8px; background:#fff;"></div>
+        <div id="buNegFoot" class="print-modal-actions" style="flex-shrink:0; margin-top:8px; padding-top:8px; justify-content:space-between;">
+            <button type="button" id="btnBuNegUnlock" class="btn btn-green" style="background:#d97706; display:none;">✏️ Mở khóa sửa lại</button>
+            <span style="font-size:.73rem; color:#64748b; margin-left:auto;">Bấm <b>🔍 Chi tiết</b> để xem cộng/trừ từng ngày trong tháng.</span>
+        </div>
+    </div>
+</div>
+
 <div id="buDetailModal" class="print-modal-overlay" style="display:none; z-index:440;">
     <div class="print-modal" style="max-width:620px; width:96vw; max-height:92vh; overflow:hidden; display:flex; flex-direction:column;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-shrink:0;">
@@ -4575,6 +4590,78 @@ document.getElementById('btnBuDetClose')?.addEventListener('click', () => { docu
 document.getElementById('btnBuDetCloseTop')?.addEventListener('click', () => { document.getElementById('buDetailModal').style.display = 'none'; });
 document.getElementById('buDetailModal')?.addEventListener('click', e => { if (e.target.id === 'buDetailModal') e.target.style.display = 'none'; });
 
+// Popup cảnh báo ngày nghỉ bù bị âm (< 0) sau khi gửi báo công
+function showBuNegWarnModal(list, ngay) {
+    const arr = (Array.isArray(list) ? list : []).filter(x => x && Number(x.du) < -0.001);
+    const modal = document.getElementById('buNegWarnModal');
+    if (!modal || !arr.length) return;
+    const dmy = String(ngay || todayStr()).slice(0, 10).split('-').reverse().join('/');
+    const ym = String(ngay || todayStr()).slice(0, 7);
+    const thangLbl = ym.slice(5, 7) + '/' + ym.slice(0, 4);
+    const isBuCode = (ma) => {
+        const u = String(ma || '').trim().toUpperCase();
+        if (!u) return false;
+        if (u === 'N') return true;
+        return u.split('/').map(s => s.trim()).includes('N');
+    };
+    const sub = document.getElementById('buNegSub');
+    if (sub) {
+        sub.innerHTML = `Sau khi gửi báo công ngày <b>${esc(dmy)}</b> (Tháng ${esc(thangLbl)}), có <b>${arr.length} nhân sự</b> có số ngày nghỉ bù đang <b>dưới 0 (âm bù)</b>. Vui lòng kiểm tra lại để tránh chấm thừa ngày nghỉ bù:`;
+    }
+    const body = document.getElementById('buNegBody');
+    if (body) {
+        body.innerHTML = `<table class="bc-table">
+            <thead><tr><th style="text-align:left;">Nhân sự</th><th>Ngày ${esc(dmy.slice(0, 5))}</th><th>Số ngày bù</th><th>Xem</th></tr></thead>
+            <tbody>${arr.map(x => {
+                const duVal = Number(x.du) || 0;
+                const usedToday = isBuCode(x.kyhieu);
+                const khBadge = x.kyhieu
+                    ? `<span style="display:inline-block; padding:1px 7px; border-radius:6px; font-weight:800; ${usedToday ? 'background:#fef3c7; color:#b45309; border:1px solid #f59e0b;' : 'background:#f1f5f9; color:#334155;'}">${esc(x.kyhieu)}</span>`
+                    : '<span style="color:#94a3b8;">—</span>';
+                return `<tr${usedToday ? ' style="background:#fffbeb;"' : ''}>
+                    <td style="text-align:left;"><b>${esc(x.ten)}</b>${x.chucdanh ? ` <span style="font-size:.7rem; color:#64748b;">(${esc(x.chucdanh)})</span>` : ''}</td>
+                    <td>${khBadge}</td>
+                    <td style="font-weight:900; color:#dc2626; font-size:.86rem;">Âm ${fmtSo(Math.abs(duVal))}</td>
+                    <td><button type="button" class="btn-ghost-light bu-neg-det" data-ten="${escAttr(x.ten)}" style="padding:3px 8px; font-size:.73rem; border:1px solid #93c5fd; color:#1d4ed8; background:#eff6ff;">🔍 Chi tiết</button></td>
+                </tr>`;
+            }).join('')}</tbody>
+        </table>`;
+    }
+    const btnUnlock = document.getElementById('btnBuNegUnlock');
+    if (btnUnlock) {
+        btnUnlock.style.display = (!monthLockedNow && hasPerm('cham_cong')) ? '' : 'none';
+        btnUnlock.dataset.firstTen = arr[0] ? arr[0].ten : '';
+    }
+    modal.style.display = 'flex';
+}
+document.getElementById('btnBuNegCloseTop')?.addEventListener('click', () => { document.getElementById('buNegWarnModal').style.display = 'none'; });
+document.getElementById('buNegWarnModal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'buNegWarnModal') { e.target.style.display = 'none'; return; }
+    const b = e.target.closest('.bu-neg-det');
+    if (b && b.dataset.ten) openBuDetailModal(b.dataset.ten);
+});
+document.getElementById('btnBuNegUnlock')?.addEventListener('click', function () {
+    document.getElementById('buNegWarnModal').style.display = 'none';
+    const pg = document.getElementById('phanGiuongNgayModal'); if (pg) pg.style.display = 'none';
+    if (!monthLockedNow && hasPerm('cham_cong') && isLocked) {
+        isLocked = false;
+        document.querySelectorAll('.nv-select').forEach(s => { s.disabled = false; });
+        syncBulkBar(); gbApplyLock();
+        btnSaveBottom.textContent = 'Gửi báo công';
+        setMsg(saveMessage, '✏️ Đã mở khóa bảng công để sửa lại ngày nghỉ bù.', 'msg-loading');
+    }
+    const targetTen = this.dataset.firstTen || '';
+    if (targetTen) {
+        const sel = getCardSelectFor(targetTen);
+        const card = sel && sel.closest('.nv-card');
+        if (card) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.style.boxShadow = '0 0 0 3px #dc2626';
+            setTimeout(() => { card.style.boxShadow = ''; }, 3000);
+        }
+    }
+});
+
 // ================= XEM CÔNG CẢ THÁNG TẤT CẢ NHÂN VIÊN =================
 (function () {
     const $ = id => document.getElementById(id);
@@ -5284,7 +5371,20 @@ btnSaveBottom?.addEventListener('click', async () => {
             }
             
             pendingTrucRefresh = true;
-            loadDay(ngayInput.value);
+            const loadP = loadDay(gbDay);
+            if (Array.isArray(res.buAm)) {
+                if (res.buAm.length) showBuNegWarnModal(res.buAm, gbDay);
+            } else {
+                // Dự phòng khi Worker chưa kịp cập nhật trường buAm: đọc số dư âm từ dữ liệu ngày vừa tải lại
+                Promise.resolve(loadP).then(() => {
+                    if (loadedDay !== gbDay) return;
+                    const negList = (currentData || [])
+                        .filter(r => r && !r.ck && r.du !== undefined && r.du !== null && String(r.du).trim() !== '' && Number(String(r.du).replace(',', '.')) < -0.001)
+                        .map(r => ({ ten: r.ten, chucdanh: r.chucdanh || '', du: Number(String(r.du).replace(',', '.')), kyhieu: r.kyhieu || '' }))
+                        .sort((a, b) => (a.du - b.du) || a.ten.localeCompare(b.ten, 'vi'));
+                    if (negList.length) showBuNegWarnModal(negList, gbDay);
+                });
+            }
             setTimeout(() => checkReminders(true), 1500);
             const dtTxt = (res.doiTruc && res.doiTruc.length) ? ` 🔄 Đổi trực so với lịch: ${res.doiTruc.map(x => trucShort(x.ten) + ' [' + (x.loai || ((x.lich || '—') + '→' + x.thuc)) + ']').join('; ')}.` : '';
             setMsg(saveMessage, '✅ ' + cleanResMsg + dtTxt + (skipGb ? '' : ' · ⏳ đang đẩy báo cáo...'), 'msg-success');
@@ -16643,7 +16743,7 @@ window.makeQrImgSrc = function (text, pxSize) {
 
   function hasBlockingModalOpen() {
     if ($('ntfOverlay')?.classList.contains('on')) return true;
-    const ids = ['loginModal', 'keyModal', 'adminPanelModal', 'eqModal', 'bcbModal', 'ccddModal', 'xepLichModal', 'lichTrucModal', 'monthViewModal', 'phanGiuongNgayModal', 'baoCaoModal', 'gbReportModal', 'ndPrintModal', 'pwaHelpModal'];
+    const ids = ['loginModal', 'keyModal', 'adminPanelModal', 'eqModal', 'bcbModal', 'ccddModal', 'xepLichModal', 'lichTrucModal', 'monthViewModal', 'phanGiuongNgayModal', 'baoCaoModal', 'gbReportModal', 'ndPrintModal', 'buNegWarnModal', 'buDetailModal', 'pwaHelpModal'];
     return ids.some((id) => {
       const el = $(id);
       return el && el.style.display && el.style.display !== 'none';
@@ -16845,7 +16945,7 @@ window.makeQrImgSrc = function (text, pxSize) {
   };
 
   const ALREADY_HAS_TOP_X = new Set([
-    'xlDnModal', 'gbReportModal', 'monthViewModal', 'buDetailModal',
+    'xlDnModal', 'gbReportModal', 'monthViewModal', 'buDetailModal', 'buNegWarnModal',
     'bcbModal', 'ccddModal', 'pwaWelcomeModal',
   ]);
 
@@ -16944,7 +17044,7 @@ window.makeQrImgSrc = function (text, pxSize) {
     if (!openList.length) return;
     openList.sort((a, b) => (parseInt(getComputedStyle(b).zIndex, 10) || 0) - (parseInt(getComputedStyle(a).zIndex, 10) || 0));
     const topOv = openList[0];
-    const xBtn = topOv.querySelector('.modal-x-btn, #xlDnCloseTop, #btnGbrCloseTop, #mvCloseTop, #btnBuDetCloseTop, #bcbBtnClose, #ccddBtnClose, #pwaWelcomeX');
+    const xBtn = topOv.querySelector('.modal-x-btn, #xlDnCloseTop, #btnGbrCloseTop, #mvCloseTop, #btnBuDetCloseTop, #btnBuNegCloseTop, #bcbBtnClose, #ccddBtnClose, #pwaWelcomeX');
     if (xBtn) xBtn.click();
   });
 })();
