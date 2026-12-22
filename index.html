@@ -104,16 +104,21 @@
         body.nq-nhat_ky #btnShowNhatKy, body.guest #btnShowNhatKy { display:none !important; }
         body.nq-giay_phep.nq-phep #btnGiayPhep, body.guest #btnGiayPhep { display:none !important; }
         body.nq-phep #btnPhep, body.guest #btnPhep { display:none !important; }
-        body.nq-cong_cu_dd #btnShowCongCuDd { display:none !important; }
-        body.nq-cong_cu_dd #ccddSubMenu, body.nq-cong_cu_dd #ccddPinPop, body.ft-off-tool_cong_cu_dd #ccddSubMenu, body.ft-off-tool_cong_cu_dd #ccddPinPop { display:none !important; }
-        .ccdd-sub-wrap { grid-column:1 / -1; display:none; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:5px; padding:6px; margin-top:-2px; background:#f0fdfa; border:1px solid #99f6e4; border-radius:9px; }
-        .ccdd-sub-wrap.open { display:grid; }
-        .ccdd-sub-btn { padding:6px 8px; border-radius:7px; border:1px solid #99f6e4; background:#fff; color:#0f766e; font-size:.75rem; font-weight:800; cursor:pointer; text-align:left; display:flex; align-items:center; gap:5px; transition:background .13s; }
-        .ccdd-sub-btn:hover { background:#ccfbf1; }
-        #ccddPinPop { position:fixed; z-index:260; display:none; width:min(320px, calc(100vw - 20px)); background:#fff; border:1.5px solid #5eead4; border-radius:12px; box-shadow:0 -10px 28px rgba(15,23,42,.22); padding:8px; }
-        #ccddPinPop.open { display:block; }
-        .ccdd-pin-head { display:flex; align-items:center; justify-content:space-between; font-size:.75rem; font-weight:800; color:#0b7a75; padding:0 2px 6px; margin-bottom:6px; border-bottom:1px solid #ccfbf1; }
-        .ccdd-pin-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:5px; }
+        body.nq-cong_cu_dd .tool-cc, body.guest #btnCcOnTap, body.guest #btnCcCme { display:none !important; }
+        .btn-tool.tool-cc { color:#0b7a75; background:#e3f4f2; border-color:#99f6e4; }
+        .tools-dropup-acts { display:inline-flex; align-items:center; gap:4px; }
+        .tools-sort-btn { border:1px solid #cbd5e1; background:#f8fafc; color:#334155; height:24px; padding:0 8px; border-radius:6px; font-size:.7rem; font-weight:800; cursor:pointer; text-transform:none; letter-spacing:0; }
+        .tools-sort-btn:hover { background:#e2e8f0; }
+        .tools-sort-btn.on { background:#1d4ed8; color:#fff; border-color:#1d4ed8; }
+        .tools-sort-hint { grid-column:1 / -1; display:none; font-size:.7rem; font-weight:700; color:#1e40af; background:#eff6ff; border:1px dashed #93c5fd; border-radius:7px; padding:4px 8px; align-items:center; justify-content:space-between; gap:6px; }
+        .tools-bar.sorting .tools-sort-hint { display:flex; }
+        .tools-bar.sorting .btn-tool { cursor:grab; border-style:dashed !important; touch-action:none; }
+        .tools-bar.sorting .btn-tool::before { content:'⠿'; font-size:.78rem; opacity:.55; margin-right:2px; }
+        .pinned-tools-bar .pinned-tool-btn, .main-quick-bar .pinned-tool-btn { cursor:grab; user-select:none; -webkit-user-select:none; }
+        .dnd-dragging { opacity:.32 !important; outline:2px dashed #2563eb !important; outline-offset:-1px; }
+        .dnd-ghost { position:fixed; z-index:99999; pointer-events:none; margin:0 !important; opacity:.94; transform:scale(1.04); box-shadow:0 10px 26px rgba(15,23,42,.28) !important; transition:none !important; }
+        .pin-drag { cursor:grab; color:#94a3b8; font-size:.9rem; padding:0 3px 0 0; user-select:none; touch-action:none; flex-shrink:0; }
+        .pin-drag:hover { color:#2563eb; }
         body.nq-bao_cao_benh #btnShowBaoCaoBenh, body.guest #btnShowBaoCaoBenh { display:none !important; }
         body.nonadmin #btnUnlockMonth, body.nonadmin #dbRestoreCard, body.nonadmin #cmeMigrateCard { display:none !important; }
         body.guest #bulkBar, body.guest #btnToggleBulk, body.guest #btnGbLoad, body.guest #btnGbAcc, body.guest #btnGbRetry, body.guest #gbAccBox, body.guest #gbAccLine { display:none !important; }
@@ -156,7 +161,13 @@
         body.ft-off-tool_lich_truc #btnShowLichTruc { display:none !important; }
         body.ft-off-tool_may_moc #btnShowThietBi { display:none !important; }
         body.ft-off-tool_bc_benh #btnShowBaoCaoBenh { display:none !important; }
-        body.ft-off-tool_cong_cu_dd #btnShowCongCuDd { display:none !important; }
+        body.ft-off-tool_cong_cu_dd .tool-cc { display:none !important; }
+        body.ft-off-tool_cc_tracuu #btnCcTraCuu { display:none !important; }
+        body.ft-off-tool_cc_congcu #btnCcCongCu { display:none !important; }
+        body.ft-off-tool_cc_chandoan #btnCcChanDoan { display:none !important; }
+        body.ft-off-tool_cc_ontap #btnCcOnTap { display:none !important; }
+        body.ft-off-tool_cc_cme #btnCcCme { display:none !important; }
+        body.ft-off-tool_cc_bieumau #btnCcBieuMau { display:none !important; }
         body.ft-off-phan_giuong #btnShowPhanGiuongNgay, body.ft-off-phan_giuong #btnShowPhanGiuongThang { display:none !important; }
         body.ft-off-xuat_truc #btnShowExportTruc { display:none !important; }
         body.ft-off-xuat_thang #btnShowExportMonth { display:none !important; }
@@ -842,7 +853,8 @@
         <button class="btn-tools-toggle" id="btnToggleToolsMini" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="toolsBar" title="Mở menu công cụ"><span class="tt-ic">🛠️</span><span>Công cụ</span><span class="tt-arr">▲</span></button>
     </div>
     <div class="tools-bar collapsed" id="toolsBar" role="menu" aria-label="Menu công cụ">
-        <div class="tools-dropup-head"><span>🛠️ Công cụ</span><button type="button" class="tools-dropup-close" id="btnCloseToolsMenu" title="Đóng menu">✕</button></div>
+        <div class="tools-dropup-head"><span>🛠️ Công cụ</span><span class="tools-dropup-acts"><button type="button" class="tools-sort-btn" id="btnSortToolsMenu" title="Kéo thả sắp xếp thứ tự các nút trong menu">⇄ Sắp xếp</button><button type="button" class="tools-dropup-close" id="btnCloseToolsMenu" title="Đóng menu">✕</button></span></div>
+        <div class="tools-sort-hint" id="toolsSortHint"><span>⠿ Kéo thả các nút để đổi thứ tự</span><button type="button" id="btnResetToolsOrder" style="border:1px solid #93c5fd; background:#fff; color:#1d4ed8; border-radius:5px; padding:1px 7px; font-size:.68rem; font-weight:800; cursor:pointer;">↺ Mặc định</button></div>
         <button class="btn-tool tool-qk" id="btnToggleBulk" type="button" title="Hiện/ẩn thanh chấm nhanh">⚡ Chấm nhanh</button>
         <button class="btn-tool" id="btnThongBao" type="button" style="display:none; color:#b45309; background:#fffbeb; border-color:#fde68a;" title="Phát thông báo chạy trên màn hình">📢 Thông báo</button>
         <button class="btn-tool tool-lt" id="btnShowLichTruc" type="button">📅 Lịch Trực</button>
@@ -859,15 +871,12 @@
         <a class="btn-tool tool-in" id="btnGiayPhep" href="#" style="display:none">📝 Giấy phép nghỉ</a>
         <button class="btn-tool tool-in" id="btnShowNhatKy" type="button" title="Ai sửa ký hiệu nào, lúc nào, từ gì sang gì">📜 Nhật ký</button>
         <button class="btn-tool" id="btnPwaInstall" type="button" style="display:none; color:#0f766e; background:#f0fdfa; border-color:#99f6e4;" title="Thêm ứng dụng ra màn hình chính điện thoại để mở toàn màn hình">📲 Cài ứng dụng</button>
-        <button class="btn-tool" id="btnShowCongCuDd" type="button" aria-expanded="false" style="grid-column:1 / -1; color:#0b7a75; background:#e3f4f2; border-color:#99f6e4; justify-content:space-between;" title="Bấm để xổ ra 6 chức năng: Tra cứu, Công cụ tính, Chẩn đoán ĐD, Ôn tập, Quản lý CME, Biểu mẫu"><span>🧮 Công cụ tính toán tra cứu</span><span id="ccddSubArr" style="font-size:.7rem;">▾</span></button>
-        <div class="ccdd-sub-wrap" id="ccddSubMenu" role="group" aria-label="Các chức năng Công cụ tính toán tra cứu">
-            <button type="button" class="ccdd-sub-btn" data-ccdd-sub="tracuu">🔎 Tra cứu (QĐ 162 · TT 51)</button>
-            <button type="button" class="ccdd-sub-btn" data-ccdd-sub="congcu">🧮 Công cụ tính lâm sàng</button>
-            <button type="button" class="ccdd-sub-btn" data-ccdd-sub="chandoan">📋 Chẩn đoán điều dưỡng</button>
-            <button type="button" class="ccdd-sub-btn" data-ccdd-sub="ontap">📚 Ôn tập &amp; Trắc nghiệm</button>
-            <button type="button" class="ccdd-sub-btn" data-ccdd-sub="cme">🎓 Quản lý CME</button>
-            <button type="button" class="ccdd-sub-btn" data-ccdd-sub="bieumau">🖨️ Biểu mẫu in nhanh</button>
-        </div>
+        <button class="btn-tool tool-cc" id="btnCcTraCuu" type="button" data-ccdd-sub="tracuu" title="Tra cứu QĐ 162, TT 51 phản vệ kèm máy tính liều adrenalin">🔎 Tra cứu</button>
+        <button class="btn-tool tool-cc" id="btnCcCongCu" type="button" data-ccdd-sub="congcu" title="Thang điểm lâm sàng (NEWS 2, GCS, RASS, Morse, Braden...), khí dung, truyền dịch">🧮 Công cụ tính</button>
+        <button class="btn-tool tool-cc" id="btnCcChanDoan" type="button" data-ccdd-sub="chandoan" title="Chẩn đoán điều dưỡng theo ICD-10 (75 bệnh, 93 chẩn đoán)">📋 Chẩn đoán ĐD</button>
+        <button class="btn-tool tool-cc" id="btnCcOnTap" type="button" data-ccdd-sub="ontap" title="Ôn tập đề cương Điều dưỡng &amp; trắc nghiệm văn bản pháp quy">📚 Ôn tập</button>
+        <button class="btn-tool tool-cc" id="btnCcCme" type="button" data-ccdd-sub="cme" title="Quản lý đào tạo liên tục (CME) trên Cloudflare D1">🎓 Quản lý CME</button>
+        <button class="btn-tool tool-cc" id="btnCcBieuMau" type="button" data-ccdd-sub="bieumau" title="Kho biểu mẫu Word, Excel, PDF xem &amp; in nhanh">🖨️ Biểu mẫu in</button>
     </div>
 </div>
 
@@ -1016,7 +1025,7 @@
                     </span>
                 </div>
                 <div class="pin-cfg-grid" id="adminPinnedList"></div>
-                <div style="font-size:.67rem; color:#475569; margin-top:5px;">Tích chọn <b>MH chính</b> để hiện nút ngay phía trên bảng chấm công, hoặc <b>Chân trang</b> để hiện cạnh nút <b>Công cụ</b> ở thanh dưới cùng (hỗ trợ tất cả 22 nút gồm cả 6 mục con của Công cụ tính toán tra cứu). <b>Tài khoản không có quyền sẽ tự động ẩn nút tương ứng.</b> Bấm <b>💾 Lưu cài đặt</b> để lưu lên D1.</div>
+                <div style="font-size:.67rem; color:#475569; margin-top:5px;">Tích chọn <b>MH chính</b> hoặc <b>Chân trang</b> cho từng nút (đã tách sẵn 6 nút Tra cứu, Công cụ tính, Chẩn đoán ĐD, Ôn tập, Quản lý CME, Biểu mẫu in). <b>Kéo thả biểu tượng ⠿ để đổi thứ tự hiển thị chung cho toàn khoa</b> (hoặc kéo thả trực tiếp các nút ngay trên thanh menu). <b>Tài khoản không có quyền sẽ tự động ẩn nút tương ứng.</b> Bấm <b>💾 Lưu cài đặt</b> để lưu lên D1.</div>
             </div>
             <button id="btnSaveSettings" class="btn btn-green" style="width:100%; margin-top:8px; padding:7px;">💾 Lưu cài đặt</button>
         </div>
@@ -1396,7 +1405,7 @@
         <div id="adminMsg" style="text-align:center; font-size:0.8rem; font-weight:600; margin-bottom:8px;"></div>
         <div class="print-modal-actions" style="justify-content:space-between; margin-top:0; padding-top:0; border:none;">
             <button id="btnLogout" class="btn-ghost-light" style="color:#dc2626;">Đăng xuất</button>
-            <button class="btn-ghost-light" onclick="document.getElementById('adminPanelModal').style.display='none'; applyUiFeatures(uiFeaturesKhoa); renderPinnedToolsBar(pinnedToolsKhoa, mainToolsKhoa);">Đóng</button>
+            <button class="btn-ghost-light" onclick="document.getElementById('adminPanelModal').style.display='none'; applyUiFeatures(uiFeaturesKhoa); renderPinnedToolsBar(pinnedToolsKhoa, mainToolsKhoa); applyToolsBarOrder();">Đóng</button>
         </div>
     </div>
 </div>
@@ -2591,7 +2600,12 @@ const UI_FEATURE_GROUPS = [
             ['hdr_thong_bao',  '📢 Phát thông báo'],
             ['tool_may_moc',   '🩺 Máy móc & VS'],
             ['tool_bc_benh',   '🦠 Báo cáo bệnh (TT 54)'],
-            ['tool_cong_cu_dd','🧮 Công cụ tính toán tra cứu'],
+            ['tool_cc_tracuu', '🔎 Tra cứu (QĐ 162 · TT 51)'],
+            ['tool_cc_congcu', '🧮 Công cụ tính lâm sàng'],
+            ['tool_cc_chandoan','📋 Chẩn đoán điều dưỡng'],
+            ['tool_cc_ontap',  '📚 Ôn tập & Trắc nghiệm'],
+            ['tool_cc_cme',    '🎓 Quản lý CME'],
+            ['tool_cc_bieumau','🖨️ Biểu mẫu in nhanh'],
             ['phan_giuong',    '🛏️ Phân giường (Ngày & Tháng)'],
             ['xuat_truc',      '🏥 Xuất / In bảng trực'],
             ['xuat_thang',     '📅 Xuất / In bảng tháng'],
@@ -2633,35 +2647,66 @@ function uiFeatureGranted(k) {
     return !!(window.myQuyen && window.myQuyen[p]);
 }
 const PINNABLE_TOOLS = [
-    { id: 'btnShowLichTruc',        label: '📅 Lịch trực',           bg: '#fdf4ff', fg: '#a21caf', bd: '#f0abfc', perm: 'lich_truc',    ft: 'tool_lich_truc' },
-    { id: 'btnHeaderXepLich',       label: '🗓️ Xếp lịch trực',       bg: '#f5f3ff', fg: '#6d28d9', bd: '#ddd6fe', perm: '__xeplich__',  ft: 'hdr_xep_lich',   auth: true },
-    { id: 'btnShowThietBi',         label: '🩺 Máy móc & VS',        bg: '#e0f2fe', fg: '#0369a1', bd: '#7dd3fc', perm: 'may_moc_any',  ft: 'tool_may_moc' },
-    { id: 'btnShowBaoCaoBenh',      label: '🦠 Báo cáo bệnh',        bg: '#fff1f2', fg: '#be123c', bd: '#fecdd3', perm: 'bao_cao_benh', ft: 'tool_bc_benh',   auth: true },
-    { id: 'btnShowCongCuDd',        label: '🧮 Tính toán·Tra cứu ▾', bg: '#e3f4f2', fg: '#0b7a75', bd: '#99f6e4', perm: 'cong_cu_dd',   ft: 'tool_cong_cu_dd' },
-    { id: 'ccdd:tracuu',            label: '🔎 Tra cứu (QĐ162·TT51)',bg: '#ecfdf5', fg: '#047857', bd: '#a7f3d0', perm: 'cong_cu_dd',   ft: 'tool_cong_cu_dd' },
-    { id: 'ccdd:congcu',            label: '🧮 Công cụ tính',        bg: '#ecfdf5', fg: '#047857', bd: '#a7f3d0', perm: 'cong_cu_dd',   ft: 'tool_cong_cu_dd' },
-    { id: 'ccdd:chandoan',          label: '📋 Chẩn đoán ĐD',        bg: '#ecfdf5', fg: '#047857', bd: '#a7f3d0', perm: 'cong_cu_dd',   ft: 'tool_cong_cu_dd' },
-    { id: 'ccdd:ontap',             label: '📚 Ôn tập',              bg: '#ecfdf5', fg: '#047857', bd: '#a7f3d0', perm: 'cong_cu_dd',   ft: 'tool_cong_cu_dd', auth: true },
-    { id: 'ccdd:cme',               label: '🎓 Quản lý CME',         bg: '#ecfdf5', fg: '#047857', bd: '#a7f3d0', perm: 'cong_cu_dd',   ft: 'tool_cong_cu_dd', auth: true },
-    { id: 'ccdd:bieumau',           label: '🖨️ Biểu mẫu in nhanh',   bg: '#ecfdf5', fg: '#047857', bd: '#a7f3d0', perm: 'cong_cu_dd',   ft: 'tool_cong_cu_dd' },
-    { id: 'btnShowPhanGiuongNgay',  label: '🛏️ Phân giường ngày',    bg: '#fef3c7', fg: '#b45309', bd: '#fde68a', perm: 'pg_any',       ft: 'phan_giuong' },
-    { id: 'btnShowPhanGiuongThang', label: '🗓️ Mẫu PG tháng',        bg: '#e0f2fe', fg: '#0369a1', bd: '#bae6fd', perm: 'pg_any',       ft: 'phan_giuong' },
-    { id: 'btnShowExportTruc',      label: '🏥 Xuất trực',           bg: '#fef2f2', fg: '#dc2626', bd: '#fecaca', perm: 'xuat_truc',    ft: 'xuat_truc' },
-    { id: 'btnShowExportMonth',     label: '📅 Xuất tháng',          bg: '#eff6ff', fg: '#1d4ed8', bd: '#bfdbfe', perm: 'xuat_thang',   ft: 'xuat_thang' },
-    { id: 'btnShowBaoCao',          label: '📊 Báo cáo công',        bg: '#f5f3ff', fg: '#7c3aed', bd: '#ddd6fe', perm: 'bao_cao',      ft: 'bao_cao' },
-    { id: 'btnShowGbReport',        label: '📈 BC Giao ban',         bg: '#e0f2fe', fg: '#0369a1', bd: '#7dd3fc', perm: 'bao_cao',      ft: 'bao_cao' },
-    { id: 'btnShowNhatKy',          label: '📜 Nhật ký',             bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'nhat_ky',      ft: 'nhat_ky',        auth: true },
-    { id: 'btnGiayPhep',            label: '📝 Giấy phép nghỉ',      bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'gp_any',       ft: 'nghi_phep',      auth: true },
-    { id: 'btnPhep',                label: '🏖️ Phép năm',            bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'phep',         ft: 'nghi_phep',      auth: true },
-    { id: 'btnThongBao',            label: '📢 Thông báo',           bg: '#fffbeb', fg: '#b45309', bd: '#fde68a', perm: 'thong_bao',    ft: 'hdr_thong_bao',  auth: true },
-    { id: 'btnToggleBulk',          label: '⚡ Chấm nhanh',          bg: '#dbeafe', fg: '#1e40af', bd: '#bfdbfe', perm: 'cham_cong',    ft: 'cham_nhanh',     auth: true },
+    { id: 'btnShowLichTruc',        label: '📅 Lịch trực',        bg: '#fdf4ff', fg: '#a21caf', bd: '#f0abfc', perm: 'lich_truc',    ft: 'tool_lich_truc' },
+    { id: 'btnHeaderXepLich',       label: '🗓️ Xếp lịch trực',    bg: '#f5f3ff', fg: '#6d28d9', bd: '#ddd6fe', perm: '__xeplich__',  ft: 'hdr_xep_lich',   auth: true },
+    { id: 'btnShowThietBi',         label: '🩺 Máy móc & VS',     bg: '#e0f2fe', fg: '#0369a1', bd: '#7dd3fc', perm: 'may_moc_any',  ft: 'tool_may_moc' },
+    { id: 'btnShowBaoCaoBenh',      label: '🦠 Báo cáo bệnh',     bg: '#fff1f2', fg: '#be123c', bd: '#fecdd3', perm: 'bao_cao_benh', ft: 'tool_bc_benh',   auth: true },
+    { id: 'btnCcTraCuu',            label: '🔎 Tra cứu',          bg: '#e3f4f2', fg: '#0b7a75', bd: '#99f6e4', perm: 'cong_cu_dd',   ft: 'tool_cc_tracuu' },
+    { id: 'btnCcCongCu',            label: '🧮 Công cụ tính',     bg: '#e3f4f2', fg: '#0b7a75', bd: '#99f6e4', perm: 'cong_cu_dd',   ft: 'tool_cc_congcu' },
+    { id: 'btnCcChanDoan',          label: '📋 Chẩn đoán ĐD',     bg: '#e3f4f2', fg: '#0b7a75', bd: '#99f6e4', perm: 'cong_cu_dd',   ft: 'tool_cc_chandoan' },
+    { id: 'btnCcOnTap',             label: '📚 Ôn tập',           bg: '#e3f4f2', fg: '#0b7a75', bd: '#99f6e4', perm: 'cong_cu_dd',   ft: 'tool_cc_ontap',  auth: true },
+    { id: 'btnCcCme',               label: '🎓 Quản lý CME',      bg: '#e3f4f2', fg: '#0b7a75', bd: '#99f6e4', perm: 'cong_cu_dd',   ft: 'tool_cc_cme',    auth: true },
+    { id: 'btnCcBieuMau',           label: '🖨️ Biểu mẫu in',      bg: '#e3f4f2', fg: '#0b7a75', bd: '#99f6e4', perm: 'cong_cu_dd',   ft: 'tool_cc_bieumau' },
+    { id: 'btnShowPhanGiuongNgay',  label: '🛏️ Phân giường ngày', bg: '#fef3c7', fg: '#b45309', bd: '#fde68a', perm: 'pg_any',       ft: 'phan_giuong' },
+    { id: 'btnShowPhanGiuongThang', label: '🗓️ Mẫu PG tháng',     bg: '#e0f2fe', fg: '#0369a1', bd: '#bae6fd', perm: 'pg_any',       ft: 'phan_giuong' },
+    { id: 'btnShowExportTruc',      label: '🏥 Xuất trực',        bg: '#fef2f2', fg: '#dc2626', bd: '#fecaca', perm: 'xuat_truc',    ft: 'xuat_truc' },
+    { id: 'btnShowExportMonth',     label: '📅 Xuất tháng',       bg: '#eff6ff', fg: '#1d4ed8', bd: '#bfdbfe', perm: 'xuat_thang',   ft: 'xuat_thang' },
+    { id: 'btnShowBaoCao',          label: '📊 Báo cáo công',     bg: '#f5f3ff', fg: '#7c3aed', bd: '#ddd6fe', perm: 'bao_cao',      ft: 'bao_cao' },
+    { id: 'btnShowGbReport',        label: '📈 BC Giao ban',      bg: '#e0f2fe', fg: '#0369a1', bd: '#7dd3fc', perm: 'bao_cao',      ft: 'bao_cao' },
+    { id: 'btnShowNhatKy',          label: '📜 Nhật ký',          bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'nhat_ky',      ft: 'nhat_ky',        auth: true },
+    { id: 'btnGiayPhep',            label: '📝 Giấy phép nghỉ',   bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'gp_any',       ft: 'nghi_phep',      auth: true },
+    { id: 'btnPhep',                label: '🏖️ Phép năm',         bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'phep',         ft: 'nghi_phep',      auth: true },
+    { id: 'btnThongBao',            label: '📢 Thông báo',        bg: '#fffbeb', fg: '#b45309', bd: '#fde68a', perm: 'thong_bao',    ft: 'hdr_thong_bao',  auth: true },
+    { id: 'btnToggleBulk',          label: '⚡ Chấm nhanh',       bg: '#dbeafe', fg: '#1e40af', bd: '#bfdbfe', perm: 'cham_cong',    ft: 'cham_nhanh',     auth: true },
 ];
-let pinnedToolsKhoa = (() => { try { const a = JSON.parse(localStorage.getItem('pinned_tools') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
-let mainToolsKhoa = (() => { try { const a = JSON.parse(localStorage.getItem('main_tools') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+const LEGACY_PIN_MAP = {
+    'ccdd:tracuu':   ['btnCcTraCuu'],
+    'ccdd:congcu':   ['btnCcCongCu'],
+    'ccdd:chandoan': ['btnCcChanDoan'],
+    'ccdd:ontap':    ['btnCcOnTap'],
+    'ccdd:cme':      ['btnCcCme'],
+    'ccdd:bieumau':  ['btnCcBieuMau'],
+    'btnShowCongCuDd': ['btnCcTraCuu', 'btnCcCongCu', 'btnCcChanDoan', 'btnCcOnTap', 'btnCcCme', 'btnCcBieuMau'],
+};
+function normalizePinList(arr) {
+    const out = [], seen = new Set();
+    (Array.isArray(arr) ? arr : []).forEach(raw => {
+        const mapped = LEGACY_PIN_MAP[raw] || [raw];
+        mapped.forEach(id => { if (id && !seen.has(id)) { seen.add(id); out.push(id); } });
+    });
+    return out;
+}
+function loadJsonArr(key) { try { const a = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+let pinnedToolsKhoa = normalizePinList(loadJsonArr('pinned_tools'));
+let mainToolsKhoa = normalizePinList(loadJsonArr('main_tools'));
+let toolsOrderKhoa = normalizePinList(loadJsonArr('tools_order_d1'));
+
+function applyCustomOrder(ids, orderKey) {
+    const pref = normalizePinList(loadJsonArr(orderKey));
+    if (!pref.length) return ids.slice();
+    const pos = new Map();
+    pref.forEach((id, i) => pos.set(id, i));
+    return ids.slice().sort((a, b) => {
+        const pa = pos.has(a) ? pos.get(a) : 9999;
+        const pb = pos.has(b) ? pos.get(b) : 9999;
+        return pa !== pb ? pa - pb : ids.indexOf(a) - ids.indexOf(b);
+    });
+}
 
 function canShowPinnedTool(it) {
     if (!it) return false;
     if (it.ft && document.body.classList.contains('ft-off-' + it.ft)) return false;
+    if (it.perm === 'cong_cu_dd' && document.body.classList.contains('ft-off-tool_cong_cu_dd')) return false;
     if (it.auth && !isLoggedIn()) return false;
     if (!isLoggedIn()) return true;
     if (isAdminActive()) return true;
@@ -2672,61 +2717,210 @@ function canShowPinnedTool(it) {
     return hasPerm(it.perm);
 }
 
-function buildPinnedButtonsHtml(ids, place) {
+function buildPinnedButtonsHtml(ids, place, orderKey) {
     const byId = {}; PINNABLE_TOOLS.forEach(x => { byId[x.id] = x; });
-    const vis = (Array.isArray(ids) ? ids : []).map(id => byId[id]).filter(it => it && canShowPinnedTool(it));
-    return vis.map(it => `<button type="button" class="pinned-tool-btn" data-pin-target="${escAttr(it.id)}" data-pin-place="${place}" style="background:${it.bg}; color:${it.fg}; border-color:${it.bd};" title="Mở nhanh ${escAttr(it.label)}">${esc(it.label)}</button>`).join('');
+    const ordered = applyCustomOrder(normalizePinList(ids), orderKey);
+    const vis = ordered.map(id => byId[id]).filter(it => it && canShowPinnedTool(it));
+    return vis.map(it => `<button type="button" class="pinned-tool-btn" data-pin-target="${escAttr(it.id)}" data-pin-place="${place}" style="background:${it.bg}; color:${it.fg}; border-color:${it.bd};" title="Mở nhanh ${escAttr(it.label)} (kéo thả để đổi vị trí)">${esc(it.label)}</button>`).join('');
 }
 
 function renderPinnedToolsBar(footOpt, mainOpt) {
     const footBar = document.getElementById('pinnedToolsBar');
-    if (footBar) footBar.innerHTML = buildPinnedButtonsHtml(Array.isArray(footOpt) ? footOpt : (pinnedToolsKhoa || []), 'foot');
+    if (footBar) footBar.innerHTML = buildPinnedButtonsHtml(Array.isArray(footOpt) ? footOpt : (pinnedToolsKhoa || []), 'foot', 'pinned_tools_order_v1');
     const mainBar = document.getElementById('mainQuickToolsBar');
-    if (mainBar) mainBar.innerHTML = buildPinnedButtonsHtml(Array.isArray(mainOpt) ? mainOpt : (mainToolsKhoa || []), 'main');
+    if (mainBar) mainBar.innerHTML = buildPinnedButtonsHtml(Array.isArray(mainOpt) ? mainOpt : (mainToolsKhoa || []), 'main', 'main_tools_order_v1');
     if (typeof syncBottomPadding === 'function') setTimeout(syncBottomPadding, 20);
+}
+
+// ===== BỘ KÉO THẢ (DRAG & DROP) HỖ TRỢ CẢ CHUỘT & CẢM ỨNG CHO MỌI THANH MENU =====
+function makeSortableContainer(container, opts) {
+    if (!container || container.dataset.dndInit === '1') return;
+    container.dataset.dndInit = '1';
+    const itemSel = opts.itemSelector;
+    const handleSel = opts.handleSelector || '';
+    let dragEl = null, ghost = null, startX = 0, startY = 0, offX = 0, offY = 0;
+    let pointerId = null, holdTimer = null, pendingEl = null, active = false;
+    let suppressClickUntil = 0, lastSwapTs = 0;
+
+    container.addEventListener('click', (e) => {
+        if (Date.now() < suppressClickUntil) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    }, true);
+
+    function startDrag(el, clientX, clientY) {
+        if (active) return;
+        active = true;
+        dragEl = el;
+        const r = el.getBoundingClientRect();
+        offX = clientX - r.left;
+        offY = clientY - r.top;
+        ghost = el.cloneNode(true);
+        ghost.classList.add('dnd-ghost');
+        ghost.style.width = r.width + 'px';
+        ghost.style.height = r.height + 'px';
+        ghost.style.left = r.left + 'px';
+        ghost.style.top = r.top + 'px';
+        document.body.appendChild(ghost);
+        dragEl.classList.add('dnd-dragging');
+        if (navigator.vibrate) { try { navigator.vibrate(18); } catch (e) {} }
+    }
+
+    function onMove(e) {
+        if (pointerId !== null && e.pointerId !== pointerId) return;
+        const cx = e.clientX, cy = e.clientY;
+        if (!active) {
+            if (!pendingEl) return;
+            const dx = cx - startX, dy = cy - startY;
+            if (e.pointerType === 'touch' && !opts.instant?.() && !(handleSel && e.target.closest?.(handleSel))) {
+                if (Math.hypot(dx, dy) > 8) { clearTimeout(holdTimer); holdTimer = null; cleanup(false); }
+                return;
+            }
+            if (Math.hypot(dx, dy) >= 7) {
+                clearTimeout(holdTimer); holdTimer = null;
+                startDrag(pendingEl, cx, cy);
+            } else {
+                return;
+            }
+        }
+        if (e.cancelable) e.preventDefault();
+        if (ghost) {
+            ghost.style.left = (cx - offX) + 'px';
+            ghost.style.top = (cy - offY) + 'px';
+        }
+        const now = Date.now();
+        if (now - lastSwapTs < 45) return;
+        const siblings = [...container.querySelectorAll(itemSel)].filter(el => el !== dragEl && el.offsetParent !== null);
+        for (const sib of siblings) {
+            const sr = sib.getBoundingClientRect();
+            if (cx >= sr.left && cx <= sr.right && cy >= sr.top && cy <= sr.bottom) {
+                const pos = dragEl.compareDocumentPosition(sib);
+                if (pos & Node.DOCUMENT_POSITION_FOLLOWING) {
+                    sib.after(dragEl);
+                } else {
+                    sib.before(dragEl);
+                }
+                lastSwapTs = now;
+                break;
+            }
+        }
+    }
+
+    function cleanup(commit) {
+        clearTimeout(holdTimer); holdTimer = null;
+        window.removeEventListener('pointermove', onMove, { passive: false });
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onCancel);
+        if (ghost) { ghost.remove(); ghost = null; }
+        const wasActive = active;
+        if (dragEl) dragEl.classList.remove('dnd-dragging');
+        dragEl = null; pendingEl = null; pointerId = null; active = false;
+        if (wasActive) {
+            suppressClickUntil = Date.now() + 300;
+            if (commit && typeof opts.onReorder === 'function') {
+                const ids = [...container.querySelectorAll(itemSel)].map(el => opts.getId(el)).filter(Boolean);
+                opts.onReorder(ids);
+            }
+        }
+    }
+    function onUp(e) { if (pointerId === null || e.pointerId === pointerId) cleanup(true); }
+    function onCancel() { cleanup(false); }
+
+    container.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (handleSel && !e.target.closest(handleSel)) return;
+        if (!handleSel && e.target.closest('input, select, textarea')) return;
+        const item = e.target.closest(itemSel);
+        if (!item || !container.contains(item)) return;
+        pendingEl = item;
+        pointerId = e.pointerId;
+        startX = e.clientX; startY = e.clientY;
+        const isImmediateTouch = e.pointerType === 'touch' && (!!handleSel || !!opts.instant?.());
+        if (isImmediateTouch) {
+            startDrag(item, startX, startY);
+        } else if (e.pointerType === 'touch') {
+            holdTimer = setTimeout(() => { if (pendingEl === item) startDrag(item, startX, startY); }, 230);
+        }
+        window.addEventListener('pointermove', onMove, { passive: false });
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onCancel);
+    });
+}
+
+// Áp dụng thứ tự cho Menu Công cụ (#toolsBar)
+const DEFAULT_TOOLS_ORDER = [...document.querySelectorAll('#toolsBar > .btn-tool')].map(el => el.id).filter(Boolean);
+function applyToolsBarOrder(orderList) {
+    const bar = document.getElementById('toolsBar'); if (!bar) return;
+    const saved = Array.isArray(orderList) && orderList.length
+        ? normalizePinList(orderList)
+        : (loadJsonArr('tools_order_v1').length ? normalizePinList(loadJsonArr('tools_order_v1')) : toolsOrderKhoa);
+    const ordered = saved.length ? saved : DEFAULT_TOOLS_ORDER;
+    const map = {};
+    [...bar.querySelectorAll(':scope > .btn-tool')].forEach(el => { if (el.id) map[el.id] = el; });
+    ordered.forEach(id => { if (map[id]) { bar.appendChild(map[id]); delete map[id]; } });
+    DEFAULT_TOOLS_ORDER.forEach(id => { if (map[id]) { bar.appendChild(map[id]); delete map[id]; } });
+    Object.values(map).forEach(el => bar.appendChild(el));
 }
 
 function handlePinnedToolClick(e) {
     const b = e.target.closest('button[data-pin-target]'); if (!b) return;
     const tid = b.dataset.pinTarget || '';
-    if (tid.startsWith('ccdd:')) {
-        if (typeof window.openCongCuTraCuu === 'function') window.openCongCuTraCuu(tid.slice(5));
-        return;
-    }
-    if (tid === 'btnShowCongCuDd') {
-        e.stopPropagation();
-        const pop = document.getElementById('ccddPinPop');
-        if (!pop) return;
-        const willOpen = !pop.classList.contains('open');
-        pop.classList.toggle('open', willOpen);
-        if (willOpen) {
-            const r = b.getBoundingClientRect();
-            const pw = Math.min(320, window.innerWidth - 20);
-            const left = Math.max(10, Math.min(r.left, window.innerWidth - pw - 10));
-            pop.style.left = left + 'px';
-            if (b.dataset.pinPlace === 'main') {
-                pop.style.bottom = 'auto';
-                pop.style.top = Math.min(window.innerHeight - 210, r.bottom + 8) + 'px';
-            } else {
-                pop.style.top = 'auto';
-                pop.style.bottom = (window.innerHeight - r.top + 8) + 'px';
-            }
-        }
-        return;
-    }
     const target = document.getElementById(tid);
     if (target) target.click();
 }
 document.getElementById('pinnedToolsBar')?.addEventListener('click', handlePinnedToolClick);
 document.getElementById('mainQuickToolsBar')?.addEventListener('click', handlePinnedToolClick);
 
+makeSortableContainer(document.getElementById('pinnedToolsBar'), {
+    itemSelector: '.pinned-tool-btn',
+    getId: (el) => el.dataset.pinTarget || '',
+    onReorder: (ids) => {
+        try { localStorage.setItem('pinned_tools_order_v1', JSON.stringify(ids)); } catch (e) {}
+    },
+});
+makeSortableContainer(document.getElementById('mainQuickToolsBar'), {
+    itemSelector: '.pinned-tool-btn',
+    getId: (el) => el.dataset.pinTarget || '',
+    onReorder: (ids) => {
+        try { localStorage.setItem('main_tools_order_v1', JSON.stringify(ids)); } catch (e) {}
+    },
+});
+makeSortableContainer(document.getElementById('toolsBar'), {
+    itemSelector: '.btn-tool',
+    instant: () => !!document.getElementById('toolsBar')?.classList.contains('sorting'),
+    getId: (el) => el.id || '',
+    onReorder: (ids) => {
+        try { localStorage.setItem('tools_order_v1', JSON.stringify(ids)); } catch (e) {}
+    },
+});
+document.getElementById('btnSortToolsMenu')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const bar = document.getElementById('toolsBar'), btn = document.getElementById('btnSortToolsMenu');
+    if (!bar || !btn) return;
+    const on = !bar.classList.contains('sorting');
+    bar.classList.toggle('sorting', on);
+    btn.classList.toggle('on', on);
+    btn.textContent = on ? '✓ Xong' : '⇄ Sắp xếp';
+});
+document.getElementById('btnResetToolsOrder')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    try { localStorage.removeItem('tools_order_v1'); } catch (ex) {}
+    applyToolsBarOrder(toolsOrderKhoa.length ? toolsOrderKhoa : DEFAULT_TOOLS_ORDER);
+});
+applyToolsBarOrder();
+
 function renderAdminPinnedList() {
     const box = document.getElementById('adminPinnedList'); if (!box) return;
     const fSet = new Set(pinnedToolsKhoa || []);
     const mSet = new Set(mainToolsKhoa || []);
-    box.innerHTML = PINNABLE_TOOLS.map(it => {
+    const refOrder = [...new Set([...(toolsOrderKhoa || []), ...(mainToolsKhoa || []), ...(pinnedToolsKhoa || []), ...PINNABLE_TOOLS.map(x => x.id)])];
+    const byId = {}; PINNABLE_TOOLS.forEach(x => { byId[x.id] = x; });
+    const orderedItems = refOrder.map(id => byId[id]).filter(Boolean);
+    box.innerHTML = orderedItems.map(it => {
         const onM = mSet.has(it.id), onF = fSet.has(it.id);
-        return `<div class="pin-row${onM || onF ? ' on' : ''}">
+        return `<div class="pin-row${onM || onF ? ' on' : ''}" data-pin-id="${escAttr(it.id)}">
+            <span class="pin-drag" title="Kéo thả để đổi thứ tự">⠿</span>
             <span class="pin-row-lbl" title="${escAttr(it.label)}">${esc(it.label)}</span>
             <span class="pin-row-chks">
                 <label class="${onM ? 'on-m' : ''}" title="Hiển thị trên Màn hình chính"><input type="checkbox" class="pin-main-chk" value="${escAttr(it.id)}"${onM ? ' checked' : ''}> MH chính</label>
@@ -2734,12 +2928,24 @@ function renderAdminPinnedList() {
             </span>
         </div>`;
     }).join('');
+    makeSortableContainer(box, {
+        itemSelector: '.pin-row',
+        handleSelector: '.pin-drag',
+        getId: (el) => el.dataset.pinId || '',
+        onReorder: () => {
+            renderPinnedToolsBar(collectPinnedToolsFromAdmin(), collectMainToolsFromAdmin());
+            applyToolsBarOrder(collectToolsOrderFromAdmin());
+        },
+    });
 }
 function collectPinnedToolsFromAdmin() {
     return [...document.querySelectorAll('#adminPinnedList input.pin-chk:checked')].map(cb => cb.value);
 }
 function collectMainToolsFromAdmin() {
     return [...document.querySelectorAll('#adminPinnedList input.pin-main-chk:checked')].map(cb => cb.value);
+}
+function collectToolsOrderFromAdmin() {
+    return [...document.querySelectorAll('#adminPinnedList .pin-row')].map(r => r.dataset.pinId).filter(Boolean);
 }
 function syncPinRowClasses() {
     document.querySelectorAll('#adminPinnedList .pin-row').forEach(row => {
@@ -2756,7 +2962,7 @@ document.getElementById('adminPinnedList')?.addEventListener('change', (e) => {
     renderPinnedToolsBar(collectPinnedToolsFromAdmin(), collectMainToolsFromAdmin());
 });
 document.getElementById('pinPresetCommon')?.addEventListener('click', () => {
-    const common = new Set(['btnShowLichTruc', 'btnShowThietBi', 'btnShowBaoCaoBenh', 'btnShowCongCuDd', 'btnShowPhanGiuongNgay']);
+    const common = new Set(['btnShowLichTruc', 'btnShowThietBi', 'btnShowBaoCaoBenh', 'btnCcTraCuu', 'btnCcCongCu', 'btnCcCme']);
     document.querySelectorAll('#adminPinnedList input.pin-chk').forEach(cb => { cb.checked = common.has(cb.value); });
     syncPinRowClasses();
     renderPinnedToolsBar(collectPinnedToolsFromAdmin(), collectMainToolsFromAdmin());
@@ -3211,6 +3417,7 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
         uiFeatures: JSON.stringify(collectUiFeaturesFromAdmin()),
         pinnedTools: JSON.stringify(collectPinnedToolsFromAdmin()),
         mainTools: JSON.stringify(collectMainToolsFromAdmin()),
+        toolsOrder: JSON.stringify(collectToolsOrderFromAdmin()),
         user: loggedUser, token: loggedToken 
     });
     
@@ -3226,7 +3433,7 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
         localStorage.setItem('roles_bs_kb', rolesBsKbKhoa); localStorage.setItem('roles_bs_tk', rolesBsTkKhoa);
         localStorage.setItem('roles_bs_no_cchn', rolesBsNoCchnKhoa); localStorage.setItem('bs_no_cchn_names', JSON.stringify(bsNoCchnNamesKhoa));
         localStorage.setItem('roles_dd_cs', rolesDdCsKhoa); localStorage.setItem('roles_dd_hc', rolesDdHcKhoa); localStorage.setItem('roles_dd_pt', rolesDdPtKhoa);
-        uiFeaturesKhoa = collectUiFeaturesFromAdmin(); localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); pinnedToolsKhoa = collectPinnedToolsFromAdmin(); localStorage.setItem('pinned_tools', JSON.stringify(pinnedToolsKhoa)); mainToolsKhoa = collectMainToolsFromAdmin(); localStorage.setItem('main_tools', JSON.stringify(mainToolsKhoa)); applyUiFeatures(uiFeaturesKhoa);
+        uiFeaturesKhoa = collectUiFeaturesFromAdmin(); localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); pinnedToolsKhoa = collectPinnedToolsFromAdmin(); localStorage.setItem('pinned_tools', JSON.stringify(pinnedToolsKhoa)); mainToolsKhoa = collectMainToolsFromAdmin(); localStorage.setItem('main_tools', JSON.stringify(mainToolsKhoa)); toolsOrderKhoa = collectToolsOrderFromAdmin(); localStorage.setItem('tools_order_d1', JSON.stringify(toolsOrderKhoa)); try { localStorage.removeItem('pinned_tools_order_v1'); localStorage.removeItem('main_tools_order_v1'); localStorage.removeItem('tools_order_v1'); } catch (e) {} applyToolsBarOrder(toolsOrderKhoa); applyUiFeatures(uiFeaturesKhoa);
         const _tr = collectTrucRieng(); setTrucRiengFromServer(_tr.names, _tr.notes); if (typeof refreshDoiTruc === 'function') refreshDoiTruc();
         
         document.getElementById('adminMsg').textContent = res.message; document.getElementById('adminMsg').style.color = '#16a34a'; 
@@ -3243,7 +3450,7 @@ document.getElementById('adminFeatureList')?.addEventListener('change', (e) => {
         applyUiFeatures(collectUiFeaturesFromAdmin());
     };
     document.getElementById('ftPresetAll')?.addEventListener('click', () => applyPreset([]));
-    document.getElementById('ftPresetBasic')?.addEventListener('click', () => applyPreset(['hdr_xep_lich', 'hdr_thong_bao', 'giao_ban', 'tool_lich_truc', 'tool_may_moc', 'tool_bc_benh', 'tool_cong_cu_dd', 'phan_giuong', 'xuat_truc', 'bao_cao', 'nhat_ky', 'nghi_phep']));
+    document.getElementById('ftPresetBasic')?.addEventListener('click', () => applyPreset(['hdr_xep_lich', 'hdr_thong_bao', 'giao_ban', 'tool_lich_truc', 'tool_may_moc', 'tool_bc_benh', 'tool_cc_tracuu', 'tool_cc_congcu', 'tool_cc_chandoan', 'tool_cc_ontap', 'tool_cc_cme', 'tool_cc_bieumau', 'phan_giuong', 'xuat_truc', 'bao_cao', 'nhat_ky', 'nghi_phep']));
 })();
 
 document.getElementById('btnChangePw')?.addEventListener('click', async function() {
@@ -3740,8 +3947,9 @@ async function apiFetch(method, action, params={}) {
             rolesDdPtKhoa = res.rolesDdPt || 'PTĐD'; localStorage.setItem('roles_dd_pt', rolesDdPtKhoa);
             if (Array.isArray(res.trucRiengNames)) setTrucRiengFromServer(res.trucRiengNames, res.trucRiengNotes || {});
             if (res.uiFeatures && typeof res.uiFeatures === 'object' && !Array.isArray(res.uiFeatures)) { uiFeaturesKhoa = res.uiFeatures; localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); }
-            if (Array.isArray(res.pinnedTools)) { pinnedToolsKhoa = res.pinnedTools; localStorage.setItem('pinned_tools', JSON.stringify(pinnedToolsKhoa)); }
-            if (Array.isArray(res.mainTools)) { mainToolsKhoa = res.mainTools; localStorage.setItem('main_tools', JSON.stringify(mainToolsKhoa)); }
+            if (Array.isArray(res.pinnedTools)) { pinnedToolsKhoa = normalizePinList(res.pinnedTools); localStorage.setItem('pinned_tools', JSON.stringify(pinnedToolsKhoa)); }
+            if (Array.isArray(res.mainTools)) { mainToolsKhoa = normalizePinList(res.mainTools); localStorage.setItem('main_tools', JSON.stringify(mainToolsKhoa)); }
+            if (Array.isArray(res.toolsOrder)) { toolsOrderKhoa = normalizePinList(res.toolsOrder); localStorage.setItem('tools_order_d1', JSON.stringify(toolsOrderKhoa)); applyToolsBarOrder(); }
             applyUiFeatures(uiFeaturesKhoa);
             
             updateDateDisplay(today); loadedDay = today; processDayData(res.data || res.dayData, res.sheetName, res.sheetGid, res.isLocked24h, lockInfoOf(res));
@@ -5684,6 +5892,11 @@ function syncBottomPadding() {
     if (bc && mc) mc.style.paddingBottom = Math.max(72, bc.offsetHeight + 16) + 'px';
 }
 function setToolsOpen(open) {
+    if (!open) {
+        const b = document.getElementById('toolsBar'), sb = document.getElementById('btnSortToolsMenu');
+        if (b) b.classList.remove('sorting');
+        if (sb) { sb.classList.remove('on'); sb.textContent = '⇄ Sắp xếp'; }
+    }
     const bar = document.getElementById('toolsBar'); if (!bar) return;
     bar.classList.toggle('collapsed', !open);
     ['btnToggleTools', 'btnToggleToolsMini'].forEach(id => {
@@ -5703,9 +5916,13 @@ function setToolsOpen(open) {
 });
 document.getElementById('btnCloseToolsMenu')?.addEventListener('click', () => setToolsOpen(false));
 document.getElementById('toolsBar')?.addEventListener('click', (e) => {
-    if (e.target.closest('#btnShowCongCuDd')) return;   // nút này xổ ra 6 mục con bên dưới
-    if (e.target.closest('.btn-tool, .ccdd-sub-btn')) setToolsOpen(false);   // chọn xong công cụ tự đóng menu xổ lên
-});
+    const bar = document.getElementById('toolsBar');
+    if (bar && bar.classList.contains('sorting')) {
+        if (e.target.closest('.btn-tool')) { e.preventDefault(); e.stopPropagation(); }
+        return;
+    }
+    if (e.target.closest('.btn-tool')) setToolsOpen(false);   // chọn xong công cụ tự đóng menu xổ lên
+}, true);
 document.addEventListener('click', (e) => {
     const bar = document.getElementById('toolsBar');
     if (!bar || bar.classList.contains('collapsed')) return;
@@ -17053,21 +17270,6 @@ window.makeQrImgSrc = function (text, pxSize) {
 }
 </style>
 
-<div id="ccddPinPop" role="menu" aria-label="Công cụ tính toán tra cứu">
-    <div class="ccdd-pin-head">
-        <span>🧮 Công cụ tính toán tra cứu</span>
-        <button type="button" id="ccddPinClose" style="border:none; background:#f0fdfa; color:#0f766e; width:22px; height:22px; border-radius:6px; font-weight:800; cursor:pointer; line-height:1;">✕</button>
-    </div>
-    <div class="ccdd-pin-grid">
-        <button type="button" class="ccdd-sub-btn" data-ccdd-sub="tracuu">🔎 Tra cứu</button>
-        <button type="button" class="ccdd-sub-btn" data-ccdd-sub="congcu">🧮 Công cụ tính</button>
-        <button type="button" class="ccdd-sub-btn" data-ccdd-sub="chandoan">📋 Chẩn đoán ĐD</button>
-        <button type="button" class="ccdd-sub-btn" data-ccdd-sub="ontap">📚 Ôn tập</button>
-        <button type="button" class="ccdd-sub-btn" data-ccdd-sub="cme">🎓 Quản lý CME</button>
-        <button type="button" class="ccdd-sub-btn" data-ccdd-sub="bieumau">🖨️ Biểu mẫu in</button>
-    </div>
-</div>
-
 <div id="ccddModal" class="print-modal-overlay" style="display:none; z-index:359;">
   <div class="print-modal ccdd-shell">
     <div class="ccdd-topbar">
@@ -17077,6 +17279,9 @@ window.makeQrImgSrc = function (text, pxSize) {
         <button type="button" class="ccdd-topbar-btn ccdd-qbtn" data-ccdd-go="congcu" title="Mở nhanh Công cụ tính thang điểm lâm sàng">🧮 Công cụ tính</button>
         <button type="button" class="ccdd-topbar-btn ccdd-qbtn" data-ccdd-go="tracuu" title="Mở nhanh Tra cứu thông tư &amp; phản vệ">🔎 Tra cứu</button>
         <button type="button" class="ccdd-topbar-btn ccdd-qbtn" data-ccdd-go="chandoan" title="Mở nhanh Chẩn đoán điều dưỡng (ICD-10)">📋 Chẩn đoán ĐD</button>
+        <button type="button" class="ccdd-topbar-btn ccdd-qbtn" data-ccdd-go="ontap" title="Mở nhanh Ôn tập &amp; Trắc nghiệm">📚 Ôn tập</button>
+        <button type="button" class="ccdd-topbar-btn ccdd-qbtn" data-ccdd-go="cme" title="Mở nhanh Quản lý CME">🎓 CME</button>
+        <button type="button" class="ccdd-topbar-btn ccdd-qbtn" data-ccdd-go="bieumau" title="Mở nhanh Biểu mẫu in">🖨️ Biểu mẫu</button>
         <a id="ccddBtnNewTab" class="ccdd-topbar-btn" href="./congcuddkhoacc.html" target="_blank" rel="noopener" title="Mở ở tab trình duyệt riêng">↗️ Tab riêng</a>
         <button type="button" id="ccddBtnClose" class="ccdd-topbar-btn" style="background:rgba(0,0,0,.22);">✖ Đóng</button>
       </div>
@@ -17116,34 +17321,12 @@ window.makeQrImgSrc = function (text, pxSize) {
     if (modal) modal.style.display = 'none';
   }
   window.openCongCuTraCuu = openCcddModal;
-  $('btnShowCongCuDd')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const sub = $('ccddSubMenu'), arr = $('ccddSubArr');
-    if (!sub) { openCcddModal(''); return; }
-    const on = !sub.classList.contains('open');
-    sub.classList.toggle('open', on);
-    $('btnShowCongCuDd').setAttribute('aria-expanded', on ? 'true' : 'false');
-    if (arr) arr.textContent = on ? '▴' : '▾';
-  });
-  $('ccddSubMenu')?.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-ccdd-sub]');
-    if (!b) return;
-    $('ccddSubMenu').classList.remove('open');
-    if ($('ccddSubArr')) $('ccddSubArr').textContent = '▾';
-    openCcddModal(b.dataset.ccddSub);
-  });
-  $('ccddPinPop')?.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-ccdd-sub]');
-    if (!b) return;
-    $('ccddPinPop').classList.remove('open');
-    openCcddModal(b.dataset.ccddSub);
-  });
-  $('ccddPinClose')?.addEventListener('click', () => $('ccddPinPop')?.classList.remove('open'));
-  document.addEventListener('click', (e) => {
-    const pop = $('ccddPinPop');
-    if (pop && pop.classList.contains('open') && !e.target.closest('#ccddPinPop, button[data-pin-target="btnShowCongCuDd"]')) {
-      pop.classList.remove('open');
-    }
+  ['btnCcTraCuu', 'btnCcCongCu', 'btnCcChanDoan', 'btnCcOnTap', 'btnCcCme', 'btnCcBieuMau'].forEach((id) => {
+    $(id)?.addEventListener('click', function () {
+      const bar = $('toolsBar');
+      if (bar && bar.classList.contains('sorting')) return;
+      openCcddModal(this.dataset.ccddSub || '');
+    });
   });
   $('ccddBtnClose')?.addEventListener('click', closeCcddModal);
   $('ccddModal')?.addEventListener('click', (e) => {
@@ -17159,7 +17342,7 @@ window.makeQrImgSrc = function (text, pxSize) {
   };
   function checkCcddHash() {
     const h = String(location.hash || '');
-    const m = h.match(/^#(congcuddkhoacc|congcu|tracuu|chandoan)(?::([a-z0-9_-]+))?$/i);
+    const m = h.match(/^#(congcuddkhoacc|congcu|tracuu|chandoan|ontap|cme|bieumau)(?::([a-z0-9_-]+))?$/i);
     if (m) openCcddModal(m[2] || (m[1].toLowerCase() === 'congcuddkhoacc' ? '' : m[1].toLowerCase()));
   }
   window.addEventListener('hashchange', checkCcddHash);
