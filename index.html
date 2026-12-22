@@ -19678,12 +19678,25 @@ window.makeQrImgSrc = function (text, pxSize) {
     if (!inp || inp.id === 'ngay' || inp.disabled || inp.readOnly || inp.dataset.nativeDate === '1') return;
     e.preventDefault();
   }, true);
+  let tStart = null;
   document.addEventListener('touchstart', (e) => {
     const inp = e.target && e.target.closest ? e.target.closest('input[type="date"]') : null;
-    if (!inp || inp.id === 'ngay' || inp.disabled || inp.readOnly || inp.dataset.nativeDate === '1') return;
+    if (!inp || inp.id === 'ngay' || inp.disabled || inp.readOnly || inp.dataset.nativeDate === '1' || !e.touches || !e.touches.length) {
+      tStart = null; return;
+    }
+    tStart = { inp, x: e.touches[0].clientX, y: e.touches[0].clientY, moved: false };
+  }, { capture: true, passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!tStart || !e.touches || !e.touches.length) return;
+    if (Math.hypot(e.touches[0].clientX - tStart.x, e.touches[0].clientY - tStart.y) > 10) tStart.moved = true;
+  }, { capture: true, passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (!tStart) return;
+    const st = tStart; tStart = null;
+    if (st.moved) return;
     if (e.cancelable) e.preventDefault();
-    try { inp.blur(); } catch (ex) {}
-    openLunarPicker(inp, inp);
+    try { st.inp.blur(); } catch (ex) {}
+    openLunarPicker(st.inp, st.inp);
   }, { capture: true, passive: false });
   document.addEventListener('click', handleDateTrigger, true);
   document.addEventListener('keydown', (e) => {
