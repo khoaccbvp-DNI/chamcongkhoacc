@@ -9294,7 +9294,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const adj = {};
         Object.keys(xlAdjCache).forEach(k => {
             const e = xlAdjCache[k];
-            if (e && e.ok && e.nhom === xl.nhom) adj[k] = { grid: e.grid, dirty: !!e.dirty };
+            if (e && e.ok && e.nhom === xlEffNhom()) adj[k] = { grid: e.grid, dirty: !!e.dirty };
         });
         return JSON.stringify({ grid: xl.grid, mainDirty: !!xl.mainDirty, adj });
     }
@@ -11804,10 +11804,10 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         const y = xl.thang.slice(0, 4), m = xl.thang.slice(5, 7), wx = month ? { pre: [], post: [] } : xlWeekExt(seg), w0 = wx.pre[0], w1 = wx.post[wx.post.length - 1];
         const ky = month ? 'THÁNG ' + m + '/' + y : `TỪ ${p2(w0 ? w0.d : seg[0])}/${p2(w0 ? w0.m : +m)}/${w0 ? w0.y : y} ĐẾN ${p2(w1 ? w1.d : seg[1])}/${p2(w1 ? w1.m : +m)}/${w1 ? w1.y : y}`;
         const box = document.createElement('div');
-        box.innerHTML = `<h2>LỊCH TRỰC ${xl.nhom === 'BS' ? 'BÁC SĨ' : 'ĐIỀU DƯỠNG'}<br>${ky}</h2>`;
+        box.innerHTML = `<h2>${xl.dp ? 'LỊCH TRỰC DỰ PHÒNG ' : 'LỊCH TRỰC '}${xl.nhom === 'BS' ? 'BÁC SĨ' : 'ĐIỀU DƯỠNG'}<br>${ky}</h2>`;
         box.appendChild(table);
         box.insertAdjacentHTML('beforeend', '<div class="zalo-shot-note">24: trực 24h · N: ngày 12h · Đ: đêm 12h · P: nghỉ phép</div>');
-        chupLichGuiZalo(this, box, month ? 1220 : 760, 'LichTruc_' + xl.nhom + '_' + xl.thang + (month ? '' : '_tuan' + (xl.seg + 1)) + '.png');
+        chupLichGuiZalo(this, box, month ? 1220 : 760, (xl.dp ? 'LichTrucDuPhong_' : 'LichTruc_') + xl.nhom + '_' + xl.thang + (month ? '' : '_tuan' + (xl.seg + 1)) + '.png');
     });
     $('xlPrint')?.addEventListener('click', function () {
         if (!$('xlGrid').children.length || !xl.staff.length) { say('Lịch chưa tải xong hoặc chưa có nhân viên', true); return; }
@@ -11835,11 +11835,11 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         }
         table.className = 'nd-tbl' + (month ? ' nd-compact' : '');
         window.ndOpenPrint({
-            title: 'BẢNG PHÂN CÔNG LỊCH TRỰC ' + nhomLbl,
+            title: (xl.dp ? 'BẢNG PHÂN CÔNG LỊCH TRỰC DỰ PHÒNG ' : 'BẢNG PHÂN CÔNG LỊCH TRỰC ') + nhomLbl,
             subtitle: sub,
-            soPrefix: 'LT',
+            soPrefix: xl.dp ? 'LTDP' : 'LT',
             orient: 'landscape',
-            fileName: `LichTruc_${xl.nhom}_${xl.thang}`,
+            fileName: `${xl.dp ? 'LichTrucDuPhong' : 'LichTruc'}_${xl.nhom}_${xl.thang}`,
             bodyHtml: table.outerHTML + extra,
         });
     });
@@ -19678,6 +19678,13 @@ window.makeQrImgSrc = function (text, pxSize) {
     if (!inp || inp.id === 'ngay' || inp.disabled || inp.readOnly || inp.dataset.nativeDate === '1') return;
     e.preventDefault();
   }, true);
+  document.addEventListener('touchstart', (e) => {
+    const inp = e.target && e.target.closest ? e.target.closest('input[type="date"]') : null;
+    if (!inp || inp.id === 'ngay' || inp.disabled || inp.readOnly || inp.dataset.nativeDate === '1') return;
+    if (e.cancelable) e.preventDefault();
+    try { inp.blur(); } catch (ex) {}
+    openLunarPicker(inp, inp);
+  }, { capture: true, passive: false });
   document.addEventListener('click', handleDateTrigger, true);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && pop.classList.contains('open')) {

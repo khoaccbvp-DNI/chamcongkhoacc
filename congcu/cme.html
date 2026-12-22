@@ -4165,7 +4165,8 @@ async function loadAllData() {
                 loadCME(),
                 loadUsers(),
                 loadDepartments(),
-                loadAudit()
+                loadAudit(),
+                loadSettings()
             ]);
 
         }
@@ -7870,6 +7871,18 @@ async function createBulkUsers() {
    SETTINGS
    ========================================================= */
 
+async function loadSettings() {
+    if (DEMO_MODE) return;
+    try {
+        const res = await apiRequest('getSettings');
+        const d = (res && res.data) || null;
+        if (!d) return;
+        if (d.systemName && document.getElementById('settingSystemName')) document.getElementById('settingSystemName').value = d.systemName;
+        if (d.organization !== undefined && document.getElementById('settingOrganization')) document.getElementById('settingOrganization').value = d.organization;
+        if (d.description !== undefined && document.getElementById('settingDescription')) document.getElementById('settingDescription').value = d.description;
+    } catch (e) {}
+}
+
 async function saveSettings() {
 
     if (!lockButton('saveSettingsBtn')) return;
@@ -8365,7 +8378,7 @@ async function saveChangePassword() {
         }
 
 
-        await apiRequest(
+        const cpRes = await apiRequest(
             'changePassword',
             {
                 userId:
@@ -8376,6 +8389,13 @@ async function saveChangePassword() {
                 newPassword
             }
         );
+        if (cpRes && cpRes.session) {
+            currentSession = cpRes.session;
+            try { sessionStorage.setItem('cme_session', JSON.stringify(cpRes.session)); } catch (e) {}
+        }
+        if (cpRes && cpRes.chamcongToken) {
+            try { localStorage.setItem('admin_token', cpRes.chamcongToken); } catch (e) {}
+        }
 
         closeModal('changePasswordModal');
 

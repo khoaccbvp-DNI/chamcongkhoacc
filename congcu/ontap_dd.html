@@ -95,9 +95,14 @@ function login(msg){
  const go=async()=>{const gb=document.getElementById("go");gb.disabled=true;gb.textContent="Đang kiểm tra…";const u=document.getElementById("u").value.trim().toLowerCase(),p=document.getElementById("p").value;
   let a=null;
   if(SHEET_URL){
-   try{const r=await fetch(SHEET_URL+"?action=login&u="+encodeURIComponent(u)+"&p="+await hpw(u,p));const j=await r.json();
-    if(!j.ok)return login("Sai tên đăng nhập hoặc mật khẩu.");a={u,name:j.name,admin:j.admin,must:!!j.must}}
-   catch(e){return login("Không kết nối được tới hệ thống. Kiểm tra mạng rồi thử lại.")}
+   try{
+    const r=await fetch(SHEET_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"cc_cme",op:"login",username:u,password:p})});
+    const j=await r.json();
+    if(!j||!j.success||!j.user)return login((j&&j.message)||"Sai tên đăng nhập hoặc mật khẩu tài khoản Chấm công.");
+    const tok=(j.chamcongAuth&&j.chamcongAuth.token)||"";
+    if(j.chamcongAuth){try{localStorage.setItem("admin_user",j.chamcongAuth.user);localStorage.setItem("admin_token",j.chamcongAuth.token);localStorage.setItem("admin_role",j.chamcongAuth.role)}catch(ex){}}
+    a={u:j.user.username,name:j.user.fullName||j.user.username,admin:j.user.role==="admin",token:tok,must:false};
+   }catch(e){return login("Không kết nối được tới Cloudflare D1. Kiểm tra mạng rồi thử lại.")}
   }else{
    const x=ACC.find(x=>x.u===u);
    if(!x||x.h!==await sha(u+":"+p))return login("Sai tên đăng nhập hoặc mật khẩu.");a=x}
@@ -132,16 +137,22 @@ function chpw(msg,ok){
  document.getElementById("bk").onclick=f?()=>{S.user=null;login()}:start;
  const sv=document.getElementById("sv"),g=id=>document.getElementById(id).value;
  const go=async()=>{const o=f?"":g("o"),n=g("n1"),n2=g("n2");
-  if(!SHEET_URL)return chpw("Chức năng đổi mật khẩu cần kết nối Google Sheets.");
+  if(!SHEET_URL||!S.user||!S.user.token)return chpw("Cần đăng nhập tài khoản Chấm công để đổi mật khẩu.");
   if(!f&&!o)return chpw("Vui lòng nhập mật khẩu hiện tại.");
-  if(n.length<6)return chpw("Mật khẩu mới phải có ít nhất 6 ký tự.");
+  if(n.length<4)return chpw("Mật khẩu mới phải có ít nhất 4 ký tự.");
   if(n!==n2)return chpw("Hai lần nhập mật khẩu mới chưa trùng nhau.");
   if(n===o)return chpw("Mật khẩu mới phải khác mật khẩu hiện tại.");
   sv.disabled=true;sv.textContent="Đang lưu…";
-  try{const r=await fetch(SHEET_URL+"?action=changepw&u="+encodeURIComponent(S.user.u)+"&p="+await hpw(S.user.u,o)+"&n="+await hpw(S.user.u,n));const j=await r.json();
-   if(j.ok){if(f){S.user.must=false;return start()}return chpw("Đã đổi mật khẩu thành công. Lần đăng nhập sau hãy dùng mật khẩu mới.",true)}
-   chpw(j.err==="wrong"?"Mật khẩu hiện tại không đúng.":j.err==="short"?"Mật khẩu mới phải có ít nhất 6 ký tự.":"Không đổi được mật khẩu. Vui lòng thử lại.")}
-  catch(e){chpw("Không kết nối được tới hệ thống. Kiểm tra mạng rồi thử lại.")}};
+  try{
+   const r=await fetch(SHEET_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"cc_cme",op:"changePassword",user:S.user.u,token:S.user.token,currentPassword:o,newPassword:n})});
+   const j=await r.json();
+   if(j&&j.success){
+    if(j.chamcongToken){S.user.token=j.chamcongToken;try{localStorage.setItem("admin_token",j.chamcongToken)}catch(ex){}}
+    if(f){S.user.must=false;return start()}
+    return chpw("Đã đổi mật khẩu thành công trên Cloudflare D1 (áp dụng chung cho cả Chấm công & Ôn tập).",true);
+   }
+   chpw((j&&j.message)||"Không đổi được mật khẩu. Vui lòng thử lại.");
+  }catch(e){chpw("Không kết nối được tới Cloudflare D1. Kiểm tra mạng rồi thử lại.")}};
  sv.onclick=go;document.getElementById("n2").onkeydown=e=>{if(e.key==="Enter")go()};
 }
 function begin(k){const m=MODES[k];S.mode=k;S.qs=m.qs?m.qs.slice():shuf(Q).slice(0,m.n);S.ans={};S.i=0;S.t0=Date.now();S.end=S.t0+m.min*60000;
@@ -183,9 +194,11 @@ async function admin(){
  if(!rows.length&&src==="máy này")rows=lsGet();rows.sort((a,b)=>b.ts-a.ts);
  document.getElementById("st").textContent=rows.length+" lượt thi (nguồn: "+src+")";
  document.getElementById("tb").innerHTML=`<table><tr><th>Thời gian</th><th>Tài khoản</th><th>Họ tên</th><th>Điểm</th><th>Hình thức</th></tr>${rows.map(r=>`<tr><td>${esc(r.at)}</td><td>${esc(r.u)}</td><td>${esc(r.name)}</td><td>${r.score}/${r.total}</td><td>${esc(r.mode)}</td></tr>`).join("")}</table>`;
- const bt=document.getElementById("csv");bt.disabled=!rows.length||!S.dl;
+ const bt=document.getElementById("csv");bt.disabled=!rows.length;
  bt.onclick=()=>{const h="Thời gian,Tài khoản,Họ tên,Điểm,Tổng,Hình thức,Giây\n";const d="\ufeff"+h+rows.map(r=>[r.at,r.u,r.name,r.score,r.total,r.mode,r.secs].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
-  S.dl.save({filename:"ket_qua_thi.csv",data:d}).catch(()=>{})};
+  const url=URL.createObjectURL(new Blob([d],{type:"text/csv;charset=utf-8"}));
+  const a=document.createElement("a");a.href=url;a.download="ket_qua_thi.csv";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000)};
 }
 (function(){if(typeof PRE!=="undefined"&&PRE&&PRE.u){S.user=PRE;start()}else login()})();
 </script></body></html>
