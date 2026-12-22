@@ -93,8 +93,8 @@
         body.nq-cham_cong.nq-giao_ban #btnSaveBottom { display:none !important; }
         body.nq-giao_ban #gbPanel { display:none !important; }
         body.nq-chot_thang #lockMonthBox, body.guest #lockMonthBox { display:none !important; }
-        body.nq-xem_cong_thang #btnViewMonthAll { display:none !important; }
-        body.nq-in_bao_cong #btnPrint { display:none !important; }
+        body.nq-xem_cong_thang #btnViewMonthAll, body.guest #btnViewMonthAll { display:none !important; }
+        body.nq-in_bao_cong #btnPrint, body.guest #btnPrint { display:none !important; }
         body.nq-lich_truc #btnShowLichTruc { display:none !important; }
         body.nq-xem_phan_giuong.nq-phan_giuong #btnShowPhanGiuongNgay, body.nq-xem_phan_giuong.nq-phan_giuong #btnShowPhanGiuongThang { display:none !important; }
         body.nq-xem_may_moc.nq-may_moc #btnShowThietBi, body.nq-xem_may_moc.nq-may_moc .rm-grp-tb, body.nq-xem_may_moc.nq-may_moc .rm-sep-tb { display:none !important; }
@@ -107,7 +107,7 @@
         body.nq-cong_cu_dd #btnShowCongCuDd { display:none !important; }
         body.nq-bao_cao_benh #btnShowBaoCaoBenh, body.guest #btnShowBaoCaoBenh { display:none !important; }
         body.nonadmin #btnUnlockMonth, body.nonadmin #dbRestoreCard { display:none !important; }
-        body.guest #bulkBar, body.guest #btnToggleBulk, body.guest #btnGbLoad, body.guest #btnGbAcc, body.guest #btnGbRetry, body.guest #gbAccBox, body.guest #gbAccLine { display:none !important; }
+        body.guest #bulkBar, body.guest #btnToggleBulk, body.guest #btnToggleTools, body.guest #toolsMiniTab, body.guest #btnSaveBottom, body.guest #btnGbLoad, body.guest #btnGbAcc, body.guest #btnGbRetry, body.guest #gbAccBox, body.guest #gbAccLine { display:none !important; }
         #tbModal input[type=datetime-local] { width:100%; box-sizing:border-box; border:1.5px solid var(--border); border-radius:8px; padding:6px 8px; font:inherit; font-size:.85rem; color:#0f172a; background:#fff; }
         #tbModal label.tb-l { display:block; font-size:.76rem; font-weight:700; color:#475569; margin:6px 0 2px; }
         .tb-item { border:1px solid var(--border); border-radius:8px; padding:6px 8px; margin-top:6px; font-size:.8rem; text-align:left; overflow-wrap:anywhere; }
@@ -2600,9 +2600,29 @@ function esc(s) { const d = document.createElement('div'); d.textContent = s ?? 
 function escAttr(s) { return esc(s).replace(/"/g, '&quot;'); }
 
 function syncPermButtons() {
-    const gpBtn = document.getElementById('btnGiayPhep'); if (gpBtn) gpBtn.style.display = (hasPerm('giay_phep') || hasPerm('phep')) ? '' : 'none';
-    const phepBtn = document.getElementById('btnPhep'); if (phepBtn) phepBtn.style.display = hasPerm('phep') ? '' : 'none';
-    const canPG = hasPerm('phan_giuong');
+    const logged = isLoggedIn();
+    const canAnyTool = logged && (
+        isAdminActive() ||
+        hasPerm('cham_cong') || hasPerm('giao_ban') || hasPerm('chot_thang') ||
+        hasPerm('xem_cong_thang') || hasPerm('in_bao_cong') || hasPerm('lich_truc') ||
+        hasPerm('xem_phan_giuong') || hasPerm('phan_giuong') ||
+        hasPerm('xem_may_moc') || hasPerm('may_moc') ||
+        hasPerm('xuat_truc') || hasPerm('xuat_thang') || hasPerm('bao_cao') ||
+        hasPerm('nhat_ky') || hasPerm('giay_phep') || hasPerm('phep') ||
+        hasPerm('cong_cu_dd') || hasPerm('bao_cao_benh') || hasPerm('thong_bao') ||
+        hasPerm('nhan_vien') || hasPerm('danh_muc') || hasPerm('cai_dat') || hasPerm('sao_luu') ||
+        !!(window.myXepLich && String(window.myXepLich).trim())
+    );
+    ['btnToggleTools', 'btnToggleToolsMini'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.style.display = canAnyTool ? '' : 'none';
+    });
+    if (!canAnyTool && typeof setToolsOpen === 'function') setToolsOpen(false);
+    const mvBtn = document.getElementById('btnViewMonthAll'); if (mvBtn) mvBtn.style.display = (logged && hasPerm('xem_cong_thang')) ? '' : 'none';
+    const prBtn = document.getElementById('btnPrint'); if (prBtn) prBtn.style.display = (logged && hasPerm('in_bao_cong')) ? '' : 'none';
+    const svBtn = document.getElementById('btnSaveBottom'); if (svBtn) svBtn.style.display = (logged && (hasPerm('cham_cong') || hasPerm('giao_ban'))) ? '' : 'none';
+    const gpBtn = document.getElementById('btnGiayPhep'); if (gpBtn) gpBtn.style.display = (logged && (hasPerm('giay_phep') || hasPerm('phep'))) ? '' : 'none';
+    const phepBtn = document.getElementById('btnPhep'); if (phepBtn) phepBtn.style.display = (logged && hasPerm('phep')) ? '' : 'none';
+    const canPG = logged && hasPerm('phan_giuong');
     ['btnForceAutoChia', 'btnPhanGiuongNgaySave', 'btnPhanGiuongThangSave'].forEach(id => {
         const el = document.getElementById(id); if (el) el.style.display = canPG ? 'block' : 'none';
     });
