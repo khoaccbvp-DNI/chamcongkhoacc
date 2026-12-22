@@ -105,6 +105,15 @@
         body.nq-giay_phep.nq-phep #btnGiayPhep, body.guest #btnGiayPhep { display:none !important; }
         body.nq-phep #btnPhep, body.guest #btnPhep { display:none !important; }
         body.nq-cong_cu_dd #btnShowCongCuDd { display:none !important; }
+        body.nq-cong_cu_dd #ccddSubMenu, body.nq-cong_cu_dd #ccddPinPop, body.ft-off-tool_cong_cu_dd #ccddSubMenu, body.ft-off-tool_cong_cu_dd #ccddPinPop { display:none !important; }
+        .ccdd-sub-wrap { grid-column:1 / -1; display:none; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:5px; padding:6px; margin-top:-2px; background:#f0fdfa; border:1px solid #99f6e4; border-radius:9px; }
+        .ccdd-sub-wrap.open { display:grid; }
+        .ccdd-sub-btn { padding:6px 8px; border-radius:7px; border:1px solid #99f6e4; background:#fff; color:#0f766e; font-size:.75rem; font-weight:800; cursor:pointer; text-align:left; display:flex; align-items:center; gap:5px; transition:background .13s; }
+        .ccdd-sub-btn:hover { background:#ccfbf1; }
+        #ccddPinPop { position:fixed; z-index:260; display:none; width:min(320px, calc(100vw - 20px)); background:#fff; border:1.5px solid #5eead4; border-radius:12px; box-shadow:0 -10px 28px rgba(15,23,42,.22); padding:8px; }
+        #ccddPinPop.open { display:block; }
+        .ccdd-pin-head { display:flex; align-items:center; justify-content:space-between; font-size:.75rem; font-weight:800; color:#0b7a75; padding:0 2px 6px; margin-bottom:6px; border-bottom:1px solid #ccfbf1; }
+        .ccdd-pin-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:5px; }
         body.nq-bao_cao_benh #btnShowBaoCaoBenh, body.guest #btnShowBaoCaoBenh { display:none !important; }
         body.nonadmin #btnUnlockMonth, body.nonadmin #dbRestoreCard { display:none !important; }
         body.guest #bulkBar, body.guest #btnToggleBulk, body.guest #btnGbLoad, body.guest #btnGbAcc, body.guest #btnGbRetry, body.guest #gbAccBox, body.guest #gbAccLine { display:none !important; }
@@ -841,7 +850,15 @@
         <a class="btn-tool tool-in" id="btnGiayPhep" href="#" style="display:none">📝 Giấy phép nghỉ</a>
         <button class="btn-tool tool-in" id="btnShowNhatKy" type="button" title="Ai sửa ký hiệu nào, lúc nào, từ gì sang gì">📜 Nhật ký</button>
         <button class="btn-tool" id="btnPwaInstall" type="button" style="display:none; color:#0f766e; background:#f0fdfa; border-color:#99f6e4;" title="Thêm ứng dụng ra màn hình chính điện thoại để mở toàn màn hình">📲 Cài ứng dụng</button>
-        <button class="btn-tool" id="btnShowCongCuDd" type="button" style="grid-column:1 / -1; color:#0b7a75; background:#e3f4f2; border-color:#99f6e4;" title="Thang điểm lâm sàng (NEWS 2, GCS, RASS, Morse, Braden...), tính liều adrenalin, tra cứu QĐ 162/TT 51, chẩn đoán điều dưỡng, ôn tập, CME &amp; biểu mẫu">🧮 Công cụ tính toán tra cứu</button>
+        <button class="btn-tool" id="btnShowCongCuDd" type="button" aria-expanded="false" style="grid-column:1 / -1; color:#0b7a75; background:#e3f4f2; border-color:#99f6e4; justify-content:space-between;" title="Bấm để xổ ra 6 chức năng: Tra cứu, Công cụ tính, Chẩn đoán ĐD, Ôn tập, Quản lý CME, Biểu mẫu"><span>🧮 Công cụ tính toán tra cứu</span><span id="ccddSubArr" style="font-size:.7rem;">▾</span></button>
+        <div class="ccdd-sub-wrap" id="ccddSubMenu" role="group" aria-label="Các chức năng Công cụ tính toán tra cứu">
+            <button type="button" class="ccdd-sub-btn" data-ccdd-sub="tracuu">🔎 Tra cứu (QĐ 162 · TT 51)</button>
+            <button type="button" class="ccdd-sub-btn" data-ccdd-sub="congcu">🧮 Công cụ tính lâm sàng</button>
+            <button type="button" class="ccdd-sub-btn" data-ccdd-sub="chandoan">📋 Chẩn đoán điều dưỡng</button>
+            <button type="button" class="ccdd-sub-btn" data-ccdd-sub="ontap">📚 Ôn tập &amp; Trắc nghiệm</button>
+            <button type="button" class="ccdd-sub-btn" data-ccdd-sub="cme">🎓 Quản lý CME</button>
+            <button type="button" class="ccdd-sub-btn" data-ccdd-sub="bieumau">🖨️ Biểu mẫu in nhanh</button>
+        </div>
     </div>
 </div>
 
@@ -2581,7 +2598,7 @@ const PINNABLE_TOOLS = [
     { id: 'btnHeaderXepLich',       label: '🗓️ Xếp lịch',          bg: '#f5f3ff', fg: '#6d28d9', bd: '#ddd6fe', perm: '__xeplich__',  ft: 'hdr_xep_lich',   auth: true },
     { id: 'btnShowThietBi',         label: '🩺 Máy móc',           bg: '#e0f2fe', fg: '#0369a1', bd: '#7dd3fc', perm: 'may_moc_any',  ft: 'tool_may_moc' },
     { id: 'btnShowBaoCaoBenh',      label: '🦠 BC Bệnh',           bg: '#fff1f2', fg: '#be123c', bd: '#fecdd3', perm: 'bao_cao_benh', ft: 'tool_bc_benh',   auth: true },
-    { id: 'btnShowCongCuDd',        label: '🧮 Tính toán·Tra cứu', bg: '#e3f4f2', fg: '#0b7a75', bd: '#99f6e4', perm: 'cong_cu_dd',   ft: 'tool_cong_cu_dd' },
+    { id: 'btnShowCongCuDd',        label: '🧮 Tính toán·Tra cứu ▾', bg: '#e3f4f2', fg: '#0b7a75', bd: '#99f6e4', perm: 'cong_cu_dd',   ft: 'tool_cong_cu_dd' },
     { id: 'btnShowPhanGiuongNgay',  label: '🛏️ Phân giường',       bg: '#fef3c7', fg: '#b45309', bd: '#fde68a', perm: 'pg_any',       ft: 'phan_giuong' },
     { id: 'btnShowPhanGiuongThang', label: '🗓️ Mẫu PG tháng',      bg: '#e0f2fe', fg: '#0369a1', bd: '#bae6fd', perm: 'pg_any',       ft: 'phan_giuong' },
     { id: 'btnShowExportTruc',      label: '🏥 Xuất trực',         bg: '#fef2f2', fg: '#dc2626', bd: '#fecaca', perm: 'xuat_truc',    ft: 'xuat_truc' },
@@ -2619,6 +2636,21 @@ function renderPinnedToolsBar(listOpt) {
 }
 document.getElementById('pinnedToolsBar')?.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-pin-target]'); if (!b) return;
+    if (b.dataset.pinTarget === 'btnShowCongCuDd') {
+        e.stopPropagation();
+        const pop = document.getElementById('ccddPinPop');
+        if (!pop) return;
+        const willOpen = !pop.classList.contains('open');
+        pop.classList.toggle('open', willOpen);
+        if (willOpen) {
+            const r = b.getBoundingClientRect();
+            const pw = Math.min(320, window.innerWidth - 20);
+            const left = Math.max(10, Math.min(r.left, window.innerWidth - pw - 10));
+            pop.style.left = left + 'px';
+            pop.style.bottom = (window.innerHeight - r.top + 8) + 'px';
+        }
+        return;
+    }
     const target = document.getElementById(b.dataset.pinTarget);
     if (target) target.click();
 });
@@ -2726,6 +2758,7 @@ function checkLoginUI(skipVerify) {
     }
     if (!skipVerify && typeof applyQuyen === 'function') setTimeout(applyQuyen, 0);
     if (typeof window.syncTbBarLayout === 'function') setTimeout(() => window.syncTbBarLayout(), 40);
+    if (typeof window.notifyCcddAuth === 'function') window.notifyCcddAuth();
 }
 checkLoginUI();
 applyUiFeatures(uiFeaturesKhoa);
@@ -5578,7 +5611,8 @@ function setToolsOpen(open) {
 });
 document.getElementById('btnCloseToolsMenu')?.addEventListener('click', () => setToolsOpen(false));
 document.getElementById('toolsBar')?.addEventListener('click', (e) => {
-    if (e.target.closest('.btn-tool')) setToolsOpen(false);   // chọn xong công cụ tự đóng menu xổ lên
+    if (e.target.closest('#btnShowCongCuDd')) return;   // nút này xổ ra 6 mục con bên dưới
+    if (e.target.closest('.btn-tool, .ccdd-sub-btn')) setToolsOpen(false);   // chọn xong công cụ tự đóng menu xổ lên
 });
 document.addEventListener('click', (e) => {
     const bar = document.getElementById('toolsBar');
@@ -16779,6 +16813,21 @@ window.makeQrImgSrc = function (text, pxSize) {
 }
 </style>
 
+<div id="ccddPinPop" role="menu" aria-label="Công cụ tính toán tra cứu">
+    <div class="ccdd-pin-head">
+        <span>🧮 Công cụ tính toán tra cứu</span>
+        <button type="button" id="ccddPinClose" style="border:none; background:#f0fdfa; color:#0f766e; width:22px; height:22px; border-radius:6px; font-weight:800; cursor:pointer; line-height:1;">✕</button>
+    </div>
+    <div class="ccdd-pin-grid">
+        <button type="button" class="ccdd-sub-btn" data-ccdd-sub="tracuu">🔎 Tra cứu</button>
+        <button type="button" class="ccdd-sub-btn" data-ccdd-sub="congcu">🧮 Công cụ tính</button>
+        <button type="button" class="ccdd-sub-btn" data-ccdd-sub="chandoan">📋 Chẩn đoán ĐD</button>
+        <button type="button" class="ccdd-sub-btn" data-ccdd-sub="ontap">📚 Ôn tập</button>
+        <button type="button" class="ccdd-sub-btn" data-ccdd-sub="cme">🎓 Quản lý CME</button>
+        <button type="button" class="ccdd-sub-btn" data-ccdd-sub="bieumau">🖨️ Biểu mẫu in</button>
+    </div>
+</div>
+
 <div id="ccddModal" class="print-modal-overlay" style="display:none; z-index:359;">
   <div class="print-modal ccdd-shell">
     <div class="ccdd-topbar">
@@ -16827,13 +16876,47 @@ window.makeQrImgSrc = function (text, pxSize) {
     if (modal) modal.style.display = 'none';
   }
   window.openCongCuTraCuu = openCcddModal;
-  $('btnShowCongCuDd')?.addEventListener('click', () => openCcddModal(''));
+  $('btnShowCongCuDd')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const sub = $('ccddSubMenu'), arr = $('ccddSubArr');
+    if (!sub) { openCcddModal(''); return; }
+    const on = !sub.classList.contains('open');
+    sub.classList.toggle('open', on);
+    $('btnShowCongCuDd').setAttribute('aria-expanded', on ? 'true' : 'false');
+    if (arr) arr.textContent = on ? '▴' : '▾';
+  });
+  $('ccddSubMenu')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ccdd-sub]');
+    if (!b) return;
+    $('ccddSubMenu').classList.remove('open');
+    if ($('ccddSubArr')) $('ccddSubArr').textContent = '▾';
+    openCcddModal(b.dataset.ccddSub);
+  });
+  $('ccddPinPop')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ccdd-sub]');
+    if (!b) return;
+    $('ccddPinPop').classList.remove('open');
+    openCcddModal(b.dataset.ccddSub);
+  });
+  $('ccddPinClose')?.addEventListener('click', () => $('ccddPinPop')?.classList.remove('open'));
+  document.addEventListener('click', (e) => {
+    const pop = $('ccddPinPop');
+    if (pop && pop.classList.contains('open') && !e.target.closest('#ccddPinPop, button[data-pin-target="btnShowCongCuDd"]')) {
+      pop.classList.remove('open');
+    }
+  });
   $('ccddBtnClose')?.addEventListener('click', closeCcddModal);
   $('ccddModal')?.addEventListener('click', (e) => {
     if (e.target.id === 'ccddModal') { closeCcddModal(); return; }
     const b = e.target.closest('[data-ccdd-go]');
     if (b) openCcddModal(b.dataset.ccddGo);
   });
+  window.notifyCcddAuth = function () {
+    const fr = $('ccddFrame');
+    if (loaded && fr && fr.contentWindow) {
+      try { fr.contentWindow.postMessage({ type: 'ccdd_auth_changed' }, '*'); } catch (e) {}
+    }
+  };
   function checkCcddHash() {
     const h = String(location.hash || '');
     const m = h.match(/^#(congcuddkhoacc|congcu|tracuu|chandoan)(?::([a-z0-9_-]+))?$/i);
