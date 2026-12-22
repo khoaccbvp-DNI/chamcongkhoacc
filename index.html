@@ -12628,6 +12628,14 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 .eq-vw-login-box { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:9px 11px; margin-bottom:9px; border-radius:9px; background:#fffbeb; border:1.5px solid #fcd34d; color:#92400e; font-size:.78rem; font-weight:700; line-height:1.4; }
 .eq-vw-login-box button { border:none; background:#1d4ed8; color:#fff; padding:6px 12px; border-radius:7px; font-size:.78rem; font-weight:800; cursor:pointer; white-space:nowrap; }
 .eq-vw-login-box button:hover { background:#1e40af; }
+.eq-vw-status-box { display:none; padding:9px 10px; margin-bottom:9px; border-radius:9px; background:#eff6ff; border:1.5px solid #93c5fd; }
+.eq-vw-status-box.open { display:block; }
+.eq-vw-status-row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.eq-vw-status-row select, .eq-vw-status-row input { border:1px solid #93c5fd; border-radius:7px; padding:5px 8px; font-size:13px !important; background:#fff; color:#0f172a; font-weight:700; }
+.eq-vw-status-row select { flex:0 1 170px; }
+.eq-vw-status-row input { flex:1 1 180px; min-width:140px; font-weight:600; }
+.eq-vw-status-msg { font-size:.74rem; font-weight:700; margin-top:5px; }
+.eq-own-tag { display:inline-block; font-size:.66rem; font-weight:800; padding:1px 6px; border-radius:999px; background:#dcfce7; color:#15803d; border:1px solid #86efac; margin-left:4px; }
 .eq-auto-tbl-wrap { max-height:240px; overflow:auto; border:1px solid #e2e8f0; border-radius:8px; background:#fff; }
 .eq-auto-tbl { width:100%; border-collapse:collapse; font-size:.74rem; }
 .eq-auto-tbl th { position:sticky; top:0; background:#f1f5f9; color:#334155; font-weight:800; padding:5px 7px; text-align:left; border-bottom:1px solid #cbd5e1; z-index:2; }
@@ -13561,6 +13569,26 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     });
     return { list: [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi')), unassigned };
   }
+  function isAssignedToMe(d) {
+    if (!d) return false;
+    const mgr = String(d.nguoi_phu_trach || '').trim();
+    if (!mgr) return false;
+    const keys = [];
+    const k1 = norm(state.myStaffName || '');
+    const k2 = norm(state.myUser || loggedUser || '');
+    if (k1) keys.push(k1);
+    if (k2 && !keys.includes(k2)) keys.push(k2);
+    if (!keys.length) return false;
+    if (keys.includes(norm(mgr))) return true;
+    return mgr.split(/[,;/+&|\n]+/).map((x) => norm(x)).filter(Boolean).some((k) => keys.includes(k));
+  }
+  function canActOnDev(d) {
+    if (!d) return false;
+    if (state.canManage) return true;
+    if (!state.canLog) return false;
+    return isAssignedToMe(d);
+  }
+
   function matchMgrFilter(mgrName, filterVal) {
     if (!filterVal) return true;
     if (filterVal === UNASSIGNED_KEY) return !String(mgrName || '').trim();
@@ -13922,7 +13950,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       : '';
     const lsub = [d.lich_text ? esc(d.lich_text) : '', d.chu_ky ? `Chu kỳ ${d.chu_ky}n` : '', d.ngay_vs_cuoi ? `Gần nhất: ${dmy(d.ngay_vs_cuoi)}` : ''].filter(Boolean).join(' · ');
     return `<tr>
-      ${state.canLog ? `<td style="text-align:center;"><input type="checkbox" class="eq-list-chk" value="${escAttr(d.id)}"></td>` : ''}
+      ${state.canLog ? `<td style="text-align:center;">${canActOnDev(d) ? `<input type="checkbox" class="eq-list-chk" value="${escAttr(d.id)}">` : '<span style="color:#cbd5e1;" title="Máy của người khác phụ trách">🔒</span>'}</td>` : ''}
       <td><b>${esc(d.ma || '—')}</b></td>
       <td><b>${esc(d.ten)}</b>${sub ? `<div style="font-size:.7rem; color:#64748b; margin-top:2px;">${sub}</div>` : ''}${exTags ? `<div style="margin-top:2px;">${exTags}</div>` : ''}</td>
       <td class="eq-hide-m">${esc(d.model || '—')}${d.serial ? `<div style="font-size:.7rem; color:#64748b;">S/N: ${esc(d.serial)}</div>` : ''}</td>
@@ -13932,9 +13960,9 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       <td style="text-align:center;"><div class="eq-acts">
         <button type="button" data-view="${escAttr(d.id)}" title="Xem hồ sơ, điều chuyển, sửa chữa & nhật ký">👁️</button>
         <button type="button" class="qr" data-qr="${escAttr(d.id)}" title="Tạo & in tem mã QR dán lên máy">📱</button>
-        ${state.canLog ? `<button type="button" class="mv" data-dc="${escAttr(d.id)}" title="Lập phiếu điều chuyển sang khoa khác">🚚</button>` : ''}
-        ${state.canLog ? `<button type="button" class="fix" data-fix="${escAttr(d.id)}" title="Báo hỏng / Tạo phiếu sửa chữa">🛠️</button>` : ''}
-        ${state.canLog ? `<button type="button" class="go" data-vs="${escAttr(d.id)}" title="Ghi nhật ký vệ sinh / bảo dưỡng">✅ VS</button>` : ''}
+        ${canActOnDev(d) ? `<button type="button" class="mv" data-dc="${escAttr(d.id)}" title="Lập phiếu điều chuyển sang khoa khác">🚚</button>` : ''}
+        ${canActOnDev(d) ? `<button type="button" class="fix" data-fix="${escAttr(d.id)}" title="Báo hỏng / Tạo phiếu sửa chữa">🛠️</button>` : ''}
+        ${canActOnDev(d) ? `<button type="button" class="go" data-vs="${escAttr(d.id)}" title="Ghi nhật ký vệ sinh / bảo dưỡng">✅ VS</button>` : ''}
         ${state.canManage ? `<button type="button" data-edit="${escAttr(d.id)}" title="Sửa thiết bị">✏️</button><button type="button" class="del" data-del="${escAttr(d.id)}" title="Xóa thiết bị">🗑️</button>` : ''}
       </div></td>
     </tr>`;
@@ -14120,7 +14148,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   }
 
   function openRepairModal(rec, preselectDevIds, markDonePreset) {
-    const optsHtml = '<option value="">— Chọn thiết bị —</option>' + state.list.map((d) =>
+    const optsHtml = '<option value="">— Chọn thiết bị —</option>' + state.list.filter((d) => rec || canActOnDev(d)).map((d) =>
       `<option value="${escAttr(d.id)}">${esc(d.ten)}${d.ma ? ' (' + esc(d.ma) + ')' : ''}${d.nguoi_phu_trach ? ' · QL: ' + esc(d.nguoi_phu_trach) : ''}</option>`
     ).join('');
     $('eqScDev').innerHTML = optsHtml;
@@ -14284,7 +14312,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   }
   function openTransferModal(rec, preselectIds) {
     fillStaffDatalist();
-    $('eqDcAddDevSel').innerHTML = '<option value="">— Chọn máy thêm vào phiếu —</option>' + state.list.map((d) =>
+    $('eqDcAddDevSel').innerHTML = '<option value="">— Chọn máy thêm vào phiếu —</option>' + state.list.filter((d) => rec || canActOnDev(d)).map((d) =>
       `<option value="${escAttr(d.id)}">${esc(d.ten)}${d.ma ? ' (' + esc(d.ma) + ')' : ''}${d.tinh_trang !== 'Hoạt động' ? ' [' + esc(d.tinh_trang) + ']' : ''}</option>`
     ).join('');
     $('eqDcTitle').textContent = rec ? '✏️ Cập nhật phiếu điều chuyển trang thiết bị' : '🚚 Lập phiếu điều chuyển / bàn giao trang thiết bị';
@@ -14371,23 +14399,46 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     });
     const mkTbl = (arr) => '<table class="eq-tbl"><tbody>' + arr.filter((x) => x[1]).map(([k, v]) => `<tr><td style="width:36%; font-weight:700; color:#475569; background:#f8fafc;">${esc(k)}</td><td>${esc(v)}</td></tr>`).join('') + '</tbody></table>';
     const devQrSrc = window.makeQrImgSrc(eqDevUrl(d.id), 180);
+    const canAct = canActOnDev(d);
+    const mgrLabel = String(d.nguoi_phu_trach || '').trim();
+    const ttChoices = ['Hoạt động', 'Đang bảo trì', 'Hư hỏng', 'Dự phòng', 'Ngưng sử dụng'];
     let quickHtml = '';
-    if (state.canLog) {
+    if (canAct) {
+      const ownTag = !state.canManage ? '<span class="eq-own-tag">✔ Máy bạn phụ trách</span>' : '';
       quickHtml = `<div class="eq-vw-quickbar">
         <button type="button" data-vw-clean="${escAttr(d.id)}" style="background:#16a34a;" title="Ký xác nhận vệ sinh / bảo dưỡng cho máy này">✅ Check vệ sinh</button>
-        <button type="button" data-vw-fix="${escAttr(d.id)}" style="background:#ea580c;" title="Lập phiếu báo hư hỏng / sửa chữa cho máy này">🛠️ Báo hư hỏng</button>
+        <button type="button" data-vw-st-open="${escAttr(d.id)}" style="background:#0284c7;" title="Cập nhật nhanh tình trạng hoạt động của máy">⚙️ Tình trạng</button>
+        <button type="button" data-vw-fix="${escAttr(d.id)}" style="background:#ea580c;" title="Lập phiếu báo hư hỏng / sửa chữa cho máy này">🛠️ Báo sửa chữa</button>
         <button type="button" data-vw-dc="${escAttr(d.id)}" style="background:#7c3aed;" title="Lập phiếu điều chuyển / bàn giao máy này">🚚 Điều chuyển</button>
         <button type="button" data-vw-log="${escAttr(d.id)}" style="background:#0f766e;" title="Ghi nhật ký kiểm tra, khử khuẩn, bảo dưỡng">📜 Ghi nhật ký</button>
         ${state.canManage ? `<button type="button" data-vw-edit="${escAttr(d.id)}" style="background:#334155;" title="Chỉnh sửa thông tin máy">✏️ Sửa máy</button>` : ''}
+      </div>
+      <div id="eqVwStatusBox" class="eq-vw-status-box">
+        <div style="font-size:.76rem; font-weight:800; color:#1e40af; margin-bottom:5px;">⚙️ Cập nhật nhanh tình trạng thiết bị ${ownTag}</div>
+        <div class="eq-vw-status-row">
+          <select id="eqVwStatusSel">${ttChoices.map((t) => `<option value="${escAttr(t)}"${d.tinh_trang === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>
+          <input type="text" id="eqVwStatusNote" placeholder="Ghi chú tình trạng (không bắt buộc)...">
+          <button type="button" class="btn btn-green" data-vw-st-save="${escAttr(d.id)}" style="background:#1d4ed8; padding:5px 11px; font-size:.76rem;">💾 Lưu tình trạng</button>
+        </div>
+        <div id="eqVwStatusMsg" class="eq-vw-status-msg"></div>
       </div>`;
     } else if (!isLoggedIn()) {
       quickHtml = `<div class="eq-vw-login-box">
-        <span>🔒 Cần đăng nhập tài khoản để <b>Check vệ sinh · Báo hư hỏng · Điều chuyển</b> thiết bị này.</span>
-        <button type="button" data-vw-login="${escAttr(d.id)}">👤 Đăng nhập ngay</button>
+        <span>🔒 Chưa đăng nhập — Đăng nhập tài khoản để thao tác <b>Check vệ sinh · Tình trạng · Báo sửa chữa · Điều chuyển</b>${mgrLabel ? ` (máy phân cho <b>${esc(mgrLabel)}</b>)` : ''}.</span>
+        <button type="button" data-vw-login="${escAttr(d.id)}">👤 Đăng nhập để thao tác</button>
+      </div>`;
+    } else if (!state.canLog) {
+      quickHtml = `<div class="eq-vw-login-box" style="background:#f8fafc; border-color:#cbd5e1; color:#475569;">
+        <span>🔒 Tài khoản <b>${esc(loggedUser)}</b> chưa được cấp quyền sử dụng mục Máy móc &amp; Thiết bị. Liên hệ Admin để được phân quyền.</span>
+      </div>`;
+    } else if (!mgrLabel) {
+      quickHtml = `<div class="eq-vw-login-box" style="background:#fff7ed; border-color:#fdba74; color:#9a3412;">
+        <span>⚠️ Thiết bị này <b>chưa được phân người quản lý</b> — chỉ Quản lý máy móc / Admin mới thao tác được.</span>
       </div>`;
     } else {
-      quickHtml = `<div class="eq-vw-login-box" style="background:#f8fafc; border-color:#cbd5e1; color:#475569;">
-        <span>🔒 Tài khoản <b>${esc(loggedUser)}</b> chưa được cấp quyền thao tác Máy móc &amp; Thiết bị. Liên hệ Admin để được phân quyền.</span>
+      const whoMe = state.myStaffName ? `${esc(state.myStaffName)} (${esc(loggedUser)})` : `tài khoản ${esc(loggedUser)} (chưa gắn tên NV)`;
+      quickHtml = `<div class="eq-vw-login-box" style="background:#fef2f2; border-color:#fca5a5; color:#991b1b;">
+        <span>🔒 Máy này được phân cho <b>${esc(mgrLabel)}</b> phụ trách — ${whoMe} chỉ xem được, không thao tác được máy của người khác.</span>
       </div>`;
     }
     let html = quickHtml + `<div style="display:flex; align-items:center; gap:10px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:7px 10px; margin-bottom:8px;">
@@ -14404,7 +14455,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 
     // Lịch sử điều chuyển
     const devTransfers = (state.transfers || []).filter((t) => (t.items || []).some((it) => it && it.tb_id === d.id));
-    html += `<div class="eq-sec-hdr"><span>🚚 Lịch sử điều chuyển (${devTransfers.length})</span>${state.canLog ? `<button type="button" class="btn btn-green" data-vw-dc="${escAttr(d.id)}" style="background:#7c3aed; padding:3px 9px; font-size:.72rem;">➕ Điều chuyển</button>` : ''}</div>`;
+    html += `<div class="eq-sec-hdr"><span>🚚 Lịch sử điều chuyển (${devTransfers.length})</span>${canAct ? `<button type="button" class="btn btn-green" data-vw-dc="${escAttr(d.id)}" style="background:#7c3aed; padding:3px 9px; font-size:.72rem;">➕ Điều chuyển</button>` : ''}</div>`;
     if (devTransfers.length) {
       html += '<table class="eq-tbl"><thead><tr><th>Ngày</th><th>Khoa nhận / Hình thức</th><th>Giao / Nhận</th><th>Trạng thái</th><th></th></tr></thead><tbody>'
         + devTransfers.slice(0, 10).map((t) => `<tr>
@@ -14420,7 +14471,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 
     // Lịch sử sửa chữa
     const devRepairs = (state.repairs || []).filter((r) => r.tb_id === d.id);
-    html += `<div class="eq-sec-hdr"><span>🛠️ Lịch sử sửa chữa (${devRepairs.length})</span>${state.canLog ? `<button type="button" class="btn btn-green" data-vw-fix="${escAttr(d.id)}" style="background:#ea580c; padding:3px 9px; font-size:.72rem;">➕ Báo hỏng / Sửa chữa</button>` : ''}</div>`;
+    html += `<div class="eq-sec-hdr"><span>🛠️ Lịch sử sửa chữa (${devRepairs.length})</span>${canAct ? `<button type="button" class="btn btn-green" data-vw-fix="${escAttr(d.id)}" style="background:#ea580c; padding:3px 9px; font-size:.72rem;">➕ Báo hỏng / Sửa chữa</button>` : ''}</div>`;
     if (devRepairs.length) {
       html += '<table class="eq-tbl"><thead><tr><th>Ngày báo</th><th>Lỗi / Xử lý</th><th>Trạng thái</th><th>Chi phí</th><th></th></tr></thead><tbody>'
         + devRepairs.slice(0, 12).map((r) => `<tr>
@@ -14436,7 +14487,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 
     // Nhật ký gần đây
     const devLogs = (state.logs || []).filter((r) => r.tb_id === d.id);
-    html += `<div class="eq-sec-hdr"><span>📜 Nhật ký thiết bị gần đây (${devLogs.length})</span>${state.canLog ? `<button type="button" class="btn btn-green" data-vw-log="${escAttr(d.id)}" style="padding:3px 9px; font-size:.72rem;">✅ Ghi nhật ký</button>` : ''}</div>`;
+    html += `<div class="eq-sec-hdr"><span>📜 Nhật ký thiết bị gần đây (${devLogs.length})</span>${canAct ? `<button type="button" class="btn btn-green" data-vw-log="${escAttr(d.id)}" style="padding:3px 9px; font-size:.72rem;">✅ Ghi nhật ký</button>` : ''}</div>`;
     if (devLogs.length) {
       html += '<table class="eq-tbl"><thead><tr><th>Ngày</th><th>Loại</th><th>KQ</th><th>Người TH</th><th>Ghi chú</th></tr></thead><tbody>'
         + devLogs.slice(0, 15).map((r) => `<tr><td><b>${dmy(r.ngay)}</b></td><td>${esc(r.loai)}</td><td>${esc(r.ket_qua)}</td><td>${esc(r.nguoi_thuc_hien)}</td><td>${esc(r.ghi_chu)}</td></tr>`).join('') + '</tbody></table>';
@@ -14466,12 +14517,12 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       const di = dueInfo(d), isDue = di.kind === 'over' || di.kind === 'now';
       const meta = [d.vi_tri ? '📍 ' + esc(d.vi_tri) : '', d.nguoi_phu_trach ? '👤 ' + esc(d.nguoi_phu_trach) : ''].filter(Boolean).join(' · ');
       return `<tr style="${di.kind === 'over' ? 'background:#fff1f2;' : (di.kind === 'now' ? 'background:#fff7ed;' : '')}">
-        ${state.canLog ? `<td style="text-align:center;"><input type="checkbox" class="eq-chk" value="${escAttr(d.id)}" data-due="${isDue ? '1' : '0'}"></td>` : ''}
+        ${state.canLog ? `<td style="text-align:center;">${canActOnDev(d) ? `<input type="checkbox" class="eq-chk" value="${escAttr(d.id)}" data-due="${isDue ? '1' : '0'}">` : '<span style="color:#cbd5e1;" title="Máy của người khác phụ trách">🔒</span>'}</td>` : ''}
         <td><b>${esc(d.ten)}</b>${d.ma ? ` <span style="color:#64748b;">(${esc(d.ma)})</span>` : ''}${meta ? `<div style="font-size:.7rem; color:#64748b;">${meta}</div>` : ''}</td>
         <td>${d.lich_text ? `<b>${esc(d.lich_text)}</b>` : '—'}${d.chu_ky ? `<div style="font-size:.69rem; color:#64748b;">Chu kỳ ${d.chu_ky} ngày</div>` : ''}</td>
         <td>${d.ngay_vs_cuoi ? dmy(d.ngay_vs_cuoi) : '<span style="color:#94a3b8;">Chưa ghi</span>'}</td>
         <td>${di.html}</td>
-        ${state.canLog ? `<td style="text-align:center;"><div class="eq-acts"><button type="button" class="go" data-vs="${escAttr(d.id)}">✅ VS</button></div></td>` : ''}
+        ${state.canLog ? `<td style="text-align:center;">${canActOnDev(d) ? `<div class="eq-acts"><button type="button" class="go" data-vs="${escAttr(d.id)}">✅ VS</button></div>` : '<span style="font-size:.7rem; color:#94a3b8;" title="Chỉ người được phân quản lý mới ký được">🔒</span>'}</td>` : ''}
       </tr>`;
     }).join('') + '</tbody></table>';
     const chkAll = $('eqChkAll');
@@ -14536,7 +14587,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     state.maintTitle = r.maintTitle || ''; state.maintNote = r.maintNote || '';
     if (r.lastAutoAssign) { state.lastAutoAssign = r.lastAutoAssign; try { localStorage.setItem('tb_auto_assign_last_v1', JSON.stringify(r.lastAutoAssign)); } catch (e) {} } else if (!state.lastAutoAssign) { try { state.lastAutoAssign = JSON.parse(localStorage.getItem('tb_auto_assign_last_v1') || 'null'); } catch (e) {} }
     state.today = r.today || todayStr();
-    state.canManage = !!r.canManage; state.canLog = !!r.canLog; state.actorName = r.actorName || '';
+    state.canManage = !!r.canManage; state.canLog = !!r.canLog; state.actorName = r.actorName || ''; state.myStaffName = r.myStaffName || ''; state.myUser = r.myUser || '';
     $('eqMaintTitle').value = state.maintTitle;
     $('eqMaintNote').value = state.maintNote;
     const curDev = $('eqLogDev').value;
@@ -14648,7 +14699,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     fillStaffDatalist();
     const pickWrap = $('eqLPickDevWrap'), pickSel = $('eqLPickDev');
     if (!pickedLogIds.length) {
-      pickSel.innerHTML = '<option value="">— Chọn thiết bị —</option>' + state.list.map((d) =>
+      pickSel.innerHTML = '<option value="">— Chọn thiết bị —</option>' + state.list.filter(canActOnDev).map((d) =>
         `<option value="${escAttr(d.id)}">${esc(d.ten)}${d.ma ? ' (' + esc(d.ma) + ')' : ''}${d.nguoi_phu_trach ? ' · QL: ' + esc(d.nguoi_phu_trach) : ''}</option>`
       ).join('');
       if ($('eqLogDev').value) pickSel.value = $('eqLogDev').value;
@@ -15842,6 +15893,36 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     const bLg = e.target.closest('[data-vw-login]');
     if (bLg) { pendingViewDevId = bLg.dataset.vwLogin; openQrLoginPrompt('📱 Đăng nhập tài khoản để Check vệ sinh, Báo hư hỏng hoặc Điều chuyển thiết bị này.'); return; }
     const bCl = e.target.closest('[data-vw-clean]'); if (bCl) { $('eqViewModal').style.display = 'none'; openLogForm([bCl.dataset.vwClean], 'Vệ sinh'); return; }
+    const bStOpen = e.target.closest('[data-vw-st-open]');
+    if (bStOpen) {
+      const box = $('eqVwStatusBox');
+      if (box) { box.classList.toggle('open'); if (box.classList.contains('open')) $('eqVwStatusSel')?.focus(); }
+      return;
+    }
+    const bStSave = e.target.closest('[data-vw-st-save]');
+    if (bStSave) {
+      const tbId = bStSave.dataset.vwStSave;
+      const newTT = ($('eqVwStatusSel')?.value || '').trim();
+      const note = ($('eqVwStatusNote')?.value || '').trim();
+      const msgEl = $('eqVwStatusMsg');
+      bStSave.disabled = true;
+      if (msgEl) { msgEl.style.color = '#1d4ed8'; msgEl.textContent = '⏳ Đang lưu tình trạng lên Cloudflare D1...'; }
+      apiFetch('POST', 'tb_status_save', { tb_id: tbId, tinh_trang: newTT, ghi_chu: note, user: loggedUser, token: loggedToken }).then(async (r) => {
+        bStSave.disabled = false;
+        if (r && r.success) {
+          await loadAll();
+          const updated = state.list.find((x) => x.id === tbId);
+          if (updated) openViewModal(updated);
+          say('✅ ' + r.message);
+        } else {
+          if (msgEl) { msgEl.style.color = '#dc2626'; msgEl.textContent = '⚠️ ' + ((r && r.message) || 'Lưu tình trạng thất bại.'); }
+        }
+      }).catch((err) => {
+        bStSave.disabled = false;
+        if (msgEl) { msgEl.style.color = '#dc2626'; msgEl.textContent = '⚠️ Lỗi mạng: ' + err.message; }
+      });
+      return;
+    }
     const bEd = e.target.closest('[data-vw-edit]'); if (bEd) { const d = state.list.find((x) => x.id === bEd.dataset.vwEdit); if (d) { $('eqViewModal').style.display = 'none'; openDevForm(d); } return; }
     const bDc = e.target.closest('[data-vw-dc]'); if (bDc) { $('eqViewModal').style.display = 'none'; openTransferModal(null, [bDc.dataset.vwDc]); return; }
     const bDcPr = e.target.closest('[data-vw-dc-pr]'); if (bDcPr) { const t = (state.transfers || []).find((x) => x.id === bDcPr.dataset.vwDcPr); if (t) openPrintTransferMinutes(t); return; }
@@ -16363,27 +16444,15 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 
     const ld = $('appLoading'); if (ld) ld.style.display = 'none';
 
-    // Bắt buộc đăng nhập khi quét QR thiết bị / phiếu sửa chữa / điều chuyển
-    if (!isLoggedIn()) {
-      pendingTbLink = { kind, val };
-      const msgMap = {
-        dev: '📱 Quét QR thiết bị — vui lòng đăng nhập tài khoản để mở hồ sơ, Check vệ sinh, Báo hư hỏng hoặc Điều chuyển.',
-        sc:  '📱 Quét QR phiếu sửa chữa — vui lòng đăng nhập tài khoản để xem và cập nhật phiếu.',
-        dc:  '📱 Quét QR phiếu điều chuyển — vui lòng đăng nhập tài khoản để xem và xác nhận.',
-        tab: '📱 Vui lòng đăng nhập tài khoản để sử dụng mục Máy móc & Thiết bị.',
-      };
-      openQrLoginPrompt(msgMap[kind] || msgMap.dev);
-      return;
-    }
-
     pendingTbLink = null;
-    if (window.myQuyen && !hasPerm('xem_may_moc') && !hasPerm('may_moc')) {
+    if (isLoggedIn() && window.myQuyen && !hasPerm('xem_may_moc') && !hasPerm('may_moc')) {
       alert('🔒 Tài khoản của bạn chưa được cấp quyền sử dụng mục Máy móc & Thiết bị.');
       return;
     }
+    // Chưa đăng nhập vẫn mở xem hồ sơ thiết bị từ mã QR + hiện nút Đăng nhập ngay trên đầu hồ sơ để thao tác
     $('eqModal').style.display = 'flex';
     await loadAll();
-    if (!state.canLog && !state.canManage) {
+    if (isLoggedIn() && !state.canLog && !state.canManage) {
       $('eqModal').style.display = 'none';
       alert('🔒 Tài khoản "' + (loggedUser || '') + '" chưa được cấp quyền sử dụng mục Máy móc & Thiết bị. Liên hệ Admin để được phân quyền.');
       return;
