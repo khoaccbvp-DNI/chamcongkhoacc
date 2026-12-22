@@ -115,7 +115,7 @@
         .ccdd-pin-head { display:flex; align-items:center; justify-content:space-between; font-size:.75rem; font-weight:800; color:#0b7a75; padding:0 2px 6px; margin-bottom:6px; border-bottom:1px solid #ccfbf1; }
         .ccdd-pin-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:5px; }
         body.nq-bao_cao_benh #btnShowBaoCaoBenh, body.guest #btnShowBaoCaoBenh { display:none !important; }
-        body.nonadmin #btnUnlockMonth, body.nonadmin #dbRestoreCard { display:none !important; }
+        body.nonadmin #btnUnlockMonth, body.nonadmin #dbRestoreCard, body.nonadmin #cmeMigrateCard { display:none !important; }
         body.guest #bulkBar, body.guest #btnToggleBulk, body.guest #btnGbLoad, body.guest #btnGbAcc, body.guest #btnGbRetry, body.guest #gbAccBox, body.guest #gbAccLine { display:none !important; }
         #tbModal input[type=datetime-local] { width:100%; box-sizing:border-box; border:1.5px solid var(--border); border-radius:8px; padding:6px 8px; font:inherit; font-size:.85rem; color:#0f172a; background:#fff; }
         #tbModal label.tb-l { display:block; font-size:.76rem; font-weight:700; color:#475569; margin:6px 0 2px; }
@@ -1340,6 +1340,34 @@
                 </div>
                 <div class="emp-hint" style="color:#64748b; line-height:1.4; margin-top:7px; margin-bottom:0; border-top:1px dashed #fed7aa; padding-top:5px;">
                     🛡️ <b>Sao lưu tầng máy chủ:</b> Cloudflare D1 Time Travel tự giữ lịch sử khôi phục về từng phút trong <b>7 ngày</b>; đặt lịch chạy <code>worker/tools/backup.sh</code> trên NAS/PC để xuất file <code>.sql</code> hằng ngày.
+                </div>
+            </div>
+            <div class="db-rst-box" id="cmeMigrateCard" style="border-color:#5eead4; background:#f0fdfa; margin-top:10px;">
+                <div style="font-weight:800; font-size:0.85rem; margin-bottom:6px; color:#0f766e; border-bottom:1px solid #99f6e4; padding-bottom:5px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <span>☁️ Kéo tự động dữ liệu CME &amp; Biểu mẫu cũ từ Google Apps Script về D1</span>
+                    <span style="font-size:0.68rem; font-weight:800; color:#0f766e; background:#ccfbf1; padding:1px 7px; border-radius:999px;">1 chạm · Chỉ Admin</span>
+                </div>
+                <div class="emp-hint" style="color:#115e59; line-height:1.45; margin-bottom:6px;">
+                    Tự động kéo toàn bộ <b>Khoa/Phòng, Hồ sơ CME, Nhật ký CME</b> và <b>toàn bộ file Biểu mẫu in nhanh</b> từ Google Apps Script cũ về lưu thẳng vào Cloudflare D1 (chạy lặp lại an toàn, không bị trùng dữ liệu).
+                </div>
+                <div style="display:grid; grid-template-columns:1fr; gap:5px; margin-bottom:6px;">
+                    <input type="url" id="cmeMigUrl" value="https://script.google.com/macros/s/AKfycbyt-qFV7hasBveU7E30xLPxF7OyJXdb6JsjblAmwXU4ea8R018Mm4e6H-u8H0qb0HHi/exec" placeholder="Link Google Apps Script CME cũ (/exec)" style="width:100%; border:1px solid #99f6e4; border-radius:6px; padding:5px 7px; font-size:0.75rem; background:#fff;">
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <input type="text" id="cmeMigUser" value="admin" placeholder="Tài khoản Admin CME cũ (vd: admin)" style="flex:1 1 130px; border:1px solid #99f6e4; border-radius:6px; padding:5px 7px; font-size:0.78rem; background:#fff;">
+                        <input type="password" id="cmeMigPass" placeholder="Mật khẩu CME cũ (trống = chỉ kéo Biểu mẫu)" style="flex:1 1 180px; border:1px solid #99f6e4; border-radius:6px; padding:5px 7px; font-size:0.78rem; background:#fff;">
+                    </div>
+                </div>
+                <div style="display:flex; gap:12px; flex-wrap:wrap; font-size:0.75rem; font-weight:700; color:#0f766e; margin-bottom:7px;">
+                    <label style="cursor:pointer;"><input type="checkbox" id="cmeMigIncCme" checked> 🎓 Kéo Khoa/Phòng, CME &amp; Nhật ký</label>
+                    <label style="cursor:pointer;"><input type="checkbox" id="cmeMigIncTpl" checked> 🖨️ Kéo toàn bộ file Biểu mẫu in nhanh</label>
+                </div>
+                <button id="btnCmeMigrateGo" class="btn btn-green" type="button" style="width:100%; padding:8px; background:#0f766e;">☁️ Kéo toàn bộ dữ liệu CME &amp; Biểu mẫu về D1 ngay</button>
+                <div id="cmeMigProgWrap" style="display:none; margin-top:7px;">
+                    <div style="height:8px; background:#ccfbf1; border-radius:999px; overflow:hidden;">
+                        <div id="cmeMigProgBar" style="height:100%; width:0%; background:#0f766e; transition:width .2s;"></div>
+                    </div>
+                    <div id="cmeMigProgTxt" style="font-size:0.74rem; font-weight:700; color:#0f766e; margin-top:4px; line-height:1.45;"></div>
+                    <div id="cmeMigLog" style="max-height:140px; overflow:auto; margin-top:5px; padding:6px 8px; background:#fff; border:1px solid #99f6e4; border-radius:6px; font-size:0.72rem; color:#334155; line-height:1.45;"></div>
                 </div>
             </div>
         </div>
@@ -16425,6 +16453,154 @@ window.makeQrImgSrc = function (text, pxSize) {
       if (btnPick) btnPick.disabled = false;
       if (btnCancel) btnCancel.disabled = false;
       rstUpdateGoBtn();
+    }
+  });
+
+  // ===== Kéo tự động 1 chạm toàn bộ dữ liệu CME & Biểu mẫu cũ từ Google Apps Script về D1 =====
+  $('btnCmeMigrateGo')?.addEventListener('click', async function () {
+    if (!isAdminActive()) return say('🔒 Chỉ tài khoản Admin mới có quyền kéo dữ liệu cũ về D1!', false);
+    const gasUrl = ($('cmeMigUrl')?.value || '').trim();
+    const gasUser = ($('cmeMigUser')?.value || '').trim();
+    const gasPass = ($('cmeMigPass')?.value || '');
+    const incCme = !!$('cmeMigIncCme')?.checked;
+    const incTpl = !!$('cmeMigIncTpl')?.checked;
+    if (!/^https?:\/\//.test(gasUrl)) return say('⚠️ Đường dẫn Google Apps Script không hợp lệ.', false);
+    if (!incCme && !incTpl) return say('⚠️ Hãy chọn ít nhất 1 mục cần kéo (CME hoặc Biểu mẫu).', false);
+    if (incCme && (!gasUser || !gasPass)) {
+      if (!incTpl) return say('⚠️ Vui lòng nhập tài khoản & mật khẩu Admin CME cũ để đọc dữ liệu CME.', false);
+      if (!confirm('Bạn chưa nhập mật khẩu Admin CME cũ nên sẽ CHỈ kéo kho Biểu mẫu in nhanh (bỏ qua Hồ sơ CME & Khoa/Phòng).\n\nTiếp tục kéo Biểu mẫu luôn?')) return;
+    }
+
+    const wrap = $('cmeMigProgWrap'), bar = $('cmeMigProgBar'), txt = $('cmeMigProgTxt'), logBox = $('cmeMigLog');
+    if (wrap) wrap.style.display = '';
+    if (bar) bar.style.width = '4%';
+    if (logBox) logBox.innerHTML = '';
+    const log = (msg, err) => {
+      if (txt) txt.textContent = msg;
+      if (logBox) {
+        logBox.innerHTML += `<div style="color:${err ? '#dc2626' : '#0f172a'};">${esc(msg)}</div>`;
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+    };
+    const gasPost = async (payload) => {
+      const r = await fetch(gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+      });
+      if (!r.ok) throw new Error('Google Apps Script HTTP ' + r.status);
+      return r.json();
+    };
+    const d1Post = async (payload) => {
+      const r = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ action: 'cc_cme', user: loggedUser, token: loggedToken }, payload)),
+      });
+      return r.json();
+    };
+
+    this.disabled = true;
+    const oldLbl = this.textContent;
+    this.textContent = '⏳ Đang kéo dữ liệu về Cloudflare D1...';
+    let sumDep = 0, sumCme = 0, sumAudit = 0, sumTplOk = 0, sumTplErr = 0;
+
+    try {
+      // Phần 1: Kéo Khoa/Phòng, Hồ sơ CME, Gán khoa tài khoản, Nhật ký (khi có mật khẩu Admin CME cũ)
+      if (incCme && gasUser && gasPass) {
+        log('1/4 Đang đăng nhập Google Apps Script CME cũ...');
+        const lg = await gasPost({ action: 'login', username: gasUser, password: gasPass });
+        const gasTok = lg && lg.session && (lg.session.token || lg.session);
+        if (!lg || (!lg.success && lg.status !== 'success') || !gasTok) {
+          throw new Error('Đăng nhập CME cũ thất bại: ' + ((lg && lg.message) || 'Sai tài khoản/mật khẩu'));
+        }
+        if (bar) bar.style.width = '18%';
+        log('2/4 Đang tải Khoa/Phòng, Hồ sơ CME, Tài khoản & Nhật ký từ Google Sheets cũ...');
+        const [rDep, rCme, rUsr, rAud] = await Promise.all([
+          gasPost({ action: 'getDepartments', token: gasTok }).catch(() => ({ data: [] })),
+          gasPost({ action: 'getCME', token: gasTok }).catch(() => ({ data: [] })),
+          gasPost({ action: 'getUsers', token: gasTok }).catch(() => ({ data: [] })),
+          gasPost({ action: 'getAudit', token: gasTok }).catch(() => ({ data: [] })),
+        ]);
+        const deps = (rDep && Array.isArray(rDep.data)) ? rDep.data : [];
+        const cmes = (rCme && Array.isArray(rCme.data)) ? rCme.data : [];
+        const usrs = (rUsr && Array.isArray(rUsr.data)) ? rUsr.data : [];
+        const auds = (rAud && Array.isArray(rAud.data)) ? rAud.data : [];
+        log(`   → Đọc được: ${deps.length} Khoa/Phòng, ${cmes.length} CME, ${usrs.length} tài khoản, ${auds.length} nhật ký.`);
+        if (bar) bar.style.width = '38%';
+
+        log('3/4 Đang ghi Khoa/Phòng, CME & Nhật ký vào Cloudflare D1...');
+        // Chia đợt 200 CME để không quá tải
+        const cmeChunk = 200;
+        const nLoops = Math.max(1, Math.ceil(cmes.length / cmeChunk));
+        for (let ci = 0; ci < nLoops; ci++) {
+          const partCme = cmes.slice(ci * cmeChunk, (ci + 1) * cmeChunk);
+          const sv = await d1Post({
+            op: 'migrate_batch',
+            departments: ci === 0 ? deps : [],
+            cmeRecords: partCme,
+            users: ci === 0 ? usrs : [],
+            auditLogs: ci === 0 ? auds : [],
+          });
+          if (!sv || !sv.success) throw new Error('Lỗi ghi D1: ' + ((sv && sv.message) || 'không rõ'));
+          if (sv.counts) {
+            sumDep += sv.counts.departments || 0;
+            sumCme += sv.counts.cmeRecords || 0;
+            sumAudit += sv.counts.auditLogs || 0;
+          }
+        }
+        try { await gasPost({ action: 'logout', token: gasTok }); } catch (e) {}
+        log(`✅ Đã chuyển xong CME lên D1 (${sumDep} Khoa/Phòng, ${sumCme} CME, ${sumAudit} nhật ký).`);
+      }
+
+      // Phần 2: Kéo toàn bộ file Biểu mẫu in nhanh từ Google Drive cũ sang D1
+      if (incTpl) {
+        if (bar) bar.style.width = '50%';
+        log('4/4 Đang lấy danh sách Biểu mẫu in nhanh từ Google Apps Script cũ...');
+        const rLst = await gasPost({ action: 'listTemplates' });
+        const tpls = (rLst && rLst.success && Array.isArray(rLst.data)) ? rLst.data : [];
+        log(`   → Tìm thấy ${tpls.length} biểu mẫu cần kéo về D1.`);
+        for (let i = 0; i < tpls.length; i++) {
+          const t = tpls[i];
+          const pct = 50 + Math.round(((i + 1) / Math.max(1, tpls.length)) * 48);
+          if (bar) bar.style.width = pct + '%';
+          log(`   ⏳ [${i + 1}/${tpls.length}] Đang tải & lưu "${t.title || t.fileName || t.id}"...`);
+          try {
+            const rf = await gasPost({ action: 'getTemplateFile', id: t.id });
+            if (!rf || !rf.success || !rf.data) throw new Error((rf && rf.message) || 'Không đọc được nội dung file');
+            const st = await d1Post({
+              op: 'migrate_template',
+              id: t.id,
+              title: t.title || '',
+              group: t.group || 'Khác',
+              description: t.description || '',
+              fileName: rf.name || t.fileName || ((t.title || 'bieumau') + (t.ext ? '.' + t.ext : '')),
+              ext: t.ext || '',
+              mime: rf.mime || t.mime || 'application/octet-stream',
+              size: t.size || 0,
+              data: rf.data,
+            });
+            if (!st || !st.success) throw new Error((st && st.message) || 'Lỗi lưu D1');
+            sumTplOk++;
+          } catch (te) {
+            sumTplErr++;
+            log(`   ⚠️ Bỏ qua "${t.title || t.id}": ${te.message}`, true);
+          }
+        }
+      }
+
+      if (bar) bar.style.width = '100%';
+      const summary = `✅ Hoàn tất kéo dữ liệu về Cloudflare D1: ${sumDep} Khoa/Phòng · ${sumCme} CME · ${sumAudit} nhật ký · ${sumTplOk} biểu mẫu` + (sumTplErr ? ` (${sumTplErr} lỗi)` : '') + '.';
+      log(summary);
+      say(summary, sumTplErr === 0);
+      if (typeof window.loadDbStats === 'function') window.loadDbStats();
+      if (typeof window.notifyCcddAuth === 'function') window.notifyCcddAuth();
+    } catch (e) {
+      log('❌ Lỗi kéo dữ liệu: ' + e.message, true);
+      say('❌ ' + e.message, false);
+    } finally {
+      this.disabled = false;
+      this.textContent = oldLbl;
     }
   });
 
