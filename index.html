@@ -1597,6 +1597,13 @@
                 <button type="button" class="xl-dp-tab" data-lt-dp="1">🛡️ Lịch dự phòng<span id="ltDpHiddenTag" class="xl-dp-tag" style="display:none;">🔒 Đang ẩn</span></button>
             </div>
             <button type="button" id="ltDpToggleVis" class="xl-dp-vis hidden-st" style="display:none;" title="Admin bật/tắt hiển thị tab Lịch dự phòng trong Lịch trực cho mọi người">👁️ Hiện cho mọi người</button>
+            <div id="ltDpApplyRow" class="xl-dp-apply-row" style="display:none; justify-content:center;">
+                <span class="xl-dp-apply-lbl">⚡ Áp Lịch dự phòng vào chấm công:</span>
+                <button type="button" class="xl-dp-apply-btn" data-dp-apply="bs" title="Bật/tắt áp Lịch dự phòng Bác sĩ vào chấm công">👨‍⚕️ BS: Tắt</button>
+                <button type="button" class="xl-dp-apply-btn" data-dp-apply="dd" title="Bật/tắt áp Lịch dự phòng Điều dưỡng vào chấm công">👩‍⚕️ ĐD: Tắt</button>
+                <button type="button" class="xl-dp-apply-btn" data-dp-apply="hl" title="Bật/tắt áp Lịch dự phòng Hộ lý vào chấm công">🧹 HL: Tắt</button>
+                <span id="ltDpApplyRo" class="xl-dp-apply-ro" style="display:none;"></span>
+            </div>
         </div>
         <div id="lichTrucHeaderUI" style="display:flex; justify-content:center; gap: 6px; margin-bottom: 10px; align-items:center; flex-wrap:wrap;">
             <button id="btnPrevWeek" class="btn-ghost-light" style="padding: 5px 10px; border: 1px solid var(--border);">◀ Trước</button>
@@ -1630,6 +1637,13 @@
             <div class="xl-dp-acts">
                 <button type="button" id="xlDpCopyMain" class="btn-ghost-light xl-dp-copy" style="display:none;" title="Chép toàn bộ lịch chính tháng này sang làm bản nháp Lịch dự phòng (nhớ bấm Lưu sau khi chép)">📋 Chép từ Lịch chính</button>
                 <button type="button" id="xlDpToggleVis" class="xl-dp-vis hidden-st" style="display:none;" title="Admin bật/tắt hiển thị tab Lịch dự phòng trong Xếp lịch cho mọi người">👁️ Hiện cho mọi người</button>
+            </div>
+            <div id="xlDpApplyRow" class="xl-dp-apply-row" style="display:none;">
+                <span class="xl-dp-apply-lbl">⚡ Áp Lịch dự phòng vào chấm công:</span>
+                <button type="button" class="xl-dp-apply-btn" data-dp-apply="bs" title="Bật/tắt áp Lịch dự phòng Bác sĩ vào chấm công">👨‍⚕️ BS: Tắt</button>
+                <button type="button" class="xl-dp-apply-btn" data-dp-apply="dd" title="Bật/tắt áp Lịch dự phòng Điều dưỡng vào chấm công">👩‍⚕️ ĐD: Tắt</button>
+                <button type="button" class="xl-dp-apply-btn" data-dp-apply="hl" title="Bật/tắt áp Lịch dự phòng Hộ lý vào chấm công">🧹 HL: Tắt</button>
+                <span id="xlDpApplyRo" class="xl-dp-apply-ro" style="display:none;"></span>
             </div>
         </div>
         <div class="xl-toolbar">
@@ -1938,6 +1952,14 @@
 .xl-dp-vis.hidden-st { border-color:#f59e0b; background:#fffbeb; color:#b45309; }
 .xl-dp-copy { padding:4px 9px; font-size:.73rem; border:1px solid #93c5fd; color:#1d4ed8; background:#eff6ff; font-weight:800; }
 .xl-dp-banner { background:#fef3c7; border:1px solid #fcd34d; color:#92400e; border-radius:8px; padding:5px 9px; margin-bottom:6px; font-size:.75rem; font-weight:700; text-align:center; }
+.xl-dp-apply-row { flex:1 0 100%; display:flex; align-items:center; gap:5px; flex-wrap:wrap; padding-top:5px; margin-top:2px; border-top:1px dashed #cbd5e1; font-size:.73rem; }
+.xl-dp-bar.dp-on .xl-dp-apply-row { border-top-color:#fcd34d; }
+.xl-dp-apply-lbl { font-weight:800; color:#475569; white-space:nowrap; }
+.xl-dp-apply-btn { border:1px solid #cbd5e1; background:#fff; color:#475569; padding:3px 9px; border-radius:999px; font-size:.72rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; transition:all .14s; }
+.xl-dp-apply-btn:hover { background:#f1f5f9; }
+.xl-dp-apply-btn.on { border-color:#16a34a; background:#dcfce7; color:#15803d; box-shadow:0 1px 2px rgba(22,163,74,.2); }
+.xl-dp-apply-btn:disabled { opacity:.6; cursor:wait; }
+.xl-dp-apply-ro { font-size:.72rem; font-weight:800; color:#15803d; background:#dcfce7; border:1px solid #86efac; border-radius:999px; padding:2px 9px; }
 .xl-so-wrap { font-size:0.8rem; font-weight:800; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
 .xl-so-short { display:none; }
 .xl-nav-btn { padding:5px 12px; border:1px solid var(--border); min-width:36px; min-height:34px; display:inline-flex; align-items:center; justify-content:center; }
@@ -3132,6 +3154,7 @@ async function applyQuyen() {
         localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role');
         checkLoginUI(true);
         const adm = document.getElementById('adminPanelModal'); if (adm) adm.style.display = 'none';
+        if (window.eqOnAuthChanged) window.eqOnAuthChanged();
         setMsg(loadMessage, '⚠️ Phiên đăng nhập trước đã hết hạn. Vui lòng bấm "👤 Đăng nhập" để đăng nhập lại.', 'msg-error');
         return;
     }
@@ -3173,7 +3196,7 @@ btnOpenLogin?.addEventListener('click', () => {
     }
     else {
         const t = document.getElementById('loginModalTitle'); if (t) t.textContent = '👤 Đăng nhập';
-        document.getElementById('loginModal').style.display = 'flex'; document.getElementById('lgMsg').textContent = ''; document.getElementById('lgUser').value=''; document.getElementById('lgPass').value='';
+        document.getElementById('loginModal').style.display = 'flex'; const _lm = document.getElementById('lgMsg'); _lm.style.color = '#dc2626'; _lm.textContent = ''; document.getElementById('lgUser').value=''; document.getElementById('lgPass').value='';
     }
 });
 
@@ -3188,8 +3211,8 @@ document.getElementById('btnDoLogin')?.addEventListener('click', async function(
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole);
             checkLoginUI(); document.getElementById('loginModal').style.display = 'none';
             if (ngayInput.value) loadDay(ngayInput.value);
-            if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth();
-        } else document.getElementById('lgMsg').textContent = res.message;
+            if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged();
+        } else { const _lm = document.getElementById('lgMsg'); _lm.style.color = '#dc2626'; _lm.textContent = res.message; }
     } catch(e) { document.getElementById('lgMsg').textContent = e.message; }
     finally { this.disabled = false; this.textContent = 'Đăng nhập'; }
 });
@@ -3219,7 +3242,7 @@ document.getElementById('btnDoKey')?.addEventListener('click', async function() 
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole);
             checkLoginUI(); document.getElementById('keyModal').style.display = 'none';
             if (ngayInput.value) loadDay(ngayInput.value);
-            if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth();
+            if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged();
             alert('✅ ' + res.message);
         } else msg.textContent = res.message;
     } catch (e) { msg.textContent = e.message; }
@@ -3270,7 +3293,7 @@ document.getElementById('btnLogout')?.addEventListener('click', () => {
     loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = ''; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role');
     checkLoginUI(); document.getElementById('adminPanelModal').style.display = 'none';
     if (ngayInput.value) loadDay(ngayInput.value);
-    if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth();
+    if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged();
 });
 
 // ---- Tab ngang của Bảng điều khiển ----
@@ -5914,7 +5937,20 @@ async function applyTrucSchedule(day) {
         });
     }
     const miss = res.list.filter(x => !names.has(trucNorm(x.ten)));
+    if (res.dpApply && typeof res.dpApply === 'object') {
+        window.__dpApply = { bs: !!res.dpApply.bs, dd: !!res.dpApply.dd, hl: !!res.dpApply.hl };
+        if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi();
+    }
     let html = '';
+    const dpGrps = [];
+    if (res.dpApply) {
+        if (res.dpApply.bs) dpGrps.push('Bác sĩ');
+        if (res.dpApply.dd) dpGrps.push('Điều dưỡng');
+        if (res.dpApply.hl) dpGrps.push('Hộ lý');
+    }
+    if (dpGrps.length) {
+        html += `<div style="margin-bottom:3px; color:#92400e; font-weight:800;">🛡️ Đang áp <b>Lịch dự phòng</b> vào chấm công cho: <b>${esc(dpGrps.join(', '))}</b></div>`;
+    }
     const otherCodes = Object.keys(otherByCode);
     if (canFill && (nT || otherCodes.length)) {
         const parts = [];
@@ -6665,6 +6701,8 @@ async function loadLichTrucData() {
     ]);
     if (res && typeof res.ltDpShow === 'boolean') window.__ltDpShow = res.ltDpShow;
     if (xlw0 && typeof xlw0.ltDpShow === 'boolean') window.__ltDpShow = xlw0.ltDpShow;
+    if (res && res.dpApply) window.__dpApply = { bs: !!res.dpApply.bs, dd: !!res.dpApply.dd, hl: !!res.dpApply.hl };
+    if (xlw0 && xlw0.dpApply) window.__dpApply = { bs: !!xlw0.dpApply.bs, dd: !!xlw0.dpApply.dd, hl: !!xlw0.dpApply.hl };
     if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi();
     if (isLtDp && !window.__ltDpShow && !isAdminActive()) {
         window.__ltDpMode = false;
@@ -6802,9 +6840,59 @@ async function loadLichTrucData() {
     document.getElementById('lichTrucContent').innerHTML = html;
 }
 
-// ===== TAB ẨN LỊCH DỰ PHÒNG TRONG LỊCH TRỰC (Admin ẩn/hiện) =====
+// ===== TAB ẨN LỊCH DỰ PHÒNG TRONG LỊCH TRỰC & ÁP LỊCH DỰ PHÒNG VÀO CHẤM CÔNG (BS / ĐD / HL) =====
 window.__ltDpMode = false;
 window.__ltDpShow = false;
+window.__dpApply = { bs: false, dd: false, hl: false };
+
+window.dpApplySummaryText = function (ap) {
+    const a = ap || window.__dpApply || {};
+    const list = [];
+    if (a.bs) list.push('Bác sĩ');
+    if (a.dd) list.push('Điều dưỡng');
+    if (a.hl) list.push('Hộ lý');
+    return list.join(', ');
+};
+
+window.renderDpApplyRow = function (rowId, roId, isDpTabOn, adm) {
+    const row = document.getElementById(rowId); if (!row) return;
+    const ap = window.__dpApply || { bs: false, dd: false, hl: false };
+    const anyOn = !!(ap.bs || ap.dd || ap.hl);
+    const showRow = (adm && (isDpTabOn || anyOn)) || (!adm && isDpTabOn && anyOn);
+    row.style.display = showRow ? 'flex' : 'none';
+    const defs = { bs: ['👨‍⚕️ BS', ap.bs], dd: ['👩‍⚕️ ĐD', ap.dd], hl: ['🧹 HL', ap.hl] };
+    row.querySelectorAll('.xl-dp-apply-btn[data-dp-apply]').forEach(btn => {
+        const k = btn.dataset.dpApply;
+        const d = defs[k]; if (!d) return;
+        btn.style.display = adm ? '' : 'none';
+        btn.classList.toggle('on', !!d[1]);
+        btn.textContent = `${d[0]}: ${d[1] ? 'Đang áp ✓' : 'Tắt'}`;
+    });
+    const ro = document.getElementById(roId);
+    if (ro) {
+        ro.style.display = (!adm && anyOn) ? '' : 'none';
+        ro.textContent = anyOn ? ('Đang áp cho: ' + window.dpApplySummaryText(ap)) : '';
+    }
+};
+
+window.toggleDpApplyGroup = async function (grpKey, btnEl) {
+    if (!isAdminActive()) return null;
+    const cur = window.__dpApply || { bs: false, dd: false, hl: false };
+    const nextVal = !cur[grpKey];
+    const paramKey = grpKey === 'bs' ? 'dp_apply_bs' : (grpKey === 'dd' ? 'dp_apply_dd' : 'dp_apply_hl');
+    if (btnEl) btnEl.disabled = true;
+    const r = await apiFetch('POST', 'xl_dp_cfg', { [paramKey]: nextVal ? '1' : '0', user: loggedUser || '', token: loggedToken || '' });
+    if (btnEl) btnEl.disabled = false;
+    if (r && r.success) {
+        if (r.dpApply) window.__dpApply = { bs: !!r.dpApply.bs, dd: !!r.dpApply.dd, hl: !!r.dpApply.hl };
+        if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi();
+        if (typeof window.syncXlDpUiExternal === 'function') window.syncXlDpUiExternal();
+        if (loadedDay && typeof applyTrucSchedule === 'function') applyTrucSchedule(loadedDay);
+        return r;
+    }
+    return r || { success: false, message: 'Không lưu được cấu hình áp Lịch dự phòng.' };
+};
+
 window.syncLtDpUi = function () {
     const bar = document.getElementById('ltDpBar'); if (!bar) return;
     const adm = typeof isAdminActive === 'function' && isAdminActive();
@@ -6824,7 +6912,9 @@ window.syncLtDpUi = function () {
         visBtn.classList.toggle('shown', !!window.__ltDpShow);
         visBtn.classList.toggle('hidden-st', !window.__ltDpShow);
     }
+    window.renderDpApplyRow('ltDpApplyRow', 'ltDpApplyRo', !!window.__ltDpMode, adm);
 };
+
 document.getElementById('ltDpBar')?.addEventListener('click', async (e) => {
     const tab = e.target.closest('.xl-dp-tab[data-lt-dp]');
     if (tab) {
@@ -6835,6 +6925,12 @@ document.getElementById('ltDpBar')?.addEventListener('click', async (e) => {
         loadLichTrucData();
         return;
     }
+    const apBtn = e.target.closest('.xl-dp-apply-btn[data-dp-apply]');
+    if (apBtn && isAdminActive()) {
+        const r = await window.toggleDpApplyGroup(apBtn.dataset.dpApply, apBtn);
+        if (!r || !r.success) alert('⚠️ ' + ((r && r.message) || 'Không lưu được cấu hình áp Lịch dự phòng.'));
+        return;
+    }
     const visBtn = e.target.closest('#ltDpToggleVis');
     if (visBtn && isAdminActive()) {
         const nextShow = !window.__ltDpShow;
@@ -6843,6 +6939,7 @@ document.getElementById('ltDpBar')?.addEventListener('click', async (e) => {
         visBtn.disabled = false;
         if (r && r.success) {
             window.__ltDpShow = !!r.ltDpShow;
+            if (r.dpApply) window.__dpApply = { bs: !!r.dpApply.bs, dd: !!r.dpApply.dd, hl: !!r.dpApply.hl };
             window.syncLtDpUi();
             if (window.__ltDpMode) loadLichTrucData();
         } else {
@@ -9433,6 +9530,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (seq !== xlLoadSeq) return;
         if (r && typeof r.xlDpShow === 'boolean') xl.xlDpShow = r.xlDpShow;
         if (r && typeof r.ltDpShow === 'boolean') { window.__ltDpShow = r.ltDpShow; if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi(); }
+        if (r && r.dpApply) { window.__dpApply = { bs: !!r.dpApply.bs, dd: !!r.dpApply.dd, hl: !!r.dpApply.hl }; if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi(); }
         if (r && r.hidden && xl.dp) {
             xl.dp = false;
             syncXlDpUi();
@@ -9946,8 +10044,11 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         }
         const lkEl = $('xlLock');
         if (xl.dp) {
-            lkEl.style.color = '#92400e';
-            lkEl.innerHTML = '<span>🛡️ <b>Lịch dự phòng</b> lưu độc lập — không ảnh hưởng tự điền chấm công, đổi trực và không khóa theo mốc chốt tuần.</span>';
+            const apTxt = typeof window.dpApplySummaryText === 'function' ? window.dpApplySummaryText() : '';
+            lkEl.style.color = apTxt ? '#15803d' : '#92400e';
+            lkEl.innerHTML = apTxt
+                ? `<span>⚡ <b>Lịch dự phòng</b> đang bật áp vào chấm công cho: <b>${esc(apTxt)}</b> · không khóa theo mốc chốt tuần.</span>`
+                : '<span>🛡️ <b>Lịch dự phòng</b> lưu độc lập — hiện chưa bật áp vào chấm công (Admin có thể bật riêng cho BS / ĐD / HL ở thanh trên).</span>';
             if ($('xlChotBox')) $('xlChotBox').style.display = 'none';
         } else {
         const adminBtn = xl.isAdmin ? ' <button type="button" id="xlChotToggle" class="xl-lock-btn">⚙️ Cài giờ chốt</button>' : '';
@@ -10349,6 +10450,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             Object.keys(xlAdjCache).forEach(k => delete xlAdjCache[k]);
             render();
             if ($('lichTrucModal')?.style.display === 'flex' && typeof loadLichTrucData === 'function') loadLichTrucData();
+            if (loadedDay && okList.some(x => loadedDay.startsWith(x.thang)) && typeof applyTrucSchedule === 'function') applyTrucSchedule(loadedDay);
         } else {
             xl.dirty = true; updBtns();
             say('⚠️ ' + errList.map(x => `Tháng ${x.thang}: ${(x.r && x.r.message) || 'Lưu thất bại'}`).join(' · '), true);
@@ -10458,7 +10560,12 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         }
         const cpBtn = $('xlDpCopyMain');
         if (cpBtn) cpBtn.style.display = (xl.dp && xl.canEdit) ? '' : 'none';
+        if (typeof window.renderDpApplyRow === 'function') window.renderDpApplyRow('xlDpApplyRow', 'xlDpApplyRo', !!xl.dp, adm);
     }
+    window.syncXlDpUiExternal = function () {
+        syncXlDpUi();
+        if ($('xepLichModal')?.style.display === 'flex' && xl.dp) render();
+    };
     $('xlModeTabsWrap')?.addEventListener('click', async e => {
         const tab = e.target.closest('.xl-dp-tab[data-xl-dp]');
         if (tab) {
@@ -10468,6 +10575,13 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             xl.dirty = false; xl.mainDirty = false; xl.dp = wantDp;
             syncXlDpUi();
             xlLoad(true);
+            return;
+        }
+        const apBtn = e.target.closest('.xl-dp-apply-btn[data-dp-apply]');
+        if (apBtn && isAdminActive()) {
+            const r = await window.toggleDpApplyGroup(apBtn.dataset.dpApply, apBtn);
+            if (r && r.success) say('✅ ' + r.message);
+            else say('⚠️ ' + ((r && r.message) || 'Không lưu được cấu hình áp Lịch dự phòng.'), true);
             return;
         }
         const visBtn = e.target.closest('#xlDpToggleVis');
@@ -12507,6 +12621,13 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 .eq-auto-shift-bar button:hover { background:#fef3c7; }
 .eq-auto-pitem .shift-tag { font-size:.6rem; font-weight:800; color:#92400e; background:#fef3c7; border:1px solid #fcd34d; padding:0 4px; border-radius:4px; flex-shrink:0; }
 .eq-auto-outbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; padding-top:8px; border-top:1px solid #e2e8f0; }
+.eq-vw-quickbar { display:flex; flex-wrap:wrap; gap:6px; padding:8px 9px; margin-bottom:9px; border-radius:9px; background:#f8fafc; border:1.5px solid #cbd5e1; }
+.eq-vw-quickbar button { flex:1 1 auto; min-width:118px; padding:7px 10px; border-radius:8px; font-size:.78rem; font-weight:800; border:none; color:#fff; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:4px; transition:filter .14s, transform .08s; }
+.eq-vw-quickbar button:hover { filter:brightness(.94); }
+.eq-vw-quickbar button:active { transform:scale(.97); }
+.eq-vw-login-box { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:9px 11px; margin-bottom:9px; border-radius:9px; background:#fffbeb; border:1.5px solid #fcd34d; color:#92400e; font-size:.78rem; font-weight:700; line-height:1.4; }
+.eq-vw-login-box button { border:none; background:#1d4ed8; color:#fff; padding:6px 12px; border-radius:7px; font-size:.78rem; font-weight:800; cursor:pointer; white-space:nowrap; }
+.eq-vw-login-box button:hover { background:#1e40af; }
 .eq-auto-tbl-wrap { max-height:240px; overflow:auto; border:1px solid #e2e8f0; border-radius:8px; background:#fff; }
 .eq-auto-tbl { width:100%; border-collapse:collapse; font-size:.74rem; }
 .eq-auto-tbl th { position:sticky; top:0; background:#f1f5f9; color:#334155; font-weight:800; padding:5px 7px; text-align:left; border-bottom:1px solid #cbd5e1; z-index:2; }
@@ -14019,7 +14140,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     $('eqScTitle').textContent = rec ? (markDonePreset ? '✅ Nghiệm thu hoàn thành sửa chữa' : '✏️ Cập nhật phiếu sửa chữa') : '🛠️ Báo hỏng / Tạo phiếu sửa chữa (gộp nhiều máy)';
     $('eqScId').value = rec ? rec.id : '';
     $('eqScNgayBao').value = rec ? (rec.ngay_bao || state.today) : state.today;
-    $('eqScNguoiBao').value = rec ? (rec.nguoi_bao || '') : (loggedUser || '');
+    $('eqScNguoiBao').value = rec ? (rec.nguoi_bao || '') : (state.actorName || loggedUser || '');
     $('eqScMucDo').value = rec ? (rec.muc_do || 'Trung bình') : 'Trung bình';
     $('eqScTrangThai').value = markDonePreset ? 'Đã sửa xong' : (rec ? (rec.trang_thai || 'Chờ sửa') : 'Chờ sửa');
     $('eqScMoTa').value = rec ? (rec.mo_ta_loi || '') : '';
@@ -14177,7 +14298,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     $('eqDcNgayTra').value = rec ? (rec.ngay_tra || '') : '';
     $('eqDcNgayTraWrap').style.display = (rec && rec.trang_thai === 'Đã thu hồi') ? '' : 'none';
     $('eqDcLyDo').value = rec ? (rec.ly_do || '') : '';
-    $('eqDcNguoiGiao').value = rec ? (rec.nguoi_giao || '') : (loggedUser || '');
+    $('eqDcNguoiGiao').value = rec ? (rec.nguoi_giao || '') : (state.actorName || loggedUser || '');
     $('eqDcCvGiao').value = rec ? (rec.chuc_vu_giao || '') : '';
     $('eqDcNguoiNhan').value = rec ? (rec.nguoi_nhan || '') : '';
     $('eqDcCvNhan').value = rec ? (rec.chuc_vu_nhan || '') : '';
@@ -14213,7 +14334,24 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     $('eqAssignInput').focus();
   }
 
+  let viewingDevId = '', pendingTbLink = null, pendingViewDevId = '';
+
+  function openQrLoginPrompt(reasonText) {
+    const t = $('loginModalTitle');
+    if (t) t.textContent = '🔐 Đăng nhập để thao tác thiết bị';
+    const lm = $('lgMsg');
+    if (lm) {
+      lm.style.color = '#0369a1';
+      lm.textContent = reasonText || '📱 Quét QR thiết bị — đăng nhập tài khoản để check vệ sinh, báo hư hỏng hoặc điều chuyển.';
+    }
+    if ($('lgUser')) $('lgUser').value = '';
+    if ($('lgPass')) $('lgPass').value = '';
+    if ($('loginModal')) $('loginModal').style.display = 'flex';
+    setTimeout(() => { try { $('lgUser')?.focus(); } catch (e) {} }, 60);
+  }
+
   function openViewModal(d) {
+    viewingDevId = d.id;
     $('eqViewTitle').textContent = '📋 ' + d.ten + (d.ma ? ' (' + d.ma + ')' : '');
     const core = [
       ['Mã máy', d.ma], ['Tên thiết bị', d.ten], ['👤 Người quản lý', d.nguoi_phu_trach || '⚠️ Chưa phân người quản lý'],
@@ -14233,7 +14371,26 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     });
     const mkTbl = (arr) => '<table class="eq-tbl"><tbody>' + arr.filter((x) => x[1]).map(([k, v]) => `<tr><td style="width:36%; font-weight:700; color:#475569; background:#f8fafc;">${esc(k)}</td><td>${esc(v)}</td></tr>`).join('') + '</tbody></table>';
     const devQrSrc = window.makeQrImgSrc(eqDevUrl(d.id), 180);
-    let html = `<div style="display:flex; align-items:center; gap:10px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:7px 10px; margin-bottom:8px;">
+    let quickHtml = '';
+    if (state.canLog) {
+      quickHtml = `<div class="eq-vw-quickbar">
+        <button type="button" data-vw-clean="${escAttr(d.id)}" style="background:#16a34a;" title="Ký xác nhận vệ sinh / bảo dưỡng cho máy này">✅ Check vệ sinh</button>
+        <button type="button" data-vw-fix="${escAttr(d.id)}" style="background:#ea580c;" title="Lập phiếu báo hư hỏng / sửa chữa cho máy này">🛠️ Báo hư hỏng</button>
+        <button type="button" data-vw-dc="${escAttr(d.id)}" style="background:#7c3aed;" title="Lập phiếu điều chuyển / bàn giao máy này">🚚 Điều chuyển</button>
+        <button type="button" data-vw-log="${escAttr(d.id)}" style="background:#0f766e;" title="Ghi nhật ký kiểm tra, khử khuẩn, bảo dưỡng">📜 Ghi nhật ký</button>
+        ${state.canManage ? `<button type="button" data-vw-edit="${escAttr(d.id)}" style="background:#334155;" title="Chỉnh sửa thông tin máy">✏️ Sửa máy</button>` : ''}
+      </div>`;
+    } else if (!isLoggedIn()) {
+      quickHtml = `<div class="eq-vw-login-box">
+        <span>🔒 Cần đăng nhập tài khoản để <b>Check vệ sinh · Báo hư hỏng · Điều chuyển</b> thiết bị này.</span>
+        <button type="button" data-vw-login="${escAttr(d.id)}">👤 Đăng nhập ngay</button>
+      </div>`;
+    } else {
+      quickHtml = `<div class="eq-vw-login-box" style="background:#f8fafc; border-color:#cbd5e1; color:#475569;">
+        <span>🔒 Tài khoản <b>${esc(loggedUser)}</b> chưa được cấp quyền thao tác Máy móc &amp; Thiết bị. Liên hệ Admin để được phân quyền.</span>
+      </div>`;
+    }
+    let html = quickHtml + `<div style="display:flex; align-items:center; gap:10px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:7px 10px; margin-bottom:8px;">
       ${devQrSrc ? `<img src="${devQrSrc}" alt="QR" style="width:68px; height:68px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; flex-shrink:0;">` : ''}
       <div style="flex:1; min-width:0; font-size:.76rem; line-height:1.4;">
         <b style="color:#0369a1;">📱 Mã QR định danh thiết bị</b>
@@ -14379,7 +14536,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     state.maintTitle = r.maintTitle || ''; state.maintNote = r.maintNote || '';
     if (r.lastAutoAssign) { state.lastAutoAssign = r.lastAutoAssign; try { localStorage.setItem('tb_auto_assign_last_v1', JSON.stringify(r.lastAutoAssign)); } catch (e) {} } else if (!state.lastAutoAssign) { try { state.lastAutoAssign = JSON.parse(localStorage.getItem('tb_auto_assign_last_v1') || 'null'); } catch (e) {} }
     state.today = r.today || todayStr();
-    state.canManage = !!r.canManage; state.canLog = !!r.canLog;
+    state.canManage = !!r.canManage; state.canLog = !!r.canLog; state.actorName = r.actorName || '';
     $('eqMaintTitle').value = state.maintTitle;
     $('eqMaintNote').value = state.maintNote;
     const curDev = $('eqLogDev').value;
@@ -14486,7 +14643,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     });
   }
 
-  function openLogForm(ids) {
+  function openLogForm(ids, presetLoai) {
     pickedLogIds = (ids || []).slice();
     fillStaffDatalist();
     const pickWrap = $('eqLPickDevWrap'), pickSel = $('eqLPickDev');
@@ -14505,8 +14662,8 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         : `🩺 Xác nhận hàng loạt cho <b>${devs.length} thiết bị</b>: ${devs.slice(0, 4).map((d) => esc(d.ten)).join(', ')}${devs.length > 4 ? '…' : ''}`;
     }
     $('eqLNgay').value = state.today || todayStr();
-    $('eqLLoai').value = 'Vệ sinh'; $('eqLKq').value = 'Đạt'; $('eqLNote').value = ''; $('eqLUpdTT').checked = true;
-    if (!$('eqLNguoi').value) $('eqLNguoi').value = loggedUser || '';
+    $('eqLLoai').value = presetLoai || 'Vệ sinh'; $('eqLKq').value = 'Đạt'; $('eqLNote').value = ''; $('eqLUpdTT').checked = true;
+    if (!$('eqLNguoi').value || $('eqLNguoi').value === loggedUser) $('eqLNguoi').value = state.actorName || loggedUser || '';
     say('', false, 'eqLMsg'); $('eqLogModal').style.display = 'flex';
   }
 
@@ -14654,7 +14811,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   // ==================== EVENTS ====================
   $('btnShowThietBi')?.addEventListener('click', openModal);
   $('eqClose')?.addEventListener('click', () => { if (typeof stopKkCamera === 'function') stopKkCamera(); $('eqModal').style.display = 'none'; });
-  $('eqViewClose')?.addEventListener('click', () => { $('eqViewModal').style.display = 'none'; });
+  $('eqViewClose')?.addEventListener('click', () => { viewingDevId = ''; $('eqViewModal').style.display = 'none'; });
   $('eqBtnReload')?.addEventListener('click', () => loadAll());
   document.querySelectorAll('#eqTabs .eq-tab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.t)));
   ['eqSearch', 'eqFilterMgr', 'eqFilterTT', 'eqFilterDue'].forEach((id) => $(id)?.addEventListener(id === 'eqSearch' ? 'input' : 'change', renderList));
@@ -15682,11 +15839,15 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 
   // Quick actions inside Hồ sơ thiết bị
   $('eqViewBody')?.addEventListener('click', (e) => {
+    const bLg = e.target.closest('[data-vw-login]');
+    if (bLg) { pendingViewDevId = bLg.dataset.vwLogin; openQrLoginPrompt('📱 Đăng nhập tài khoản để Check vệ sinh, Báo hư hỏng hoặc Điều chuyển thiết bị này.'); return; }
+    const bCl = e.target.closest('[data-vw-clean]'); if (bCl) { $('eqViewModal').style.display = 'none'; openLogForm([bCl.dataset.vwClean], 'Vệ sinh'); return; }
+    const bEd = e.target.closest('[data-vw-edit]'); if (bEd) { const d = state.list.find((x) => x.id === bEd.dataset.vwEdit); if (d) { $('eqViewModal').style.display = 'none'; openDevForm(d); } return; }
     const bDc = e.target.closest('[data-vw-dc]'); if (bDc) { $('eqViewModal').style.display = 'none'; openTransferModal(null, [bDc.dataset.vwDc]); return; }
     const bDcPr = e.target.closest('[data-vw-dc-pr]'); if (bDcPr) { const t = (state.transfers || []).find((x) => x.id === bDcPr.dataset.vwDcPr); if (t) openPrintTransferMinutes(t); return; }
     const bScPr = e.target.closest('[data-vw-sc-pr]'); if (bScPr) { const r = (state.repairs || []).find((x) => x.id === bScPr.dataset.vwScPr); if (r) openPrintRepairMinutes([r]); return; }
     const bFix = e.target.closest('[data-vw-fix]'); if (bFix) { $('eqViewModal').style.display = 'none'; openRepairModal(null, [bFix.dataset.vwFix], false); return; }
-    const bLog = e.target.closest('[data-vw-log]'); if (bLog) { $('eqViewModal').style.display = 'none'; openLogForm([bLog.dataset.vwLog]); return; }
+    const bLog = e.target.closest('[data-vw-log]'); if (bLog) { $('eqViewModal').style.display = 'none'; openLogForm([bLog.dataset.vwLog], 'Kiểm tra'); return; }
   });
 
   // Tab 2 Repair actions & multi-device save + print
@@ -16185,24 +16346,48 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     }
   });
 
-  // Quét mã QR trên tem máy hoặc biên bản → tự động mở đúng hồ sơ / phiếu điều chuyển / phiếu sửa chữa
-  async function tbOpenFromLink() {
-    const h = String(location.hash || ''), sp = new URLSearchParams(location.search || '');
+  // Quét mã QR trên tem máy hoặc biên bản → bắt buộc đăng nhập tài khoản để check vệ sinh / báo hư hỏng / điều chuyển
+  async function tbOpenFromLink(overrideTarget) {
     let kind = '', val = '';
-    const mh = h.match(/^#tb-(dev|dc|sc|tab)-(.+)$/i);
-    if (mh) { kind = mh[1].toLowerCase(); val = decodeURIComponent(mh[2]); }
-    else if (sp.get('tb')) { kind = 'dev'; val = sp.get('tb'); }
-    else if (sp.get('tb_dc')) { kind = 'dc'; val = sp.get('tb_dc'); }
-    else if (sp.get('tb_sc')) { kind = 'sc'; val = sp.get('tb_sc'); }
+    if (overrideTarget && overrideTarget.kind && overrideTarget.val) {
+      kind = overrideTarget.kind; val = overrideTarget.val;
+    } else {
+      const h = String(location.hash || ''), sp = new URLSearchParams(location.search || '');
+      const mh = h.match(/^#tb-(dev|dc|sc|tab)-(.+)$/i);
+      if (mh) { kind = mh[1].toLowerCase(); val = decodeURIComponent(mh[2]); }
+      else if (sp.get('tb')) { kind = 'dev'; val = sp.get('tb'); }
+      else if (sp.get('tb_dc')) { kind = 'dc'; val = sp.get('tb_dc'); }
+      else if (sp.get('tb_sc')) { kind = 'sc'; val = sp.get('tb_sc'); }
+    }
     if (!kind || !val) return;
 
     const ld = $('appLoading'); if (ld) ld.style.display = 'none';
-    if (isLoggedIn() && !hasPerm('xem_may_moc') && !hasPerm('may_moc')) {
+
+    // Bắt buộc đăng nhập khi quét QR thiết bị / phiếu sửa chữa / điều chuyển
+    if (!isLoggedIn()) {
+      pendingTbLink = { kind, val };
+      const msgMap = {
+        dev: '📱 Quét QR thiết bị — vui lòng đăng nhập tài khoản để mở hồ sơ, Check vệ sinh, Báo hư hỏng hoặc Điều chuyển.',
+        sc:  '📱 Quét QR phiếu sửa chữa — vui lòng đăng nhập tài khoản để xem và cập nhật phiếu.',
+        dc:  '📱 Quét QR phiếu điều chuyển — vui lòng đăng nhập tài khoản để xem và xác nhận.',
+        tab: '📱 Vui lòng đăng nhập tài khoản để sử dụng mục Máy móc & Thiết bị.',
+      };
+      openQrLoginPrompt(msgMap[kind] || msgMap.dev);
+      return;
+    }
+
+    pendingTbLink = null;
+    if (window.myQuyen && !hasPerm('xem_may_moc') && !hasPerm('may_moc')) {
       alert('🔒 Tài khoản của bạn chưa được cấp quyền sử dụng mục Máy móc & Thiết bị.');
       return;
     }
     $('eqModal').style.display = 'flex';
     await loadAll();
+    if (!state.canLog && !state.canManage) {
+      $('eqModal').style.display = 'none';
+      alert('🔒 Tài khoản "' + (loggedUser || '') + '" chưa được cấp quyền sử dụng mục Máy móc & Thiết bị. Liên hệ Admin để được phân quyền.');
+      return;
+    }
     if (kind === 'tab') {
       if (['list', 'repair', 'transfer', 'sched', 'inv', 'log'].includes(val)) showTab(val);
     } else if (kind === 'dev') {
@@ -16240,6 +16425,35 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       } else say('⚠️ Không tìm thấy phiếu sửa chữa "' + val + '".', true);
     }
   }
+
+  window.eqOnAuthChanged = async function () {
+    if (isLoggedIn() && pendingTbLink) {
+      const target = pendingTbLink;
+      pendingTbLink = null;
+      await tbOpenFromLink(target);
+      return;
+    }
+    if (isLoggedIn() && pendingViewDevId) {
+      const devId = pendingViewDevId;
+      pendingViewDevId = '';
+      $('eqModal').style.display = 'flex';
+      await loadAll();
+      const dv = state.list.find((x) => x.id === devId);
+      if (dv) openViewModal(dv);
+      return;
+    }
+    if ($('eqModal')?.style.display === 'flex') {
+      await loadAll();
+      if ($('eqViewModal')?.style.display === 'flex' && viewingDevId) {
+        const dv = state.list.find((x) => x.id === viewingDevId);
+        if (dv) openViewModal(dv);
+      }
+    }
+  };
+  $('btnCloseLoginModal')?.addEventListener('click', () => {
+    pendingTbLink = null;
+    pendingViewDevId = '';
+  });
 
   // ==================== 1) BIÊN BẢN THU HỒI THIẾT BỊ CHUẨN NĐ 30 ====================
   let retFormItems = [];
