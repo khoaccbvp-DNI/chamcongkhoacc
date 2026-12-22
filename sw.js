@@ -1,9 +1,10 @@
 // Service Worker — Chấm công khoa Cấp cứu (PWA)
 // Quy tắc: KHÔNG bao giờ lưu đệm API (chấm công, lịch trực, thiết bị luôn là dữ liệu thời gian thực)
-const CACHE_NAME = 'chamcong-cc-pwa-v1';
+const CACHE_NAME = 'chamcong-cc-pwa-v3';
 const STATIC_ASSETS = [
   './',
   './index.html',
+  './baocaobenh.html',
   './manifest.json',
   './icons/icon.svg',
   './icons/icon-192.png',
@@ -38,17 +39,18 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.includes('/api') || url.searchParams.has('action')) return;
 
   // Trang HTML / điều hướng: ưu tiên mạng (Network-First) để luôn nhận bản cập nhật mới nhất ngay khi mở
-  if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')) {
+  if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html')) {
+    const cacheKey = new Request(url.origin + url.pathname);
     event.respondWith(
       fetch(req)
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put('./index.html', copy)).catch(() => {});
+            caches.open(CACHE_NAME).then((c) => c.put(cacheKey, copy)).catch(() => {});
           }
           return res;
         })
-        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./')))
+        .catch(() => caches.match(cacheKey).then((r) => r || caches.match('./index.html')))
     );
     return;
   }

@@ -125,6 +125,7 @@
         /* Tắt / bật các nút chức năng (cấu hình trong Admin -> Cài đặt, đồng bộ D1) */
         body.ft-off-hdr_lich_truc #btnHeaderLichTruc { display:none !important; }
         body.ft-off-hdr_may_moc #btnHeaderThietBi { display:none !important; }
+        body.ft-off-hdr_bc_benh #btnHeaderBaoCaoBenh { display:none !important; }
         body.ft-off-hdr_xep_lich #btnHeaderXepLich { display:none !important; }
         body.ft-off-hdr_thong_bao #btnThongBao { display:none !important; }
         body.ft-off-tb_banner #tbBar { display:none !important; }
@@ -135,6 +136,7 @@
         body.ft-off-cham_nhanh #bulkBar, body.ft-off-cham_nhanh #btnToggleBulk { display:none !important; }
         body.ft-off-tool_lich_truc #btnShowLichTruc { display:none !important; }
         body.ft-off-tool_may_moc #btnShowThietBi { display:none !important; }
+        body.ft-off-tool_bc_benh #btnShowBaoCaoBenh { display:none !important; }
         body.ft-off-phan_giuong #btnShowPhanGiuongNgay, body.ft-off-phan_giuong #btnShowPhanGiuongThang { display:none !important; }
         body.ft-off-xuat_truc #btnShowExportTruc { display:none !important; }
         body.ft-off-xuat_thang #btnShowExportMonth { display:none !important; }
@@ -673,11 +675,20 @@
         @media (display-mode: standalone) {
             .app-header { padding-top: max(10px, env(safe-area-inset-top)); }
             .bottom-container { padding-bottom: env(safe-area-inset-bottom); }
-            #btnPwaInstall, #pwaBanner { display:none !important; }
+            #btnPwaInstall, #pwaBanner, #pwaWelcomeModal { display:none !important; }
         }
         body.pwa-standalone .app-header { padding-top: max(10px, env(safe-area-inset-top)); }
         body.pwa-standalone .bottom-container { padding-bottom: env(safe-area-inset-bottom); }
-        body.pwa-standalone #btnPwaInstall, body.pwa-standalone #pwaBanner { display:none !important; }
+        body.pwa-standalone #btnPwaInstall, body.pwa-standalone #pwaBanner, body.pwa-standalone #pwaWelcomeModal { display:none !important; }
+        .pwa-wcard { max-width:390px !important; text-align:center; padding:16px 16px 14px !important; position:relative; border-top:4px solid #1d4ed8; animation:pwaPopIn .22s ease-out; }
+        @keyframes pwaPopIn { from { opacity:0; transform:translateY(14px) scale(.96); } to { opacity:1; transform:none; } }
+        .pwa-w-x { position:absolute; top:8px; right:10px; border:none; background:#f1f5f9; color:#64748b; width:28px; height:28px; border-radius:50%; font-size:.92rem; font-weight:800; cursor:pointer; line-height:1; }
+        .pwa-w-icon { width:58px; height:58px; border-radius:14px; box-shadow:0 4px 12px rgba(29,78,216,.24); margin:2px auto 8px; display:block; }
+        .pwa-w-title { margin:0 0 4px !important; font-size:1.04rem !important; color:#1e3a8a !important; text-align:center !important; }
+        .pwa-w-sub { font-size:.78rem; color:#475569; margin-bottom:10px; line-height:1.4; }
+        .pwa-w-list { list-style:none; margin:0 0 12px; padding:8px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; text-align:left; font-size:.8rem; color:#0f172a; display:flex; flex-direction:column; gap:5px; }
+        .pwa-w-list li { display:flex; gap:6px; align-items:flex-start; line-height:1.35; }
+        .pwa-w-note { font-size:.71rem; color:#64748b; margin-top:7px; line-height:1.35; }
         .pwa-banner { display:none; align-items:center; gap:8px; background:linear-gradient(90deg, #eff6ff, #f0fdfa); border-bottom:1.5px solid #93c5fd; padding:6px 12px; font-size:.77rem; color:#1e3a8a; }
         .pwa-banner.show { display:flex; }
         .pwa-banner img { width:26px; height:26px; border-radius:6px; flex-shrink:0; box-shadow:0 1px 3px rgba(0,0,0,.15); }
@@ -712,6 +723,7 @@
             <button id="btnHeaderXepLich" class="btn-login hdr-act-btn" type="button" style="display:none; background:#7c3aed;" title="Mở Xếp lịch trực Bác sĩ / Điều dưỡng"><span class="hb-ic">🗓️</span><span class="hb-txt">Xếp lịch</span></button>
             <button id="btnThongBao" class="btn-login hdr-act-btn" type="button" style="display:none; background:#d97706;" title="Phát thông báo chạy trên màn hình"><span class="hb-ic">📢</span><span class="hb-txt-full">Thông báo</span><span class="hb-txt-short">T.báo</span></button>
             <button id="btnHeaderThietBi" class="btn-login hdr-act-btn" type="button" style="background:#0284c7;" title="Quản lý máy móc & lịch vệ sinh thiết bị"><span class="hb-ic">🩺</span><span class="hb-txt">Máy móc</span></button>
+            <button id="btnHeaderBaoCaoBenh" class="btn-login hdr-act-btn" type="button" style="background:#be123c;" title="Báo cáo trường hợp bệnh truyền nhiễm (Thông tư 54/2015/TT-BYT · Cloudflare D1)"><span class="hb-ic">🦠</span><span class="hb-txt-full">BC Bệnh</span><span class="hb-txt-short">Bệnh</span></button>
             <button id="btnHeaderLichTruc" class="btn-login hdr-act-btn" type="button" style="background:#0f766e;" title="Xem lịch trực tuần"><span class="hb-ic">📅</span><span class="hb-txt">Lịch trực</span></button>
         </div>
         <button id="btnOpenLogin" class="btn-login hdr-login-btn">👤 <span class="lg-name">Đăng nhập</span></button>
@@ -799,6 +811,7 @@
         <button class="btn-tool tool-in" id="btnShowNhatKy" type="button" title="Ai sửa ký hiệu nào, lúc nào, từ gì sang gì">📜 Nhật ký</button>
         <button class="btn-tool tool-bc" id="btnShowBaoCao" type="button">📊 Báo cáo công</button>
         <button class="btn-tool tool-bc" id="btnShowGbReport" type="button" style="color:#0369a1; background:#e0f2fe; border-color:#7dd3fc;">📈 BC Giao ban</button>
+        <button class="btn-tool" id="btnShowBaoCaoBenh" type="button" style="color:#be123c; background:#fff1f2; border-color:#fecdd3;" title="Báo cáo trường hợp bệnh theo Thông tư 54/2015/TT-BYT">🦠 Báo cáo bệnh</button>
         <a class="btn-tool tool-in" id="btnPhep" href="#" style="display:none">🏖️ Phép năm</a>
         <a class="btn-tool tool-in" id="btnGiayPhep" href="#" style="display:none">📝 Giấy phép nghỉ</a>
         <button class="btn-tool" id="btnPwaInstall" type="button" style="display:none; color:#0f766e; background:#f0fdfa; border-color:#99f6e4;" title="Thêm ứng dụng ra màn hình chính điện thoại để mở toàn màn hình">📲 Cài ứng dụng</button>
@@ -2385,6 +2398,7 @@
 <script>
 // =============== ĐIỀN ĐƯỜNG LINK CỦA BẠN VÀO ĐÂY ===============
 const APPS_SCRIPT_URL = "https://chamcong.khoaccbvp.workers.dev/api";
+window.APPS_SCRIPT_URL = APPS_SCRIPT_URL;
 // ===============================================================
 
 const THU = ['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'];
@@ -2413,6 +2427,7 @@ const UI_FEATURE_GROUPS = [
         items: [
             ['hdr_lich_truc', '📅 Nút Lịch trực'],
             ['hdr_may_moc',   '🩺 Nút Máy móc'],
+            ['hdr_bc_benh',   '🦠 Nút BC Bệnh (TT 54)'],
             ['hdr_xep_lich',  '🗓️ Nút Xếp lịch'],
             ['hdr_thong_bao', '📢 Nút Thông báo'],
             ['tb_banner',     '📣 Dòng thông báo chạy'],
@@ -2433,6 +2448,7 @@ const UI_FEATURE_GROUPS = [
         items: [
             ['tool_lich_truc', '📅 Lịch trực (trong Công cụ)'],
             ['tool_may_moc',   '🩺 Máy móc & VS (trong Công cụ)'],
+            ['tool_bc_benh',   '🦠 Báo cáo bệnh (trong Công cụ)'],
             ['phan_giuong',    '🛏️ Phân giường (Ngày & Tháng)'],
             ['xuat_truc',      '🏥 Xuất / In bảng trực'],
             ['xuat_thang',     '📅 Xuất / In bảng tháng'],
@@ -2604,7 +2620,7 @@ document.getElementById('btnDoLogin')?.addEventListener('click', async function(
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole);
             checkLoginUI(); document.getElementById('loginModal').style.display = 'none';
             if (ngayInput.value) loadDay(ngayInput.value);
-            if (window.xlRefreshAuth) window.xlRefreshAuth();
+            if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth();
         } else document.getElementById('lgMsg').textContent = res.message;
     } catch(e) { document.getElementById('lgMsg').textContent = e.message; }
     finally { this.disabled = false; this.textContent = 'Đăng nhập'; }
@@ -2635,7 +2651,7 @@ document.getElementById('btnDoKey')?.addEventListener('click', async function() 
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole);
             checkLoginUI(); document.getElementById('keyModal').style.display = 'none';
             if (ngayInput.value) loadDay(ngayInput.value);
-            if (window.xlRefreshAuth) window.xlRefreshAuth();
+            if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth();
             alert('✅ ' + res.message);
         } else msg.textContent = res.message;
     } catch (e) { msg.textContent = e.message; }
@@ -2686,7 +2702,7 @@ document.getElementById('btnLogout')?.addEventListener('click', () => {
     loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = ''; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role');
     checkLoginUI(); document.getElementById('adminPanelModal').style.display = 'none';
     if (ngayInput.value) loadDay(ngayInput.value);
-    if (window.xlRefreshAuth) window.xlRefreshAuth();
+    if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth();
 });
 
 // ---- Tab ngang của Bảng điều khiển ----
@@ -2921,8 +2937,8 @@ document.getElementById('adminFeatureList')?.addEventListener('change', (e) => {
         applyUiFeatures(collectUiFeaturesFromAdmin());
     };
     document.getElementById('ftPresetAll')?.addEventListener('click', () => applyPreset([]));
-    document.getElementById('ftPresetCleanTop')?.addEventListener('click', () => applyPreset(['hdr_lich_truc', 'hdr_may_moc', 'hdr_xep_lich', 'hdr_thong_bao']));
-    document.getElementById('ftPresetBasic')?.addEventListener('click', () => applyPreset(['hdr_lich_truc', 'hdr_may_moc', 'hdr_xep_lich', 'hdr_thong_bao', 'giao_ban', 'tool_lich_truc', 'tool_may_moc', 'phan_giuong', 'xuat_truc', 'bao_cao', 'nhat_ky', 'nghi_phep']));
+    document.getElementById('ftPresetCleanTop')?.addEventListener('click', () => applyPreset(['hdr_lich_truc', 'hdr_may_moc', 'hdr_bc_benh', 'hdr_xep_lich', 'hdr_thong_bao']));
+    document.getElementById('ftPresetBasic')?.addEventListener('click', () => applyPreset(['hdr_lich_truc', 'hdr_may_moc', 'hdr_bc_benh', 'hdr_xep_lich', 'hdr_thong_bao', 'giao_ban', 'tool_lich_truc', 'tool_may_moc', 'tool_bc_benh', 'phan_giuong', 'xuat_truc', 'bao_cao', 'nhat_ky', 'nghi_phep']));
 })();
 
 document.getElementById('btnChangePw')?.addEventListener('click', async function() {
@@ -3096,7 +3112,7 @@ async function ckLoadPrev() {
     const sel = ckEl('ckDenPrev'); if (!sel) return;
     sel.innerHTML = '<option value="">— Chọn người từng làm tại khoa (hoặc nhập tên mới bên dưới) —</option>';
     try {
-        const res = await apiFetch('GET', 'ck_cu', { user: loggedUser, token: loggedToken });
+        const res = await apiFetch('POST', 'ck_cu', { user: loggedUser, token: loggedToken });
         ckPrevList = (res && res.success && res.list) || [];
     } catch (e) { ckPrevList = []; }
     sel.innerHTML += ckPrevList.map((x, i) => `<option value="${i}">${esc(x.ten)}${x.cd ? ' — ' + esc(x.cd) : ''} · ${esc(x.nguon)}</option>`).join('');
@@ -3294,6 +3310,9 @@ function logHistory(action, params, out) {
         else if (action === 'tb_kk_save') entry.summary = 'Tạo / cập nhật đợt kiểm kê: ' + (params.ten_dot || '');
         else if (action === 'tb_kk_scan') entry.summary = 'Quét / cập nhật kiểm kê thiết bị';
         else if (action === 'tb_kk_del') entry.summary = 'Xóa đợt kiểm kê thiết bị';
+        else if (action === 'bcb_save') entry.summary = 'Lưu hồ sơ báo cáo trường hợp bệnh (TT 54)';
+        else if (action === 'bcb_send') entry.summary = 'Cập nhật trạng thái gửi báo cáo bệnh';
+        else if (action === 'bcb_del') entry.summary = 'Xóa hồ sơ báo cáo bệnh';
         else if (action === 'phep') entry.summary = 'Lưu cấu hình phép năm ' + (params.nam || '');
         else if (action === 'pc') entry.summary = 'Xử lý đơn nghỉ phép (' + (params.op || '') + ')';
         else entry.summary = 'Thao tác: ' + action;
@@ -5662,7 +5681,7 @@ async function loadLichTrucData() {
         for (let i = 0; i < 7; i++) { const d = new Date(mon.getTime()); d.setDate(mon.getDate() + i); days.push(d); }
         const months = [...new Set(days.map(d => d.getFullYear() + '-' + pad(d.getMonth() + 1)))];
         const jobs = [];
-        months.forEach(m => ['BS', 'DD'].forEach(n => jobs.push(apiFetch('GET', 'xl_get', { thang: m, nhom: n, user: loggedUser || '', token: loggedToken || '' }).then(r => ({ m, n, r })))));
+        months.forEach(m => ['BS', 'DD'].forEach(n => jobs.push(apiFetch('POST', 'xl_get', { thang: m, nhom: n, user: loggedUser || '', token: loggedToken || '' }).then(r => ({ m, n, r })))));
         const rs = await Promise.all(jobs), bad = rs.find(x => !x.r || !x.r.success);
         if (bad) return { success: false, message: (bad.r && bad.r.message) || 'Không tải được lịch xếp' };
         const map = {}; rs.forEach(x => { map[x.m + x.n] = x.r; });
@@ -8366,7 +8385,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (!$('xlThang').value) $('xlThang').value = xl.thang;
         xl.nhom = $('xlNhom').value;
         $('xlGrid').innerHTML = '<div style="padding:24px; text-align:center; color:#64748b;">⏳ Đang tải lịch trực…</div>'; say('');
-        const r = await apiFetch('GET', 'xl_get', { thang: xl.thang, nhom: xl.nhom, user: loggedUser || '', token: loggedToken || '' });
+        const r = await apiFetch('POST', 'xl_get', { thang: xl.thang, nhom: xl.nhom, user: loggedUser || '', token: loggedToken || '' });
         if (seq !== xlLoadSeq) return;
         if (!r || !r.success) { $('xlGrid').innerHTML = ''; say((r && r.message) || 'Không tải được lịch trực', true); return; }
         xl.days = r.days; xl.so = r.soNguoi || (xl.nhom === 'DD' ? 2 : 1);
@@ -8476,7 +8495,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (!e || (!e.loading && !e.dirty)) {
             const nhom = xl.nhom, cur = xl.thang;
             xlAdjCache[key] = { loading: true, ts: Date.now() };
-            apiFetch('GET', 'xl_get', { thang, nhom, user: loggedUser || '', token: loggedToken || '' }).then(r => {
+            apiFetch('POST', 'xl_get', { thang, nhom, user: loggedUser || '', token: loggedToken || '' }).then(r => {
                 if (r && r.success) {
                     const grid = {}, byNorm = {}, staffByNorm = {}, staff = (r.staff || []).slice();
                     staff.forEach(s => { const nk = trucNorm(s.ten); staffByNorm[nk] = s; byNorm[nk] = s.ten; });
@@ -9299,8 +9318,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (!force && xlPermCache && xlPermCache.key === key) return xlPermCache.res;
         try {
             const [rBS, rDD] = await Promise.all([
-                apiFetch('GET', 'xl_get', { thang, nhom: 'BS', user: loggedUser, token: loggedToken }).catch(() => null),
-                apiFetch('GET', 'xl_get', { thang, nhom: 'DD', user: loggedUser, token: loggedToken }).catch(() => null)
+                apiFetch('POST', 'xl_get', { thang, nhom: 'BS', user: loggedUser, token: loggedToken }).catch(() => null),
+                apiFetch('POST', 'xl_get', { thang, nhom: 'DD', user: loggedUser, token: loggedToken }).catch(() => null)
             ]);
             const canBS = !!(rBS && rBS.success && rBS.canEdit);
             const canDD = !!(rDD && rDD.success && rDD.canEdit);
@@ -10159,7 +10178,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         $('gpLyDo').innerHTML = '<option value="">— Chọn lý do nhanh —</option>' + GP_LY_DO.map(x => `<option>${esc(x)}</option>`).join('') + '<option value="__other">Lý do khác (tự ghi bên dưới)</option>';
         const thang = curMonth();   // tháng hiện tại (không phụ thuộc tháng đang xem ở Xếp lịch)
         const [res, ros] = await Promise.all([
-            Promise.all(['BS', 'DD'].map(n => apiFetch('GET', 'xl_get', { thang, nhom: n, user: loggedUser || '', token: loggedToken || '' }).catch(() => null).then(r => ({ n, r })))),
+            Promise.all(['BS', 'DD'].map(n => apiFetch('POST', 'xl_get', { thang, nhom: n, user: loggedUser || '', token: loggedToken || '' }).catch(() => null).then(r => ({ n, r })))),
             apiFetch('GET', 'day', { ngay: todayStr() }).catch(() => null)
         ]);
         const roster = (ros && ros.success && Array.isArray(ros.data)) ? ros.data.filter(x => x && x.ten) : [];
@@ -10546,7 +10565,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     window.admPhepLoad = async function () {
         const box = $('admPhepList'); if (!box) return;
         box.innerHTML = '<div style="padding:14px; text-align:center; color:#64748b;">⏳ Đang tải danh sách nghỉ phép…</div>'; admPhepSay('', true);
-        const res = await Promise.all(['BS', 'DD'].map(n => apiFetch('GET', 'xl_get', { thang: curMonth(), nhom: n, user: loggedUser || '', token: loggedToken || '' }).catch(() => null).then(r => ({ n, r }))));
+        const res = await Promise.all(['BS', 'DD'].map(n => apiFetch('POST', 'xl_get', { thang: curMonth(), nhom: n, user: loggedUser || '', token: loggedToken || '' }).catch(() => null).then(r => ({ n, r }))));
         gpDn = { BS: [], DD: [] }; admCd = {};
         res.forEach(({ n, r }) => { if (r && r.success) { gpDn[n] = r.daiNgay || []; (r.staff || []).forEach(s => { admCd[n + '|' + trucNorm(s.ten)] = s.cd || ''; }); } });
         if (res.every(({ r }) => !r || !r.success)) { box.innerHTML = '<div style="padding:14px; text-align:center; color:#dc2626;">⚠️ Không tải được dữ liệu. Kiểm tra kết nối / đăng nhập.</div>'; return; }
@@ -15360,48 +15379,6 @@ window.makeQrImgSrc = function (text, pxSize) {
     });
   });
 
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('#ltRangePrint')) return;
-    const st = window.__ltRangeState || {};
-    const body = $('ltRangeBody');
-    if (!body) return;
-    if (st.mode === 'equip') {
-      if (!st.maint || !st.maint.rows || !st.maint.rows.length) { alert('Chưa có thiết bị nào để in.'); return; }
-      window.ndOpenPrint({
-        title: 'LỊCH VỆ SINH VÀ BẢO DƯỠNG TRANG THIẾT BỊ Y TẾ',
-        subtitle: `Cập nhật ngày ${todayStr().split('-').reverse().join('/')}`,
-        soPrefix: 'LVS',
-        orient: 'landscape',
-        fileName: `LichVeSinhMay_${todayStr()}`,
-        bodyHtml: buildMaintPrintHtml(st.maint),
-      });
-      return;
-    }
-    const tables = [...body.querySelectorAll('.lich-truc-table')];
-    if (!tables.length) { alert('Chưa có bảng lịch trực trong khoảng thời gian đã chọn.'); return; }
-    let html = '';
-    [...body.children].forEach((ch) => {
-      if (ch.classList.contains('table-wrapper')) {
-        const t = ch.querySelector('.lich-truc-table');
-        if (t) html += cleanLtTable(t);
-      } else if (ch.classList.contains('lt-dn-box') || ch.classList.contains('lt-doitruc')) {
-        html += `<div class="nd-note">${ch.innerHTML}</div>`;
-      } else if (!ch.classList.contains('maint-wrapper') && ch.textContent.trim().startsWith('Tuần ')) {
-        html += `<div class="nd-week-title">${esc(ch.textContent.trim())}</div>`;
-      }
-    });
-    const dmy = (s) => String(s || '').split('-').reverse().join('/');
-    const isM = st.mode === 'month' && st.month;
-    window.ndOpenPrint({
-      title: isM ? `LỊCH TRỰC THÁNG ${st.month.slice(5, 7)}/${st.month.slice(0, 4)}` : 'LỊCH TRỰC KHOA',
-      subtitle: isM ? `Tháng ${st.month.slice(5, 7)} năm ${st.month.slice(0, 4)}` : `Từ ngày ${dmy(st.from)} đến ngày ${dmy(st.to)}`,
-      soPrefix: 'LT',
-      orient: 'landscape',
-      fileName: isM ? `LichTruc_${st.month}` : `LichTruc_${st.from || todayStr()}`,
-      bodyHtml: html,
-      maint: st.maint || null,
-    });
-  });
 })();
 </script>
 
@@ -16069,6 +16046,282 @@ window.makeQrImgSrc = function (text, pxSize) {
 })();
 </script>
 
+<style id="bcbModalStyle">
+#bcbModal { padding:6px; }
+#bcbModal .bcb-shell { max-width:1180px; width:98vw; height:95vh; max-height:95vh; padding:0; overflow:hidden; display:flex; flex-direction:column; border-radius:12px; }
+.bcb-topbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; background:#be123c; color:#fff; flex-shrink:0; flex-wrap:wrap; }
+.bcb-topbar h3 { margin:0; font-size:.96rem; color:#fff; text-align:left; display:flex; align-items:center; gap:6px; }
+.bcb-topbar-acts { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.bcb-topbar-btn { border:1px solid rgba(255,255,255,.35); background:rgba(255,255,255,.16); color:#fff; border-radius:7px; padding:5px 10px; font-size:.76rem; font-weight:700; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:4px; }
+.bcb-topbar-btn:hover { background:rgba(255,255,255,.28); }
+.bcb-frame-wrap { flex:1 1 auto; min-height:0; position:relative; background:#eef0f3; }
+#bcbFrame { width:100%; height:100%; border:0; display:block; background:#eef0f3; }
+@media (max-width: 720px) {
+  #bcbModal { padding:0 !important; }
+  #bcbModal .bcb-shell { width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; border-radius:0; }
+  .bcb-topbar { padding:7px 8px; padding-top:max(7px, env(safe-area-inset-top)); }
+  .bcb-topbar h3 { font-size:.86rem; }
+}
+</style>
+
+<div id="bcbModal" class="print-modal-overlay" style="display:none; z-index:358;">
+  <div class="print-modal bcb-shell">
+    <div class="bcb-topbar">
+      <h3>🦠 Báo cáo trường hợp bệnh <span style="font-size:.74rem; font-weight:600; opacity:.9;">(Thông tư 54/2015/TT-BYT · Cloudflare D1)</span></h3>
+      <div class="bcb-topbar-acts">
+        <button type="button" id="bcbBtnReload" class="bcb-topbar-btn" title="Tải lại danh sách từ Cloudflare D1">🔄 Tải lại</button>
+        <a id="bcbBtnNewTab" class="bcb-topbar-btn" href="./baocaobenh.html" target="_blank" rel="noopener" title="Mở biểu mẫu ở tab trình duyệt riêng">↗️ Mở tab riêng</a>
+        <button type="button" id="bcbBtnClose" class="bcb-topbar-btn" style="background:rgba(0,0,0,.22);">✖ Đóng</button>
+      </div>
+    </div>
+    <div class="bcb-frame-wrap">
+      <iframe id="bcbFrame" title="Báo cáo trường hợp bệnh (Thông tư 54/2015/TT-BYT)" loading="lazy"></iframe>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================= TÍCH HỢP BÁO CÁO TRƯỜNG HỢP BỆNH (TT 54 · CLOUDFLARE D1) =================
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let loaded = false;
+  function openBcbModal() {
+    const modal = $('bcbModal'), fr = $('bcbFrame');
+    if (!modal || !fr) return;
+    if (!loaded) {
+      fr.src = './baocaobenh.html?embed=1';
+      loaded = true;
+    } else {
+      try { fr.contentWindow?.postMessage({ type: 'bcb_auth_changed' }, '*'); } catch (e) {}
+    }
+    modal.style.display = 'flex';
+  }
+  function closeBcbModal() {
+    const modal = $('bcbModal');
+    if (modal) modal.style.display = 'none';
+  }
+  window.openBaoCaoBenh = openBcbModal;
+  window.bcbNotifyAuth = function () {
+    const fr = $('bcbFrame');
+    if (loaded && fr && fr.contentWindow) {
+      try { fr.contentWindow.postMessage({ type: 'bcb_auth_changed' }, '*'); } catch (e) {}
+    }
+  };
+  $('btnHeaderBaoCaoBenh')?.addEventListener('click', openBcbModal);
+  $('btnShowBaoCaoBenh')?.addEventListener('click', openBcbModal);
+  $('bcbBtnClose')?.addEventListener('click', closeBcbModal);
+  $('bcbBtnReload')?.addEventListener('click', () => {
+    const fr = $('bcbFrame');
+    if (!fr) return;
+    if (!loaded) { fr.src = './baocaobenh.html?embed=1'; loaded = true; }
+    else { try { fr.contentWindow?.postMessage({ type: 'bcb_reload' }, '*'); } catch (e) { fr.src = './baocaobenh.html?embed=1&t=' + Date.now(); } }
+  });
+  $('bcbModal')?.addEventListener('click', (e) => { if (e.target.id === 'bcbModal') closeBcbModal(); });
+  window.addEventListener('message', (ev) => {
+    if (!ev || !ev.data) return;
+    if (ev.data.type === 'bcb_need_login' || ev.data.type === 'bcb_auth_expired') {
+      if (ev.data.type === 'bcb_auth_expired') {
+        loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = '';
+        checkLoginUI(true);
+      }
+      const t = $('loginModalTitle'); if (t) t.textContent = ev.data.type === 'bcb_auth_expired' ? '👤 Phiên đăng nhập hết hạn — Đăng nhập lại' : '👤 Đăng nhập để dùng Báo cáo bệnh (Cloudflare D1)';
+      if ($('lgMsg')) $('lgMsg').textContent = '';
+      if ($('loginModal')) $('loginModal').style.display = 'flex';
+    }
+  });
+  function checkBcbHash() {
+    if (/^#baocaobenh\b/i.test(String(location.hash || ''))) openBcbModal();
+  }
+  window.addEventListener('hashchange', checkBcbHash);
+  setTimeout(checkBcbHash, 500);
+})();
+</script>
+
+<div id="ntfOverlay" role="dialog" aria-modal="true" aria-labelledby="ntfTitle">
+  <div class="ntf-card ntf-k-admin" id="ntfCard">
+    <div class="ntf-head">
+      <span class="ntf-cnt" id="ntfCnt" style="display:none;"></span>
+      <button type="button" class="ntf-x" id="ntfCloseX" aria-label="Đóng">✖</button>
+      <span class="ntf-ic" id="ntfIcon">🔔</span>
+      <div class="ntf-tt" id="ntfTitle">Thông báo</div>
+    </div>
+    <div class="ntf-body" id="ntfBody"></div>
+    <div class="ntf-foot" id="ntfFoot">
+      <button type="button" id="ntfOk">Đã hiểu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================= POPUP THÔNG BÁO RIÊNG & HUY HIỆU ĐƠN NGHỈ PHÉP CHỜ DUYỆT =================
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const SEEN_KEY = 'ntf_seen_v1';
+  let queue = [], active = null, pcSeq = 0, lastWho = '';
+
+  function getSeen() {
+    try { const o = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+  }
+  function markSeen(id) {
+    if (!id) return;
+    const o = getSeen();
+    o[id] = Date.now();
+    // Giữ tối đa 200 dấu đã xem gần nhất
+    const ks = Object.keys(o);
+    if (ks.length > 200) ks.sort((a, b) => o[a] - o[b]).slice(0, ks.length - 200).forEach((k) => delete o[k]);
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(o)); } catch (e) {}
+  }
+
+  function renderPopup() {
+    const ov = $('ntfOverlay'); if (!ov) return;
+    if (!active) {
+      active = queue.shift() || null;
+      if (!active) { ov.classList.remove('on'); return; }
+    }
+    const card = $('ntfCard');
+    card.className = 'ntf-card ' + (active.cls || 'ntf-k-admin');
+    $('ntfIcon').textContent = active.icon || '🔔';
+    $('ntfTitle').textContent = active.title || 'Thông báo';
+    $('ntfBody').innerHTML = active.bodyHtml || '';
+    const cnt = $('ntfCnt');
+    if (queue.length > 0) { cnt.textContent = `1 / ${queue.length + 1}`; cnt.style.display = ''; }
+    else cnt.style.display = 'none';
+    const foot = $('ntfFoot');
+    if (active.actionLabel && active.onAction) {
+      foot.innerHTML = `<button type="button" class="ghost" id="ntfLater">Để sau</button><button type="button" id="ntfGo">${esc(active.actionLabel)}</button>`;
+      $('ntfLater').onclick = dismissCurrent;
+      $('ntfGo').onclick = () => { const fn = active.onAction; dismissCurrent(); fn(); };
+    } else {
+      foot.innerHTML = `<button type="button" id="ntfOk">${queue.length ? 'Tiếp theo' : 'Đã hiểu'}</button>`;
+      $('ntfOk').onclick = dismissCurrent;
+    }
+    ov.classList.add('on');
+  }
+
+  function dismissCurrent() {
+    if (active && active.seenId) markSeen(active.seenId);
+    active = null;
+    renderPopup();
+  }
+
+  function enqueue(item) {
+    if (!item) return;
+    if (item.seenId && getSeen()[item.seenId]) return;
+    if (active && active.seenId && active.seenId === item.seenId) return;
+    if (queue.some((x) => x.seenId && x.seenId === item.seenId)) return;
+    queue.push(item);
+    if (!active) renderPopup();
+  }
+
+  $('ntfCloseX')?.addEventListener('click', dismissCurrent);
+  $('ntfOverlay')?.addEventListener('click', (e) => { if (e.target.id === 'ntfOverlay') dismissCurrent(); });
+
+  // 1) Nhận thông báo riêng [[R:user1,user2]] từ luồng tb:data
+  function checkPrivateNotifications(privList) {
+    if (!isLoggedIn()) return;
+    const me = String(loggedUser || '').trim().toLowerCase();
+    const nowLocal = (typeof window.tbNowLocal === 'function') ? window.tbNowLocal() : '';
+    (privList || []).forEach((p) => {
+      if (!p || !Array.isArray(p.to)) return;
+      if (nowLocal && ((p.tu && nowLocal < p.tu) || (p.den && nowLocal >= p.den))) return;
+      if (!p.to.some((u) => String(u).trim().toLowerCase() === me)) return;
+      const sid = 'priv_' + me + '_' + (p.id || p.tu + '_' + String(p.html || '').slice(0, 30));
+      enqueue({
+        seenId: sid,
+        cls: 'ntf-k-admin',
+        icon: '🔔',
+        title: 'Thông báo riêng dành cho bạn',
+        bodyHtml: `<div class="ntf-msg">${p.html || ''}</div>${p.by ? `<div class="ntf-note">Gửi bởi: <b>${esc(p.by)}</b>${p.tu ? ' · ' + esc(p.tu.replace('T', ' ')) : ''}</div>` : ''}`,
+      });
+    });
+  }
+  window.addEventListener('tb:data', (ev) => checkPrivateNotifications(ev?.detail?.priv || []));
+  if (Array.isArray(window.__tbPriv) && window.__tbPriv.length) checkPrivateNotifications(window.__tbPriv);
+
+  // 2) Huy hiệu đơn nghỉ phép chờ duyệt trên #btnOpenLogin (Admin / quyền Duyệt phép) + popup kết quả từ chối cho người gửi
+  function setReqBadge(count) {
+    const btn = $('btnOpenLogin'); if (!btn) return;
+    let bdg = btn.querySelector('.req-badge');
+    if (!count || count <= 0 || !hasPerm('phep')) { if (bdg) bdg.remove(); return; }
+    if (!bdg) {
+      bdg = document.createElement('span');
+      bdg.className = 'req-badge';
+      bdg.title = 'Có đơn nghỉ phép đang chờ duyệt — bấm để mở mục Nghỉ phép';
+      bdg.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!isLoggedIn()) return;
+        setupAdminTabs();
+        const m = $('adminPanelModal'); if (m) m.style.display = 'flex';
+        showAdminTab('leave');
+      });
+      btn.appendChild(bdg);
+    }
+    bdg.textContent = count > 99 ? '99+' : String(count);
+  }
+
+  async function refreshLeaveNotif() {
+    if (!isLoggedIn()) { setReqBadge(0); return; }
+    const seq = ++pcSeq;
+    let r = null;
+    try { r = await apiFetch('POST', 'pc', { op: 'list', user: loggedUser, token: loggedToken }); } catch (e) {}
+    if (seq !== pcSeq || !r || !r.success || !Array.isArray(r.list)) return;
+    const me = String(loggedUser || '').trim().toLowerCase();
+    // Nhóm đơn theo grp
+    const grps = new Map();
+    r.list.forEach((x) => {
+      if (!x || !x.grp) return;
+      if (!grps.has(x.grp)) grps.set(x.grp, { grp: x.grp, ten: x.ten || '', st: x.trang_thai || 'cho', by: x.nguoi_gui || '', xl: x.nguoi_xl || '', xlAt: x.xl_luc || '', lydo: x.ly_do_tc || '', segs: [] });
+      grps.get(x.grp).segs.push(x);
+    });
+    const pending = [...grps.values()].filter((g) => g.st === 'cho');
+    setReqBadge(hasPerm('phep') ? pending.length : 0);
+
+    // Thông báo cho người gửi nếu đơn bị từ chối
+    const myRejected = [...grps.values()].filter((g) => g.st === 'tuchoi' && String(g.by || '').trim().toLowerCase() === me);
+    myRejected.forEach((g) => {
+      const dStr = g.segs.map((s) => `${String(s.tu || '').split('-').reverse().join('/')} → ${String(s.den || '').split('-').reverse().join('/')}`).join(', ');
+      enqueue({
+        seenId: 'pc_no_' + g.grp + '_' + (g.xlAt || ''),
+        cls: 'ntf-k-no',
+        icon: '❌',
+        title: 'Đơn xin nghỉ phép chưa được duyệt',
+        bodyHtml: `<div class="ntf-row"><b>Nhân viên</b><span>${esc(g.ten)}</span></div><div class="ntf-row"><b>Thời gian</b><span>${esc(dStr)}</span></div>${g.lydo ? `<div class="ntf-why">Lý do: ${esc(g.lydo)}</div>` : ''}${g.xl ? `<div class="ntf-note">Xử lý bởi: ${esc(g.xl)}${g.xlAt ? ' · ' + esc(g.xlAt) : ''}</div>` : ''}`,
+      });
+    });
+  }
+
+  window.ntfRefreshAll = () => {
+    if (Array.isArray(window.__tbPriv)) checkPrivateNotifications(window.__tbPriv);
+    refreshLeaveNotif();
+  };
+  setInterval(() => {
+    const who = loggedUser + '|' + loggedToken;
+    if (who !== lastWho) { lastWho = who; queue = []; active = null; $('ntfOverlay')?.classList.remove('on'); refreshLeaveNotif(); }
+  }, 1500);
+  setTimeout(refreshLeaveNotif, 2200);
+})();
+</script>
+
+<div id="pwaWelcomeModal" class="print-modal-overlay" style="display:none; z-index:455;" role="dialog" aria-modal="true" aria-labelledby="pwaWTitle">
+    <div class="print-modal print-modal-small pwa-wcard">
+        <button type="button" id="btnPwaWelcomeX" class="pwa-w-x" aria-label="Đóng">✖</button>
+        <img src="./icons/icon-192.png" alt="Chấm công CC" class="pwa-w-icon" onerror="this.style.display='none'">
+        <h3 id="pwaWTitle" class="pwa-w-title">📲 Cài ứng dụng lên điện thoại</h3>
+        <div class="pwa-w-sub">Thêm <b>Chấm công CC</b> ra màn hình chính để sử dụng nhanh và gọn như ứng dụng thật:</div>
+        <ul class="pwa-w-list">
+            <li><span>✅</span><span><b>Mở toàn màn hình</b>, không bị thanh địa chỉ trình duyệt che diện tích.</span></li>
+            <li><span>⚡</span><span>Chạm 1 lần ngoài màn hình chính để <b>chấm công, xem lịch trực</b> ngay.</span></li>
+            <li><span>📷</span><span><b>Quét mã QR kiểm kê máy móc</b> và tra cứu hồ sơ thiết bị mượt hơn.</span></li>
+        </ul>
+        <div id="pwaWelcomeHint" style="display:none; background:#fef3c7; border:1px solid #fcd34d; color:#92400e; border-radius:8px; padding:6px 8px; font-size:.75rem; font-weight:700; margin-bottom:10px; text-align:left;"></div>
+        <div class="print-modal-actions" style="flex-direction:column; gap:7px; margin-top:0; padding-top:8px;">
+            <button type="button" id="btnPwaWelcomeInstall" class="btn btn-green" style="width:100%; padding:10px; font-size:.9rem; background:#1d4ed8;">📲 Cài đặt ngay</button>
+            <button type="button" id="btnPwaWelcomeLater" class="btn-ghost-light" style="width:100%; padding:8px; font-size:.82rem;">Để sau</button>
+        </div>
+        <div class="pwa-w-note">Bạn luôn có thể cài lại bất cứ lúc nào tại <b>🛠️ Công cụ → 📲 Cài ứng dụng</b>.</div>
+    </div>
+</div>
+
 <div id="pwaHelpModal" class="print-modal-overlay" style="display:none; z-index:460;">
     <div class="print-modal print-modal-small" style="max-width:410px;">
         <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:8px;">
@@ -16086,7 +16339,7 @@ window.makeQrImgSrc = function (text, pxSize) {
 </div>
 
 <script>
-// ================= PWA: ĐĂNG KÝ SERVICE WORKER & HƯỚNG DẪN CÀI LÊN MÀN HÌNH CHÍNH =================
+// ================= PWA: ĐĂNG KÝ SERVICE WORKER, POPUP LẦN ĐẦU & HƯỚNG DẪN CÀI LÊN MÀN HÌNH CHÍNH =================
 (function () {
   const $ = (id) => document.getElementById(id);
   const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
@@ -16104,17 +16357,78 @@ window.makeQrImgSrc = function (text, pxSize) {
   const isAndroid = /Android/i.test(ua);
   const isMobile = isIOS || isAndroid;
   const isInAppBrowser = /Zalo|FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(ua);
+  const WELCOME_KEY = 'pwa_welcome_seen_v1';
   let deferredPrompt = null;
+
+  function syncWelcomeButton() {
+    const goBtn = $('btnPwaWelcomeInstall');
+    const hint = $('pwaWelcomeHint');
+    if (goBtn) {
+      if (deferredPrompt) goBtn.textContent = '📲 Cài đặt ngay (1 chạm)';
+      else if (isIOS) goBtn.textContent = '📲 Xem cách cài trên iPhone (3 bước)';
+      else goBtn.textContent = '📲 Cài đặt / Xem hướng dẫn';
+    }
+    if (hint) {
+      if (isInAppBrowser) {
+        hint.style.display = 'block';
+        hint.innerHTML = `⚠️ Bạn đang mở link trong <b>Zalo / ứng dụng nhắn tin</b> — hãy bấm nút bên dưới để xem cách chuyển sang <b>${isIOS ? 'Safari' : 'Chrome'}</b> và thêm ra màn hình chính.`;
+      } else {
+        hint.style.display = 'none';
+      }
+    }
+  }
+
+  function closeWelcome(markSeen) {
+    const m = $('pwaWelcomeModal');
+    if (m) m.style.display = 'none';
+    if (markSeen) {
+      try { localStorage.setItem(WELCOME_KEY, String(Date.now())); } catch (e) {}
+    }
+  }
+
+  function hasBlockingModalOpen() {
+    if ($('ntfOverlay')?.classList.contains('on')) return true;
+    const ids = ['loginModal', 'keyModal', 'adminPanelModal', 'eqModal', 'bcbModal', 'xepLichModal', 'lichTrucModal', 'pwaHelpModal'];
+    return ids.some((id) => {
+      const el = $(id);
+      return el && el.style.display && el.style.display !== 'none';
+    });
+  }
+
+  function maybeShowFirstRunPopup() {
+    if (!isMobile || isStandalone()) return;
+    if (new URLSearchParams(location.search).get('view') === 'lichtruc') return;
+    try { if (localStorage.getItem(WELCOME_KEY)) return; } catch (e) {}
+    let tries = 0;
+    const attempt = () => {
+      if (isStandalone()) return;
+      try { if (localStorage.getItem(WELCOME_KEY)) return; } catch (e) {}
+      const ld = $('appLoading');
+      const stillLoading = ld && ld.style.display !== 'none' && getComputedStyle(ld).display !== 'none';
+      if ((stillLoading || hasBlockingModalOpen()) && tries < 12) {
+        tries++;
+        setTimeout(attempt, 700);
+        return;
+      }
+      if (hasBlockingModalOpen()) return;
+      syncWelcomeButton();
+      const m = $('pwaWelcomeModal');
+      if (m) m.style.display = 'flex';
+    };
+    setTimeout(attempt, 1400);
+  }
 
   function showInstallUI() {
     if (isStandalone()) {
       document.body.classList.add('pwa-standalone');
       if ($('btnPwaInstall')) $('btnPwaInstall').style.display = 'none';
       if ($('pwaBanner')) $('pwaBanner').classList.remove('show');
+      closeWelcome(false);
       return;
     }
     const btn = $('btnPwaInstall');
     if (btn && (deferredPrompt || isMobile)) btn.style.display = '';
+    syncWelcomeButton();
 
     // Gợi ý cài đặt gọn trên điện thoại (ẩn 14 ngày nếu người dùng bấm đóng)
     const banner = $('pwaBanner');
@@ -16153,6 +16467,7 @@ window.makeQrImgSrc = function (text, pxSize) {
   }
 
   async function triggerInstall() {
+    closeWelcome(true);
     if (deferredPrompt) {
       try {
         deferredPrompt.prompt();
@@ -16176,12 +16491,17 @@ window.makeQrImgSrc = function (text, pxSize) {
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
     document.body.classList.add('pwa-standalone');
+    closeWelcome(true);
     if ($('pwaBanner')) $('pwaBanner').classList.remove('show');
     if ($('btnPwaInstall')) $('btnPwaInstall').style.display = 'none';
   });
 
   $('btnPwaInstall')?.addEventListener('click', triggerInstall);
   $('btnPwaBannerGo')?.addEventListener('click', triggerInstall);
+  $('btnPwaWelcomeInstall')?.addEventListener('click', triggerInstall);
+  $('btnPwaWelcomeLater')?.addEventListener('click', () => closeWelcome(true));
+  $('btnPwaWelcomeX')?.addEventListener('click', () => closeWelcome(true));
+  $('pwaWelcomeModal')?.addEventListener('click', (e) => { if (e.target.id === 'pwaWelcomeModal') closeWelcome(true); });
   $('btnPwaBannerClose')?.addEventListener('click', () => {
     if ($('pwaBanner')) $('pwaBanner').classList.remove('show');
     try { localStorage.setItem('pwa_banner_dismiss', String(Date.now())); } catch (e) {}
@@ -16190,6 +16510,7 @@ window.makeQrImgSrc = function (text, pxSize) {
   $('pwaHelpModal')?.addEventListener('click', (e) => { if (e.target.id === 'pwaHelpModal') e.target.style.display = 'none'; });
 
   showInstallUI();
+  maybeShowFirstRunPopup();
 })();
 </script>
 </body>
