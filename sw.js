@@ -1,10 +1,11 @@
 // Service Worker — Chấm công khoa Cấp cứu (PWA)
 // Quy tắc: KHÔNG bao giờ lưu đệm API (chấm công, lịch trực, thiết bị luôn là dữ liệu thời gian thực)
-const CACHE_NAME = 'chamcong-cc-pwa-v14';
+const CACHE_NAME = 'chamcong-cc-pwa-v15';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './baocaobenh.html',
+  './thuchi.html',
   './manifest.json',
   './icons/icon.svg',
   './icons/icon-192.png',
