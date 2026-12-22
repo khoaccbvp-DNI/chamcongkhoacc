@@ -192,11 +192,14 @@
         .ft-tgl input[type="checkbox"]:checked { background:#16a34a; }
         .ft-tgl input[type="checkbox"]:checked::after { transform:translateX(15px); }
         @media (max-width: 860px) { .ft-cfg-groups { grid-template-columns:1fr; } }
-        .date-display { font-size:.88rem; font-weight:700; color:#fde68a; white-space:nowrap; }
+        .date-display { font-size:.88rem; font-weight:700; color:#fde68a; white-space:nowrap; cursor:pointer; border-radius:6px; padding:2px 5px; transition:background .15s; }
+        .date-display:hover { background:rgba(255,255,255,.12); }
         
-        .date-picker-group { display:flex; align-items:center; background:rgba(255,255,255,0.15); border-radius:7px; overflow:hidden; }
+        .date-picker-group { position:relative; display:flex; align-items:center; background:rgba(255,255,255,0.15); border-radius:7px; overflow:hidden; }
         .date-picker-group button { background:transparent; border:none; color:#fff; cursor:pointer; padding:7px 10px; font-size:0.9rem; font-weight:bold; transition: background 0.2s; }
         .date-picker-group button:hover { background:rgba(255,255,255,0.25); }
+        .date-picker-group .ngay-pick-btn { display:inline-flex; align-items:center; gap:5px; padding:6px 8px; font-size:.86rem; font-weight:800; letter-spacing:.2px; white-space:nowrap; }
+        .date-picker-group .ngay-pick-ic { font-size:.85rem; opacity:.95; }
         .date-picker-group input[type="date"], .date-picker-group input[type="month"] { padding:7px 5px; border:none; font-size:.85rem; background:transparent; color:#fff; cursor:pointer; outline:none; font-weight: 600; text-align:center; }
         
         .app-header input::-webkit-calendar-picker-indicator { filter:invert(1); opacity:.9; cursor:pointer; }
@@ -227,6 +230,7 @@
             .app-header .date-picker-group { background:rgba(255,255,255,0.16); border-radius:6px; flex-shrink:0; }
             .app-header .date-picker-group button { padding:5px 8px; font-size:.82rem; }
             .app-header .date-picker-group input[type="date"] { padding:4px 2px; font-size:13px !important; width:116px; }
+            .app-header .date-picker-group .ngay-pick-btn { padding:5px 6px; font-size:.78rem; gap:3px; }
             .app-header .hdr-actions { order:4; flex:1 0 100%; gap:5px; width:100%; }
             .app-header .hdr-act-btn { flex:1 1 0; min-width:0; justify-content:center; padding:6px 4px; font-size:.74rem; gap:3px; border-radius:8px; white-space:nowrap; }
         }
@@ -239,6 +243,7 @@
             .app-header .hdr-login-btn .lg-name { max-width:84px; }
             .app-header .date-display { font-size:.74rem; }
             .app-header .date-picker-group input[type="date"] { width:108px; font-size:12.5px !important; }
+            .app-header .date-picker-group .ngay-pick-btn { padding:4px 5px; font-size:.74rem; }
         }
         
         .status-bar { background:#fff; border-bottom:1px solid var(--border); padding:5px 12px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 10px; font-size:.78rem; color:var(--muted); min-height:30px; font-weight: 500; }
@@ -780,7 +785,8 @@
             <span class="date-display" id="dateDisplay"></span>
             <div class="date-picker-group">
                 <button id="btnPrevDay" title="Ngày hôm trước">◀</button>
-                <input type="date" id="ngay">
+                <input type="date" id="ngay" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; margin:0; padding:0;" tabindex="-1" aria-hidden="true">
+                <button type="button" id="btnNgayPick" class="ngay-pick-btn" title="Chọn ngày (Lịch Dương &amp; Âm Việt Nam)"><span id="ngayPickTxt">--/--/----</span> <span class="ngay-pick-ic">📅</span></button>
                 <button id="btnNextDay" title="Ngày hôm sau">▶</button>
             </div>
         </div>
@@ -4066,7 +4072,9 @@ function updateDateDisplay(s) {
         lunarTip = `Lịch âm Việt Nam: ${dTxt} tháng ${mTxt}${al.leap ? ' (nhuận)' : ''} năm ${al.canChi} (${al.year})`;
     } catch (e) {}
     dateDisplay.innerHTML = esc(text) + lunarHtml;
-    dateDisplay.title = lunarTip;
+    dateDisplay.title = lunarTip + (lunarTip ? ' — Bấm để mở lịch Dương & Âm' : 'Bấm để mở lịch');
+    const pt = document.getElementById('ngayPickTxt');
+    if (pt) pt.textContent = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
 
 document.getElementById('btnPrevDay')?.addEventListener('click', async () => {
@@ -18063,6 +18071,442 @@ window.makeQrImgSrc = function (text, pxSize) {
     const xBtn = topOv.querySelector('.modal-x-btn, #xlDnCloseTop, #btnGbrCloseTop, #mvCloseTop, #btnBuDetCloseTop, #btnBuNegCloseTop, #bcbBtnClose, #tcBtnClose, #ccddBtnClose, #pwaWelcomeX');
     if (xBtn) xBtn.click();
   });
+})();
+</script>
+
+
+<style id="lunarCalStyle">
+#lunarCalPop {
+  position: fixed;
+  z-index: 12000;
+  display: none;
+  width: min(324px, calc(100vw - 16px));
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.26), 0 2px 8px rgba(15, 23, 42, 0.12);
+  padding: 10px 10px 9px;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: inherit;
+}
+#lunarCalPop.open { display: block; animation: lcalFade .13s ease-out; }
+@keyframes lcalFade { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+.lcal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.lcal-ym {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.lcal-ym select {
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  border-radius: 8px;
+  padding: 4px 6px;
+  font-size: 13.5px !important;
+  font-weight: 800;
+  cursor: pointer;
+  outline: none;
+}
+.lcal-ym select:focus { border-color: #2563eb; background: #fff; }
+.lcal-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.lcal-nav button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  border-radius: 8px;
+  font-size: .85rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .12s, color .12s;
+}
+.lcal-nav button:hover { background: #e2e8f0; color: #0f172a; }
+.lcal-dow {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  text-align: center;
+  margin-bottom: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.lcal-dow span {
+  font-size: .72rem;
+  font-weight: 800;
+  color: #475569;
+  padding: 2px 0;
+}
+.lcal-dow span.sat { color: #d97706; }
+.lcal-dow span.sun { color: #dc2626; }
+.lcal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.lcal-day {
+  position: relative;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 9px;
+  padding: 4px 1px 3px;
+  min-height: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  transition: background .12s, border-color .12s, transform .08s;
+  line-height: 1.1;
+}
+.lcal-day:hover { background: #eff6ff; border-color: #bfdbfe; }
+.lcal-day:active { transform: scale(.95); }
+.lcal-s {
+  font-size: .86rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+.lcal-l {
+  font-size: .63rem;
+  font-weight: 600;
+  color: #64748b;
+  letter-spacing: -.15px;
+  white-space: nowrap;
+}
+.lcal-day.sat .lcal-s { color: #c2410c; }
+.lcal-day.sun .lcal-s { color: #dc2626; }
+.lcal-day.other .lcal-s { color: #94a3b8; font-weight: 500; }
+.lcal-day.other .lcal-l { color: #cbd5e1; }
+.lcal-day.m1 .lcal-l { color: #dc2626; font-weight: 800; }
+.lcal-day.r15 .lcal-l { color: #b45309; font-weight: 800; }
+.lcal-day.other.m1 .lcal-l, .lcal-day.other.r15 .lcal-l { opacity: .55; }
+.lcal-day.le { background: #fef9c3; border-color: #fde047; }
+.lcal-day.nbu { background: #fee2e2; border-color: #fecaca; }
+.lcal-day.lbu { background: #dcfce7; border-color: #bbf7d0; }
+.lcal-day.today { box-shadow: inset 0 0 0 1.5px #2563eb; }
+.lcal-day.today .lcal-s { color: #1d4ed8; font-weight: 900; }
+.lcal-day.sel {
+  background: #1d4ed8 !important;
+  border-color: #1e40af !important;
+  box-shadow: 0 2px 8px rgba(29, 78, 216, .35) !important;
+}
+.lcal-day.sel .lcal-s { color: #ffffff !important; font-weight: 900; }
+.lcal-day.sel .lcal-l { color: #dbeafe !important; font-weight: 700; }
+.lcal-dot {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.lcal-dot.le { background: #ea580c; }
+.lcal-dot.nbu { background: #dc2626; }
+.lcal-dot.lbu { background: #16a34a; }
+.lcal-info {
+  margin-top: 7px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: .72rem;
+  font-weight: 700;
+  color: #334155;
+  text-align: center;
+  line-height: 1.35;
+}
+.lcal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid #f1f5f9;
+}
+.lcal-foot button {
+  border: none;
+  background: transparent;
+  color: #1d4ed8;
+  font-size: .8rem;
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.lcal-foot button:hover { background: #eff6ff; }
+.lcal-foot button.lcal-clr { color: #64748b; }
+.lcal-foot button.lcal-clr:hover { background: #f1f5f9; color: #dc2626; }
+</style>
+
+<div id="lunarCalPop" role="dialog" aria-label="Chọn ngày Dương lịch và Âm lịch Việt Nam">
+  <div class="lcal-head">
+    <div class="lcal-ym">
+      <select id="lcalMonth" aria-label="Chọn tháng"></select>
+      <select id="lcalYear" aria-label="Chọn năm"></select>
+    </div>
+    <div class="lcal-nav">
+      <button type="button" id="lcalPrev" title="Tháng trước">↑</button>
+      <button type="button" id="lcalNext" title="Tháng sau">↓</button>
+    </div>
+  </div>
+  <div class="lcal-dow">
+    <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span class="sat">T7</span><span class="sun">CN</span>
+  </div>
+  <div class="lcal-grid" id="lcalGrid"></div>
+  <div class="lcal-info" id="lcalInfo"></div>
+  <div class="lcal-foot">
+    <button type="button" id="lcalClear" class="lcal-clr">Xoá</button>
+    <button type="button" id="lcalToday">Hôm nay</button>
+  </div>
+</div>
+
+<script>
+// ================= BỘ LỊCH XỔ RA KÈM ÂM LỊCH VIỆT NAM (CHO #ngay & TẤT CẢ INPUT[TYPE=DATE]) =================
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const pop = $('lunarCalPop'), grid = $('lcalGrid'), infoEl = $('lcalInfo');
+  const selM = $('lcalMonth'), selY = $('lcalYear'), btnClr = $('lcalClear');
+  if (!pop || !grid || !selM || !selY) return;
+
+  const MONTHS_VN = ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'];
+  selM.innerHTML = MONTHS_VN.map((t, i) => `<option value="${i + 1}">${t}</option>`).join('');
+
+  const lunarCache = {};
+  function getLunarCached(y, m, d) {
+    const k = `${y}-${m}-${d}`;
+    if (lunarCache[k]) return lunarCache[k];
+    try {
+      return (lunarCache[k] = solarToLunarVN(d, m, y));
+    } catch (e) {
+      return { day: 0, month: 0, year: y, leap: false, canChi: '' };
+    }
+  }
+  function fmtIso(y, m, d) {
+    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+  function lunarDesc(iso) {
+    const p = String(iso || '').split('-').map(Number);
+    if (p.length !== 3 || !p[0]) return '';
+    const al = getLunarCached(p[0], p[1], p[2]);
+    if (!al.day) return '';
+    const dTxt = al.day <= 10 ? ('Mùng ' + al.day) : String(al.day);
+    const mTxt = al.month === 1 ? 'Giêng' : (al.month === 12 ? 'Chạp' : String(al.month));
+    let txt = `🌙 ${dTxt} tháng ${mTxt}${al.leap ? ' (nhuận)' : ''} · Năm ${al.canChi}`;
+    const hl = (typeof holidaysData === 'object' && holidaysData) ? holidaysData[iso] : '';
+    if (hl === 'le') txt += ' · 🌟 Ngày lễ';
+    else if (hl === 'nghi_bu') txt += ' · 🛋️ Nghỉ bù';
+    else if (hl === 'lam_bu') txt += ' · 💼 Làm bù';
+    return txt;
+  }
+
+  let activeInput = null, activeAnchor = null, viewY = 2026, viewM = 12;
+
+  function fillYears(centerY) {
+    const curY = new Date().getFullYear();
+    const minY = Math.min(curY - 12, centerY - 5, 2020);
+    const maxY = Math.max(curY + 12, centerY + 5, 2035);
+    let h = '';
+    for (let y = minY; y <= maxY; y++) h += `<option value="${y}">${y}</option>`;
+    selY.innerHTML = h;
+    selY.value = String(centerY);
+  }
+
+  function renderCal() {
+    selM.value = String(viewM);
+    if (![...selY.options].some((o) => +o.value === viewY)) fillYears(viewY);
+    else selY.value = String(viewY);
+
+    const today = (typeof todayStr === 'function') ? todayStr() : new Date().toISOString().slice(0, 10);
+    const selected = activeInput ? String(activeInput.value || '').slice(0, 10) : '';
+    const first = new Date(viewY, viewM - 1, 1);
+    const startOffset = (first.getDay() + 6) % 7;
+    const startDate = new Date(viewY, viewM - 1, 1 - startOffset);
+
+    let html = '';
+    for (let i = 0; i < 42; i++) {
+      const dt = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+      const y = dt.getFullYear(), m = dt.getMonth() + 1, d = dt.getDate();
+      const iso = fmtIso(y, m, d);
+      const al = getLunarCached(y, m, d);
+      const other = (y !== viewY || m !== viewM);
+      const dow = dt.getDay();
+      const hl = (typeof holidaysData === 'object' && holidaysData) ? (holidaysData[iso] || '') : '';
+      const cls = ['lcal-day'];
+      if (other) cls.push('other');
+      if (dow === 6) cls.push('sat');
+      else if (dow === 0) cls.push('sun');
+      if (al.day === 1) cls.push('m1');
+      else if (al.day === 15) cls.push('r15');
+      if (hl === 'le') cls.push('le');
+      else if (hl === 'nghi_bu') cls.push('nbu');
+      else if (hl === 'lam_bu') cls.push('lbu');
+      if (iso === today) cls.push('today');
+      if (iso === selected) cls.push('sel');
+
+      const lTxt = al.day ? (al.day === 1 ? `${al.day}/${al.month}${al.leap ? 'N' : ''}` : String(al.day)) : '';
+      const dot = hl === 'le' ? '<span class="lcal-dot le"></span>' : (hl === 'nghi_bu' ? '<span class="lcal-dot nbu"></span>' : (hl === 'lam_bu' ? '<span class="lcal-dot lbu"></span>' : ''));
+      html += `<button type="button" class="${cls.join(' ')}" data-iso="${iso}" title="${escAttr(`${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y} · ${lunarDesc(iso)}`)}">${dot}<span class="lcal-s">${d}</span><span class="lcal-l">${esc(lTxt)}</span></button>`;
+    }
+    grid.innerHTML = html;
+    if (infoEl) infoEl.textContent = lunarDesc(selected || today) || 'Chọn ngày trên lịch';
+    if (btnClr) {
+      const noClear = !activeInput || activeInput.id === 'ngay' || activeInput.required;
+      btnClr.style.visibility = noClear ? 'hidden' : 'visible';
+    }
+  }
+
+  function positionPop() {
+    if (!activeAnchor) return;
+    const r = activeAnchor.getBoundingClientRect();
+    const pw = pop.offsetWidth || 324;
+    const ph = pop.offsetHeight || 368;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    let left = r.left + (r.width / 2) - (pw / 2);
+    left = Math.max(8, Math.min(left, vw - pw - 8));
+    let top = r.bottom + 6;
+    if (top + ph > vh - 8 && r.top - ph - 6 >= 8) {
+      top = r.top - ph - 6;
+    } else if (top + ph > vh - 8) {
+      top = Math.max(8, vh - ph - 8);
+    }
+    pop.style.left = Math.round(left) + 'px';
+    pop.style.top = Math.round(top) + 'px';
+  }
+
+  function openLunarPicker(inputEl, anchorEl) {
+    if (!inputEl || inputEl.disabled || inputEl.readOnly) return;
+    if (pop.classList.contains('open') && activeInput === inputEl) {
+      closeLunarPicker();
+      return;
+    }
+    activeInput = inputEl;
+    activeAnchor = anchorEl || inputEl;
+    const baseIso = /^\d{4}-\d{2}-\d{2}$/.test(String(inputEl.value || '')) ? inputEl.value : ((typeof todayStr === 'function') ? todayStr() : new Date().toISOString().slice(0, 10));
+    const p = baseIso.split('-').map(Number);
+    viewY = p[0] || new Date().getFullYear();
+    viewM = p[1] || (new Date().getMonth() + 1);
+    fillYears(viewY);
+    renderCal();
+    pop.classList.add('open');
+    positionPop();
+  }
+
+  function closeLunarPicker() {
+    pop.classList.remove('open');
+    activeInput = null;
+    activeAnchor = null;
+  }
+
+  function commitValue(iso) {
+    const target = activeInput;
+    closeLunarPicker();
+    if (!target) return;
+    const changed = target.value !== iso;
+    target.value = iso;
+    if (changed) {
+      target.dispatchEvent(new Event('input', { bubbles: true }));
+      target.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (target.id === 'ngay' && typeof updateDateDisplay === 'function') {
+      updateDateDisplay(iso);
+    }
+  }
+
+  window.openLunarDatePicker = openLunarPicker;
+
+  $('btnNgayPick')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openLunarPicker($('ngay'), $('btnNgayPick'));
+  });
+  $('dateDisplay')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openLunarPicker($('ngay'), $('btnNgayPick') || $('dateDisplay'));
+  });
+
+  const handleDateTrigger = (e) => {
+    const inp = e.target && e.target.closest ? e.target.closest('input[type="date"]') : null;
+    if (!inp || inp.id === 'ngay' || inp.disabled || inp.readOnly || inp.dataset.nativeDate === '1') return;
+    e.preventDefault();
+    e.stopPropagation();
+    try { inp.blur(); } catch (ex) {}
+    openLunarPicker(inp, inp);
+  };
+  document.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    const inp = e.target && e.target.closest ? e.target.closest('input[type="date"]') : null;
+    if (!inp || inp.id === 'ngay' || inp.disabled || inp.readOnly || inp.dataset.nativeDate === '1') return;
+    e.preventDefault();
+  }, true);
+  document.addEventListener('click', handleDateTrigger, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && pop.classList.contains('open')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      closeLunarPicker();
+      return;
+    }
+    const inp = e.target && e.target.matches && e.target.matches('input[type="date"]') ? e.target : null;
+    if (inp && inp.id !== 'ngay' && !inp.disabled && !inp.readOnly && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      openLunarPicker(inp, inp);
+    }
+  }, true);
+
+  $('lcalPrev')?.addEventListener('click', () => {
+    viewM--; if (viewM < 1) { viewM = 12; viewY--; }
+    renderCal();
+  });
+  $('lcalNext')?.addEventListener('click', () => {
+    viewM++; if (viewM > 12) { viewM = 1; viewY++; }
+    renderCal();
+  });
+  selM.addEventListener('change', () => { viewM = +selM.value || 1; renderCal(); });
+  selY.addEventListener('change', () => { viewY = +selY.value || new Date().getFullYear(); renderCal(); });
+  grid.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-iso]');
+    if (b) commitValue(b.dataset.iso);
+  });
+  grid.addEventListener('mouseover', (e) => {
+    const b = e.target.closest('button[data-iso]');
+    if (b && infoEl) infoEl.textContent = lunarDesc(b.dataset.iso);
+  });
+  grid.addEventListener('mouseleave', () => {
+    if (!infoEl) return;
+    const sel = activeInput ? String(activeInput.value || '').slice(0, 10) : '';
+    const today = (typeof todayStr === 'function') ? todayStr() : '';
+    infoEl.textContent = lunarDesc(sel || today) || 'Chọn ngày trên lịch';
+  });
+  $('lcalToday')?.addEventListener('click', () => {
+    const today = (typeof todayStr === 'function') ? todayStr() : new Date().toISOString().slice(0, 10);
+    commitValue(today);
+  });
+  btnClr?.addEventListener('click', () => commitValue(''));
+
+  document.addEventListener('click', (e) => {
+    if (!pop.classList.contains('open')) return;
+    if (e.target.closest('#lunarCalPop, #btnNgayPick, #dateDisplay')) return;
+    closeLunarPicker();
+  });
+  window.addEventListener('resize', () => { if (pop.classList.contains('open')) positionPop(); });
 })();
 </script>
 
