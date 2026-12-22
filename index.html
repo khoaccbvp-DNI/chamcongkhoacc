@@ -6750,12 +6750,9 @@ async function loadLichTrucData() {
             return `<div>${esc(d)} · <b>${esc(trucShort(x.ten))}</b>: lịch ${esc(x.lich || 'không có')} → chấm ${esc(x.thuc)} <span style="opacity:.75">(${esc(x.loai)}${x.by ? ' · ' + esc(x.by) : ''})</span></div>`;
         }).join('') + `</div>`;
     }
-    window.__ltLastWeek = { dateVal, weekStart: res.weekStart, weekEnd: res.weekEnd, headers: res.headers, maintenance: res.maintenance || null };
-    if (res.maintenance && res.maintenance.rows && res.maintenance.rows.length > 0) {
-        html += window.renderMaintBox ? window.renderMaintBox(res.maintenance) : `<div class="maint-wrapper"><div class="maint-header">${esc(res.maintenance.title)}</div><table class="maint-table"><tbody>${res.maintenance.rows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.time)}</td></tr>`).join('')}</tbody></table>${res.maintenance.note ? `<div class="maint-note"><b>* Lưu ý:</b> ${esc(res.maintenance.note.replace(/^\* lưu ý:\s*/i, ''))}</div>` : ''}</div>`;
-    }
+    window.__ltLastWeek = { dateVal, weekStart: res.weekStart, weekEnd: res.weekEnd, headers: res.headers, maintenance: null };
 
-    if (!hasData && (!res.maintenance || !res.maintenance.rows || res.maintenance.rows.length === 0)) html = `<div style="padding: 30px 10px; text-align: center; color: var(--muted); line-height: 1.5;">Không có nhân sự trực trong tuần này.</div>`;
+    if (!hasData) html = `<div style="padding: 30px 10px; text-align: center; color: var(--muted); line-height: 1.5;">Không có nhân sự trực trong tuần này.</div>`;
     document.getElementById('lichTrucContent').innerHTML = html;
 }
 
@@ -12567,7 +12564,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       </div>
       <div class="eq-wrap" id="eqSchedWrap"></div>
       <div class="eq-cfg-box" id="eqMaintCfgBox" style="display:none;">
-        <div style="font-weight:800; color:#92400e; margin-bottom:5px;">⚙️ Cấu hình hiển thị trên bảng Lịch Trực (Admin)</div>
+        <div style="font-weight:800; color:#92400e; margin-bottom:5px;">⚙️ Cấu hình tiêu đề &amp; lưu ý bảng Lịch vệ sinh (Admin)</div>
         <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
           <input type="text" id="eqMaintTitle" class="eq-ctrl" placeholder="Tiêu đề bảng lịch vệ sinh" style="flex:1 1 220px;">
           <input type="text" id="eqMaintNote" class="eq-ctrl" placeholder="Dòng * Lưu ý bên dưới bảng" style="flex:2 1 300px;">
@@ -17432,7 +17429,7 @@ window.makeQrImgSrc = function (text, pxSize) {
       orient: 'landscape',
       fileName: `LichTrucTuan_${lw.dateVal || todayStr()}`,
       bodyHtml: cleanLtTable(tbl) + extractLtNotes(content),
-      maint: lw.maintenance || null,
+      maint: null,
     });
   });
 
