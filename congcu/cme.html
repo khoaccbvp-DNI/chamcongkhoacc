@@ -1,0 +1,8855 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+
+<title>Quản lý CME</title>
+
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2296%22%20height%3D%2296%22%20rx%3D%2218%22%20fill%3D%22%23eef2f7%22/%3E%3Cg%3E%3Crect%20x%3D%2210%22%20y%3D%229%22%20width%3D%2280%22%20height%3D%2225%22%20rx%3D%226%22%20fill%3D%22%23f3d9ab%22%20stroke%3D%22%23c99a53%22%20stroke-width%3D%222.5%22/%3E%3Crect%20x%3D%2210%22%20y%3D%229%22%20width%3D%2280%22%20height%3D%226%22%20rx%3D%223%22%20fill%3D%22%23ffffff%22%20opacity%3D%22.35%22/%3E%3Ctext%20x%3D%2250%22%20y%3D%2229%22%20font-family%3D%22Arial%2C%20Helvetica%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2221%22%20fill%3D%22%23dc2626%22%20text-anchor%3D%22middle%22%3EC%3C/text%3E%3C/g%3E%3Cg%3E%3Crect%20x%3D%2210%22%20y%3D%2237.5%22%20width%3D%2280%22%20height%3D%2225%22%20rx%3D%226%22%20fill%3D%22%23f3d9ab%22%20stroke%3D%22%23c99a53%22%20stroke-width%3D%222.5%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2237.5%22%20width%3D%2280%22%20height%3D%226%22%20rx%3D%223%22%20fill%3D%22%23ffffff%22%20opacity%3D%22.35%22/%3E%3Ctext%20x%3D%2250%22%20y%3D%2257.5%22%20font-family%3D%22Arial%2C%20Helvetica%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2221%22%20fill%3D%22%232563eb%22%20text-anchor%3D%22middle%22%3EM%3C/text%3E%3C/g%3E%3Cg%3E%3Crect%20x%3D%2210%22%20y%3D%2266%22%20width%3D%2280%22%20height%3D%2225%22%20rx%3D%226%22%20fill%3D%22%23f3d9ab%22%20stroke%3D%22%23c99a53%22%20stroke-width%3D%222.5%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2266%22%20width%3D%2280%22%20height%3D%226%22%20rx%3D%223%22%20fill%3D%22%23ffffff%22%20opacity%3D%22.35%22/%3E%3Ctext%20x%3D%2250%22%20y%3D%2286%22%20font-family%3D%22Arial%2C%20Helvetica%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2221%22%20fill%3D%22%2316a34a%22%20text-anchor%3D%22middle%22%3EE%3C/text%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2296%22%20height%3D%2296%22%20rx%3D%2218%22%20fill%3D%22%23eef2f7%22/%3E%3Cg%3E%3Crect%20x%3D%2210%22%20y%3D%229%22%20width%3D%2280%22%20height%3D%2225%22%20rx%3D%226%22%20fill%3D%22%23f3d9ab%22%20stroke%3D%22%23c99a53%22%20stroke-width%3D%222.5%22/%3E%3Crect%20x%3D%2210%22%20y%3D%229%22%20width%3D%2280%22%20height%3D%226%22%20rx%3D%223%22%20fill%3D%22%23ffffff%22%20opacity%3D%22.35%22/%3E%3Ctext%20x%3D%2250%22%20y%3D%2229%22%20font-family%3D%22Arial%2C%20Helvetica%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2221%22%20fill%3D%22%23dc2626%22%20text-anchor%3D%22middle%22%3EC%3C/text%3E%3C/g%3E%3Cg%3E%3Crect%20x%3D%2210%22%20y%3D%2237.5%22%20width%3D%2280%22%20height%3D%2225%22%20rx%3D%226%22%20fill%3D%22%23f3d9ab%22%20stroke%3D%22%23c99a53%22%20stroke-width%3D%222.5%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2237.5%22%20width%3D%2280%22%20height%3D%226%22%20rx%3D%223%22%20fill%3D%22%23ffffff%22%20opacity%3D%22.35%22/%3E%3Ctext%20x%3D%2250%22%20y%3D%2257.5%22%20font-family%3D%22Arial%2C%20Helvetica%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2221%22%20fill%3D%22%232563eb%22%20text-anchor%3D%22middle%22%3EM%3C/text%3E%3C/g%3E%3Cg%3E%3Crect%20x%3D%2210%22%20y%3D%2266%22%20width%3D%2280%22%20height%3D%2225%22%20rx%3D%226%22%20fill%3D%22%23f3d9ab%22%20stroke%3D%22%23c99a53%22%20stroke-width%3D%222.5%22/%3E%3Crect%20x%3D%2210%22%20y%3D%2266%22%20width%3D%2280%22%20height%3D%226%22%20rx%3D%223%22%20fill%3D%22%23ffffff%22%20opacity%3D%22.35%22/%3E%3Ctext%20x%3D%2250%22%20y%3D%2286%22%20font-family%3D%22Arial%2C%20Helvetica%2C%20sans-serif%22%20font-weight%3D%22900%22%20font-size%3D%2221%22%20fill%3D%22%2316a34a%22%20text-anchor%3D%22middle%22%3EE%3C/text%3E%3C/g%3E%3C/svg%3E">
+
+<!-- Thư viện xuất file Excel (.xlsx) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<style>
+/* =========================================================
+   RESET
+   ========================================================= */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    overflow-x: hidden;
+}
+
+:root {
+    --primary: #3355f4;
+    --primary-dark: #2340d1;
+    --primary-light: #eef1ff;
+
+    --success: #12a454;
+    --success-light: #e7f8ee;
+
+    --danger: #e5484d;
+    --danger-light: #fdecec;
+
+    --warning: #d97706;
+    --warning-light: #fef3e0;
+
+    --info: #0891b2;
+    --info-light: #e5fafd;
+
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --text: #0f1729;
+    --muted: #667085;
+    --border: #e5e8f1;
+
+    --sidebar: 250px;
+    --sidebar-collapsed: 76px;
+    --header: 64px;
+
+    --radius: 16px;
+    --radius-sm: 10px;
+
+    --shadow-xs:
+        0 1px 2px rgba(16,24,40,.06);
+    --shadow-sm:
+        0 2px 8px rgba(16,24,40,.06);
+    --shadow-md:
+        0 8px 24px rgba(16,24,40,.08),
+        0 2px 6px rgba(16,24,40,.04);
+    --shadow-lg:
+        0 24px 60px rgba(15,23,42,.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .001ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd2e1;
+    border-radius: 999px;
+    border: 2px solid var(--bg);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #aab2c5;
+}
+
+/* =========================================================
+   BODY
+   ========================================================= */
+body {
+    font-family:
+        Inter,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        Arial,
+        sans-serif;
+
+    background: var(--bg);
+    color: var(--text);
+
+    min-height: 100vh;
+
+    overflow-x: hidden;
+
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, .page-title, .card-title, .modal-title, .login-title {
+    letter-spacing: -.01em;
+}
+
+/* =========================================================
+   LOGIN
+   ========================================================= */
+#loginPage {
+    min-height: 100vh;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+
+    background:
+        radial-gradient(
+            circle at 12% 12%,
+            #e4eaff 0%,
+            transparent 42%
+        ),
+        radial-gradient(
+            circle at 88% 82%,
+            #e7f4ff 0%,
+            transparent 45%
+        ),
+        var(--bg);
+}
+
+.login-box {
+    width: 100%;
+    max-width: 430px;
+
+    background: #fff;
+
+    border: 1px solid var(--border);
+
+    border-radius: 24px;
+
+    padding: 36px 32px;
+
+    box-shadow: var(--shadow-lg);
+}
+
+.logo {
+    width: 64px;
+    height: 64px;
+
+    border-radius: 18px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background:
+        linear-gradient(
+            135deg,
+            var(--primary),
+            var(--primary-dark)
+        );
+    color: white;
+
+    box-shadow:
+        0 10px 24px rgba(51,85,244,.35);
+
+    font-size: 30px;
+    font-weight: 800;
+
+    margin: 0 auto 18px;
+}
+
+.login-title {
+    text-align: center;
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.login-subtitle {
+    text-align: center;
+    color: var(--muted);
+    margin-top: 7px;
+    margin-bottom: 28px;
+}
+
+.form-group {
+    margin-bottom: 16px;
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 7px;
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.form-control,
+.form-select,
+textarea {
+    width: 100%;
+
+    border: 1px solid var(--border);
+
+    border-radius: var(--radius-sm);
+
+    padding: 12px 13px;
+
+    background: #fbfbfe;
+
+    color: var(--text);
+
+    font-size: 15px;
+    font-family: inherit;
+
+    outline: none;
+
+    transition: .15s;
+}
+
+.form-control:hover,
+.form-select:hover,
+textarea:hover {
+    border-color: #c7cee0;
+}
+
+.form-control:focus,
+.form-select:focus,
+textarea:focus {
+    background: white;
+    border-color: var(--primary);
+
+    box-shadow:
+        0 0 0 3.5px rgba(51, 85, 244, .13);
+}
+
+textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.password-wrapper {
+    position: relative;
+}
+
+.password-wrapper input {
+    padding-right: 48px;
+}
+
+.password-toggle {
+    position: absolute;
+
+    right: 12px;
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    border: none;
+    background: transparent;
+
+    cursor: pointer;
+
+    font-size: 18px;
+}
+
+/* =========================================================
+   BUTTON
+   ========================================================= */
+.btn {
+    border: none;
+
+    border-radius: var(--radius-sm);
+
+    padding: 10px 16px;
+
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+
+    cursor: pointer;
+
+    transition: .15s;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 7px;
+
+    box-shadow: var(--shadow-xs);
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+
+    box-shadow: var(--shadow-sm);
+}
+
+.btn:active {
+    transform:
+        translateY(0)
+        scale(.96);
+}
+
+.btn:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none !important;
+    pointer-events: none;
+}
+
+/* Hiệu ứng "nảy" khi bấm, giúp người dùng biết
+   thao tác đã được ghi nhận, hạn chế bấm lại nhiều lần */
+@keyframes btnPressPulse {
+    0% {
+        transform: scale(1);
+    }
+    40% {
+        transform: scale(.92);
+        filter: brightness(.94);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.btn.btn-pressed,
+.action-btn.btn-pressed {
+    animation: btnPressPulse .28s ease;
+}
+
+.action-btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.btn-primary {
+    background:
+        linear-gradient(
+            135deg,
+            var(--primary),
+            var(--primary-dark)
+        );
+    color: white;
+
+    box-shadow:
+        0 2px 8px rgba(51,85,244,.28);
+}
+
+.btn-primary:hover {
+    box-shadow:
+        0 6px 16px rgba(51,85,244,.34);
+}
+
+.btn-success {
+    background: var(--success);
+    color: white;
+}
+
+.btn-success:hover {
+    background: #0e8a46;
+}
+
+.btn-danger {
+    background: var(--danger);
+    color: white;
+}
+
+.btn-danger:hover {
+    background: #d33338;
+}
+
+.btn-warning {
+    background: var(--warning);
+    color: white;
+}
+
+.btn-warning:hover {
+    background: #bd6406;
+}
+
+.btn-secondary {
+    background: #eef0f5;
+    color: #333d54;
+
+    box-shadow: none;
+}
+
+.btn-secondary:hover {
+    background: #e3e6f0;
+}
+
+.btn-block {
+    width: 100%;
+}
+
+/* =========================================================
+   APP
+   ========================================================= */
+#app {
+    display: none;
+
+    min-height: 100vh;
+}
+
+/* =========================================================
+   SIDEBAR
+   ========================================================= */
+.sidebar {
+    position: fixed;
+
+    left: 0;
+    top: 0;
+    bottom: 0;
+
+    width: var(--sidebar);
+
+    background:
+        linear-gradient(
+            180deg,
+            #0c1324,
+            #131c33
+        );
+
+    color: white;
+
+    z-index: 1000;
+
+    display: flex;
+    flex-direction: column;
+
+    box-shadow: 4px 0 24px rgba(9,13,26,.20);
+
+    transition: width .2s ease;
+}
+
+.sidebar-backdrop {
+    display: none;
+
+    position: fixed;
+    inset: 0;
+
+    background: rgba(9,13,26,.6);
+
+    backdrop-filter: blur(2px);
+
+    z-index: 999;
+}
+
+.sidebar.collapsed {
+    width: var(--sidebar-collapsed);
+}
+
+.sidebar-logo {
+    height: var(--header);
+
+    display: flex;
+    align-items: center;
+
+    padding: 0 20px;
+
+    border-bottom:
+        1px solid rgba(255,255,255,.08);
+
+    font-weight: 800;
+    font-size: 17px;
+
+    letter-spacing: -.01em;
+
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.sidebar-logo span:first-child {
+    margin-right: 9px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 32px;
+    height: 32px;
+
+    border-radius: 10px;
+
+    background:
+        linear-gradient(
+            135deg,
+            var(--primary),
+            #7c8ffb
+        );
+
+    flex-shrink: 0;
+}
+
+.sidebar-collapse-btn {
+    margin-left: auto;
+
+    background: transparent;
+    border: none;
+
+    color: #8792ab;
+
+    cursor: pointer;
+
+    font-size: 15px;
+
+    width: 26px;
+    height: 26px;
+
+    border-radius: 7px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    transition: .2s;
+}
+
+.sidebar-collapse-btn:hover {
+    background: rgba(255,255,255,.10);
+    color: white;
+}
+
+.sidebar.collapsed .sidebar-collapse-btn {
+    margin-left: 0;
+    transform: rotate(180deg);
+}
+
+.sidebar.collapsed .sidebar-logo {
+    padding: 0;
+    justify-content: center;
+}
+
+.sidebar.collapsed .sidebar-logo-text {
+    display: none;
+}
+
+.sidebar.collapsed .sidebar-logo span:first-child {
+    margin-right: 0;
+}
+
+.menu {
+    padding: 15px 10px;
+
+    flex: 1;
+
+    overflow-y: auto;
+
+    overflow-x: hidden;
+}
+
+.menu-title {
+    color: #6b768f;
+
+    font-size: 11px;
+    font-weight: 700;
+
+    text-transform: uppercase;
+    letter-spacing: .05em;
+
+    padding: 15px 12px 8px;
+
+    white-space: nowrap;
+}
+
+.sidebar.collapsed .menu-title {
+    display: none;
+}
+
+.menu-item {
+    width: 100%;
+
+    border: none;
+    background: transparent;
+
+    color: #aab3c9;
+
+    text-align: left;
+
+    padding: 10.5px 13px;
+
+    border-radius: 10px;
+
+    margin-bottom: 2px;
+
+    cursor: pointer;
+
+    font-size: 14px;
+    font-weight: 500;
+
+    display: flex;
+    align-items: center;
+
+    gap: 10px;
+
+    white-space: nowrap;
+    overflow: hidden;
+
+    transition: .15s;
+}
+
+.sidebar.collapsed .menu-item {
+    justify-content: center;
+    padding: 11px 0;
+}
+
+.sidebar.collapsed .menu-item .menu-text {
+    display: none;
+}
+
+.menu-item:hover {
+    background: rgba(255,255,255,.06);
+    color: white;
+}
+
+.menu-item.active {
+    background:
+        linear-gradient(
+            90deg,
+            rgba(51,85,244,.28),
+            rgba(51,85,244,.05)
+        );
+    color: white;
+    font-weight: 700;
+
+    box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.menu-icon {
+    width: 22px;
+    text-align: center;
+
+    flex-shrink: 0;
+}
+
+.sidebar-footer {
+    padding: 14px;
+
+    border-top:
+        1px solid rgba(255,255,255,.08);
+}
+
+.sidebar.collapsed .sidebar-footer .btn-text {
+    display: none;
+}
+
+/* =========================================================
+   MAIN
+   ========================================================= */
+.main {
+    margin-left: var(--sidebar);
+
+    min-height: 100vh;
+
+    transition: margin-left .2s ease;
+}
+
+.main.collapsed {
+    margin-left: var(--sidebar-collapsed);
+}
+
+/* =========================================================
+   HEADER
+   ========================================================= */
+.topbar {
+    height: var(--header);
+
+    position: sticky;
+
+    top: 0;
+
+    z-index: 900;
+
+    background: rgba(255,255,255,.85);
+
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+
+    border-bottom:
+        1px solid var(--border);
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    padding: 0 22px;
+}
+
+.page-title {
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.user-area {
+    display: flex;
+    align-items: center;
+
+    gap: 10px;
+}
+
+.avatar {
+    width: 38px;
+    height: 38px;
+
+    border-radius: 50%;
+
+    background:
+        linear-gradient(
+            135deg,
+            var(--primary),
+            #7c8ffb
+        );
+
+    color: white;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-weight: 800;
+
+    box-shadow:
+        0 4px 10px rgba(51,85,244,.28);
+}
+
+.user-name {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.user-role {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+/* =========================================================
+   CONTENT
+   ========================================================= */
+.content {
+    padding: 24px;
+}
+
+.page {
+    display: none;
+}
+
+.page.active {
+    display: block;
+}
+
+/* =========================================================
+   CARDS
+   ========================================================= */
+.card {
+    background: var(--card);
+
+    border: 1px solid var(--border);
+
+    border-radius: var(--radius);
+
+    padding: 20px;
+
+    box-shadow: var(--shadow-sm);
+}
+
+.card-header {
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    gap: 12px;
+
+    margin-bottom: 17px;
+}
+
+.card-title {
+    font-size: 16px;
+    font-weight: 800;
+}
+
+/* =========================================================
+   STAT
+   ========================================================= */
+.stat-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, minmax(0,1fr));
+
+    gap: 16px;
+
+    margin-bottom: 20px;
+}
+
+.stat-card {
+    position: relative;
+
+    background: white;
+
+    border: 1px solid var(--border);
+
+    border-radius: var(--radius);
+
+    padding: 19px 20px;
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    overflow: hidden;
+
+    box-shadow: var(--shadow-sm);
+
+    transition: .18s;
+}
+
+.stat-card::before {
+    content: "";
+
+    position: absolute;
+    left: 0;
+    top: 0;
+
+    width: 100%;
+    height: 3px;
+
+    background:
+        linear-gradient(
+            90deg,
+            var(--primary),
+            #7c8ffb
+        );
+
+    opacity: .9;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.stat-label {
+    color: var(--muted);
+
+    font-size: 13px;
+
+    margin-bottom: 6px;
+}
+
+.stat-number {
+    font-size: 27px;
+
+    font-weight: 800;
+
+    letter-spacing: -.01em;
+
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-icon {
+    width: 45px;
+    height: 45px;
+
+    border-radius: 13px;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    font-size: 21px;
+
+    background: var(--primary-light);
+}
+
+/* =========================================================
+   TOOLBAR
+   ========================================================= */
+.toolbar {
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    gap: 10px;
+
+    margin-bottom: 15px;
+
+    flex-wrap: wrap;
+}
+
+.toolbar-left,
+.toolbar-right {
+    display: flex;
+
+    gap: 8px;
+
+    align-items: center;
+
+    flex-wrap: wrap;
+}
+
+.search-box {
+    min-width: 240px;
+}
+
+.dashboard-employee-select {
+    min-width: 220px;
+}
+
+/* =========================================================
+   TABLE
+   ========================================================= */
+.table-wrapper {
+    overflow-x: auto;
+
+    border: 1px solid var(--border);
+
+    border-radius: 13px;
+}
+
+table {
+    width: 100%;
+
+    border-collapse: collapse;
+
+    min-width: 700px;
+}
+
+th,
+td {
+    padding: 13px 14px;
+
+    border-bottom:
+        1px solid var(--border);
+
+    text-align: left;
+
+    font-size: 13px;
+
+    vertical-align: middle;
+}
+
+th {
+    background: var(--primary-light);
+
+    font-size: 11.5px;
+
+    color: #3546a8;
+
+    font-weight: 800;
+
+    text-transform: uppercase;
+    letter-spacing: .03em;
+}
+
+tbody tr {
+    transition: background .12s;
+}
+
+tbody tr:hover {
+    background: #fafbff;
+}
+
+tr:last-child td {
+    border-bottom: none;
+}
+
+.badge {
+    display: inline-flex;
+
+    align-items: center;
+    gap: 5px;
+
+    padding: 4px 10px;
+
+    border-radius: 999px;
+
+    font-size: 11px;
+
+    font-weight: 700;
+}
+
+.badge::before {
+    content: "";
+
+    width: 6px;
+    height: 6px;
+
+    border-radius: 50%;
+
+    background: currentColor;
+}
+
+.badge-success {
+    background: var(--success-light);
+    color: #166534;
+}
+
+.badge-danger {
+    background: var(--danger-light);
+    color: #991b1b;
+}
+
+.badge-warning {
+    background: var(--warning-light);
+    color: #92400e;
+}
+
+.badge-info {
+    background: var(--info-light);
+    color: #155e75;
+}
+
+/* =========================================================
+   ACTIONS
+   ========================================================= */
+.actions {
+    display: flex;
+
+    gap: 5px;
+
+    flex-wrap: wrap;
+}
+
+.action-btn {
+    width: 32px;
+    height: 32px;
+
+    border: 1px solid var(--border);
+
+    background: white;
+
+    border-radius: 9px;
+
+    cursor: pointer;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    transition: .15s;
+}
+
+.action-btn:hover {
+    background: var(--primary-light);
+    border-color: #c7d0fb;
+    transform: translateY(-1px);
+}
+
+.action-btn:active {
+    transform: scale(.9);
+}
+
+/* =========================================================
+   TẠO TÀI KHOẢN HÀNG LOẠT - CÁC DÒNG (Tài khoản + Họ và tên)
+   ========================================================= */
+.bulk-row-header {
+    display: flex;
+    gap: 12px;
+    padding: 0 44px 0 2px;
+    margin-bottom: 6px;
+}
+
+.bulk-row-header div {
+    flex: 1;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.bulk-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.bulk-row .form-control {
+    flex: 1;
+}
+
+/* =========================================================
+   GRID
+   ========================================================= */
+.form-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0,1fr));
+
+    gap: 15px;
+}
+
+.form-grid-3 {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, minmax(0,1fr));
+
+    gap: 15px;
+}
+
+.full {
+    grid-column: 1 / -1;
+}
+
+/* =========================================================
+   MODAL
+   ========================================================= */
+.modal {
+    display: none;
+
+    position: fixed;
+
+    inset: 0;
+
+    z-index: 3000;
+
+    background:
+        rgba(10,14,26,.55);
+
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+
+    padding: 20px;
+
+    align-items: center;
+
+    justify-content: center;
+}
+
+.modal.show {
+    display: flex;
+}
+
+.modal-box {
+    background: white;
+
+    width: 100%;
+
+    max-width: 650px;
+
+    max-height: 90vh;
+
+    overflow-y: auto;
+
+    border-radius: 20px;
+
+    box-shadow: var(--shadow-lg);
+}
+
+.modal-header {
+    padding: 18px 22px;
+
+    border-bottom:
+        1px solid var(--border);
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+}
+
+.modal-title {
+    font-size: 17px;
+    font-weight: 800;
+
+    letter-spacing: -.01em;
+}
+
+.modal-close {
+    border: none;
+
+    background: #f1f2f7;
+
+    width: 30px;
+    height: 30px;
+
+    border-radius: 9px;
+
+    font-size: 19px;
+    line-height: 1;
+
+    cursor: pointer;
+
+    color: #64748b;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    transition: .15s;
+}
+
+.modal-close:hover {
+    background: var(--danger-light);
+    color: var(--danger);
+}
+
+.modal-body {
+    padding: 22px;
+}
+
+.modal-footer {
+    padding: 15px 20px;
+
+    border-top:
+        1px solid var(--border);
+
+    display: flex;
+
+    justify-content: flex-end;
+
+    gap: 8px;
+}
+
+/* =========================================================
+   MOBILE MENU
+   ========================================================= */
+.mobile-menu-btn {
+    display: none;
+
+    border: none;
+
+    background: transparent;
+
+    font-size: 23px;
+
+    cursor: pointer;
+}
+
+/* =========================================================
+   TOAST
+   ========================================================= */
+#toast {
+    position: fixed;
+
+    right: 20px;
+    bottom: 20px;
+
+    z-index: 5000;
+
+    min-width: 260px;
+
+    max-width: 380px;
+
+    padding: 14px 18px;
+
+    background: #10182b;
+
+    color: white;
+
+    border-radius: 13px;
+
+    box-shadow: var(--shadow-lg);
+
+    opacity: 0;
+
+    transform: translateY(20px);
+
+    pointer-events: none;
+
+    transition: .25s;
+}
+
+#toast.show {
+    opacity: 1;
+
+    transform: translateY(0);
+}
+
+#toast.success {
+    background: #0e8a46;
+}
+
+#toast.error {
+    background: #c93338;
+}
+
+#toast.warning {
+    background: #b45f06;
+}
+
+/* =========================================================
+   EMPTY
+   ========================================================= */
+.empty {
+    text-align: center;
+
+    padding: 45px 20px;
+
+    color: var(--muted);
+}
+
+.empty-icon {
+    font-size: 40px;
+
+    margin-bottom: 10px;
+
+    opacity: .8;
+}
+
+/* =========================================================
+   BÁO CÁO CME THEO NĂM
+   ========================================================= */
+.year-report-table {
+    width: 100%;
+
+    border-collapse: collapse;
+}
+
+.year-report-table th,
+.year-report-table td {
+    padding: 10px 12px;
+
+    text-align: left;
+
+    font-size: 13px;
+
+    border-bottom: 1px solid var(--border);
+}
+
+.year-report-table th {
+    color: var(--muted);
+
+    font-weight: 700;
+
+    text-transform: uppercase;
+
+    font-size: 11px;
+}
+
+.year-report-table tr:last-child td {
+    border-bottom: none;
+}
+
+.year-report-year {
+    font-weight: 800;
+
+    font-size: 15px;
+
+    white-space: nowrap;
+}
+
+.year-report-bar-cell {
+    width: 45%;
+}
+
+.year-report-bar-track {
+    width: 100%;
+    min-width: 0;
+
+    height: 10px;
+
+    background: #eef2f7;
+
+    border-radius: 999px;
+
+    overflow: hidden;
+}
+
+.year-report-bar-fill {
+    height: 100%;
+
+    background: linear-gradient(90deg, var(--primary), #60a5fa);
+
+    border-radius: 999px;
+
+    transition: width .3s ease;
+}
+
+.year-report-hours {
+    font-weight: 700;
+
+    color: var(--primary);
+
+    white-space: nowrap;
+
+    flex-shrink: 0;
+}
+
+/* =========================================================
+   LOADING
+   ========================================================= */
+.loading {
+    text-align: center;
+
+    padding: 30px;
+
+    color: var(--muted);
+}
+
+/* =========================================================
+   MOBILE
+   ========================================================= */
+@media (max-width: 900px) {
+
+    :root {
+        --sidebar: 0px;
+    }
+
+    .sidebar {
+        width: 270px;
+
+        transform: translateX(-100%);
+
+        transition: .25s;
+    }
+
+    .sidebar.open {
+        transform: translateX(0);
+    }
+
+    .sidebar-backdrop.show {
+        display: block;
+    }
+
+    .sidebar.collapsed {
+        width: 270px;
+    }
+
+    .sidebar.collapsed .menu-title,
+    .sidebar.collapsed .menu-item .menu-text,
+    .sidebar.collapsed .sidebar-logo-text,
+    .sidebar.collapsed .sidebar-footer .btn-text {
+        display: block;
+    }
+
+    .sidebar.collapsed .menu-item {
+        justify-content: flex-start;
+        padding: 11px 13px;
+    }
+
+    .sidebar-collapse-btn {
+        display: none;
+    }
+
+    .main {
+        margin-left: 0;
+    }
+
+    .main.collapsed {
+        margin-left: 0;
+    }
+
+    .mobile-menu-btn {
+        display: block;
+    }
+
+    .stat-grid {
+        grid-template-columns:
+            repeat(2, minmax(0,1fr));
+    }
+
+    .form-grid-3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+
+    .content {
+        padding: 13px;
+    }
+
+    .topbar {
+        padding: 0 13px;
+    }
+
+    .user-info {
+        display: none;
+    }
+
+    .stat-grid {
+        grid-template-columns: 1fr 1fr;
+
+        gap: 9px;
+    }
+
+    .stat-card {
+        padding: 13px;
+    }
+
+    .stat-number {
+        font-size: 22px;
+    }
+
+    .stat-icon {
+        width: 38px;
+        height: 38px;
+    }
+
+    .card {
+        padding: 13px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .search-box {
+        min-width: 100%;
+    }
+
+    .toolbar-left,
+    .toolbar-right {
+        width: 100%;
+    }
+
+    .toolbar .btn {
+        flex: 1;
+    }
+
+    .toolbar select.form-select {
+        flex: 1 1 100px;
+        min-width: 0;
+    }
+
+    .dashboard-employee-select {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .modal {
+        padding: 10px;
+    }
+
+    .modal-box {
+        max-height: 94vh;
+
+        border-radius: 14px;
+    }
+
+    #toast {
+        left: 13px;
+        right: 13px;
+        bottom: 13px;
+
+        min-width: 0;
+    }
+
+    /* Bảng dữ liệu: gọn hơn trên màn hình nhỏ, vẫn cuộn ngang được */
+    th,
+    td {
+        padding: 9px 10px;
+
+        font-size: 12.5px;
+    }
+
+    .table-wrapper {
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Trang đăng nhập */
+    .login-box {
+        padding: 24px 20px;
+
+        border-radius: 16px;
+    }
+
+    /* Tạo tài khoản hàng loạt: xếp dọc, nút xóa ghim góc trên-phải */
+    .bulk-row-header {
+        display: none;
+    }
+
+    .bulk-row {
+        flex-wrap: wrap;
+
+        position: relative;
+
+        padding-right: 40px;
+
+        margin-bottom: 12px;
+
+        padding-bottom: 8px;
+
+        border-bottom: 1px dashed var(--border);
+    }
+
+    .bulk-row .form-control {
+        flex: 1 1 100%;
+    }
+
+    .bulk-row .action-btn {
+        position: absolute;
+        top: 0;
+        right: 0;
+    }
+
+    /* Modal rộng (vd. Import CME) không tràn màn hình nhỏ */
+    .modal-box[style*="max-width"] {
+        max-width: 100% !important;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- =====================================================
+     LOGIN
+     ===================================================== -->
+<section id="loginPage">
+
+    <div class="login-box">
+
+        <div class="logo">
+            CME
+        </div>
+
+        <div class="login-title">
+            Quản lý CME
+        </div>
+
+        <div class="login-subtitle">
+            Hệ thống quản lý đào tạo liên tục
+        </div>
+
+        <form id="loginForm">
+
+            <div class="form-group">
+
+                <label class="form-label">
+                    Tài khoản
+                </label>
+
+                <input
+                    id="loginUsername"
+                    class="form-control"
+                    type="text"
+                    autocomplete="username"
+                    placeholder="Nhập tài khoản"
+                    required
+                >
+
+            </div>
+
+            <div class="form-group">
+
+                <label class="form-label">
+                    Mật khẩu
+                </label>
+
+                <div class="password-wrapper">
+
+                    <input
+                        id="loginPassword"
+                        class="form-control"
+                        type="password"
+                        autocomplete="current-password"
+                        placeholder="Nhập mật khẩu"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        onclick="togglePassword()">
+                        👁
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="form-group" style="
+                display:flex;
+                align-items:center;
+                gap:8px;
+            ">
+
+                <input
+                    id="loginRemember"
+                    type="checkbox"
+                    style="
+                        width:16px;
+                        height:16px;
+                        cursor:pointer;
+                        accent-color:var(--primary);
+                    "
+                >
+
+                <label
+                    for="loginRemember"
+                    style="
+                        font-size:14px;
+                        color:var(--muted);
+                        cursor:pointer;
+                        user-select:none;
+                    ">
+                    Ghi nhớ tài khoản
+                </label>
+
+            </div>
+
+            <button
+                id="loginSubmitBtn"
+                type="submit"
+                class="btn btn-primary btn-block">
+
+                🔐 Đăng nhập
+
+            </button>
+
+        </form>
+
+        <div style="
+            margin-top:20px;
+            text-align:center;
+            font-size:12px;
+            color:#94a3b8;
+        ">
+            CME Management System
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- =====================================================
+     APP
+     ===================================================== -->
+<section id="app">
+
+    <!-- SIDEBAR -->
+    <div
+        id="sidebarBackdrop"
+        class="sidebar-backdrop"
+        onclick="closeSidebarMobile()">
+    </div>
+
+    <aside class="sidebar" id="sidebar">
+
+        <div class="sidebar-logo">
+            <span>📚</span>
+            <span class="sidebar-logo-text">Quản lý CME</span>
+
+            <button
+                class="sidebar-collapse-btn"
+                id="sidebarCollapseBtn"
+                title="Thu gọn / Mở rộng thanh bên"
+                onclick="toggleSidebarCollapse()">
+
+                ◀
+
+            </button>
+        </div>
+
+        <nav class="menu">
+
+            <div class="menu-title">
+                Tổng quan
+            </div>
+
+            <button
+                class="menu-item active"
+                data-page="dashboard"
+                onclick="navigate('dashboard')"
+                title="Dashboard">
+
+                <span class="menu-icon">📊</span>
+                <span class="menu-text">Dashboard</span>
+
+            </button>
+
+
+            <div class="menu-title">
+                CME
+            </div>
+
+            <button
+                class="menu-item"
+                data-page="cme"
+                onclick="navigate('cme')"
+                title="Quản lý CME">
+
+                <span class="menu-icon">📚</span>
+                <span class="menu-text">Quản lý CME</span>
+
+            </button>
+
+
+            <div
+                id="adminMenu"
+                style="display:none">
+
+                <div class="menu-title">
+                    Quản trị
+                </div>
+
+                <button
+                    class="menu-item"
+                    data-page="users"
+                    onclick="navigate('users')"
+                    title="Tài khoản">
+
+                    <span class="menu-icon">👥</span>
+                    <span class="menu-text">Tài khoản</span>
+
+                </button>
+
+                <button
+                    class="menu-item"
+                    data-page="departments"
+                    onclick="navigate('departments')"
+                    title="Khoa / Phòng">
+
+                    <span class="menu-icon">🏢</span>
+                    <span class="menu-text">Khoa / Phòng</span>
+
+                </button>
+
+                <button
+                    class="menu-item"
+                    data-page="bulk"
+                    onclick="navigate('bulk')"
+                    title="Tạo tài khoản hàng loạt">
+
+                    <span class="menu-icon">👥+</span>
+                    <span class="menu-text">Tạo tài khoản hàng loạt</span>
+
+                </button>
+
+                <button
+                    class="menu-item"
+                    data-page="settings"
+                    onclick="navigate('settings')"
+                    title="Cài đặt hệ thống">
+
+                    <span class="menu-icon">⚙️</span>
+                    <span class="menu-text">Cài đặt hệ thống</span>
+
+                </button>
+
+                <button
+                    class="menu-item"
+                    data-page="audit"
+                    onclick="navigate('audit')"
+                    title="Nhật ký hệ thống">
+
+                    <span class="menu-icon">📋</span>
+                    <span class="menu-text">Nhật ký hệ thống</span>
+
+                </button>
+
+            </div>
+
+        </nav>
+
+
+        <div class="sidebar-footer">
+
+            <button
+                class="btn btn-secondary btn-block"
+                title="Đổi mật khẩu"
+                onclick="openChangePasswordModal()"
+                style="margin-bottom:8px;">
+
+                🔑 <span class="btn-text">Đổi mật khẩu</span>
+
+            </button>
+
+            <button
+                id="logoutBtn"
+                class="btn btn-danger btn-block"
+                title="Đăng xuất"
+                onclick="logout()">
+
+                🚪 <span class="btn-text">Đăng xuất</span>
+
+            </button>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN -->
+    <main class="main">
+
+        <header class="topbar">
+
+            <div style="
+                display:flex;
+                align-items:center;
+                gap:10px;
+            ">
+
+                <button
+                    class="mobile-menu-btn"
+                    onclick="toggleSidebar()">
+
+                    ☰
+
+                </button>
+
+                <div
+                    id="pageTitle"
+                    class="page-title">
+
+                    Dashboard
+
+                </div>
+
+            </div>
+
+
+            <div class="user-area">
+
+                <div class="user-info">
+
+                    <div
+                        id="headerUserName"
+                        class="user-name">
+                        -
+                    </div>
+
+                    <div
+                        id="headerUserRole"
+                        class="user-role">
+                        -
+                    </div>
+
+                </div>
+
+                <div
+                    id="headerAvatar"
+                    class="avatar">
+
+                    U
+
+                </div>
+
+            </div>
+
+        </header>
+
+
+        <div class="content">
+
+
+            <!-- =================================================
+                 DASHBOARD
+                 ================================================= -->
+            <section
+                id="page-dashboard"
+                class="page active">
+
+                <div class="stat-grid">
+
+                    <div class="stat-card">
+
+                        <div>
+                            <div class="stat-label">
+                                Tổng CME
+                            </div>
+
+                            <div
+                                id="statCME"
+                                class="stat-number">
+                                0
+                            </div>
+                        </div>
+
+                        <div class="stat-icon">
+                            📚
+                        </div>
+
+                    </div>
+
+
+                    <div class="stat-card">
+
+                        <div>
+                            <div class="stat-label">
+                                Tài khoản
+                            </div>
+
+                            <div
+                                id="statUsers"
+                                class="stat-number">
+                                0
+                            </div>
+                        </div>
+
+                        <div class="stat-icon">
+                            👥
+                        </div>
+
+                    </div>
+
+
+                    <div class="stat-card">
+
+                        <div>
+                            <div class="stat-label">
+                                Khoa / Phòng
+                            </div>
+
+                            <div
+                                id="statDepartments"
+                                class="stat-number">
+                                0
+                            </div>
+                        </div>
+
+                        <div class="stat-icon">
+                            🏢
+                        </div>
+
+                    </div>
+
+
+                    <div class="stat-card">
+
+                        <div>
+                            <div class="stat-label">
+                                CME tháng này
+                            </div>
+
+                            <div
+                                id="statMonth"
+                                class="stat-number">
+                                0
+                            </div>
+                        </div>
+
+                        <div class="stat-icon">
+                            📅
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div class="card" style="margin-bottom:20px;">
+
+                    <div class="card-header">
+
+                        <div class="card-title">
+                            Báo cáo số tiết CME theo năm
+                        </div>
+
+                    </div>
+
+
+                    <div class="toolbar" style="margin-bottom:14px;">
+
+                        <div class="toolbar-left">
+
+                            <select
+                                id="dashboardEmployeeFilter"
+                                class="form-select dashboard-employee-select"
+                                onchange="renderCMEByYear()">
+
+                                <option value="">
+                                    -- Tất cả nhân viên --
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div
+                            class="toolbar-right"
+                            style="align-items:center;">
+
+                            <select
+                                id="dashboardYearFrom"
+                                class="form-select"
+                                onchange="renderCMEByYear()">
+                            </select>
+
+                            <span style="color:#94a3b8;">
+                                đến
+                            </span>
+
+                            <select
+                                id="dashboardYearTo"
+                                class="form-select"
+                                onchange="renderCMEByYear()">
+                            </select>
+
+                            <button
+                                class="btn btn-primary"
+                                onclick="renderCMEByYear()">
+
+                                🔎 Xem
+
+                            </button>
+
+                            <button
+                                class="btn btn-secondary"
+                                onclick="resetDashboardYearFilter()">
+
+                                ↻ 5 năm gần nhất
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <div
+                        id="dashboardFilterSummary"
+                        style="
+                            font-size:12px;
+                            color:#94a3b8;
+                            margin:-6px 0 12px;
+                        ">
+                    </div>
+
+
+                    <div id="cmeByYear">
+
+                        <div class="empty">
+
+                            <div class="empty-icon">
+                                📊
+                            </div>
+
+                            Chưa có dữ liệu CME
+
+                        </div>
+
+                    </div>
+
+
+                    <div
+                        id="dashboardFilteredListWrap"
+                        style="
+                            margin-top:20px;
+                            padding-top:16px;
+                            border-top:1px solid var(--border);
+                            display:none;
+                        ">
+
+                        <div style="
+                            font-size:13px;
+                            font-weight:600;
+                            color:#334155;
+                            margin-bottom:10px;
+                        ">
+                            Danh sách CME theo bộ lọc
+                            (đối chiếu Họ và tên)
+                        </div>
+
+                        <div
+                            id="dashboardFilteredList"
+                            class="table-wrapper">
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div class="card">
+
+                    <div class="card-header">
+
+                        <div class="card-title">
+                            CME gần đây
+                        </div>
+
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+
+                            <button
+                                class="btn btn-primary"
+                                onclick="openCMEModal()">
+
+                                ＋ Thêm CME
+
+                            </button>
+
+                            <button
+                                class="btn btn-secondary"
+                                onclick="openCMEImportModal()">
+
+                                ⬆️ Import Excel
+
+                            </button>
+
+                            <button
+                                class="btn btn-secondary"
+                                onclick="navigate('cme')">
+
+                                Xem tất cả
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <div id="recentCME">
+
+                        <div class="empty">
+
+                            <div class="empty-icon">
+                                📚
+                            </div>
+
+                            Chưa có dữ liệu CME
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+                 CME
+                 ================================================= -->
+            <section
+                id="page-cme"
+                class="page">
+
+                <div class="card">
+
+                    <div class="card-header">
+
+                        <div>
+
+                            <div class="card-title">
+                                Quản lý CME
+                            </div>
+
+                            <div style="
+                                font-size:12px;
+                                color:#64748b;
+                                margin-top:4px;
+                            ">
+                                Nội dung CME được nhập trực tiếp,
+                                không sử dụng danh mục cố định.
+                            </div>
+
+                        </div>
+
+                        <button
+                            class="btn btn-primary"
+                            onclick="openCMEModal()">
+
+                            ＋ Thêm CME
+
+                        </button>
+
+                    </div>
+
+
+                    <div class="toolbar">
+
+                        <div class="toolbar-left">
+
+                            <input
+                                id="cmeSearch"
+                                class="form-control search-box"
+                                placeholder="🔎 Tìm CME..."
+                                oninput="renderCME()">
+
+                        </div>
+
+                        <div class="toolbar-right">
+
+                            <button
+                                class="btn btn-secondary"
+                                onclick="openCMEImportModal()">
+
+                                ⬆️ Import Excel
+
+                            </button>
+
+                            <button
+                                class="btn btn-success"
+                                onclick="exportCMEToExcel()">
+
+                                ⬇️ Xuất Excel
+
+                            </button>
+
+                            <button
+                                class="btn btn-secondary"
+                                onclick="loadCME()">
+
+                                ↻ Làm mới
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <div
+                        id="cmeTable"
+                        class="table-wrapper">
+
+                        <div class="loading">
+                            Đang tải dữ liệu...
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+                 USERS
+                 ================================================= -->
+            <section
+                id="page-users"
+                class="page">
+
+                <div class="card">
+
+                    <div class="card-header">
+
+                        <div class="card-title">
+                            Quản lý tài khoản
+                        </div>
+
+                        <button
+                            class="btn btn-primary"
+                            onclick="openUserModal()">
+
+                            ＋ Thêm tài khoản
+
+                        </button>
+
+                    </div>
+
+
+                    <div class="toolbar">
+
+                        <input
+                            id="userSearch"
+                            class="form-control search-box"
+                            placeholder="🔎 Tìm tài khoản..."
+                            oninput="renderUsers()">
+
+                        <button
+                            class="btn btn-secondary"
+                            onclick="loadUsers()">
+
+                            ↻ Làm mới
+
+                        </button>
+
+                    </div>
+
+
+                    <div
+                        id="usersTable"
+                        class="table-wrapper">
+
+                        <div class="loading">
+                            Đang tải...
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+                 DEPARTMENTS
+                 ================================================= -->
+            <section
+                id="page-departments"
+                class="page">
+
+                <div class="card">
+
+                    <div class="card-header">
+
+                        <div class="card-title">
+                            Quản lý Khoa / Phòng
+                        </div>
+
+                        <button
+                            class="btn btn-primary"
+                            onclick="openDepartmentModal()">
+
+                            ＋ Thêm Khoa / Phòng
+
+                        </button>
+
+                    </div>
+
+
+                    <div class="toolbar">
+
+                        <input
+                            id="departmentSearch"
+                            class="form-control search-box"
+                            placeholder="🔎 Tìm khoa/phòng..."
+                            oninput="renderDepartments()">
+
+                        <button
+                            class="btn btn-secondary"
+                            onclick="loadDepartments()">
+
+                            ↻ Làm mới
+
+                        </button>
+
+                    </div>
+
+
+                    <div
+                        id="departmentsTable"
+                        class="table-wrapper">
+
+                        <div class="loading">
+                            Đang tải...
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+                 BULK USERS
+                 ================================================= -->
+            <section
+                id="page-bulk"
+                class="page">
+
+                <div class="card">
+
+                    <div class="card-header">
+
+                        <div>
+
+                            <div class="card-title">
+                                Tạo tài khoản hàng loạt
+                            </div>
+
+                            <div style="
+                                color:#64748b;
+                                font-size:12px;
+                                margin-top:5px;
+                            ">
+                                Tạo nhiều tài khoản cùng lúc
+                                theo Khoa / Phòng.
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+
+                            <label class="form-label">
+                                Khoa / Phòng
+                            </label>
+
+                            <select
+                                id="bulkDepartment"
+                                class="form-select">
+                            </select>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label class="form-label">
+                                Quyền mặc định
+                            </label>
+
+                            <select
+                                id="bulkRole"
+                                class="form-select">
+
+                                <option value="user">
+                                    Người dùng
+                                </option>
+
+                                <option value="manager">
+                                    Quản lý Khoa/Phòng
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label class="form-label">
+                                Mật khẩu mặc định
+                            </label>
+
+                            <div class="password-wrapper">
+
+                                <input
+                                    id="bulkPassword"
+                                    class="form-control"
+                                    type="text"
+                                    value="123456"
+                                    placeholder="Tối thiểu 6 ký tự"
+                                >
+
+                                <button
+                                    type="button"
+                                    class="password-toggle"
+                                    onclick="generateBulkPassword()"
+                                    title="Sinh mật khẩu ngẫu nhiên">
+                                    🎲
+                                </button>
+
+                            </div>
+
+                            <div style="
+                                font-size:11px;
+                                color:#94a3b8;
+                                margin-top:4px;
+                            ">
+                                Áp dụng cho toàn bộ tài khoản được
+                                tạo trong đợt này. Nên yêu cầu người
+                                dùng đổi mật khẩu sau khi đăng nhập
+                                lần đầu.
+                            </div>
+
+                        </div>
+
+
+                        <div class="form-group full">
+
+                            <label class="form-label">
+                                Danh sách tài khoản
+                            </label>
+
+                            <div class="bulk-row-header">
+
+                                <div>
+                                    Tài khoản *
+                                </div>
+
+                                <div>
+                                    Họ và tên *
+                                </div>
+
+                            </div>
+
+                            <div id="bulkRowsContainer"></div>
+
+                            <button
+                                type="button"
+                                class="btn btn-secondary"
+                                onclick="addBulkRow()"
+                                style="margin-top:4px;">
+
+                                ＋ Thêm dòng
+
+                            </button>
+
+                        </div>
+
+
+                        <div class="full">
+
+                            <button
+                                id="createBulkUsersBtn"
+                                class="btn btn-primary"
+                                onclick="createBulkUsers()">
+
+                                👥 Tạo tài khoản
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================================
+                 SETTINGS
+                 ================================================= -->
+            <section
+                id="page-settings"
+                class="page">
+
+                <div class="card">
+
+                    <div class="card-header">
+
+                        <div class="card-title">
+                            Cài đặt hệ thống
+                        </div>
+
+                    </div>
+
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+
+                            <label class="form-label">
+                                Tên hệ thống
+                            </label>
+
+                            <input
+                                id="settingSystemName"
+                                class="form-control"
+                                value="Quản lý CME">
+
+                        </div>
+
+
+                        <div class="form-group">
+
+                            <label class="form-label">
+                                Đơn vị
+                            </label>
+
+                            <input
+                                id="settingOrganization"
+                                class="form-control"
+                                placeholder="Tên đơn vị">
+
+                        </div>
+
+
+                        <div class="form-group full">
+
+                            <label class="form-label">
+                                Mô tả
+                            </label>
+
+                            <textarea
+                                id="settingDescription"></textarea>
+
+                        </div>
+
+
+                        <div class="full">
+
+                            <button
+                                id="saveSettingsBtn"
+                                class="btn btn-primary"
+                                onclick="saveSettings()">
+
+                                💾 Lưu cài đặt
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+        <div class="card" id="cmeGasMigCard" style="margin-top:16px; border:1.5px solid #5eead4; background:#f0fdfa;">
+            <div class="card-header">
+                <div class="card-title" style="color:#0f766e;">☁️ Kéo tự động 1 chạm dữ liệu CME &amp; Biểu mẫu cũ từ Google Apps Script về D1</div>
+            </div>
+            <p style="font-size:13px; color:#115e59; margin:0 0 10px;">
+                Dùng 1 lần (chỉ Admin) để chuyển toàn bộ <b>Khoa/Phòng, Hồ sơ CME, Nhật ký</b> và <b>file Biểu mẫu in nhanh</b> từ Google Apps Script cũ sang Cloudflare D1 (chạy lặp lại không trùng).
+            </p>
+            <div class="form-grid">
+                <div class="form-group full">
+                    <label class="form-label">Đường dẫn Google Apps Script cũ (/exec)</label>
+                    <input id="migGasUrl" class="form-control" value="https://script.google.com/macros/s/AKfycbyt-qFV7hasBveU7E30xLPxF7OyJXdb6JsjblAmwXU4ea8R018Mm4e6H-u8H0qb0HHi/exec">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tài khoản Admin CME cũ</label>
+                    <input id="migGasUser" class="form-control" value="admin" placeholder="vd: admin">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Mật khẩu CME cũ (trống = chỉ kéo Biểu mẫu)</label>
+                    <input id="migGasPass" type="password" class="form-control" placeholder="Nhập mật khẩu CME cũ">
+                </div>
+                <div class="full" style="display:flex; gap:14px; flex-wrap:wrap; font-size:13px; font-weight:600; color:#0f766e;">
+                    <label style="cursor:pointer;"><input type="checkbox" id="migIncCme" checked> 🎓 Kéo Khoa/Phòng, CME &amp; Nhật ký</label>
+                    <label style="cursor:pointer;"><input type="checkbox" id="migIncTpl" checked> 🖨️ Kéo toàn bộ Biểu mẫu in nhanh</label>
+                </div>
+                <div class="full">
+                    <button id="migGasBtn" class="btn btn-primary" style="background:#0f766e;" onclick="runCmeGasMigrate()">
+                        ☁️ Kéo toàn bộ dữ liệu CME &amp; Biểu mẫu về D1 (1 chạm)
+                    </button>
+                </div>
+                <div class="full" id="migGasStatus" style="display:none; font-size:13px; color:#0f172a; background:#fff; border:1px solid #99f6e4; border-radius:8px; padding:10px; max-height:180px; overflow:auto; line-height:1.5;"></div>
+            </div>
+        </div>
+
+            </section>
+
+
+            <!-- =================================================
+                 AUDIT
+                 ================================================= -->
+            <section
+                id="page-audit"
+                class="page">
+
+                <div class="card">
+
+                    <div class="card-header">
+
+                        <div class="card-title">
+                            Nhật ký hệ thống
+                        </div>
+
+                        <button
+                            class="btn btn-secondary"
+                            onclick="loadAudit()">
+
+                            ↻ Làm mới
+
+                        </button>
+
+                    </div>
+
+
+                    <div
+                        id="auditTable"
+                        class="table-wrapper">
+
+                        <div class="loading">
+                            Đang tải...
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+        </div>
+
+    </main>
+
+</section>
+
+
+<!-- =====================================================
+     CME MODAL
+     ===================================================== -->
+<div
+    id="cmeModal"
+    class="modal">
+
+    <div class="modal-box">
+
+        <div class="modal-header">
+
+            <div
+                id="cmeModalTitle"
+                class="modal-title">
+
+                Thêm CME
+
+            </div>
+
+            <button
+                class="modal-close"
+                onclick="closeModal('cmeModal')">
+
+                ×
+
+            </button>
+
+        </div>
+
+
+        <div class="modal-body">
+
+            <input
+                type="hidden"
+                id="cmeId">
+
+
+            <div class="form-grid">
+
+                <div class="form-group full">
+
+                    <label class="form-label">
+                        Tên / Nội dung CME *
+                    </label>
+
+                    <input
+                        id="cmeTitle"
+                        class="form-control"
+                        placeholder="Nhập nội dung CME"
+                        required>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label class="form-label">
+                        Ngày tổ chức / Ngày cấp
+                    </label>
+
+                    <input
+                        id="cmeDate"
+                        type="date"
+                        class="form-control">
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label class="form-label">
+                        Số tiết
+                    </label>
+
+                    <input
+                        id="cmeHours"
+                        type="number"
+                        min="0"
+                        step="0.5"
+                        class="form-control"
+                        placeholder="0">
+
+                </div>
+
+
+                <div class="form-group full">
+
+                    <label class="form-label">
+                        Đơn vị cấp CME
+                    </label>
+
+                    <input
+                        id="cmeInstructor"
+                        class="form-control">
+
+                </div>
+
+
+                <div class="form-group full">
+
+                    <label class="form-label">
+                        Nội dung chi tiết
+                    </label>
+
+                    <textarea
+                        id="cmeContent"
+                        placeholder="Nhập nội dung CME..."></textarea>
+
+                </div>
+
+
+                <div class="form-group full">
+
+                    <label class="form-label">
+                        Ghi chú
+                    </label>
+
+                    <textarea
+                        id="cmeNote"></textarea>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="modal-footer">
+
+            <button
+                class="btn btn-secondary"
+                onclick="closeModal('cmeModal')">
+
+                Hủy
+
+            </button>
+
+            <button
+                id="saveCMEBtn"
+                class="btn btn-primary"
+                onclick="saveCME()">
+
+                💾 Lưu
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================================
+     USER MODAL
+     ===================================================== -->
+<div
+    id="userModal"
+    class="modal">
+
+    <div class="modal-box">
+
+        <div class="modal-header">
+
+            <div
+                id="userModalTitle"
+                class="modal-title">
+
+                Thêm tài khoản
+
+            </div>
+
+            <button
+                class="modal-close"
+                onclick="closeModal('userModal')">
+
+                ×
+
+            </button>
+
+        </div>
+
+
+        <div class="modal-body">
+
+            <input
+                type="hidden"
+                id="userId">
+
+
+            <div class="form-grid">
+
+                <div class="form-group">
+
+                    <label class="form-label">
+                        Tài khoản *
+                    </label>
+
+                    <input
+                        id="userUsername"
+                        class="form-control"
+                        placeholder="username">
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label class="form-label">
+                        Họ và tên *
+                    </label>
+
+                    <input
+                        id="userFullName"
+                        class="form-control">
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label class="form-label">
+                        Mật khẩu
+                    </label>
+
+                    <input
+                        id="userPassword"
+                        type="password"
+                        class="form-control"
+                        placeholder="Để trống nếu không đổi">
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label class="form-label">
+                        Khoa / Phòng
+                    </label>
+
+                    <select
+                        id="userDepartment"
+                        class="form-select">
+                    </select>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label class="form-label">
+                        Vai trò
+                    </label>
+
+                    <select
+                        id="userRole"
+                        class="form-select">
+
+                        <option value="user">
+                            Người dùng
+                        </option>
+
+                        <option value="manager">
+                            Quản lý Khoa/Phòng
+                        </option>
+
+                        <option value="admin">
+                            Quản trị viên
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label class="form-label">
+                        Trạng thái
+                    </label>
+
+                    <select
+                        id="userStatus"
+                        class="form-select">
+
+                        <option value="active">
+                            Hoạt động
+                        </option>
+
+                        <option value="inactive">
+                            Khóa
+
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="modal-footer">
+
+            <button
+                class="btn btn-secondary"
+                onclick="closeModal('userModal')">
+
+                Hủy
+
+            </button>
+
+            <button
+                id="saveUserBtn"
+                class="btn btn-primary"
+                onclick="saveUser()">
+
+                💾 Lưu
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================================
+     DEPARTMENT MODAL
+     ===================================================== -->
+<div
+    id="departmentModal"
+    class="modal">
+
+    <div class="modal-box">
+
+        <div class="modal-header">
+
+            <div
+                id="departmentModalTitle"
+                class="modal-title">
+
+                Thêm Khoa / Phòng
+
+            </div>
+
+            <button
+                class="modal-close"
+                onclick="closeModal('departmentModal')">
+
+                ×
+
+            </button>
+
+        </div>
+
+
+        <div class="modal-body">
+
+            <input
+                type="hidden"
+                id="departmentId">
+
+
+            <div class="form-group">
+
+                <label class="form-label">
+                    Mã Khoa / Phòng *
+                </label>
+
+                <input
+                    id="departmentCode"
+                    class="form-control"
+                    placeholder="VD: TMH">
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label class="form-label">
+                    Tên Khoa / Phòng *
+                </label>
+
+                <input
+                    id="departmentName"
+                    class="form-control"
+                    placeholder="Tên Khoa / Phòng">
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label class="form-label">
+                    Trạng thái
+                </label>
+
+                <select
+                    id="departmentStatus"
+                    class="form-select">
+
+                    <option value="active">
+                        Hoạt động
+                    </option>
+
+                    <option value="inactive">
+                        Ngừng hoạt động
+                    </option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+
+        <div class="modal-footer">
+
+            <button
+                class="btn btn-secondary"
+                onclick="closeModal('departmentModal')">
+
+                Hủy
+
+            </button>
+
+            <button
+                id="saveDepartmentBtn"
+                class="btn btn-primary"
+                onclick="saveDepartment()">
+
+                💾 Lưu
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================================
+     CHANGE PASSWORD MODAL
+     ===================================================== -->
+<div
+    id="changePasswordModal"
+    class="modal">
+
+    <div class="modal-box">
+
+        <div class="modal-header">
+
+            <div class="modal-title">
+                Đổi mật khẩu
+            </div>
+
+            <button
+                class="modal-close"
+                onclick="closeModal('changePasswordModal')">
+
+                ×
+
+            </button>
+
+        </div>
+
+
+        <div class="modal-body">
+
+            <div class="form-group">
+
+                <label class="form-label">
+                    Mật khẩu hiện tại
+                </label>
+
+                <div class="password-wrapper">
+
+                    <input
+                        id="cpCurrentPassword"
+                        class="form-control"
+                        type="password"
+                        autocomplete="current-password"
+                        placeholder="Nhập mật khẩu hiện tại"
+                    >
+
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        onclick="togglePasswordField('cpCurrentPassword')">
+                        👁
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label class="form-label">
+                    Mật khẩu mới
+                </label>
+
+                <div class="password-wrapper">
+
+                    <input
+                        id="cpNewPassword"
+                        class="form-control"
+                        type="password"
+                        autocomplete="new-password"
+                        placeholder="Tối thiểu 6 ký tự"
+                    >
+
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        onclick="togglePasswordField('cpNewPassword')">
+                        👁
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label class="form-label">
+                    Xác nhận mật khẩu mới
+                </label>
+
+                <div class="password-wrapper">
+
+                    <input
+                        id="cpConfirmPassword"
+                        class="form-control"
+                        type="password"
+                        autocomplete="new-password"
+                        placeholder="Nhập lại mật khẩu mới"
+                    >
+
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        onclick="togglePasswordField('cpConfirmPassword')">
+                        👁
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="modal-footer">
+
+            <button
+                class="btn btn-secondary"
+                onclick="closeModal('changePasswordModal')">
+
+                Hủy
+
+            </button>
+
+            <button
+                id="saveChangePasswordBtn"
+                class="btn btn-primary"
+                onclick="saveChangePassword()">
+
+                🔑 Đổi mật khẩu
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================================
+     IMPORT CME HÀNG LOẠT
+     ===================================================== -->
+<div
+    id="cmeImportModal"
+    class="modal">
+
+    <div
+        class="modal-box"
+        style="max-width:820px;">
+
+        <div class="modal-header">
+
+            <div class="modal-title">
+                Import CME hàng loạt
+            </div>
+
+            <button
+                class="modal-close"
+                onclick="closeModal('cmeImportModal')">
+                ×
+            </button>
+
+        </div>
+
+
+        <div class="modal-body">
+
+            <div
+                id="cmeImportInstructions"
+                style="
+                background:#f8fafc;
+                border:1px solid var(--border);
+                border-radius:12px;
+                padding:14px 16px;
+                margin-bottom:16px;
+                font-size:13px;
+                color:#334155;
+                line-height:1.6;
+            ">
+                1. Tải file mẫu Excel, điền dữ liệu vào đúng các cột.<br>
+                2. Cột <strong>Nội dung CME</strong>, <strong>Ngày</strong>,
+                <strong>Số tiết</strong> là bắt buộc. Cột Ngày định dạng
+                <strong>yyyy-mm-dd</strong> (ví dụ 2026-08-28).<br>
+                3. Chọn file đã điền để xem trước, kiểm tra lỗi rồi bấm
+                Nhập dữ liệu. Dữ liệu sẽ được thêm vào tài khoản bạn
+                đang đăng nhập.
+            </div>
+
+
+            <div style="
+                display:flex;
+                gap:10px;
+                flex-wrap:wrap;
+                margin-bottom:16px;
+            ">
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    onclick="downloadCMETemplate()">
+
+                    📥 Tải file mẫu
+
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    onclick="triggerCMEImportFileSelect()">
+
+                    📂 Chọn file Excel
+
+                </button>
+
+                <input
+                    id="cmeImportFile"
+                    type="file"
+                    accept=".xlsx,.xls,.csv"
+                    style="display:none;"
+                    onchange="handleCMEImportFile(event)"
+                >
+
+            </div>
+
+
+            <div
+                id="cmeImportSummary"
+                style="
+                    font-size:13px;
+                    color:#64748b;
+                    margin-bottom:10px;
+                ">
+                Chưa chọn file.
+            </div>
+
+
+            <div
+                id="cmeImportPreview"
+                class="table-wrapper"
+                style="
+                    max-height:320px;
+                    overflow:auto;
+                    display:none;
+                ">
+            </div>
+
+        </div>
+
+
+        <div class="modal-footer">
+
+            <button
+                class="btn btn-secondary"
+                onclick="closeModal('cmeImportModal')">
+
+                Hủy
+
+            </button>
+
+            <button
+                id="importCMEBtn"
+                class="btn btn-primary"
+                disabled
+                onclick="submitCMEImport()">
+
+                ⬆️ Nhập dữ liệu
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+
+<script>
+/* =========================================================
+   GOOGLE APPS SCRIPT API
+   ========================================================= */
+
+const CC_API_CONFIGURED = "__API_URL__";
+const API_URL = (function(){
+  try{ if(window.parent && window.parent !== window && typeof window.parent.getCcApiUrl === 'function') return window.parent.getCcApiUrl(); }catch(e){}
+  try{ if(window.top && window.top !== window && typeof window.top.APPS_SCRIPT_URL === 'string' && /^https?:\/\//.test(window.top.APPS_SCRIPT_URL)) return window.top.APPS_SCRIPT_URL; }catch(e){}
+  if(/^https?:\/\//.test(CC_API_CONFIGURED)) return CC_API_CONFIGURED;
+  return 'https://chamcong.khoaccbvp.workers.dev/api';
+})();
+(function(){
+  try{
+    if(!sessionStorage.getItem('cme_session')){
+      const u = localStorage.getItem('admin_user') || '';
+      const t = localStorage.getItem('admin_token') || '';
+      const r = localStorage.getItem('admin_role') || '';
+      if(u && t){
+        const isAdm = String(r).toLowerCase() === 'admin';
+        sessionStorage.setItem('cme_user', JSON.stringify({ id: u, username: u, fullName: u, role: isAdm ? 'admin' : 'user', departmentId: 'dep_kcc', departmentName: 'Khoa Cấp cứu - HSTC - CĐ' }));
+        sessionStorage.setItem('cme_session', JSON.stringify({ token: u + '::' + t, expiresAt: Date.now() + 30 * 86400000 }));
+      }
+    }
+  }catch(e){}
+})();
+
+
+/* =========================================================
+   STATE
+   ========================================================= */
+
+let currentUser = null;
+let currentSession = null;
+
+let cmeData = [];
+let usersData = [];
+let departmentsData = [];
+let auditData = [];
+
+
+/* =========================================================
+   DEMO MODE
+   =========================================================
+
+   true:
+   - Có thể xem giao diện ngay cả khi Apps Script
+     chưa trả dữ liệu.
+
+   false:
+   - Chỉ sử dụng dữ liệu thật từ Google Sheets.
+   ========================================================= */
+
+const DEMO_MODE = false;
+
+
+/* =========================================================
+   API
+   ========================================================= */
+
+async function apiRequest(action, data = {}) {
+
+    const payload = {
+        action: 'cc_cme',
+        op: action,
+        ...data
+    };
+
+    const session = getSession();
+
+    if (session) {
+        payload.token = session.token || session;
+    }
+
+    try {
+
+        const response = await fetch(API_URL, {
+            method: 'POST',
+
+            headers: {
+                'Content-Type': 'application/json'
+            },
+
+            body: JSON.stringify(payload)
+        });
+
+        const result =
+            await response.json();
+
+        if (!result.success &&
+            result.status !== 'success') {
+
+            throw new Error(
+                result.message ||
+                'API trả về lỗi'
+            );
+        }
+
+        return result;
+
+    } catch (error) {
+
+        console.error(
+            'API ERROR:',
+            error
+        );
+
+        throw error;
+    }
+}
+
+
+/* =========================================================
+   LOGIN
+   ========================================================= */
+
+document
+.getElementById('loginForm')
+.addEventListener(
+    'submit',
+    async function(e) {
+
+        e.preventDefault();
+
+        const username =
+            document
+            .getElementById('loginUsername')
+            .value
+            .trim();
+
+        const password =
+            document
+            .getElementById('loginPassword')
+            .value;
+
+        if (!username || !password) {
+
+            showToast(
+                'Vui lòng nhập đầy đủ thông tin',
+                'warning'
+            );
+
+            return;
+        }
+
+
+        if (
+            !lockButton(
+                'loginSubmitBtn',
+                '⏳ Đang đăng nhập...'
+            )
+        ) return;
+
+
+        try {
+
+            showToast(
+                'Đang đăng nhập...',
+                'warning'
+            );
+
+
+            if (DEMO_MODE) {
+
+                /*
+                 * Tài khoản demo giao diện.
+                 *
+                 * Khi triển khai thật:
+                 * xóa đoạn này và để Apps Script
+                 * xử lý hoàn toàn.
+                 */
+
+                currentUser = {
+
+                    id: '1',
+
+                    username,
+
+                    fullName:
+                        username === 'admin'
+                            ? 'Quản trị viên'
+                            : 'Người dùng',
+
+                    role:
+                        username === 'admin'
+                            ? 'admin'
+                            : 'user',
+
+                    departmentId: '',
+
+                    departmentName:
+                        'Quản trị hệ thống',
+
+                    status: 'active'
+
+                };
+
+                currentSession = {
+
+                    token:
+                        'DEMO_' +
+                        Date.now(),
+
+                    expiresAt:
+                        Date.now() +
+                        8 * 60 * 60 * 1000
+
+                };
+
+                sessionStorage.setItem(
+                    'cme_user',
+                    JSON.stringify(
+                        currentUser
+                    )
+                );
+
+                sessionStorage.setItem(
+                    'cme_session',
+                    JSON.stringify(
+                        currentSession
+                    )
+                );
+
+            } else {
+
+                const result =
+                    await apiRequest(
+                        'login',
+                        {
+                            username,
+                            password
+                        }
+                    );
+
+                currentUser =
+                    result.user;
+
+                currentSession =
+                    result.session;
+
+                sessionStorage.setItem(
+                    'cme_user',
+                    JSON.stringify(
+                        currentUser
+                    )
+                );
+
+                sessionStorage.setItem(
+                    'cme_session',
+                    JSON.stringify(
+                        currentSession
+                    )
+                );
+            }
+
+
+            const remember =
+                document
+                .getElementById('loginRemember')
+                .checked;
+
+            if (remember) {
+
+                localStorage.setItem(
+                    'cme_remembered_username',
+                    username
+                );
+
+            } else {
+
+                localStorage.removeItem(
+                    'cme_remembered_username'
+                );
+
+            }
+
+
+            enterApplication();
+
+        } catch (error) {
+
+            showToast(
+                error.message ||
+                'Đăng nhập thất bại',
+                'error'
+            );
+
+        } finally {
+
+            unlockButton(
+                'loginSubmitBtn'
+            );
+
+        }
+
+    }
+);
+
+
+/* =========================================================
+   GHI NHỚ TÀI KHOẢN
+   ========================================================= */
+
+function restoreRememberedUsername() {
+
+    let remembered = '';
+
+    try {
+        remembered =
+            localStorage.getItem(
+                'cme_remembered_username'
+            ) || '';
+    } catch (e) {}
+
+    if (!remembered) return;
+
+    const usernameInput =
+        document.getElementById('loginUsername');
+
+    const rememberCheckbox =
+        document.getElementById('loginRemember');
+
+    if (usernameInput) {
+        usernameInput.value = remembered;
+    }
+
+    if (rememberCheckbox) {
+        rememberCheckbox.checked = true;
+    }
+
+    const passwordInput =
+        document.getElementById('loginPassword');
+
+    if (passwordInput) {
+        passwordInput.focus();
+    }
+
+}
+
+
+/* =========================================================
+   ENTER APP
+   ========================================================= */
+
+function enterApplication() {
+
+    document
+        .getElementById('loginPage')
+        .style.display = 'none';
+
+    document
+        .getElementById('app')
+        .style.display = 'block';
+
+
+    updateUserUI();
+
+    restoreSidebarCollapse();
+
+    initBulkRows();
+
+    navigate('dashboard');
+
+    loadAllData();
+
+}
+
+
+/* =========================================================
+   SESSION
+   ========================================================= */
+
+function getSession() {
+
+    try {
+
+        const value =
+            sessionStorage.getItem(
+                'cme_session'
+            );
+
+        return value
+            ? JSON.parse(value)
+            : null;
+
+    } catch {
+
+        return null;
+
+    }
+}
+
+
+function restoreSession() {
+
+    try {
+
+        const user =
+            sessionStorage.getItem(
+                'cme_user'
+            );
+
+        const session =
+            sessionStorage.getItem(
+                'cme_session'
+            );
+
+        if (!user || !session) {
+
+            return false;
+
+        }
+
+        currentUser =
+            JSON.parse(user);
+
+        currentSession =
+            JSON.parse(session);
+
+
+        if (
+            currentSession.expiresAt &&
+            Date.now() >
+            currentSession.expiresAt
+        ) {
+
+            logout();
+
+            return false;
+
+        }
+
+        return true;
+
+    } catch {
+
+        return false;
+
+    }
+}
+
+
+/* =========================================================
+   USER UI
+   ========================================================= */
+
+function updateUserUI() {
+
+    if (!currentUser) return;
+
+
+    const name =
+        currentUser.fullName ||
+        currentUser.username ||
+        'User';
+
+
+    document
+        .getElementById(
+            'headerUserName'
+        )
+        .textContent = name;
+
+
+    document
+        .getElementById(
+            'headerUserRole'
+        )
+        .textContent =
+            getRoleName(
+                currentUser.role
+            );
+
+
+    document
+        .getElementById(
+            'headerAvatar'
+        )
+        .textContent =
+            name
+            .charAt(0)
+            .toUpperCase();
+
+
+    const adminMenu =
+        document
+        .getElementById(
+            'adminMenu'
+        );
+
+
+    if (
+        currentUser.role === 'admin'
+    ) {
+
+        adminMenu.style.display =
+            'block';
+
+    } else {
+
+        adminMenu.style.display =
+            'none';
+
+    }
+
+}
+
+
+function getRoleName(role) {
+
+    switch (role) {
+
+        case 'admin':
+            return 'Quản trị viên';
+
+        case 'manager':
+            return 'Quản lý Khoa/Phòng';
+
+        default:
+            return 'Người dùng';
+
+    }
+
+}
+
+
+/* =========================================================
+   NAVIGATION
+   ========================================================= */
+
+function navigate(page) {
+
+    document
+        .querySelectorAll('.page')
+        .forEach(
+            el =>
+                el.classList.remove(
+                    'active'
+                )
+        );
+
+
+    const target =
+        document.getElementById(
+            'page-' + page
+        );
+
+
+    if (!target) return;
+
+
+    target.classList.add(
+        'active'
+    );
+
+
+    document
+        .querySelectorAll(
+            '.menu-item'
+        )
+        .forEach(btn => {
+
+            btn.classList.toggle(
+                'active',
+                btn.dataset.page === page
+            );
+
+        });
+
+
+    const titles = {
+
+        dashboard:
+            'Dashboard',
+
+        cme:
+            'Quản lý CME',
+
+        users:
+            'Quản lý tài khoản',
+
+        departments:
+            'Khoa / Phòng',
+
+        bulk:
+            'Tạo tài khoản hàng loạt',
+
+        settings:
+            'Cài đặt hệ thống',
+
+        audit:
+            'Nhật ký hệ thống'
+
+    };
+
+
+    document
+        .getElementById(
+            'pageTitle'
+        )
+        .textContent =
+            titles[page] ||
+            'Quản lý CME';
+
+
+    if (
+        window.innerWidth <= 900
+    ) {
+
+        closeSidebarMobile();
+
+    }
+
+}
+
+
+/* =========================================================
+   LOAD ALL
+   ========================================================= */
+
+async function loadAllData() {
+
+    if (DEMO_MODE) {
+
+        loadDemoData();
+
+    }
+
+
+    try {
+
+        /*
+         * Khi Code.gs hoàn chỉnh,
+         * các hàm dưới đây sẽ tự lấy
+         * dữ liệu từ Google Sheets.
+         */
+
+        if (!DEMO_MODE) {
+
+            await Promise.all([
+                loadCME(),
+                loadUsers(),
+                loadDepartments(),
+                loadAudit()
+            ]);
+
+        }
+
+        updateDashboard();
+
+    } catch (error) {
+
+        console.error(error);
+
+    }
+
+}
+
+
+/* =========================================================
+   DEMO DATA
+   ========================================================= */
+
+function loadDemoData() {
+
+    cmeData = [
+
+        {
+            id: 'CME001',
+            title:
+                'Cập nhật kiến thức chuyên môn',
+            date:
+                '2026-08-20',
+            hours:
+                2,
+            instructor:
+                'BS. Nguyễn Văn A',
+            content:
+                'Nội dung CME mẫu',
+            note:
+                ''
+        },
+
+        {
+            id: 'CME002',
+            title:
+                'An toàn người bệnh',
+            date:
+                '2026-08-15',
+            hours:
+                3,
+            instructor:
+                'BS. Trần Thị B',
+            content:
+                'Nội dung CME mẫu',
+            note:
+                ''
+        }
+
+    ];
+
+
+    departmentsData = [
+
+        {
+            id: 'DEP001',
+            code: 'TMH',
+            name:
+                'Khoa Tai Mũi Họng',
+            status:
+                'active'
+        },
+
+        {
+            id: 'DEP002',
+            code: 'KB',
+            name:
+                'Khoa Khám bệnh',
+            status:
+                'active'
+        },
+
+        {
+            id: 'DEP003',
+            code: 'HC',
+            name:
+                'Phòng Hành chính',
+            status:
+                'active'
+        }
+
+    ];
+
+
+    usersData = [
+
+        {
+            id: '1',
+            username: 'admin',
+            fullName:
+                'Quản trị viên',
+            role:
+                'admin',
+            departmentId:
+                '',
+            departmentName:
+                'Quản trị hệ thống',
+            status:
+                'active'
+        },
+
+        {
+            id: '2',
+            username: 'nguyenvana',
+            fullName:
+                'Nguyễn Văn A',
+            role:
+                'manager',
+            departmentId:
+                'DEP001',
+            departmentName:
+                'Khoa Tai Mũi Họng',
+            status:
+                'active'
+        }
+
+    ];
+
+
+    auditData = [
+
+        {
+            time:
+                '2026-08-28 08:30',
+            username:
+                'admin',
+            action:
+                'LOGIN',
+            detail:
+                'Đăng nhập hệ thống'
+        }
+
+    ];
+
+}
+
+
+/* =========================================================
+   DASHBOARD
+   ========================================================= */
+
+function updateDashboard() {
+
+    document
+        .getElementById(
+            'statCME'
+        )
+        .textContent =
+            cmeData.length;
+
+
+    document
+        .getElementById(
+            'statUsers'
+        )
+        .textContent =
+            usersData.length;
+
+
+    document
+        .getElementById(
+            'statDepartments'
+        )
+        .textContent =
+            departmentsData.length;
+
+
+    const month =
+        new Date()
+        .toISOString()
+        .slice(0, 7);
+
+
+    const count =
+        cmeData.filter(
+            item =>
+                String(item.date || '')
+                .startsWith(month)
+        ).length;
+
+
+    document
+        .getElementById(
+            'statMonth'
+        )
+        .textContent =
+            count;
+
+
+    renderRecentCME();
+
+    renderCMEByYear();
+
+}
+
+
+function populateDashboardYearSelects() {
+
+    const fromSelect =
+        document.getElementById(
+            'dashboardYearFrom'
+        );
+
+    const toSelect =
+        document.getElementById(
+            'dashboardYearTo'
+        );
+
+    if (!fromSelect || !toSelect) return;
+
+
+    const currentYear =
+        new Date().getFullYear();
+
+
+    const yearsInData =
+        cmeData
+        .map(item => {
+            const s = String(item.date || '').trim();
+            return s.length >= 4 ? parseInt(s.slice(0, 4), 10) : null;
+        })
+        .filter(y => y && !isNaN(y));
+
+
+    const minYear =
+        Math.min(
+            currentYear - 9,
+            ...(yearsInData.length ? yearsInData : [currentYear])
+        );
+
+    const maxYear =
+        Math.max(
+            currentYear,
+            ...(yearsInData.length ? yearsInData : [currentYear])
+        );
+
+
+    // Giữ lại lựa chọn hiện tại của người dùng (nếu có) khi build lại option
+    const prevFrom = fromSelect.value;
+    const prevTo = toSelect.value;
+
+    let optionsHtml = '<option value="">-- Năm --</option>';
+
+    for (let y = maxYear; y >= minYear; y--) {
+        optionsHtml +=
+            `<option value="${y}">${y}</option>`;
+    }
+
+    fromSelect.innerHTML = optionsHtml;
+    toSelect.innerHTML = optionsHtml;
+
+    fromSelect.value = prevFrom || '';
+    toSelect.value = prevTo || '';
+
+}
+
+
+// Đổ danh sách nhân viên (theo dữ liệu CME hiện có) vào ô sổ xuống,
+// để chọn lọc thay vì phải gõ tên thủ công.
+let dashboardEmployeeDefaultApplied = false;
+
+
+// Đổ danh sách nhân viên (theo dữ liệu CME hiện có) vào ô sổ xuống,
+// để chọn lọc thay vì phải gõ tên thủ công. Chỉ hiển thị Họ và tên
+// (không hiển thị username). Với tài khoản không phải admin, chỉ
+// hiển thị đúng tên của chính người đang đăng nhập (không có lựa
+// chọn "Tất cả" vì họ chỉ được xem CME của bản thân).
+function populateDashboardEmployeeOptions() {
+
+    const select =
+        document.getElementById(
+            'dashboardEmployeeFilter'
+        );
+
+    if (!select) return;
+
+    const isAdmin =
+        currentUser &&
+        currentUser.role === 'admin';
+
+    const prevValue = select.value;
+
+    const uniqueMap = new Map();
+
+    cmeData.forEach(item => {
+
+        const username = item.username || '';
+        if (!username) return;
+
+        if (!uniqueMap.has(username)) {
+            uniqueMap.set(username, item.fullName || username);
+        }
+
+    });
+
+    // Đảm bảo chính người đang đăng nhập luôn có mặt trong danh sách,
+    // kể cả khi họ chưa có bản ghi CME nào.
+    if (
+        currentUser &&
+        currentUser.username &&
+        !uniqueMap.has(currentUser.username)
+    ) {
+        uniqueMap.set(
+            currentUser.username,
+            currentUser.fullName || currentUser.username
+        );
+    }
+
+    let employees =
+        Array.from(uniqueMap.entries())
+        .map(([username, fullName]) => ({ username, fullName }))
+        .sort(
+            (a, b) =>
+                a.fullName.localeCompare(b.fullName, 'vi')
+        );
+
+    // Người dùng thường: chỉ được thấy đúng tên của chính mình.
+    if (!isAdmin && currentUser) {
+        employees =
+            employees.filter(
+                emp => emp.username === currentUser.username
+            );
+    }
+
+    let optionsHtml = isAdmin
+        ? '<option value="">-- Tất cả nhân viên --</option>'
+        : '';
+
+    employees.forEach(emp => {
+
+        optionsHtml +=
+            `<option value="${escapeHtml(emp.username)}">` +
+            `${escapeHtml(emp.fullName)}` +
+            `</option>`;
+
+    });
+
+    select.innerHTML = optionsHtml;
+    select.disabled = !isAdmin;
+
+    if (
+        prevValue &&
+        employees.some(e => e.username === prevValue)
+    ) {
+
+        select.value = prevValue;
+
+    } else if (
+        !dashboardEmployeeDefaultApplied &&
+        currentUser &&
+        currentUser.username
+    ) {
+
+        // Mặc định khi vào Dashboard: chỉ hiển thị đúng tên của
+        // chính người đang đăng nhập (admin có thể đổi sang người
+        // khác hoặc "Tất cả nhân viên" sau đó).
+        if (
+            employees.some(
+                e => e.username === currentUser.username
+            )
+        ) {
+            select.value = currentUser.username;
+        }
+
+        dashboardEmployeeDefaultApplied = true;
+
+    }
+
+}
+
+
+function resetDashboardYearFilter() {
+
+    // Chỉ đặt lại khoảng năm về mặc định (5 năm gần nhất tính tới
+    // hôm nay), giữ nguyên nhân viên đang chọn.
+    document.getElementById(
+        'dashboardYearFrom'
+    ).value = '';
+
+    document.getElementById(
+        'dashboardYearTo'
+    ).value = '';
+
+    renderCMEByYear();
+
+}
+
+
+function renderCMEByYear() {
+
+    const container =
+        document.getElementById(
+            'cmeByYear'
+        );
+
+    if (!container) return;
+
+
+    populateDashboardYearSelects();
+    populateDashboardEmployeeOptions();
+
+
+    const selectedUsername =
+        document.getElementById(
+            'dashboardEmployeeFilter'
+        )
+        ?.value || '';
+
+    const selectedEmployeeLabel =
+        selectedUsername
+            ? (
+                document.getElementById(
+                    'dashboardEmployeeFilter'
+                )
+                .selectedOptions[0]
+                ?.textContent || selectedUsername
+            )
+            : '';
+
+
+    const currentYear =
+        new Date().getFullYear();
+
+    let yearFrom =
+        parseInt(
+            document.getElementById(
+                'dashboardYearFrom'
+            )
+            ?.value || '',
+            10
+        );
+
+    let yearTo =
+        parseInt(
+            document.getElementById(
+                'dashboardYearTo'
+            )
+            ?.value || '',
+            10
+        );
+
+    const noRangeChosen =
+        isNaN(yearFrom) && isNaN(yearTo);
+
+
+    // Chưa chọn khoảng năm -> tự động tính 5 năm gần nhất TÍNH TỚI
+    // THỜI ĐIỂM HIỆN TẠI (rolling theo ngày, không phải theo năm
+    // dương lịch), ví dụ hôm nay 2026-08-29 -> tính từ 2021-08-29.
+    const today = new Date();
+
+    const todayStr =
+        today.toISOString().slice(0, 10);
+
+    const rollingFromDate =
+        new Date(today);
+
+    rollingFromDate.setFullYear(
+        rollingFromDate.getFullYear() - 5
+    );
+
+    const rollingFromStr =
+        rollingFromDate.toISOString().slice(0, 10);
+
+
+    if (noRangeChosen) {
+        yearFrom = rollingFromDate.getFullYear();
+        yearTo = currentYear;
+    } else {
+        if (isNaN(yearFrom)) yearFrom = 1900;
+        if (isNaN(yearTo)) yearTo = 9999;
+        if (yearFrom > yearTo) {
+            const tmp = yearFrom;
+            yearFrom = yearTo;
+            yearTo = tmp;
+        }
+    }
+
+
+    // Lọc theo nhân viên đã chọn (nếu có) + khoảng thời gian
+    const filteredData =
+        cmeData.filter(item => {
+
+            if (
+                selectedUsername &&
+                item.username !== selectedUsername
+            ) return false;
+
+            const dateStr =
+                String(item.date || '').trim();
+
+            if (!dateStr) return false;
+
+
+            if (noRangeChosen) {
+
+                // Cửa sổ rolling chính xác theo ngày: từ đúng 5 năm
+                // trước cho tới hôm nay.
+                return (
+                    dateStr >= rollingFromStr &&
+                    dateStr <= todayStr
+                );
+
+            }
+
+
+            const year =
+                dateStr.length >= 4
+                    ? parseInt(dateStr.slice(0, 4), 10)
+                    : null;
+
+            if (!year || isNaN(year)) return false;
+
+            return year >= yearFrom && year <= yearTo;
+
+        });
+
+
+    // Gom nhóm theo năm dựa vào "Ngày tổ chức / Ngày cấp" (item.date)
+    const groups = {};
+
+    filteredData.forEach(item => {
+
+        const year =
+            String(item.date || '').trim().slice(0, 4);
+
+        if (!groups[year]) {
+            groups[year] = { count: 0, hours: 0 };
+        }
+
+        groups[year].count += 1;
+        groups[year].hours +=
+            Number(item.hours) || 0;
+
+    });
+
+
+    const summaryEl =
+        document.getElementById(
+            'dashboardFilterSummary'
+        );
+
+    if (summaryEl) {
+
+        const totalHours =
+            filteredData.reduce(
+                (s, item) => s + (Number(item.hours) || 0),
+                0
+            );
+
+        const rangeLabel =
+            noRangeChosen
+                ? `5 năm gần nhất, tính đến hôm nay ` +
+                  `(${formatDate(rollingFromStr)} – ${formatDate(todayStr)})`
+                : `${yearFrom}–${yearTo}`;
+
+        summaryEl.innerHTML =
+            (
+                selectedEmployeeLabel
+                    ? `Nhân viên: <strong>${escapeHtml(selectedEmployeeLabel)}</strong> · `
+                    : ''
+            ) +
+            `Khoảng thời gian: ${rangeLabel} · ` +
+            `${filteredData.length} lượt CME · ` +
+            `Tổng số tiết: <strong>${totalHours}</strong> tiết`;
+
+    }
+
+
+    const years =
+        Object.keys(groups)
+        .sort((a, b) => b.localeCompare(a));
+
+
+    if (!years.length) {
+
+        container.innerHTML = `
+            <div class="empty">
+                <div class="empty-icon">📊</div>
+                Không có dữ liệu CME phù hợp bộ lọc
+            </div>
+        `;
+
+    } else {
+
+        const maxHours =
+            Math.max(
+                ...years.map(y => groups[y].hours)
+            ) || 1;
+
+
+        container.innerHTML = `
+
+            <div class="table-wrapper">
+
+            <table class="year-report-table">
+
+                <thead>
+                    <tr>
+                        <th>Năm</th>
+                        <th>Số lượt CME</th>
+                        <th class="year-report-bar-cell">Tổng số tiết</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    ${years.map(year => {
+
+                        const g = groups[year];
+
+                        const percent =
+                            Math.round(
+                                (g.hours / maxHours) * 100
+                            );
+
+                        return `
+                            <tr>
+
+                                <td class="year-report-year">
+                                    ${escapeHtml(year)}
+                                </td>
+
+                                <td>
+                                    ${g.count}
+                                </td>
+
+                                <td class="year-report-bar-cell">
+
+                                    <div style="
+                                        display:flex;
+                                        align-items:center;
+                                        gap:10px;
+                                        min-width:0;
+                                    ">
+
+                                        <div class="year-report-bar-track" style="flex:1;">
+                                            <div
+                                                class="year-report-bar-fill"
+                                                style="width:${percent}%;">
+                                            </div>
+                                        </div>
+
+                                        <div class="year-report-hours">
+                                            ${g.hours} tiết
+                                        </div>
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+                        `;
+
+                    }).join('')}
+
+                </tbody>
+
+            </table>
+
+            </div>
+
+        `;
+
+    }
+
+
+    renderDashboardFilteredList(filteredData);
+
+}
+
+
+// Danh sách chi tiết từng CME theo đúng bộ lọc hiện tại (nhân viên +
+// khoảng năm), có cột Họ và tên để đối chiếu trực tiếp.
+function renderDashboardFilteredList(filteredData) {
+
+    const wrap =
+        document.getElementById(
+            'dashboardFilteredListWrap'
+        );
+
+    const listContainer =
+        document.getElementById(
+            'dashboardFilteredList'
+        );
+
+    if (!wrap || !listContainer) return;
+
+    if (!filteredData.length) {
+        wrap.style.display = 'none';
+        listContainer.innerHTML = '';
+        return;
+    }
+
+    wrap.style.display = 'block';
+
+    const sorted =
+        [...filteredData]
+        .sort(
+            (a, b) =>
+                String(b.date || '')
+                .localeCompare(
+                    String(a.date || '')
+                )
+        );
+
+    listContainer.innerHTML = `
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Họ và tên</th>
+                    <th>Nội dung CME</th>
+                    <th>Ngày</th>
+                    <th>Số tiết</th>
+                    <th>Đơn vị cấp CME</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                ${sorted.map(item => `
+
+                    <tr>
+
+                        <td>
+                            <strong>
+                                ${escapeHtml(item.fullName || item.username || '-')}
+                            </strong>
+                        </td>
+
+                        <td>
+                            ${escapeHtml(item.title || '')}
+                        </td>
+
+                        <td>
+                            ${formatDate(item.date)}
+                        </td>
+
+                        <td>
+                            ${item.hours || 0}
+                        </td>
+
+                        <td>
+                            ${escapeHtml(item.instructor || '-')}
+                        </td>
+
+                    </tr>
+
+                `).join('')}
+
+            </tbody>
+
+        </table>
+
+    `;
+
+}
+
+
+function renderRecentCME() {
+
+    const container =
+        document.getElementById(
+            'recentCME'
+        );
+
+
+    if (!cmeData.length) {
+
+        container.innerHTML = `
+            <div class="empty">
+                <div class="empty-icon">📚</div>
+                Chưa có dữ liệu CME
+            </div>
+        `;
+
+        return;
+    }
+
+
+    const data =
+        [...cmeData]
+        .sort(
+            (a,b) =>
+                String(b.date)
+                .localeCompare(
+                    String(a.date)
+                )
+        )
+        .slice(0,5);
+
+
+    container.innerHTML = `
+        <div class="table-wrapper">
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Nội dung CME</th>
+                        <th>Ngày</th>
+                        <th>Số tiết</th>
+                        <th>Đơn vị cấp CME</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    ${data.map(item => `
+
+                        <tr>
+
+                            <td>
+                                <strong>
+                                    ${escapeHtml(
+                                        item.title || ''
+                                    )}
+                                </strong>
+                            </td>
+
+                            <td>
+                                ${formatDate(
+                                    item.date
+                                )}
+                            </td>
+
+                            <td>
+                                ${item.hours || 0}
+                            </td>
+
+                            <td>
+                                ${escapeHtml(
+                                    item.instructor || '-'
+                                )}
+                            </td>
+
+                        </tr>
+
+                    `).join('')}
+
+                </tbody>
+
+            </table>
+        </div>
+    `;
+
+}
+
+
+/* =========================================================
+   CME
+   ========================================================= */
+
+async function loadCME() {
+
+    if (DEMO_MODE) {
+
+        renderCME();
+        updateDashboard();
+
+        return;
+
+    }
+
+
+    try {
+
+        const result =
+            await apiRequest(
+                'getCME'
+            );
+
+        cmeData =
+            result.data || [];
+
+        renderCME();
+
+        updateDashboard();
+
+    } catch (error) {
+
+        showToast(
+            error.message ||
+            'Không thể tải CME',
+            'error'
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   XUẤT EXCEL - QUẢN LÝ CME
+   ========================================================= */
+
+function exportCMEToExcel() {
+
+    if (
+        typeof XLSX === 'undefined'
+    ) {
+
+        showToast(
+            'Không tải được thư viện xuất Excel. ' +
+            'Vui lòng kiểm tra kết nối mạng.',
+            'error'
+        );
+
+        return;
+    }
+
+
+    if (!cmeData.length) {
+
+        showToast(
+            'Không có dữ liệu CME để xuất',
+            'warning'
+        );
+
+        return;
+    }
+
+
+    const rows =
+        cmeData.map(
+            (item, index) => ({
+                'STT': index + 1,
+                'Họ và tên': item.fullName || '',
+                'Tài khoản': item.username || '',
+                'Nội dung CME': item.title || '',
+                'Mô tả': item.content || '',
+                'Ngày': formatDate(item.date || ''),
+                'Số tiết': item.hours || 0,
+                'Đơn vị cấp CME': item.instructor || '',
+                'Ghi chú': item.note || ''
+            })
+        );
+
+
+    const worksheet =
+        XLSX.utils.json_to_sheet(rows);
+
+    worksheet['!cols'] = [
+        { wch: 5 },
+        { wch: 24 },
+        { wch: 18 },
+        { wch: 35 },
+        { wch: 35 },
+        { wch: 12 },
+        { wch: 10 },
+        { wch: 25 },
+        { wch: 25 }
+    ];
+
+    const workbook =
+        XLSX.utils.book_new();
+
+    XLSX.utils.book_append_sheet(
+        workbook,
+        worksheet,
+        'Danh sách CME'
+    );
+
+
+    const fileName =
+        'Danh_sach_CME_' +
+        new Date()
+            .toISOString()
+            .slice(0, 10) +
+        '.xlsx';
+
+    XLSX.writeFile(
+        workbook,
+        fileName
+    );
+
+    showToast(
+        'Đã xuất file Excel',
+        'success'
+    );
+
+}
+
+
+/* =========================================================
+   IMPORT EXCEL - QUẢN LÝ CME
+   ========================================================= */
+
+const CME_IMPORT_COL_ASSIGNEE_USERNAME =
+    'Username người được cấp (Admin, không bắt buộc)';
+
+const CME_IMPORT_COL_ASSIGNEE_FULLNAME =
+    'Họ và tên người được cấp (Admin, không bắt buộc)';
+
+const CME_IMPORT_COLUMNS = [
+    'Nội dung CME',
+    'Mô tả',
+    'Ngày',
+    'Số tiết',
+    'Đơn vị cấp CME',
+    'Ghi chú',
+    CME_IMPORT_COL_ASSIGNEE_USERNAME,
+    CME_IMPORT_COL_ASSIGNEE_FULLNAME
+];
+
+
+// Tìm 1 nhân viên trong usersData theo username (ưu tiên) hoặc họ và tên
+// (đối chiếu với dữ liệu Khoa/Phòng hiện tại của họ). Trả về:
+//   { user, error }  -- user = null nếu không tìm thấy / không hợp lệ
+function resolveCMEAssignee(usernameRaw, fullNameRaw) {
+
+    const username = String(usernameRaw || '').trim();
+    const fullName = String(fullNameRaw || '').trim();
+
+    if (!username && !fullName) {
+        return { user: null, error: '' };
+    }
+
+    if (username) {
+
+        const found =
+            usersData.find(
+                u =>
+                    String(u.username || '')
+                    .toLowerCase() ===
+                    username.toLowerCase()
+            );
+
+        if (!found) {
+            return {
+                user: null,
+                error: `không tìm thấy tài khoản "${username}"`
+            };
+        }
+
+        return { user: found, error: '' };
+    }
+
+    // Không có username -> đối chiếu theo Họ và tên (phải khớp đúng 1 người,
+    // theo đúng thông tin Khoa/Phòng hiện tại đang lưu trong hệ thống).
+    const matches =
+        usersData.filter(
+            u =>
+                String(u.fullName || '')
+                .trim()
+                .toLowerCase() ===
+                fullName.toLowerCase()
+        );
+
+    if (!matches.length) {
+        return {
+            user: null,
+            error: `không tìm thấy nhân viên tên "${fullName}"`
+        };
+    }
+
+    if (matches.length > 1) {
+
+        const deps =
+            matches
+            .map(u => u.departmentName || 'chưa có khoa')
+            .join(', ');
+
+        return {
+            user: null,
+            error:
+                `trùng tên "${fullName}" ở nhiều khoa (${deps}), ` +
+                `vui lòng nhập cột Username để xác định chính xác`
+        };
+    }
+
+    return { user: matches[0], error: '' };
+}
+
+let cmeImportValidRows = [];
+let cmeImportErrorCount = 0;
+
+
+// Mở hộp thoại chọn file bằng cách kích hoạt click() lên input ẩn.
+// Dùng cách này thay vì bọc input trong <label> để đảm bảo nút bấm
+// hoạt động ổn định trên mọi trình duyệt/thiết bị (kể cả khi nhúng
+// trong iframe của Google Apps Script Web App).
+function triggerCMEImportFileSelect() {
+
+    const input =
+        document.getElementById(
+            'cmeImportFile'
+        );
+
+    if (!input) return;
+
+    input.value = '';
+    input.click();
+}
+
+
+function downloadCMETemplate() {
+
+    if (typeof XLSX === 'undefined') {
+
+        showToast(
+            'Không tải được thư viện Excel. ' +
+            'Vui lòng kiểm tra kết nối mạng.',
+            'error'
+        );
+
+        return;
+    }
+
+
+    const sampleRow = [
+        'Cập nhật hướng dẫn hồi sức cấp cứu',
+        'Tập huấn nội bộ khoa HSCC',
+        '2026-08-28',
+        4,
+        'Bệnh viện Phổi Đồng Nai',
+        '',
+        'bs.nguyenvana',
+        ''
+    ];
+
+    const worksheet =
+        XLSX.utils.aoa_to_sheet([
+            CME_IMPORT_COLUMNS,
+            sampleRow
+        ]);
+
+    worksheet['!cols'] = [
+        { wch: 35 },
+        { wch: 35 },
+        { wch: 14 },
+        { wch: 10 },
+        { wch: 25 },
+        { wch: 25 },
+        { wch: 34 },
+        { wch: 34 }
+    ];
+
+    const workbook =
+        XLSX.utils.book_new();
+
+    XLSX.utils.book_append_sheet(
+        workbook,
+        worksheet,
+        'Mẫu CME'
+    );
+
+    XLSX.writeFile(
+        workbook,
+        'Mau_import_CME.xlsx'
+    );
+
+}
+
+
+// Chuẩn hóa giá trị ngày đọc từ Excel (Date object, chuỗi, hoặc số serial)
+// về dạng 'yyyy-MM-dd' để khớp với input type="date".
+function parseCMEDateValue(value) {
+
+    if (!value) return '';
+
+    if (
+        value instanceof Date &&
+        !isNaN(value.getTime())
+    ) {
+
+        const y = value.getFullYear();
+        const m = String(value.getMonth() + 1).padStart(2, '0');
+        const d = String(value.getDate()).padStart(2, '0');
+
+        return `${y}-${m}-${d}`;
+    }
+
+    const str = String(value).trim();
+
+    // yyyy-mm-dd hoặc yyyy/mm/dd
+    let match =
+        str.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+
+    if (match) {
+
+        return (
+            match[1] + '-' +
+            match[2].padStart(2, '0') + '-' +
+            match[3].padStart(2, '0')
+        );
+    }
+
+    // dd/mm/yyyy hoặc dd-mm-yyyy
+    match =
+        str.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+
+    if (match) {
+
+        return (
+            match[3] + '-' +
+            match[2].padStart(2, '0') + '-' +
+            match[1].padStart(2, '0')
+        );
+    }
+
+    return '';
+}
+
+
+function handleCMEImportFile(event) {
+
+    const file =
+        event.target.files &&
+        event.target.files[0];
+
+    const summary =
+        document.getElementById(
+            'cmeImportSummary'
+        );
+
+    const preview =
+        document.getElementById(
+            'cmeImportPreview'
+        );
+
+    const importBtn =
+        document.getElementById(
+            'importCMEBtn'
+        );
+
+    cmeImportValidRows = [];
+    cmeImportErrorCount = 0;
+    importBtn.disabled = true;
+    preview.style.display = 'none';
+    preview.innerHTML = '';
+
+
+    if (!file) {
+        summary.textContent = 'Chưa chọn file.';
+        return;
+    }
+
+    if (typeof XLSX === 'undefined') {
+
+        summary.textContent =
+            'Không tải được thư viện đọc Excel.';
+
+        return;
+    }
+
+    summary.textContent = 'Đang đọc file...';
+
+    const reader = new FileReader();
+
+    reader.onload = function(e) {
+
+        try {
+
+            const data =
+                new Uint8Array(e.target.result);
+
+            const workbook =
+                XLSX.read(data, {
+                    type: 'array',
+                    cellDates: true
+                });
+
+            const sheet =
+                workbook.Sheets[
+                    workbook.SheetNames[0]
+                ];
+
+            const rows =
+                XLSX.utils.sheet_to_json(
+                    sheet,
+                    { defval: '' }
+                );
+
+            if (!rows.length) {
+
+                summary.textContent =
+                    'File không có dữ liệu.';
+
+                return;
+            }
+
+            const validRows = [];
+            const errorRows = [];
+
+            rows.forEach((row, index) => {
+
+                const title =
+                    String(
+                        row['Nội dung CME'] || ''
+                    ).trim();
+
+                const content =
+                    String(
+                        row['Mô tả'] || ''
+                    ).trim();
+
+                const date =
+                    parseCMEDateValue(
+                        row['Ngày']
+                    );
+
+                const hoursRaw =
+                    row['Số tiết'];
+
+                const hours =
+                    Number(hoursRaw);
+
+                const instructor =
+                    String(
+                        row['Đơn vị cấp CME'] || ''
+                    ).trim();
+
+                const note =
+                    String(
+                        row['Ghi chú'] || ''
+                    ).trim();
+
+                // Chỉ admin mới được phép chỉ định người được cấp CME
+                // khác với tài khoản đang đăng nhập.
+                const assigneeUsernameRaw =
+                    currentUser &&
+                    currentUser.role === 'admin'
+                        ? String(
+                            row[CME_IMPORT_COL_ASSIGNEE_USERNAME] || ''
+                        ).trim()
+                        : '';
+
+                const assigneeFullNameRaw =
+                    currentUser &&
+                    currentUser.role === 'admin'
+                        ? String(
+                            row[CME_IMPORT_COL_ASSIGNEE_FULLNAME] || ''
+                        ).trim()
+                        : '';
+
+                const rowNo = index + 2; // +1 header, +1 về 1-based
+
+                const errors = [];
+
+                if (!title) errors.push('thiếu Nội dung CME');
+                if (!date) errors.push('Ngày không hợp lệ (yyyy-mm-dd)');
+
+                if (
+                    hoursRaw === '' ||
+                    isNaN(hours) ||
+                    hours <= 0
+                ) {
+                    errors.push('Số tiết không hợp lệ');
+                }
+
+
+                // Đối chiếu người được cấp CME (nếu có nhập) với danh sách
+                // nhân viên hiện tại (đúng theo Khoa/Phòng mới nhất).
+                let assigneeUsername = '';
+                let assigneeLabel = '';
+
+                if (assigneeUsernameRaw || assigneeFullNameRaw) {
+
+                    const resolved =
+                        resolveCMEAssignee(
+                            assigneeUsernameRaw,
+                            assigneeFullNameRaw
+                        );
+
+                    if (resolved.error) {
+
+                        errors.push(
+                            'Người được cấp: ' + resolved.error
+                        );
+
+                    } else if (resolved.user) {
+
+                        assigneeUsername =
+                            resolved.user.username;
+
+                        assigneeLabel =
+                            resolved.user.fullName +
+                            ' (' +
+                            (resolved.user.departmentName || 'chưa có khoa') +
+                            ')';
+
+                    }
+
+                }
+
+
+                if (errors.length) {
+
+                    errorRows.push({
+                        rowNo,
+                        title,
+                        reason: errors.join(', ')
+                    });
+
+                } else {
+
+                    validRows.push({
+                        rowNo,
+                        title,
+                        content,
+                        date,
+                        hours,
+                        instructor,
+                        note,
+                        assigneeUsername,
+                        assigneeLabel
+                    });
+                }
+
+            });
+
+            cmeImportValidRows = validRows;
+            cmeImportErrorCount = errorRows.length;
+
+            summary.innerHTML =
+                `Đọc được <strong>${rows.length}</strong> dòng — ` +
+                `<span style="color:#16a34a;">${validRows.length} hợp lệ</span>` +
+                (
+                    errorRows.length
+                        ? `, <span style="color:#dc2626;">${errorRows.length} lỗi (sẽ bỏ qua)</span>`
+                        : ''
+                );
+
+            importBtn.disabled =
+                validRows.length === 0;
+
+
+            renderCMEImportPreview(
+                validRows,
+                errorRows
+            );
+
+        } catch (err) {
+
+            console.error(err);
+
+            summary.textContent =
+                'Không đọc được file. Vui lòng dùng đúng file mẫu.';
+
+        }
+
+    };
+
+    reader.readAsArrayBuffer(file);
+
+}
+
+
+function renderCMEImportPreview(validRows, errorRows) {
+
+    const preview =
+        document.getElementById(
+            'cmeImportPreview'
+        );
+
+    if (!validRows.length && !errorRows.length) {
+        preview.style.display = 'none';
+        preview.innerHTML = '';
+        return;
+    }
+
+    const isAdmin =
+        currentUser &&
+        currentUser.role === 'admin';
+
+    preview.style.display = 'block';
+
+    preview.innerHTML = `
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Dòng</th>
+                    <th>Nội dung CME</th>
+                    <th>Ngày</th>
+                    <th>Số tiết</th>
+                    <th>Đơn vị cấp CME</th>
+                    ${isAdmin ? '<th>Người được cấp</th>' : ''}
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                ${validRows.map(r => `
+                    <tr>
+                        <td>${r.rowNo}</td>
+                        <td>${escapeHtml(r.title)}</td>
+                        <td>${formatDate(r.date)}</td>
+                        <td>${r.hours}</td>
+                        <td>${escapeHtml(r.instructor || '-')}</td>
+                        ${isAdmin ? `<td>${escapeHtml(r.assigneeLabel || '(chính bạn)')}</td>` : ''}
+                        <td style="color:#16a34a;">Hợp lệ</td>
+                    </tr>
+                `).join('')}
+
+                ${errorRows.map(r => `
+                    <tr>
+                        <td>${r.rowNo}</td>
+                        <td>${escapeHtml(r.title || '-')}</td>
+                        <td colspan="${isAdmin ? 4 : 3}" style="color:#dc2626;">
+                            ${escapeHtml(r.reason)}
+                        </td>
+                        <td style="color:#dc2626;">Bỏ qua</td>
+                    </tr>
+                `).join('')}
+
+            </tbody>
+
+        </table>
+    `;
+
+}
+
+
+async function submitCMEImport() {
+
+    if (!cmeImportValidRows.length) return;
+
+    const skipNote =
+        cmeImportErrorCount
+            ? ` (bỏ qua ${cmeImportErrorCount} dòng lỗi)`
+            : '';
+
+    if (
+        !confirm(
+            `Nhập ${cmeImportValidRows.length} bản ghi CME${skipNote}?`
+        )
+    ) return;
+
+
+    if (!lockButton('importCMEBtn', '⏳ Đang nhập...')) return;
+
+
+    try {
+
+        if (DEMO_MODE) {
+
+            cmeImportValidRows.forEach(r => {
+
+                cmeData.unshift({
+                    id: 'CME' + Date.now() + Math.random(),
+                    title: r.title,
+                    content: r.content,
+                    date: r.date,
+                    hours: r.hours,
+                    instructor: r.instructor,
+                    note: r.note
+                });
+
+            });
+
+        } else {
+
+            await apiRequest(
+                'createBulkCME',
+                { items: cmeImportValidRows }
+            );
+
+            await loadCME();
+
+        }
+
+
+        closeModal('cmeImportModal');
+
+        renderCME();
+
+        updateDashboard();
+
+        showToast(
+            `Đã nhập ${cmeImportValidRows.length} bản ghi CME`,
+            'success'
+        );
+
+    } catch (error) {
+
+        showToast(
+            error.message ||
+            'Không thể nhập dữ liệu',
+            'error'
+        );
+
+    } finally {
+
+        unlockButton('importCMEBtn');
+
+    }
+
+}
+
+
+function openCMEImportModal() {
+
+    cmeImportValidRows = [];
+    cmeImportErrorCount = 0;
+
+    document.getElementById(
+        'cmeImportFile'
+    ).value = '';
+
+    document.getElementById(
+        'cmeImportSummary'
+    ).textContent = 'Chưa chọn file.';
+
+    const preview =
+        document.getElementById(
+            'cmeImportPreview'
+        );
+
+    preview.style.display = 'none';
+    preview.innerHTML = '';
+
+    document.getElementById(
+        'importCMEBtn'
+    ).disabled = true;
+
+    const isAdmin =
+        currentUser &&
+        currentUser.role === 'admin';
+
+    const instructions =
+        document.getElementById(
+            'cmeImportInstructions'
+        );
+
+    instructions.innerHTML =
+        '1. Tải file mẫu Excel, điền dữ liệu vào đúng các cột.<br>' +
+        '2. Cột <strong>Nội dung CME</strong>, <strong>Ngày</strong>, ' +
+        '<strong>Số tiết</strong> là bắt buộc. Cột Ngày định dạng ' +
+        '<strong>yyyy-mm-dd</strong> (ví dụ 2026-08-28).<br>' +
+        '3. Chọn file đã điền để xem trước, kiểm tra lỗi rồi bấm ' +
+        'Nhập dữ liệu.' +
+        (
+            isAdmin
+                ? ' Để trống 2 cột <strong>' + CME_IMPORT_COL_ASSIGNEE_USERNAME +
+                  '</strong> và <strong>' + CME_IMPORT_COL_ASSIGNEE_FULLNAME +
+                  '</strong> nếu dữ liệu là của chính bạn. Để nhập CME thay ' +
+                  'cho người khác, điền <strong>Username</strong> (chính xác ' +
+                  'nhất) hoặc <strong>Họ và tên</strong> đã có trong hệ ' +
+                  'thống — hệ thống sẽ tự đối chiếu đúng người theo Khoa/' +
+                  'Phòng hiện tại; nếu trùng tên ở nhiều khoa, vui lòng ' +
+                  'điền Username để xác định chính xác.'
+                : ' Dữ liệu sẽ được thêm vào tài khoản bạn đang đăng nhập.'
+        );
+
+    openModal('cmeImportModal');
+
+}
+
+
+function renderCME() {
+
+    const container =
+        document.getElementById(
+            'cmeTable'
+        );
+
+
+    const search =
+        (
+            document
+            .getElementById(
+                'cmeSearch'
+            )
+            .value ||
+            ''
+        )
+        .toLowerCase()
+        .trim();
+
+
+    const data =
+        cmeData.filter(item => {
+
+            const text =
+                [
+                    item.title,
+                    item.instructor,
+                    item.content,
+                    item.note
+                ]
+                .join(' ')
+                .toLowerCase();
+
+            return text.includes(search);
+
+        });
+
+
+    if (!data.length) {
+
+        container.innerHTML = `
+            <div class="empty">
+                <div class="empty-icon">📚</div>
+                Không có dữ liệu CME
+            </div>
+        `;
+
+        return;
+
+    }
+
+
+    container.innerHTML = `
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>
+                        Nội dung CME
+                    </th>
+
+                    <th>
+                        Ngày
+                    </th>
+
+                    <th>
+                        Số tiết
+                    </th>
+
+                    <th>
+                        Đơn vị cấp CME
+                    </th>
+
+                    <th>
+                        Thao tác
+                    </th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                ${data.map(item => `
+
+                    <tr>
+
+                        <td>
+
+                            <strong>
+                                ${escapeHtml(
+                                    item.title || ''
+                                )}
+                            </strong>
+
+                            ${
+                                item.content
+                                ?
+                                `<div style="
+                                    font-size:11px;
+                                    color:#64748b;
+                                    margin-top:3px;
+                                ">
+                                    ${escapeHtml(
+                                        item.content
+                                    )}
+                                </div>`
+                                :
+                                ''
+                            }
+
+                        </td>
+
+
+                        <td>
+                            ${formatDate(
+                                item.date
+                            )}
+                        </td>
+
+
+                        <td>
+                            ${item.hours || 0}
+                        </td>
+
+
+                        <td>
+                            ${escapeHtml(
+                                item.instructor || '-'
+                            )}
+                        </td>
+
+
+                        <td>
+
+                            <div class="actions">
+
+                                <button
+                                    class="action-btn"
+                                    title="Sửa"
+                                    onclick="editCME('${item.id}')">
+
+                                    ✏️
+
+                                </button>
+
+                                <button
+                                    class="action-btn"
+                                    title="Xóa"
+                                    onclick="deleteCME('${item.id}')">
+
+                                    🗑️
+
+                                </button>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                `).join('')}
+
+            </tbody>
+
+        </table>
+
+    `;
+
+}
+
+
+function openCMEModal(id = null) {
+
+    document
+        .getElementById(
+            'cmeId'
+        )
+        .value = id || '';
+
+
+    if (id) {
+
+        const item =
+            cmeData.find(
+                x => x.id === id
+            );
+
+
+        if (!item) return;
+
+
+        document
+            .getElementById(
+                'cmeModalTitle'
+            )
+            .textContent =
+                'Sửa CME';
+
+
+        document
+            .getElementById(
+                'cmeTitle'
+            )
+            .value =
+                item.title || '';
+
+
+        document
+            .getElementById(
+                'cmeDate'
+            )
+            .value =
+                item.date || '';
+
+
+        document
+            .getElementById(
+                'cmeHours'
+            )
+            .value =
+                item.hours || '';
+
+
+        document
+            .getElementById(
+                'cmeInstructor'
+            )
+            .value =
+                item.instructor || '';
+
+
+        document
+            .getElementById(
+                'cmeContent'
+            )
+            .value =
+                item.content || '';
+
+
+        document
+            .getElementById(
+                'cmeNote'
+            )
+            .value =
+                item.note || '';
+
+    } else {
+
+        document
+            .getElementById(
+                'cmeModalTitle'
+            )
+            .textContent =
+                'Thêm CME';
+
+
+        [
+            'cmeTitle',
+            'cmeDate',
+            'cmeHours',
+            'cmeInstructor',
+            'cmeContent',
+            'cmeNote'
+        ]
+        .forEach(id => {
+
+            document
+                .getElementById(id)
+                .value = '';
+
+        });
+
+    }
+
+
+    openModal(
+        'cmeModal'
+    );
+
+}
+
+
+function editCME(id) {
+
+    openCMEModal(id);
+
+}
+
+
+async function saveCME() {
+
+    if (!lockButton('saveCMEBtn')) return;
+
+    const id =
+        document
+        .getElementById(
+            'cmeId'
+        )
+        .value;
+
+
+    const data = {
+
+        id,
+
+        title:
+            document
+            .getElementById(
+                'cmeTitle'
+            )
+            .value
+            .trim(),
+
+        date:
+            document
+            .getElementById(
+                'cmeDate'
+            )
+            .value,
+
+        hours:
+            document
+            .getElementById(
+                'cmeHours'
+            )
+            .value,
+
+        instructor:
+            document
+            .getElementById(
+                'cmeInstructor'
+            )
+            .value
+            .trim(),
+
+        content:
+            document
+            .getElementById(
+                'cmeContent'
+            )
+            .value
+            .trim(),
+
+        note:
+            document
+            .getElementById(
+                'cmeNote'
+            )
+            .value
+            .trim()
+
+    };
+
+
+    if (!data.title) {
+
+        showToast(
+            'Vui lòng nhập nội dung CME',
+            'warning'
+        );
+
+        unlockButton('saveCMEBtn');
+
+        return;
+
+    }
+
+
+    try {
+
+        if (DEMO_MODE) {
+
+            if (id) {
+
+                const index =
+                    cmeData.findIndex(
+                        x => x.id === id
+                    );
+
+                if (index >= 0) {
+
+                    cmeData[index] = {
+                        ...cmeData[index],
+                        ...data
+                    };
+
+                }
+
+            } else {
+
+                data.id =
+                    'CME' +
+                    Date.now();
+
+                cmeData.unshift(
+                    data
+                );
+
+            }
+
+        } else {
+
+            await apiRequest(
+                id
+                    ? 'updateCME'
+                    : 'createCME',
+                data
+            );
+
+            await loadCME();
+
+        }
+
+
+        closeModal(
+            'cmeModal'
+        );
+
+        renderCME();
+
+        updateDashboard();
+
+        showToast(
+            'Đã lưu CME',
+            'success'
+        );
+
+    } catch (error) {
+
+        showToast(
+            error.message ||
+            'Không thể lưu CME',
+            'error'
+        );
+
+    } finally {
+
+        unlockButton('saveCMEBtn');
+
+    }
+
+}
+
+
+async function deleteCME(id) {
+
+    if (
+        !confirm(
+            'Bạn có chắc muốn xóa CME này?'
+        )
+    ) return;
+
+
+    try {
+
+        if (DEMO_MODE) {
+
+            cmeData =
+                cmeData.filter(
+                    x => x.id !== id
+                );
+
+        } else {
+
+            await apiRequest(
+                'deleteCME',
+                { id }
+            );
+
+            await loadCME();
+
+        }
+
+
+        renderCME();
+
+        updateDashboard();
+
+        showToast(
+            'Đã xóa CME',
+            'success'
+        );
+
+    } catch (error) {
+
+        showToast(
+            error.message ||
+            'Không thể xóa CME',
+            'error'
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   USERS
+   ========================================================= */
+
+async function loadUsers() {
+
+    if (DEMO_MODE) {
+
+        renderUsers();
+
+        return;
+
+    }
+
+
+    try {
+
+        const result =
+            await apiRequest(
+                'getUsers'
+            );
+
+        usersData =
+            result.data || [];
+
+        renderUsers();
+
+        updateDashboard();
+
+    } catch (error) {
+
+        showToast(
+            error.message ||
+            'Không thể tải tài khoản',
+            'error'
+        );
+
+    }
+
+}
+
+
+function renderUsers() {
+
+    const container =
+        document.getElementById(
+            'usersTable'
+        );
+
+
+    const search =
+        (
+            document
+            .getElementById(
+                'userSearch'
+            )
+            .value ||
+            ''
+        )
+        .toLowerCase()
+        .trim();
+
+
+    const data =
+        usersData.filter(item => {
+
+            const text =
+                [
+                    item.username,
+                    item.fullName,
+                    item.departmentName,
+                    item.role
+                ]
+                .join(' ')
+                .toLowerCase();
+
+            return text.includes(search);
+
+        });
+
+
+    if (!data.length) {
+
+        container.innerHTML = `
+            <div class="empty">
+                <div class="empty-icon">👥</div>
+                Không có tài khoản
+            </div>
+        `;
+
+        return;
+
+    }
+
+
+    container.innerHTML = `
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>
+                        Tài khoản
+                    </th>
+
+                    <th>
+                        Họ tên
+                    </th>
+
+                    <th>
+                        Khoa / Phòng
+                    </th>
+
+                    <th>
+                        Vai trò
+                    </th>
+
+                    <th>
+                        Trạng thái
+                    </th>
+
+                    <th>
+                        Thao tác
+                    </th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                ${data.map(item => `
+
+                    <tr>
+
+                        <td>
+                            <strong>
+                                ${escapeHtml(
+                                    item.username
+                                )}
+                            </strong>
+                        </td>
+
+                        <td>
+                            ${escapeHtml(
+                                item.fullName
+                            )}
+                        </td>
+
+                        <td>
+                            ${escapeHtml(
+                                item.departmentName ||
+                                '-'
+                            )}
+                        </td>
+
+                        <td>
+                            ${getRoleName(
+                                item.role
+                            )}
+                        </td>
+
+                        <td>
+
+                            ${
+                                item.status === 'active'
+
+                                ?
+
+                                `<span class="badge badge-success">
+                                    Hoạt động
+                                </span>`
+
+                                :
+
+                                `<span class="badge badge-danger">
+                                    Đã khóa
+                                </span>`
+                            }
+
+                        </td>
+
+
+                        <td>
+
+                            <div class="actions">
+
+                                <button
+                                    class="action-btn"
+                                    onclick="editUser('${item.id}')">
+
+                                    ✏️
+
+                                </button>
+
+                                <button
+                                    class="action-btn"
+                                    onclick="toggleUser('${item.id}')">
+
+                                    🔒
+
+                                </button>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                `).join('')}
+
+            </tbody>
+
+        </table>
+
+    `;
+
+}
+
+
+function fillDepartmentSelects() {
+
+    const selects = [
+
+        document.getElementById(
+            'userDepartment'
+        ),
+
+        document.getElementById(
+            'bulkDepartment'
+        )
+
+    ];
+
+
+    selects.forEach(select => {
+
+        if (!select) return;
+
+
+        select.innerHTML = `
+            <option value="">
+                -- Chọn Khoa / Phòng --
+            </option>
+        `;
+
+
+        departmentsData
+            .filter(
+                x => x.status !== 'inactive'
+            )
+            .forEach(dep => {
+
+                const option =
+                    document.createElement(
+                        'option'
+                    );
+
+                option.value =
+                    dep.id;
+
+                option.textContent =
+                    `${dep.code || ''} - ${dep.name}`;
+
+                select.appendChild(
+                    option
+                );
+
+            });
+
+    });
+
+}
+
+
+function openUserModal(id = null) {
+
+    fillDepartmentSelects();
+
+
+    document
+        .getElementById(
+            'userId'
+        )
+        .value =
+            id || '';
+
+
+    if (id) {
+
+        const user =
+            usersData.find(
+                x => x.id === id
+            );
+
+
+        if (!user) return;
+
+
+        document
+            .getElementById(
+                'userModalTitle'
+            )
+            .textContent =
+                'Sửa tài khoản';
+
+
+        document
+            .getElementById(
+                'userUsername'
+            )
+            .value =
+                user.username || '';
+
+
+        document
+            .getElementById(
+                'userFullName'
+            )
+            .value =
+                user.fullName || '';
+
+
+        document
+            .getElementById(
+                'userPassword'
+            )
+            .value = '';
+
+
+        document
+            .getElementById(
+                'userDepartment'
+            )
+            .value =
+                user.departmentId || '';
+
+
+        document
+            .getElementById(
+                'userRole'
+            )
+            .value =
+                user.role || 'user';
+
+
+        document
+            .getElementById(
+                'userStatus'
+            )
+            .value =
+                user.status || 'active';
+
+    } else {
+
+        document
+            .getElementById(
+                'userModalTitle'
+            )
+            .textContent =
+                'Thêm tài khoản';
+
+
+        [
+            'userUsername',
+            'userFullName',
+            'userPassword'
+        ]
+        .forEach(id => {
+
+            document
+                .getElementById(id)
+                .value = '';
+
+        });
+
+
+        document
+            .getElementById(
+                'userRole'
+            )
+            .value =
+                'user';
+
+
+        document
+            .getElementById(
+                'userStatus'
+            )
+            .value =
+                'active';
+
+    }
+
+
+    openModal(
+        'userModal'
+    );
+
+}
+
+
+function editUser(id) {
+
+    openUserModal(id);
+
+}
+
+
+async function saveUser() {
+
+    if (!lockButton('saveUserBtn')) return;
+
+    const id =
+        document
+        .getElementById(
+            'userId'
+        )
+        .value;
+
+
+    const departmentId =
+        document
+        .getElementById(
+            'userDepartment'
+        )
+        .value;
+
+
+    const department =
+        departmentsData.find(
+            x => x.id === departmentId
+        );
+
+
+    const data = {
+
+        id,
+
+        username:
+            document
+            .getElementById(
+                'userUsername'
+            )
+            .value
+            .trim(),
+
+        fullName:
+            document
+            .getElementById(
+                'userFullName'
+            )
+            .value
+            .trim(),
+
+        password:
+            document
+            .getElementById(
+                'userPassword'
+            )
+            .value,
+
+        departmentId,
+
+        departmentName:
+            department
+                ? department.name
+                : '',
+
+        role:
+            document
+            .getElementById(
+                'userRole'
+            )
+            .value,
+
+        status:
+            document
+            .getElementById(
+                'userStatus'
+            )
+            .value
+
+    };
+
+
+    if (
+        !data.username ||
+        !data.fullName
+    ) {
+
+        showToast(
+            'Vui lòng nhập đầy đủ thông tin',
+            'warning'
+        );
+
+        unlockButton('saveUserBtn');
+
+        return;
+
+    }
+
+
+    try {
+
+        if (DEMO_MODE) {
+
+            if (id) {
+
+                const index =
+                    usersData.findIndex(
+                        x => x.id === id
+                    );
+
+                if (index >= 0) {
+
+                    usersData[index] = {
+                        ...usersData[index],
+                        ...data
+                    };
+
+                }
+
+            } else {
+
+                data.id =
+                    'U' +
+                    Date.now();
+
+                usersData.push(
+                    data
+                );
+
+            }
+
+        } else {
+
+            await apiRequest(
+                id
+                    ? 'updateUser'
+                    : 'createUser',
+                data
+            );
+
+            await loadUsers();
+
+        }
+
+
+        closeModal(
+            'userModal'
+        );
+
+        renderUsers();
+
+        updateDashboard();
+
+        showToast(
+            'Đã lưu tài khoản',
+            'success'
+        );
+
+    } catch (error) {
+
+        showToast(
+            error.message ||
+            'Không thể lưu tài khoản',
+            'error'
+        );
+
+    } finally {
+
+        unlockButton('saveUserBtn');
+
+    }
+
+}
+
+
+async function toggleUser(id) {
+
+    const user =
+        usersData.find(
+            x => x.id === id
+        );
+
+
+    if (!user) return;
+
+
+    const newStatus =
+        user.status === 'active'
+            ? 'inactive'
+            : 'active';
+
+
+    if (
+        !confirm(
+            newStatus === 'active'
+                ? 'Mở khóa tài khoản?'
+                : 'Khóa tài khoản?'
+        )
+    ) return;
+
+
+    try {
+
+        if (DEMO_MODE) {
+
+            user.status =
+                newStatus;
+
+        } else {
+
+            await apiRequest(
+                'toggleUser',
+                {
+                    id,
+                    status:
+                        newStatus
+                }
+            );
+
+            await loadUsers();
+
+        }
+
+
+        renderUsers();
+
+        showToast(
+            'Đã cập nhật tài khoản',
+            'success'
+        );
+
+    } catch (error) {
+
+        showToast(
+            error.message ||
+            'Không thể cập nhật',
+            'error'
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   DEPARTMENTS
+   ========================================================= */
+
+async function loadDepartments() {
+
+    if (DEMO_MODE) {
+
+        renderDepartments();
+
+        fillDepartmentSelects();
+
+        return;
+
+    }
+
+
+    try {
+
+        const result =
+            await apiRequest(
+                'getDepartments'
+            );
+
+        departmentsData =
+            result.data || [];
+
+        renderDepartments();
+
+        fillDepartmentSelects();
+
+        updateDashboard();
+
+    } catch (error) {
+
+        showToast(
+            error.message ||
+            'Không thể tải Khoa/Phòng',
+            'error'
+        );
+
+    }
+
+}
+
+
+function renderDepartments() {
+
+    const container =
+        document.getElementById(
+            'departmentsTable'
+        );
+
+
+    const search =
+        (
+            document
+            .getElementById(
+                'departmentSearch'
+            )
+            .value ||
+            ''
+        )
+        .toLowerCase()
+        .trim();
+
+
+    const data =
+        departmentsData.filter(item => {
+
+            const text =
+                [
+                    item.code,
+                    item.name
+                ]
+                .join(' ')
+                .toLowerCase();
+
+            return text.includes(search);
+
+        });
+
+
+    if (!data.length) {
+
+        container.innerHTML = `
+            <div class="empty">
+                <div class="empty-icon">🏢</div>
+                Chưa có Khoa / Phòng
+            </div>
+        `;
+
+        return;
+
+    }
+
+
+    container.innerHTML = `
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>
+                        Mã
+                    </th>
+
+                    <th>
+                        Tên Khoa / Phòng
+                    </th>
+
+                    <th>
+                        Số tài khoản
+                    </th>
+
+                    <th>
+                        Trạng thái
+                    </th>
+
+                    <th>
+                        Thao tác
+                    </th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                ${data.map(item => {
+
+                    const count =
+                        usersData.filter(
+                            u =>
+                                u.departmentId ===
+                                item.id
+                        ).length;
+
+
+                    return `
+
+                        <tr>
+
+                            <td>
+                                <strong>
+                                    ${escapeHtml(
+                                        item.code || ''
+                                    )}
+                                </strong>
+                            </td>
+
+                            <td>
+                                ${escapeHtml(
+                                    item.name || ''
+                                )}
+                            </td>
+
+                            <td>
+                                ${count}
+                            </td>
+
+                            <td>
+
+                                ${
+                                    item.status === 'active'
+
+                                    ?
+
+                                    `<span class="badge badge-success">
+                                        Hoạt động
+                                    </span>`
+
+                                    :
+
+                                    `<span class="badge badge-danger">
+                                        Ngừng hoạt động
+                                    </span>`
+                                }
+
+                            </td>
+
+
+                            <td>
+
+                                <div class="actions">
+
+                                    <button
+                                        class="action-btn"
+                                        onclick="editDepartment('${item.id}')">
+
+                                        ✏️
+
+                                    </button>
+
+                                    <button
+                                        class="action-btn"
+                                        onclick="deleteDepartment('${item.id}')">
+
+                                        🗑️
+
+                                    </button>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+                    `;
+
+                }).join('')}
+
+            </tbody>
+
+        </table>
+
+    `;
+
+}
+
+
+function openDepartmentModal(id = null) {
+
+    document
+        .getElementById(
+            'departmentId'
+        )
+        .value =
+            id || '';
+
+
+    if (id) {
+
+        const item =
+            departmentsData.find(
+                x => x.id === id
+            );
+
+
+        if (!item) return;
+
+
+        document
+            .getElementById(
+                'departmentModalTitle'
+            )
+            .textContent =
+                'Sửa Khoa / Phòng';
+
+
+        document
+            .getElementById(
+                'departmentCode'
+            )
+            .value =
+                item.code || '';
+
+
+        document
+            .getElementById(
+                'departmentName'
+            )
+            .value =
+                item.name || '';
+
+
+        document
+            .getElementById(
+                'departmentStatus'
+            )
+            .value =
+                item.status || 'active';
+
+    } else {
+
+        document
+            .getElementById(
+                'departmentModalTitle'
+            )
+            .textContent =
+                'Thêm Khoa / Phòng';
+
+
+        document
+            .getElementById(
+                'departmentCode'
+            )
+            .value = '';
+
+
+        document
+            .getElementById(
+                'departmentName'
+            )
+            .value = '';
+
+
+        document
+            .getElementById(
+                'departmentStatus'
+            )
+            .value =
+                'active';
+
+    }
+
+
+    openModal(
+        'departmentModal'
+    );
+
+}
+
+
+function editDepartment(id) {
+
+    openDepartmentModal(id);
+
+}
+
+
+async function saveDepartment() {
+
+    if (!lockButton('saveDepartmentBtn')) return;
+
+    const id =
+        document
+        .getElementById(
+            'departmentId'
+        )
+        .value;
+
+
+    const data = {
+
+        id,
+
+        code:
+            document
+            .getElementById(
+                'departmentCode'
+            )
+            .value
+            .trim(),
+
+        name:
+            document
+            .getElementById(
+                'departmentName'
+            )
+            .value
+            .trim(),
+
+        status:
+            document
+            .getElementById(
+                'departmentStatus'
+            )
+            .value
+
+    };
+
+
+    if (
+        !data.code ||
+        !data.name
+    ) {
+
+        showToast(
+            'Vui lòng nhập đầy đủ thông tin',
+            'warning'
+        );
+
+        unlockButton('saveDepartmentBtn');
+
+        return;
+
+    }
+
+
+    try {
+
+        if (DEMO_MODE) {
+
+            if (id) {
+
+                const index =
+                    departmentsData.findIndex(
+                        x => x.id === id
+                    );
+
+                if (index >= 0) {
+
+                    departmentsData[index] = {
+                        ...departmentsData[index],
+                        ...data
+                    };
+
+                }
+
+            } else {
+
+                data.id =
+                    'DEP' +
+                    Date.now();
+
+                departmentsData.push(
+                    data
+                );
+
+            }
+
+        } else {
+
+            await apiRequest(
+                id
+                    ? 'updateDepartment'
+                    : 'createDepartment',
+                data
+            );
+
+            await loadDepartments();
+
+        }
+
+
+        closeModal(
+            'departmentModal'
+        );
+
+        renderDepartments();
+
+        fillDepartmentSelects();
+
+        updateDashboard();
+
+        showToast(
+            'Đã lưu Khoa / Phòng',
+            'success'
+        );
+
+    } catch (error) {
+
+        showToast(
+            error.message ||
+            'Không thể lưu',
+            'error'
+        );
+
+    } finally {
+
+        unlockButton('saveDepartmentBtn');
+
+    }
+
+}
+
+
+async function deleteDepartment(id) {
+
+    const users =
+        usersData.filter(
+            x =>
+                x.departmentId === id
+        );
+
+
+    if (users.length) {
+
+        showToast(
+            'Không thể xóa Khoa/Phòng đang có tài khoản',
+            'warning'
+        );
+
+        return;
+
+    }
+
+
+    if (
+        !confirm(
+            'Bạn có chắc muốn xóa Khoa/Phòng này?'
+        )
+    ) return;
+
+
+    try {
+
+        if (DEMO_MODE) {
+
+            departmentsData =
+                departmentsData.filter(
+                    x => x.id !== id
+                );
+
+        } else {
+
+            await apiRequest(
+                'deleteDepartment',
+                { id }
+            );
+
+            await loadDepartments();
+
+        }
+
+
+        renderDepartments();
+
+        fillDepartmentSelects();
+
+        updateDashboard();
+
+        showToast(
+            'Đã xóa',
+            'success'
+        );
+
+    } catch (error) {
+
+        showToast(
+            error.message ||
+            'Không thể xóa',
+            'error'
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   BULK USERS
+   ========================================================= */
+
+/* =========================================================
+   TẠO TÀI KHOẢN HÀNG LOẠT - DANH SÁCH DÒNG (Tài khoản + Họ tên)
+   ========================================================= */
+
+function bulkRowTemplate(rowId) {
+
+    return `
+        <div
+            class="bulk-row"
+            id="${rowId}">
+
+            <input
+                class="form-control bulk-row-username"
+                placeholder="username"
+            >
+
+            <input
+                class="form-control bulk-row-fullname"
+                placeholder="Họ và tên"
+            >
+
+            <button
+                type="button"
+                class="action-btn"
+                title="Xóa dòng"
+                onclick="removeBulkRow('${rowId}')">
+                🗑️
+            </button>
+
+        </div>
+    `;
+}
+
+function addBulkRow() {
+
+    const rowId =
+        'br' +
+        Date.now() +
+        Math.floor(
+            Math.random() * 10000
+        );
+
+    document
+        .getElementById(
+            'bulkRowsContainer'
+        )
+        .insertAdjacentHTML(
+            'beforeend',
+            bulkRowTemplate(rowId)
+        );
+
+}
+
+function removeBulkRow(rowId) {
+
+    const el =
+        document.getElementById(rowId);
+
+    if (el) el.remove();
+
+    // Luôn giữ lại tối thiểu 1 dòng để nhập
+    if (
+        !document
+        .querySelectorAll(
+            '#bulkRowsContainer .bulk-row'
+        )
+        .length
+    ) {
+
+        addBulkRow();
+
+    }
+
+}
+
+function initBulkRows(count = 3) {
+
+    const container =
+        document.getElementById(
+            'bulkRowsContainer'
+        );
+
+    if (!container) return;
+
+    container.innerHTML = '';
+
+    for (let i = 0; i < count; i++) {
+        addBulkRow();
+    }
+
+}
+
+
+function generateBulkPassword() {
+
+    const chars =
+        'ABCDEFGHJKLMNPQRSTUVWXYZ' +
+        'abcdefghijkmnpqrstuvwxyz' +
+        '23456789';
+
+    let result = '';
+
+    for (let i = 0; i < 8; i++) {
+
+        result +=
+            chars.charAt(
+                Math.floor(
+                    Math.random() *
+                    chars.length
+                )
+            );
+
+    }
+
+    document
+        .getElementById(
+            'bulkPassword'
+        )
+        .value = result;
+
+}
+
+
+async function createBulkUsers() {
+
+    const departmentId =
+        document
+        .getElementById(
+            'bulkDepartment'
+        )
+        .value;
+
+
+    const role =
+        document
+        .getElementById(
+            'bulkRole'
+        )
+        .value;
+
+
+    const rows =
+        Array.from(
+            document.querySelectorAll(
+                '#bulkRowsContainer .bulk-row'
+            )
+        )
+        .map(row => ({
+            username:
+                row.querySelector(
+                    '.bulk-row-username'
+                )
+                .value
+                .trim(),
+
+            fullName:
+                row.querySelector(
+                    '.bulk-row-fullname'
+                )
+                .value
+                .trim()
+        }))
+        .filter(
+            r => r.username || r.fullName
+        );
+
+
+    const password =
+        document
+        .getElementById(
+            'bulkPassword'
+        )
+        .value
+        .trim();
+
+
+    if (!departmentId) {
+
+        showToast(
+            'Vui lòng chọn Khoa/Phòng',
+            'warning'
+        );
+
+        return;
+
+    }
+
+
+    if (!rows.length) {
+
+        showToast(
+            'Vui lòng nhập danh sách tài khoản',
+            'warning'
+        );
+
+        return;
+
+    }
+
+
+    const invalidRow =
+        rows.find(
+            r => !r.username || !r.fullName
+        );
+
+    if (invalidRow) {
+
+        showToast(
+            'Vui lòng nhập đầy đủ Tài khoản và Họ và tên cho tất cả các dòng',
+            'warning'
+        );
+
+        return;
+
+    }
+
+
+    const duplicateUsernames =
+        rows
+        .map(r => r.username.toLowerCase())
+        .filter(
+            (u, i, arr) =>
+                arr.indexOf(u) !== i
+        );
+
+    if (duplicateUsernames.length) {
+
+        showToast(
+            'Danh sách có tài khoản bị trùng: ' +
+            [...new Set(duplicateUsernames)].join(', '),
+            'warning'
+        );
+
+        return;
+
+    }
+
+
+    if (!password || password.length < 6) {
+
+        showToast(
+            'Mật khẩu mặc định phải có ít nhất 6 ký tự',
+            'warning'
+        );
+
+        return;
+
+    }
+
+
+    if (
+        !confirm(
+            `Tạo ${rows.length} tài khoản với mật khẩu mặc định "${password}"?`
+        )
+    ) return;
+
+
+    if (!lockButton('createBulkUsersBtn', '⏳ Đang tạo...')) return;
+
+
+    try {
+
+        if (DEMO_MODE) {
+
+            const dep =
+                departmentsData.find(
+                    x =>
+                        x.id ===
+                        departmentId
+                );
+
+
+            rows.forEach(
+                r => {
+
+                    usersData.push({
+
+                        id:
+                            'U' +
+                            Date.now() +
+                            Math.random(),
+
+                        username:
+                            r.username,
+
+                        fullName:
+                            r.fullName,
+
+                        role,
+
+                        departmentId,
+
+                        departmentName:
+                            dep
+                                ? dep.name
+                                : '',
+
+                        status:
+                            'active'
+
+                    });
+
+                }
+            );
+
+        } else {
+
+            await apiRequest(
+                'createBulkUsers',
+                {
+                    departmentId,
+                    role,
+                    accounts: rows,
+                    password
+                }
+            );
+
+            await loadUsers();
+
+        }
+
+
+        initBulkRows();
+
+
+        updateDashboard();
+
+        showToast(
+            `Đã tạo ${rows.length} tài khoản, ` +
+            `mật khẩu mặc định: ${password}`,
+            'success'
+        );
+
+    } catch (error) {
+
+        showToast(
+            error.message ||
+            'Không thể tạo tài khoản',
+            'error'
+        );
+
+    } finally {
+
+        unlockButton('createBulkUsersBtn');
+
+    }
+
+}
+
+
+/* =========================================================
+   SETTINGS
+   ========================================================= */
+
+async function saveSettings() {
+
+    if (!lockButton('saveSettingsBtn')) return;
+
+    const data = {
+
+        systemName:
+            document
+            .getElementById(
+                'settingSystemName'
+            )
+            .value,
+
+        organization:
+            document
+            .getElementById(
+                'settingOrganization'
+            )
+            .value,
+
+        description:
+            document
+            .getElementById(
+                'settingDescription'
+            )
+            .value
+
+    };
+
+
+    try {
+
+        if (!DEMO_MODE) {
+
+            await apiRequest(
+                'saveSettings',
+                data
+            );
+
+        }
+
+
+        showToast(
+            'Đã lưu cài đặt',
+            'success'
+        );
+
+    } catch (error) {
+
+        showToast(
+            error.message ||
+            'Không thể lưu cài đặt',
+            'error'
+        );
+
+    } finally {
+
+        unlockButton('saveSettingsBtn');
+
+    }
+
+}
+
+
+/* =========================================================
+   AUDIT
+   ========================================================= */
+
+async function loadAudit() {
+
+    if (DEMO_MODE) {
+
+        renderAudit();
+
+        return;
+
+    }
+
+
+    try {
+
+        const result =
+            await apiRequest(
+                'getAudit'
+            );
+
+        auditData =
+            result.data || [];
+
+        renderAudit();
+
+    } catch (error) {
+
+        showToast(
+            error.message ||
+            'Không thể tải nhật ký',
+            'error'
+        );
+
+    }
+
+}
+
+
+function renderAudit() {
+
+    const container =
+        document.getElementById(
+            'auditTable'
+        );
+
+
+    if (!auditData.length) {
+
+        container.innerHTML = `
+            <div class="empty">
+                <div class="empty-icon">📋</div>
+                Chưa có nhật ký
+            </div>
+        `;
+
+        return;
+
+    }
+
+
+    container.innerHTML = `
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>
+                        Thời gian
+                    </th>
+
+                    <th>
+                        Tài khoản
+                    </th>
+
+                    <th>
+                        Hành động
+                    </th>
+
+                    <th>
+                        Chi tiết
+                    </th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                ${auditData.map(item => `
+
+                    <tr>
+
+                        <td>
+                            ${escapeHtml(
+                                item.time || ''
+                            )}
+                        </td>
+
+                        <td>
+                            ${escapeHtml(
+                                item.username || ''
+                            )}
+                        </td>
+
+                        <td>
+
+                            <span class="badge badge-info">
+                                ${escapeHtml(
+                                    item.action || ''
+                                )}
+                            </span>
+
+                        </td>
+
+                        <td>
+                            ${escapeHtml(
+                                item.detail || ''
+                            )}
+                        </td>
+
+                    </tr>
+
+                `).join('')}
+
+            </tbody>
+
+        </table>
+
+    `;
+
+}
+
+
+/* =========================================================
+   MODAL
+   ========================================================= */
+
+function openModal(id) {
+
+    document
+        .getElementById(id)
+        .classList.add('show');
+
+}
+
+
+function closeModal(id) {
+
+    document
+        .getElementById(id)
+        .classList.remove('show');
+
+}
+
+
+document
+.querySelectorAll('.modal')
+.forEach(modal => {
+
+    modal.addEventListener(
+        'click',
+        function(e) {
+
+            if (
+                e.target === modal
+            ) {
+
+                modal.classList.remove(
+                    'show'
+                );
+
+            }
+
+        }
+    );
+
+});
+
+
+/* =========================================================
+   MOBILE
+   ========================================================= */
+
+function toggleSidebar() {
+
+    document
+        .getElementById(
+            'sidebar'
+        )
+        .classList.toggle(
+            'open'
+        );
+
+    document
+        .getElementById(
+            'sidebarBackdrop'
+        )
+        ?.classList.toggle(
+            'show'
+        );
+
+}
+
+
+function closeSidebarMobile() {
+
+    document
+        .getElementById(
+            'sidebar'
+        )
+        .classList.remove(
+            'open'
+        );
+
+    document
+        .getElementById(
+            'sidebarBackdrop'
+        )
+        ?.classList.remove(
+            'show'
+        );
+
+}
+
+
+/* =========================================================
+   THU GỌN / MỞ RỘNG THANH BÊN (desktop)
+   ========================================================= */
+
+function toggleSidebarCollapse() {
+
+    const sidebar =
+        document.getElementById('sidebar');
+
+    const main =
+        document.querySelector('.main');
+
+    const collapsed =
+        sidebar.classList.toggle('collapsed');
+
+    if (main) {
+        main.classList.toggle('collapsed', collapsed);
+    }
+
+    try {
+        localStorage.setItem(
+            'cme_sidebar_collapsed',
+            collapsed ? '1' : '0'
+        );
+    } catch (e) {}
+
+}
+
+
+function restoreSidebarCollapse() {
+
+    let collapsed = false;
+
+    try {
+        collapsed =
+            localStorage.getItem(
+                'cme_sidebar_collapsed'
+            ) === '1';
+    } catch (e) {}
+
+    if (!collapsed) return;
+
+    const sidebar =
+        document.getElementById('sidebar');
+
+    const main =
+        document.querySelector('.main');
+
+    if (sidebar) sidebar.classList.add('collapsed');
+    if (main) main.classList.add('collapsed');
+
+}
+
+
+/* =========================================================
+   PASSWORD
+   ========================================================= */
+
+function togglePassword() {
+
+    const input =
+        document
+        .getElementById(
+            'loginPassword'
+        );
+
+
+    input.type =
+        input.type === 'password'
+            ? 'text'
+            : 'password';
+
+}
+
+
+// Dùng chung cho các ô mật khẩu khác (đổi mật khẩu, v.v.)
+function togglePasswordField(id) {
+
+    const input =
+        document.getElementById(id);
+
+    if (!input) return;
+
+    input.type =
+        input.type === 'password'
+            ? 'text'
+            : 'password';
+
+}
+
+
+/* =========================================================
+   ĐỔI MẬT KHẨU
+   ========================================================= */
+
+function openChangePasswordModal() {
+
+    document
+        .getElementById('cpCurrentPassword')
+        .value = '';
+
+    document
+        .getElementById('cpNewPassword')
+        .value = '';
+
+    document
+        .getElementById('cpConfirmPassword')
+        .value = '';
+
+    openModal('changePasswordModal');
+
+}
+
+
+async function saveChangePassword() {
+
+    if (!lockButton(
+        'saveChangePasswordBtn',
+        '⏳ Đang xử lý...'
+    )) return;
+
+
+    try {
+
+        const currentPassword =
+            document
+            .getElementById('cpCurrentPassword')
+            .value;
+
+        const newPassword =
+            document
+            .getElementById('cpNewPassword')
+            .value;
+
+        const confirmPassword =
+            document
+            .getElementById('cpConfirmPassword')
+            .value;
+
+
+        if (
+            !currentPassword ||
+            !newPassword ||
+            !confirmPassword
+        ) {
+
+            showToast(
+                'Vui lòng nhập đầy đủ thông tin',
+                'warning'
+            );
+
+            return;
+        }
+
+
+        if (newPassword.length < 6) {
+
+            showToast(
+                'Mật khẩu mới phải có ít nhất 6 ký tự',
+                'warning'
+            );
+
+            return;
+        }
+
+
+        if (newPassword !== confirmPassword) {
+
+            showToast(
+                'Xác nhận mật khẩu mới không khớp',
+                'warning'
+            );
+
+            return;
+        }
+
+
+        if (newPassword === currentPassword) {
+
+            showToast(
+                'Mật khẩu mới phải khác mật khẩu hiện tại',
+                'warning'
+            );
+
+            return;
+        }
+
+
+        if (DEMO_MODE) {
+
+            closeModal('changePasswordModal');
+
+            showToast(
+                'Đã đổi mật khẩu (chế độ demo)',
+                'success'
+            );
+
+            return;
+        }
+
+
+        await apiRequest(
+            'changePassword',
+            {
+                userId:
+                    currentUser
+                        ? currentUser.id
+                        : '',
+                currentPassword,
+                newPassword
+            }
+        );
+
+        closeModal('changePasswordModal');
+
+        showToast(
+            'Đã đổi mật khẩu thành công',
+            'success'
+        );
+
+    } catch (error) {
+
+        showToast(
+            error.message ||
+            'Không thể đổi mật khẩu',
+            'error'
+        );
+
+    } finally {
+
+        unlockButton(
+            'saveChangePasswordBtn'
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   LOGOUT
+   ========================================================= */
+
+async function logout() {
+
+    if (
+        !lockButton(
+            'logoutBtn',
+            '⏳ Đang đăng xuất...'
+        )
+    ) return;
+
+
+    try {
+
+        if (
+            currentSession &&
+            !DEMO_MODE
+        ) {
+
+            await apiRequest(
+                'logout'
+            );
+
+        }
+
+    } catch (error) {
+
+        console.error(error);
+
+    }
+
+
+    sessionStorage.removeItem(
+        'cme_user'
+    );
+
+    sessionStorage.removeItem(
+        'cme_session'
+    );
+try { if (window.parent && window.parent !== window) window.parent.postMessage({ cme: 'logout' }, '*'); } catch (e) {}
+
+
+    currentUser = null;
+    currentSession = null;
+
+
+    document
+        .getElementById(
+            'app'
+        )
+        .style.display =
+            'none';
+
+
+    document
+        .getElementById(
+            'loginPage'
+        )
+        .style.display =
+            'flex';
+
+
+    document
+        .getElementById(
+            'loginPassword'
+        )
+        .value = '';
+
+
+    // Mở khóa lại nút Đăng xuất ngay khi quay về màn hình đăng
+    // nhập, để lần đăng xuất sau vẫn hoạt động bình thường.
+    unlockButton('logoutBtn');
+
+
+    showToast(
+        'Đã đăng xuất',
+        'success'
+    );
+
+}
+
+
+/* =========================================================
+   CHỐNG BẤM LƯU NHIỀU LẦN (double-submit)
+   ========================================================= */
+
+// Khóa nút lại khi bắt đầu xử lý. Nếu nút đang bị khóa (đang xử lý
+// dở dang) thì trả về false để hàm gọi có thể bỏ qua lượt bấm này.
+function lockButton(id, loadingText = '⏳ Đang lưu...') {
+
+    const btn = document.getElementById(id);
+
+    if (!btn) return true;
+
+    if (btn.disabled) {
+        // Đang xử lý một yêu cầu trước đó -> chặn double-click
+        return false;
+    }
+
+    btn.dataset.originalHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.style.opacity = '0.7';
+    btn.style.cursor = 'not-allowed';
+    btn.innerHTML = loadingText;
+
+    return true;
+}
+
+// Mở khóa lại nút, khôi phục nội dung ban đầu. Luôn gọi trong finally
+// để dù thành công hay lỗi, nút vẫn được mở khóa lại cho lần sau.
+function unlockButton(id) {
+
+    const btn = document.getElementById(id);
+
+    if (!btn) return;
+
+    btn.disabled = false;
+    btn.style.opacity = '';
+    btn.style.cursor = '';
+
+    if (btn.dataset.originalHtml) {
+        btn.innerHTML = btn.dataset.originalHtml;
+    }
+}
+
+
+/* =========================================================
+   HIỆU ỨNG KHI BẤM NÚT + CHỐNG BẤM NHẦM NHIỀU LẦN (chung)
+   ---------------------------------------------------------
+   Áp dụng tự động cho MỌI nút .btn / .action-btn trong toàn
+   bộ ứng dụng (Tạo, Thêm, Lưu, Xóa, Hủy, Thoát, Đăng xuất...):
+
+   1. Khi bấm, nút sẽ có hiệu ứng "nảy" nhẹ để người dùng biết
+      thao tác đã được ghi nhận.
+   2. Nếu bấm liên tiếp quá nhanh (trong vòng CLICK_GUARD_MS)
+      vào cùng một nút, các lượt bấm thừa sẽ bị chặn ngay từ
+      pha "capture", trước khi onclick của nút kịp chạy -> tránh
+      gọi hành động (tạo/lưu/xóa...) nhiều lần do bấm nhầm.
+   3. Với các nút đã dùng lockButton()/unlockButton() (các nút
+      Lưu chính), cơ chế disabled vẫn hoạt động song song như
+      một lớp bảo vệ thứ hai trong lúc đang xử lý.
+   ========================================================= */
+
+(function() {
+
+    const CLICK_GUARD_MS = 600;
+
+
+    document.addEventListener(
+        'click',
+        function(e) {
+
+            const btn =
+                e.target.closest(
+                    '.btn, .action-btn'
+                );
+
+            if (!btn) return;
+
+            // Nút đang bị khóa (đang xử lý dở dang)
+            // -> để thuộc tính disabled mặc định chặn click.
+            if (btn.disabled) return;
+
+            const now = Date.now();
+
+            const lastClick =
+                Number(
+                    btn.dataset.lastClick || 0
+                );
+
+            if (
+                now - lastClick <
+                CLICK_GUARD_MS
+            ) {
+
+                // Bấm nhầm/bấm lặp quá nhanh -> chặn hành động.
+                e.stopImmediatePropagation();
+                e.preventDefault();
+
+                return;
+            }
+
+            btn.dataset.lastClick = now;
+
+
+            // Hiệu ứng nhấn (restart animation nếu bấm nhiều lần)
+            btn.classList.remove('btn-pressed');
+            void btn.offsetWidth;
+            btn.classList.add('btn-pressed');
+
+        },
+        true
+    );
+
+
+    document.addEventListener(
+        'animationend',
+        function(e) {
+
+            if (
+                e.target.classList &&
+                e.target.classList.contains('btn-pressed')
+            ) {
+
+                e.target.classList.remove('btn-pressed');
+            }
+
+        }
+    );
+
+})();
+
+
+/* =========================================================
+   TOAST
+   ========================================================= */
+
+let toastTimer;
+
+
+function showToast(
+    message,
+    type = 'info'
+) {
+
+    const toast =
+        document.getElementById(
+            'toast'
+        );
+
+
+    toast.textContent =
+        message;
+
+
+    toast.className =
+        'show ' + type;
+
+
+    clearTimeout(
+        toastTimer
+    );
+
+
+    toastTimer =
+        setTimeout(
+            () => {
+
+                toast.className = '';
+
+            },
+            3000
+        );
+
+}
+
+
+/* =========================================================
+   HELPERS
+   ========================================================= */
+
+function escapeHtml(value) {
+
+    return String(
+        value ?? ''
+    )
+    .replace(
+        /&/g,
+        '&amp;'
+    )
+    .replace(
+        /</g,
+        '&lt;'
+    )
+    .replace(
+        />/g,
+        '&gt;'
+    )
+    .replace(
+        /"/g,
+        '&quot;'
+    )
+    .replace(
+        /'/g,
+        '&#039;'
+    );
+
+}
+
+
+function formatDate(value) {
+
+    if (!value) return '-';
+
+
+    const date =
+        new Date(value);
+
+
+    if (
+        Number.isNaN(
+            date.getTime()
+        )
+    ) {
+
+        return escapeHtml(
+            value
+        );
+
+    }
+
+
+    return String(
+        date.getDate()
+    ).padStart(2,'0')
+    + '/'
+    + String(
+        date.getMonth() + 1
+    ).padStart(2,'0')
+    + '/'
+    + date.getFullYear();
+
+}
+
+
+/* =========================================================
+   START
+   ========================================================= */
+
+document.addEventListener(
+    'DOMContentLoaded',
+    function() {
+
+        if (
+            restoreSession()
+        ) {
+
+            enterApplication();
+
+        } else {
+
+            restoreRememberedUsername();
+
+        }
+
+    }
+);
+
+
+async function runCmeGasMigrate() {
+    if (!currentUser || currentUser.role !== 'admin') {
+        showToast('Chỉ Admin mới có quyền kéo dữ liệu cũ về D1', 'error');
+        return;
+    }
+    const gasUrl = (document.getElementById('migGasUrl').value || '').trim();
+    const gasUser = (document.getElementById('migGasUser').value || '').trim();
+    const gasPass = (document.getElementById('migGasPass').value || '');
+    const incCme = !!document.getElementById('migIncCme').checked;
+    const incTpl = !!document.getElementById('migIncTpl').checked;
+    const btn = document.getElementById('migGasBtn');
+    const stBox = document.getElementById('migGasStatus');
+    if (!/^https?:\/\//.test(gasUrl)) { showToast('Link Google Apps Script không hợp lệ', 'warning'); return; }
+    if (!incCme && !incTpl) { showToast('Chọn ít nhất 1 mục cần kéo', 'warning'); return; }
+    if (incCme && (!gasUser || !gasPass)) {
+        if (!incTpl) { showToast('Nhập tài khoản & mật khẩu Admin CME cũ', 'warning'); return; }
+        if (!confirm('Chưa nhập mật khẩu CME cũ — hệ thống sẽ chỉ kéo Biểu mẫu in nhanh. Tiếp tục?')) return;
+    }
+    stBox.style.display = 'block';
+    stBox.innerHTML = '';
+    const log = (t, err) => {
+        stBox.innerHTML += `<div style="color:${err ? '#dc2626' : '#0f172a'}">${escapeHtml(t)}</div>`;
+        stBox.scrollTop = stBox.scrollHeight;
+    };
+    const gasPost = async (p) => {
+        const r = await fetch(gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(p) });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+    };
+    btn.disabled = true;
+    const oldTxt = btn.textContent;
+    btn.textContent = '⏳ Đang kéo dữ liệu về D1...';
+    let sDep = 0, sCme = 0, sAud = 0, sTpl = 0, sErr = 0;
+    try {
+        if (incCme && gasUser && gasPass) {
+            log('1/4 Đăng nhập Google Apps Script CME cũ...');
+            const lg = await gasPost({ action: 'login', username: gasUser, password: gasPass });
+            const tok = lg && lg.session && (lg.session.token || lg.session);
+            if (!lg || (!lg.success && lg.status !== 'success') || !tok) throw new Error((lg && lg.message) || 'Sai tài khoản/mật khẩu CME cũ');
+            log('2/4 Đang tải Khoa/Phòng, Hồ sơ CME, Tài khoản & Nhật ký...');
+            const [rDep, rCme, rUsr, rAud] = await Promise.all([
+                gasPost({ action: 'getDepartments', token: tok }).catch(() => ({ data: [] })),
+                gasPost({ action: 'getCME', token: tok }).catch(() => ({ data: [] })),
+                gasPost({ action: 'getUsers', token: tok }).catch(() => ({ data: [] })),
+                gasPost({ action: 'getAudit', token: tok }).catch(() => ({ data: [] })),
+            ]);
+            const deps = (rDep && rDep.data) || [], cmes = (rCme && rCme.data) || [], usrs = (rUsr && rUsr.data) || [], auds = (rAud && rAud.data) || [];
+            log(`   → Đọc được: ${deps.length} Khoa/Phòng, ${cmes.length} CME, ${usrs.length} tài khoản, ${auds.length} nhật ký.`);
+            log('3/4 Đang ghi vào Cloudflare D1...');
+            const nLoops = Math.max(1, Math.ceil(cmes.length / 200));
+            for (let ci = 0; ci < nLoops; ci++) {
+                const sv = await apiRequest('migrate_batch', {
+                    departments: ci === 0 ? deps : [],
+                    cmeRecords: cmes.slice(ci * 200, (ci + 1) * 200),
+                    users: ci === 0 ? usrs : [],
+                    auditLogs: ci === 0 ? auds : [],
+                });
+                if (sv && sv.counts) { sDep += sv.counts.departments || 0; sCme += sv.counts.cmeRecords || 0; sAud += sv.counts.auditLogs || 0; }
+            }
+            try { await gasPost({ action: 'logout', token: tok }); } catch (e) {}
+            log(`✅ Đã ghi xong CME lên D1 (${sDep} Khoa/Phòng, ${sCme} CME, ${sAud} nhật ký).`);
+        }
+        if (incTpl) {
+            log('4/4 Đang tải danh sách Biểu mẫu in nhanh...');
+            const rL = await gasPost({ action: 'listTemplates' });
+            const tpls = (rL && rL.success && Array.isArray(rL.data)) ? rL.data : [];
+            log(`   → Tìm thấy ${tpls.length} biểu mẫu.`);
+            for (let i = 0; i < tpls.length; i++) {
+                const t = tpls[i];
+                log(`   ⏳ [${i + 1}/${tpls.length}] ${t.title || t.fileName || t.id}...`);
+                try {
+                    const rf = await gasPost({ action: 'getTemplateFile', id: t.id });
+                    if (!rf || !rf.success || !rf.data) throw new Error((rf && rf.message) || 'Không tải được file');
+                    await apiRequest('migrate_template', {
+                        id: t.id, title: t.title || '', group: t.group || 'Khác', description: t.description || '',
+                        fileName: rf.name || t.fileName || ((t.title || 'bieumau') + (t.ext ? '.' + t.ext : '')),
+                        ext: t.ext || '', mime: rf.mime || t.mime || 'application/octet-stream', size: t.size || 0, data: rf.data,
+                    });
+                    sTpl++;
+                } catch (te) { sErr++; log(`   ⚠️ Bỏ qua "${t.title || t.id}": ${te.message}`, true); }
+            }
+        }
+        const okMsg = `✅ Hoàn tất: ${sDep} Khoa/Phòng · ${sCme} CME · ${sAud} nhật ký · ${sTpl} biểu mẫu` + (sErr ? ` (${sErr} lỗi)` : '');
+        log(okMsg);
+        showToast(okMsg, sErr ? 'warning' : 'success');
+        await Promise.all([loadDepartments(), loadCME(), loadUsers(), loadAudit()]);
+    } catch (e) {
+        log('❌ ' + (e.message || e), true);
+        showToast(e.message || 'Kéo dữ liệu thất bại', 'error');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = oldTxt;
+    }
+}
+
+</script>
+
+</body>
+</html>

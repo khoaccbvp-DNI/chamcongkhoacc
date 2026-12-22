@@ -1,6 +1,6 @@
 // Service Worker — Chấm công khoa Cấp cứu (PWA)
 // Quy tắc: KHÔNG bao giờ lưu đệm API (chấm công, lịch trực, thiết bị luôn là dữ liệu thời gian thực)
-const CACHE_NAME = 'chamcong-cc-pwa-v16';
+const CACHE_NAME = 'chamcong-cc-pwa-v17';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -40,7 +40,6 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.includes('/api') || url.searchParams.has('action')) return;
 
   // Trang HTML / điều hướng: ưu tiên mạng (Network-First) để luôn nhận bản cập nhật mới nhất ngay khi mở
-  if (url.pathname.endsWith('/congcuddkhoacc.html')) return;
   if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html')) {
     const cacheKey = new Request(url.origin + url.pathname);
     event.respondWith(
