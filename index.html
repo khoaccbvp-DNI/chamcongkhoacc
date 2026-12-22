@@ -88,13 +88,26 @@
         .tb-style { display:flex; gap:8px; } .tb-style > div:first-child { flex:1; }
         #tbModal select { width:100%; border:1.5px solid var(--border); border-radius:8px; padding:5px 6px; font-size:.82rem; color:#0f172a; background:#fff; }
         .tb-demo { min-height:30px; }
-        /* Ẩn nút theo quyền tài khoản (Admin luôn thấy hết): nq-<quyền> = tài khoản Nhân viên KHÔNG được cấp quyền đó */
-        body.nq-cham_cong #bulkBar { display:none !important; }
+        /* Ẩn nút theo phân quyền tài khoản (Admin luôn thấy hết): nq-<quyền> = tài khoản Nhân viên KHÔNG được cấp quyền đó */
+        body.nq-cham_cong #bulkBar, body.nq-cham_cong #btnToggleBulk { display:none !important; }
         body.nq-cham_cong.nq-giao_ban #btnSaveBottom { display:none !important; }
-        body.nq-giao_ban #btnGbLoad, body.nq-giao_ban #btnGbAcc, body.nq-giao_ban #btnGbRetry, body.nq-giao_ban #gbAccBox, body.nq-giao_ban #gbAccLine { display:none !important; }
+        body.nq-giao_ban #gbPanel { display:none !important; }
         body.nq-chot_thang #lockMonthBox, body.guest #lockMonthBox { display:none !important; }
-        body.nonadmin #btnUnlockMonth { display:none !important; }
-        body.guest #bulkBar, body.guest #btnGbLoad, body.guest #btnGbAcc, body.guest #btnGbRetry, body.guest #gbAccBox, body.guest #gbAccLine { display:none !important; }
+        body.nq-xem_cong_thang #btnViewMonthAll { display:none !important; }
+        body.nq-in_bao_cong #btnPrint { display:none !important; }
+        body.nq-lich_truc #btnHeaderLichTruc, body.nq-lich_truc #btnShowLichTruc { display:none !important; }
+        body.nq-xem_phan_giuong.nq-phan_giuong #btnShowPhanGiuongNgay, body.nq-xem_phan_giuong.nq-phan_giuong #btnShowPhanGiuongThang { display:none !important; }
+        body.nq-xem_may_moc.nq-may_moc #btnHeaderThietBi, body.nq-xem_may_moc.nq-may_moc #btnShowThietBi, body.nq-xem_may_moc.nq-may_moc .rm-grp-tb, body.nq-xem_may_moc.nq-may_moc .rm-sep-tb { display:none !important; }
+        body.nq-xuat_truc #btnShowExportTruc { display:none !important; }
+        body.nq-xuat_thang #btnShowExportMonth, body.nq-xuat_thang #mvBtnPrint, body.nq-xuat_thang #mvBtnExcel { display:none !important; }
+        body.nq-bao_cao #btnShowBaoCao, body.nq-bao_cao #btnShowGbReport, body.nq-bao_cao #btnShowGbReportInline { display:none !important; }
+        body.nq-nhat_ky #btnShowNhatKy, body.guest #btnShowNhatKy { display:none !important; }
+        body.nq-giay_phep.nq-phep #btnGiayPhep, body.guest #btnGiayPhep { display:none !important; }
+        body.nq-phep #btnPhep, body.guest #btnPhep { display:none !important; }
+        body.nq-cong_cu_dd #btnHeaderCongCuDd, body.nq-cong_cu_dd #btnShowCongCuDd { display:none !important; }
+        body.nq-bao_cao_benh #btnHeaderBaoCaoBenh, body.nq-bao_cao_benh #btnShowBaoCaoBenh, body.guest #btnHeaderBaoCaoBenh, body.guest #btnShowBaoCaoBenh { display:none !important; }
+        body.nonadmin #btnUnlockMonth, body.nonadmin #dbRestoreCard { display:none !important; }
+        body.guest #bulkBar, body.guest #btnToggleBulk, body.guest #btnGbLoad, body.guest #btnGbAcc, body.guest #btnGbRetry, body.guest #gbAccBox, body.guest #gbAccLine { display:none !important; }
         #tbModal input[type=datetime-local] { width:100%; box-sizing:border-box; border:1.5px solid var(--border); border-radius:8px; padding:6px 8px; font:inherit; font-size:.85rem; color:#0f172a; background:#fff; }
         #tbModal label.tb-l { display:block; font-size:.76rem; font-weight:700; color:#475569; margin:6px 0 2px; }
         .tb-item { border:1px solid var(--border); border-radius:8px; padding:6px 8px; margin-top:6px; font-size:.8rem; text-align:left; overflow-wrap:anywhere; }
@@ -1091,28 +1104,45 @@
                 <option value="admin">👑 Admin</option>
             </select>
             <div class="emp-hint" id="newAccRoleHint"></div>
-            <div id="newAccPermsBox" style="background:#fff; border:1px solid #d8b4fe; border-radius:7px; padding:7px 8px; margin-bottom:6px; font-size:0.73rem;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                    <b style="color:#5b21b6;">Phân quyền tài khoản:</b>
-                    <span style="display:inline-flex; gap:4px;">
-                        <button type="button" id="newAccPresetBasic" style="border:1px solid #cbd5e1; background:#f8fafc; color:#475569; border-radius:4px; padding:1px 6px; font-size:0.68rem; font-weight:700; cursor:pointer;">Cơ bản</button>
-                        <button type="button" id="newAccPresetAll" style="border:1px solid #93c5fd; background:#eff6ff; color:#1d4ed8; border-radius:4px; padding:1px 6px; font-size:0.68rem; font-weight:700; cursor:pointer;">Chọn hết</button>
+            <div id="newAccPermsBox" style="background:#fff; border:1px solid #d8b4fe; border-radius:7px; padding:7px 8px; margin-bottom:6px; font-size:0.72rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-bottom:4px; gap:4px;">
+                    <b style="color:#5b21b6;">Phân quyền các nút chức năng:</b>
+                    <span style="display:inline-flex; gap:3px; flex-wrap:wrap;">
+                        <button type="button" id="newAccPresetMin" style="border:1px solid #cbd5e1; background:#f8fafc; color:#475569; border-radius:4px; padding:1px 6px; font-size:0.66rem; font-weight:700; cursor:pointer;" title="Chỉ chấm công, xem công, lịch trực, giấy phép, công cụ tra cứu">Tối giản</button>
+                        <button type="button" id="newAccPresetBasic" style="border:1px solid #a7f3d0; background:#ecfdf5; color:#047857; border-radius:4px; padding:1px 6px; font-size:0.66rem; font-weight:700; cursor:pointer;">Cơ bản</button>
+                        <button type="button" id="newAccPresetAll" style="border:1px solid #93c5fd; background:#eff6ff; color:#1d4ed8; border-radius:4px; padding:1px 6px; font-size:0.66rem; font-weight:700; cursor:pointer;">Chọn hết</button>
+                        <button type="button" id="newAccPresetNone" style="border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; border-radius:4px; padding:1px 6px; font-size:0.66rem; font-weight:700; cursor:pointer;">Bỏ hết</button>
                     </span>
                 </div>
-                <div style="display:flex; flex-wrap:wrap; gap:3px 8px; margin-bottom:5px;">
-                    <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="cham_cong" checked> ✍️ Chấm công</label>
-                    <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="giao_ban" checked> 📋 Giao ban</label>
-                    <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="chot_thang" checked> 🔒 Chốt tháng</label>
+                <div style="margin-bottom:5px;">
+                    <b style="color:#334155; display:block; margin-bottom:2px;">Nút chức năng &amp; cơ bản:</b>
+                    <div style="display:flex; flex-wrap:wrap; gap:3px 7px;">
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="cham_cong" checked> ✍️ Chấm công</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="giao_ban" checked> 📋 Giao ban</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="chot_thang" checked> 🔒 Chốt tháng</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="xem_cong_thang" checked> 📅 Xem công tháng</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="in_bao_cong" checked> 🖨️ In báo công</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="lich_truc" checked> 📅 Lịch trực</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="xem_phan_giuong" checked> 🛏️ Xem P.giường</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="xem_may_moc" checked> 🩺 Xem/VS Máy</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="xuat_truc" checked> 🏥 Xuất trực</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="xuat_thang" checked> 📅 Xuất tháng</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="bao_cao" checked> 📊 Báo cáo</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="nhat_ky" checked> 📜 Nhật ký</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="giay_phep" checked> 📝 Giấy phép</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="cong_cu_dd" checked> 🧮 Tính toán·Tra cứu</label>
+                    </div>
                 </div>
                 <div style="border-top:1px dashed #e9d5ff; padding-top:4px; margin-bottom:5px;">
-                    <b style="color:#0f766e; display:block; margin-bottom:3px;">Ủy quyền quản trị:</b>
-                    <div style="display:flex; flex-wrap:wrap; gap:3px 8px;">
-                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="phan_giuong"> 🛏️ Phân giường</label>
-                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="may_moc"> 🩺 Máy móc</label>
+                    <b style="color:#0f766e; display:block; margin-bottom:2px;">Chuyên môn &amp; Quản trị ủy quyền:</b>
+                    <div style="display:flex; flex-wrap:wrap; gap:3px 7px;">
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="bao_cao_benh"> 🦠 BC Bệnh (TT 54)</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="phan_giuong"> 🛏️ Sửa P.giường</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="may_moc"> 🩺 QL Máy móc</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="thong_bao"> 📢 Thông báo</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="phep"> 🏖️ Phép năm/Duyệt</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="nhan_vien"> 👥 Nhân viên</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="danh_muc"> 🏷️ Danh mục</label>
-                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="phep"> 🏖️ Duyệt phép</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="cai_dat"> ⚙️ Cài đặt</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="sao_luu"> 💾 Sao lưu D1</label>
                     </div>
@@ -1321,28 +1351,47 @@
                     <input type="number" id="baTrial" class="ba-ctrl" min="1" max="3650" placeholder="Vĩnh viễn" style="width:92px;">
                 </label>
             </div>
+            <div class="ba-cfg-row ba-cfg-perms" style="justify-content:space-between;">
+                <span style="font-weight:800; color:#334155;">Nút chức năng &amp; cơ bản:</span>
+                <span style="display:inline-flex; gap:4px; flex-wrap:wrap;">
+                    <button type="button" id="baPresetMin" class="ba-mini-btn" style="font-size:0.68rem; padding:1px 6px;">Tối giản</button>
+                    <button type="button" id="baPresetBasic" class="ba-mini-btn" style="font-size:0.68rem; padding:1px 6px;">Cơ bản</button>
+                    <button type="button" id="baPresetAll" class="ba-mini-btn" style="font-size:0.68rem; padding:1px 6px;">Chọn hết</button>
+                    <button type="button" id="baPresetNone" class="ba-mini-btn" style="font-size:0.68rem; padding:1px 6px;">Bỏ hết</button>
+                </span>
+            </div>
             <div class="ba-cfg-row ba-cfg-perms">
-                <span style="font-weight:800; color:#334155;">Cơ bản:</span>
                 <label><input type="checkbox" class="ba-q" data-q="cham_cong" checked> ✍️ Chấm công</label>
                 <label><input type="checkbox" class="ba-q" data-q="giao_ban" checked> 📋 Giao ban</label>
                 <label><input type="checkbox" class="ba-q" data-q="chot_thang" checked> 🔒 Chốt tháng</label>
+                <label><input type="checkbox" class="ba-q" data-q="xem_cong_thang" checked> 📅 Xem công tháng</label>
+                <label><input type="checkbox" class="ba-q" data-q="in_bao_cong" checked> 🖨️ In báo công</label>
+                <label><input type="checkbox" class="ba-q" data-q="lich_truc" checked> 📅 Lịch trực</label>
+                <label><input type="checkbox" class="ba-q" data-q="xem_phan_giuong" checked> 🛏️ Xem P.giường</label>
+                <label><input type="checkbox" class="ba-q" data-q="xem_may_moc" checked> 🩺 Xem/VS Máy</label>
+                <label><input type="checkbox" class="ba-q" data-q="xuat_truc" checked> 🏥 Xuất trực</label>
+                <label><input type="checkbox" class="ba-q" data-q="xuat_thang" checked> 📅 Xuất tháng</label>
+                <label><input type="checkbox" class="ba-q" data-q="bao_cao" checked> 📊 Báo cáo</label>
+                <label><input type="checkbox" class="ba-q" data-q="nhat_ky" checked> 📜 Nhật ký</label>
+                <label><input type="checkbox" class="ba-q" data-q="giay_phep" checked> 📝 Giấy phép</label>
+                <label><input type="checkbox" class="ba-q" data-q="cong_cu_dd" checked> 🧮 Tính toán·Tra cứu</label>
+            </div>
+            <div class="ba-cfg-row ba-cfg-perms" style="border-top:1px dashed #99f6e4; padding-top:4px;">
+                <span style="font-weight:800; color:#0f766e;">Chuyên môn &amp; Quản trị:</span>
+                <label><input type="checkbox" class="ba-q" data-q="bao_cao_benh"> 🦠 BC Bệnh (TT 54)</label>
+                <label><input type="checkbox" class="ba-q" data-q="phan_giuong"> 🛏️ Sửa P.giường</label>
+                <label><input type="checkbox" class="ba-q" data-q="may_moc"> 🩺 QL Máy móc</label>
+                <label><input type="checkbox" class="ba-q" data-q="thong_bao"> 📢 Thông báo</label>
+                <label><input type="checkbox" class="ba-q" data-q="phep"> 🏖️ Phép năm/Duyệt</label>
+                <label><input type="checkbox" class="ba-q" data-q="nhan_vien"> 👥 Nhân viên</label>
+                <label><input type="checkbox" class="ba-q" data-q="danh_muc"> 🏷️ Danh mục</label>
+                <label><input type="checkbox" class="ba-q" data-q="cai_dat"> ⚙️ Cài đặt</label>
+                <label><input type="checkbox" class="ba-q" data-q="sao_luu"> 💾 Sao lưu D1</label>
                 <span style="color:#cbd5e1;">|</span>
                 <span style="font-weight:800; color:#334155;">Xếp lịch:</span>
                 <label><input type="checkbox" id="baXlBs"> Bác sĩ</label>
                 <label><input type="checkbox" id="baXlDd"> Điều dưỡng</label>
-            </div>
-            <div class="ba-cfg-row ba-cfg-perms" style="border-top:1px dashed #99f6e4; padding-top:4px;">
-                <span style="font-weight:800; color:#0f766e;">Ủy quyền quản trị:</span>
-                <label><input type="checkbox" class="ba-q" data-q="phan_giuong"> 🛏️ Phân giường</label>
-                <label><input type="checkbox" class="ba-q" data-q="may_moc"> 🩺 Máy móc</label>
-                <label><input type="checkbox" class="ba-q" data-q="thong_bao"> 📢 Thông báo</label>
-                <label><input type="checkbox" class="ba-q" data-q="nhan_vien"> 👥 Nhân viên</label>
-                <label><input type="checkbox" class="ba-q" data-q="danh_muc"> 🏷️ Danh mục</label>
-                <label><input type="checkbox" class="ba-q" data-q="phep"> 🏖️ Duyệt phép</label>
-                <label><input type="checkbox" class="ba-q" data-q="cai_dat"> ⚙️ Cài đặt</label>
-                <label><input type="checkbox" class="ba-q" data-q="sao_luu"> 💾 Sao lưu D1</label>
-            </div>
-        </div>
+            </div></div>
         <div class="ba-bar">
             <label style="display:inline-flex; align-items:center; gap:4px; font-size:0.76rem; font-weight:800; color:#0f172a; cursor:pointer;">
                 <input type="checkbox" id="baOnlyUnassigned" checked> Chỉ hiện người chưa có tài khoản
@@ -2467,13 +2516,28 @@ const UI_FEATURE_GROUPS = [
 const ALL_UI_FEATURE_KEYS = UI_FEATURE_GROUPS.flatMap(g => g.items.map(it => it[0]));
 // Các nút gắn với quyền riêng: luôn hiển thị đối với tài khoản được cấp quyền tương ứng (và Admin), kể cả khi tắt công tắc chung
 const UI_FEATURE_PERM = {
-    hdr_may_moc:   'may_moc',
-    tool_may_moc:  'may_moc',
-    hdr_xep_lich:  '__xeplich__',
-    hdr_thong_bao: 'thong_bao',
-    phan_giuong:   'phan_giuong',
-    nghi_phep:     'phep',
+    hdr_may_moc:     'may_moc',
+    tool_may_moc:    'may_moc',
+    hdr_bc_benh:     'bao_cao_benh',
+    tool_bc_benh:    'bao_cao_benh',
+    hdr_xep_lich:    '__xeplich__',
+    hdr_thong_bao:   'thong_bao',
+    phan_giuong:     'phan_giuong',
+    nghi_phep:       'phep',
 };
+const ALL_QUYEN_BASIC_KEYS = [
+    'cham_cong', 'giao_ban', 'chot_thang',
+    'xem_cong_thang', 'in_bao_cong', 'lich_truc',
+    'xem_phan_giuong', 'xem_may_moc',
+    'xuat_truc', 'xuat_thang', 'bao_cao',
+    'nhat_ky', 'giay_phep', 'cong_cu_dd',
+];
+const ALL_QUYEN_DELEGATE_KEYS = [
+    'bao_cao_benh', 'phan_giuong', 'may_moc', 'thong_bao',
+    'phep', 'nhan_vien', 'danh_muc', 'cai_dat', 'sao_luu',
+];
+const ALL_QUYEN_KEYS = [...ALL_QUYEN_BASIC_KEYS, ...ALL_QUYEN_DELEGATE_KEYS];
+const MIN_QUYEN_KEYS = ['cham_cong', 'xem_cong_thang', 'lich_truc', 'giay_phep', 'cong_cu_dd'];
 let uiFeaturesKhoa = (() => { try { const o = JSON.parse(localStorage.getItem('ui_features') || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; } })();
 function uiFeatureGranted(k) {
     const p = UI_FEATURE_PERM[k];
@@ -2532,7 +2596,7 @@ function esc(s) { const d = document.createElement('div'); d.textContent = s ?? 
 function escAttr(s) { return esc(s).replace(/"/g, '&quot;'); }
 
 function syncPermButtons() {
-    const gpBtn = document.getElementById('btnGiayPhep'); if (gpBtn) gpBtn.style.display = isLoggedIn() ? '' : 'none';
+    const gpBtn = document.getElementById('btnGiayPhep'); if (gpBtn) gpBtn.style.display = (hasPerm('giay_phep') || hasPerm('phep')) ? '' : 'none';
     const phepBtn = document.getElementById('btnPhep'); if (phepBtn) phepBtn.style.display = hasPerm('phep') ? '' : 'none';
     const canPG = hasPerm('phan_giuong');
     ['btnForceAutoChia', 'btnPhanGiuongNgaySave', 'btnPhanGiuongThangSave'].forEach(id => {
@@ -2560,7 +2624,7 @@ applyUiFeatures(uiFeaturesKhoa);
 let quyenSeq = 0;
 async function applyQuyen() {
     const b = document.body, seq = ++quyenSeq;
-    ['cham_cong', 'giao_ban', 'chot_thang'].forEach(k => b.classList.remove('nq-' + k));
+    ALL_QUYEN_KEYS.forEach(k => b.classList.remove('nq-' + k));
     b.classList.toggle('nonadmin', isLoggedIn() && !isAdminActive());
     if (!isLoggedIn()) { window.myQuyen = null; window.myXepLich = ''; syncPermButtons(); applyUiFeatures(uiFeaturesKhoa); return; }
     let r = null; try { r = await apiFetch('POST', 'my_perms', { user: loggedUser, token: loggedToken }); } catch (e) {}
@@ -2584,7 +2648,7 @@ async function applyQuyen() {
     window.myXepLich = String(r.xepLich || '').trim();
     b.classList.toggle('nonadmin', loggedRole !== 'admin');
     if (loggedRole !== 'admin') {
-        ['cham_cong', 'giao_ban', 'chot_thang'].forEach(k => { if (r.quyen && !r.quyen[k]) b.classList.add('nq-' + k); });
+        ALL_QUYEN_KEYS.forEach(k => { if (r.quyen && !r.quyen[k]) b.classList.add('nq-' + k); });
     }
     if (roleChanged) checkLoginUI(true); else syncPermButtons();
     applyUiFeatures(uiFeaturesKhoa);
@@ -3202,13 +3266,21 @@ const ROLE_HINT = {
         if (sel && box) box.style.display = sel.value === 'admin' ? 'none' : '';
     };
     sel?.addEventListener('change', upd); upd();
-    const setPreset = (allOn) => {
-        const basic = new Set(['cham_cong', 'giao_ban', 'chot_thang']);
-        document.querySelectorAll('#newAccPermsBox .na-q').forEach(cb => { cb.checked = allOn || basic.has(cb.dataset.q); });
-        ['newAccXlBs', 'newAccXlDd'].forEach(id => { const el = document.getElementById(id); if (el) el.checked = allOn; });
+    const setPreset = (mode) => {
+        const basic = new Set(ALL_QUYEN_BASIC_KEYS);
+        const minimal = new Set(MIN_QUYEN_KEYS);
+        document.querySelectorAll('#newAccPermsBox .na-q').forEach(cb => {
+            if (mode === 'all') cb.checked = true;
+            else if (mode === 'none') cb.checked = false;
+            else if (mode === 'min') cb.checked = minimal.has(cb.dataset.q);
+            else cb.checked = basic.has(cb.dataset.q);
+        });
+        ['newAccXlBs', 'newAccXlDd'].forEach(id => { const el = document.getElementById(id); if (el) el.checked = (mode === 'all'); });
     };
-    document.getElementById('newAccPresetBasic')?.addEventListener('click', () => setPreset(false));
-    document.getElementById('newAccPresetAll')?.addEventListener('click', () => setPreset(true));
+    document.getElementById('newAccPresetMin')?.addEventListener('click', () => setPreset('min'));
+    document.getElementById('newAccPresetBasic')?.addEventListener('click', () => setPreset('basic'));
+    document.getElementById('newAccPresetAll')?.addEventListener('click', () => setPreset('all'));
+    document.getElementById('newAccPresetNone')?.addEventListener('click', () => setPreset('none'));
 })();
 document.getElementById('btnAddAcc')?.addEventListener('click', async function() {
     const msgEl = document.getElementById('adminMsg');
@@ -4077,7 +4149,10 @@ function processDayData(data, sheetName, sheetGid, isLocked24h, lockInfo) {
     loadTrucStats(ngayInput.value || todayStr(), pendingTrucRefresh); pendingTrucRefresh = false;
     
     // Đã bỏ tính năng khóa sau 24h
-    btnSaveBottom.disabled = monthLockedNow; btnSaveBottom.textContent = monthLockedNow ? '🔒 Tháng đã chốt' : (!isLoggedIn() ? '👤 Đăng nhập để chấm công' : (isLocked ? '✏️ Bấm để sửa' : 'Gửi báo công'));
+    const _canCC = hasPerm('cham_cong'), _canGB = hasPerm('giao_ban');
+    if (!_canCC) document.querySelectorAll('.nv-select').forEach(s => { s.disabled = true; });
+    btnSaveBottom.disabled = monthLockedNow;
+    btnSaveBottom.textContent = monthLockedNow ? '🔒 Tháng đã chốt' : (!isLoggedIn() ? '👤 Đăng nhập để chấm công' : (!_canCC && _canGB ? (isLocked ? '✏️ Sửa giao ban' : '📋 Gửi giao ban') : (isLocked ? '✏️ Bấm để sửa' : 'Gửi báo công')));
     gbApplyLock(); gbOnDayLoaded();
     applyTrucSchedule(ngayInput.value || todayStr());
     setTimeout(() => prefetchMonth(ngayInput.value || todayStr()), 1200);
@@ -5147,13 +5222,40 @@ document.getElementById('btnCopyPrevDay')?.addEventListener('click', async funct
 btnSaveBottom?.addEventListener('click', async () => {
     if (!isLoggedIn()) { btnOpenLogin?.click(); return; }   // chưa đăng nhập: chỉ được xem
     if (monthLockedNow) return setMsg(saveMessage, lockedMessage(), 'msg-error');
+    const canCC = hasPerm('cham_cong'), canGB = hasPerm('giao_ban');
+    const plainMsg = (s) => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!canCC && !canGB) return setMsg(saveMessage, '⚠️ Tài khoản của bạn chưa được cấp quyền Chấm công hoặc Giao ban.', 'msg-error');
     if (isLocked) {
-        isLocked = false; document.querySelectorAll('.nv-select').forEach(s => s.disabled = false); syncBulkBar(); gbApplyLock();
-        btnSaveBottom.textContent = 'Gửi báo công'; setMsg(saveMessage, ' Đã mở khóa.', 'msg-success'); return;
+        isLocked = false;
+        if (canCC) document.querySelectorAll('.nv-select').forEach(s => s.disabled = false);
+        syncBulkBar(); gbApplyLock();
+        btnSaveBottom.textContent = (!canCC && canGB) ? '📋 Gửi giao ban' : 'Gửi báo công';
+        setMsg(saveMessage, ' Đã mở khóa.', 'msg-success'); return;
+    }
+    if (!canCC && canGB) {
+        const gbOver = gbOverCS();
+        if (gbOver) { gbSay('❌ ' + gbOver, 'msg-error'); alert('❌ Báo cáo giao ban có lỗi:\n\n' + gbOver); return setMsg(saveMessage, '❌ Chưa gửi: ' + gbOver, 'msg-error'); }
+        btnSaveBottom.disabled = true; btnSaveBottom.textContent = '⏳ Đang gửi...'; setMsg(saveMessage, '⏳ Đang gửi báo cáo giao ban...', 'msg-loading');
+        try {
+            const gbRes = await gbPush(ngayInput.value);
+            if (gbRes && gbRes.ok) {
+                isLocked = true; gbApplyLock();
+                btnSaveBottom.textContent = '✏️ Sửa giao ban';
+                setMsg(saveMessage, gbRes.skipped ? 'ℹ️ Ngày chưa tới: không gửi giao ban.' : '✅ Đã lưu và gửi báo cáo giao ban!', 'msg-success');
+            } else {
+                btnSaveBottom.textContent = '📋 Gửi giao ban';
+                setMsg(saveMessage, '⚠️ ' + ((gbRes && gbRes.message) || 'Chưa gửi được giao ban.'), 'msg-error');
+            }
+        } catch (err) { btnSaveBottom.textContent = '📋 Gửi giao ban'; setMsg(saveMessage, '❌ Lỗi: ' + err.message, 'msg-error'); }
+        finally { btnSaveBottom.disabled = false; }
+        return;
     }
     const entries = [...gridCC.querySelectorAll('select')].map(s => ({ten: s.dataset.ten, kyhieu: s.value}));
     if (!entries.filter(e => e.kyhieu).length) return setMsg(saveMessage, '⚠️ Chưa chấm ai.', 'msg-error');
-    { const gbOver = gbOverCS(); if (gbOver) { gbSay('❌ ' + gbOver, 'msg-error'); alert('❌ Báo cáo giao ban có lỗi:\n\n' + gbOver + '\n\nHãy sửa lại rồi gửi báo công.'); return setMsg(saveMessage, '❌ Chưa gửi: ' + gbOver, 'msg-error'); } }
+    if (canGB) {
+        const gbOver = gbOverCS();
+        if (gbOver) { gbSay('❌ ' + gbOver, 'msg-error'); alert('❌ Báo cáo giao ban có lỗi:\n\n' + gbOver + '\n\nHãy sửa lại rồi gửi báo công.'); return setMsg(saveMessage, '❌ Chưa gửi: ' + gbOver, 'msg-error'); }
+    }
 
     // Cảnh báo chấm sót nhân viên ở các ngày làm việc bình thường (T2-T6) trước khi gửi
     btnSaveBottom.disabled = true; btnSaveBottom.textContent = '⏳ Đang kiểm tra...'; setMsg(saveMessage, '⏳ Đang kiểm tra các ngày chấm sót...', 'msg-loading');
@@ -5163,44 +5265,44 @@ btnSaveBottom?.addEventListener('click', async () => {
         setMsg(saveMessage, 'ℹ️ Đã hủy gửi. Hãy chấm bổ sung các ngày/nhân viên còn thiếu rồi gửi lại.', 'msg-loading'); return;
     }
 
-    btnSaveBottom.disabled = true; btnSaveBottom.textContent = '⏳ Đang xử lý...'; setMsg(saveMessage, `⏳ Đang gửi...`, 'msg-loading');
+    btnSaveBottom.disabled = true; btnSaveBottom.textContent = '⏳ Đang xử lý...'; setMsg(saveMessage, '⏳ Đang gửi...', 'msg-loading');
     try {
-        let gbRes = null;
         const res = await apiFetch('POST', 'save', { ngay: ngayInput.value, entries: JSON.stringify(entries), device: getDeviceId(), user: loggedUser, token: loggedToken });
-        
+        const cleanResMsg = plainMsg(res && res.message);
         if (res.success) { 
             isLocked = true; document.querySelectorAll('.nv-select').forEach(s => s.disabled = true); syncBulkBar();
             const _ymSaved = ngayInput.value.slice(0, 7); delete monthDataCache[_ymSaved]; delete monthTrucCache[_ymSaved]; if (typeof bcMonthCache === 'object') delete bcMonthCache[_ymSaved];
             const gbDay = ngayInput.value;
-            // Đẩy giao ban chạy NỀN, không bắt người dùng chờ; xong sẽ cập nhật dòng thông báo
-            const gbFuture = gbDay > todayStr();   // chấm công cho ngày SAU hôm nay: KHÔNG đẩy báo cáo giao ban / báo cáo P. Điều dưỡng (hôm nay và ngày trước vẫn đẩy bình thường)
-            const gbPromise = gbFuture ? Promise.resolve({ ok: true, skipped: true }) : gbPush(gbDay).then(r => { gbApplyLock(); return r; });
+            const skipGb = !canGB || gbDay > todayStr();
+            const gbPromise = skipGb ? Promise.resolve({ ok: true, skipped: true }) : gbPush(gbDay).then(r => { gbApplyLock(); return r; });
             const saved = {}; entries.forEach(e => saved[e.ten] = e.kyhieu); currentData.forEach(r => { if (r.ten in saved) r.kyhieu = saved[r.ten]; });
             
-            document.getElementById('phanGiuongNgayDate').value = ngayInput.value;
-            document.getElementById('phanGiuongNgayModal').style.display = 'flex';
-            loadPhanGiuongNgay(false); 
+            if (hasPerm('xem_phan_giuong') || hasPerm('phan_giuong')) {
+                document.getElementById('phanGiuongNgayDate').value = ngayInput.value;
+                document.getElementById('phanGiuongNgayModal').style.display = 'flex';
+                loadPhanGiuongNgay(false);
+            }
             
             pendingTrucRefresh = true;
             loadDay(ngayInput.value);
             setTimeout(() => checkReminders(true), 1500);
             const dtTxt = (res.doiTruc && res.doiTruc.length) ? ` 🔄 Đổi trực so với lịch: ${res.doiTruc.map(x => trucShort(x.ten) + ' [' + (x.loai || ((x.lich || '—') + '→' + x.thuc)) + ']').join('; ')}.` : '';
-            setMsg(saveMessage, '✅ ' + res.message + dtTxt + (gbFuture ? '' : ' <span style="opacity:.8">⏳ đang đẩy báo cáo...</span>'), 'msg-success');
-            if (!res.isAdmin && res.toiDa) {   // cảnh báo số lượt sửa còn lại sau MỖI lần gửi (Admin không giới hạn)
+            setMsg(saveMessage, '✅ ' + cleanResMsg + dtTxt + (skipGb ? '' : ' · ⏳ đang đẩy báo cáo...'), 'msg-success');
+            if (!res.isAdmin && res.toiDa) {
                 const con = Math.max(0, res.toiDa - res.luotSua);
-                alert(`⚠️ ${res.guest ? 'Bạn đang chấm công KHÔNG đăng nhập tài khoản.\n\n' : ''}Đã dùng ${res.luotSua}/${res.toiDa} lần sửa bảng công ngày ${ngayInput.value.split('-').reverse().join('/')}.\n` + (con > 0 ? `Còn ${con} lần. Hãy kiểm tra kỹ trước khi gửi lần sau.` : `ĐÃ HẾT LƯỢT — muốn sửa thêm phải liên hệ Admin.`));
+                alert(`⚠️ Đã dùng ${res.luotSua}/${res.toiDa} lần sửa bảng công ngày ${ngayInput.value.split('-').reverse().join('/')}.\n` + (con > 0 ? `Còn ${con} lần. Hãy kiểm tra kỹ trước khi gửi lần sau.` : `ĐÃ HẾT LƯỢT — muốn sửa thêm phải liên hệ Admin.`));
             }
             gbPromise.then(gbRes => {
-                if (gbRes && gbRes.skipped) { setMsg(saveMessage, '✅ ' + res.message + dtTxt, 'msg-success'); return; }
+                if (gbRes && gbRes.skipped) { setMsg(saveMessage, '✅ ' + cleanResMsg + dtTxt, 'msg-success'); return; }
                 const warn = (gbRes && !gbRes.ok) ? ' — ⚠️ nhưng báo cáo P. Điều dưỡng chưa đẩy được, bấm "Gửi lại giao ban".' : '';
-                setMsg(saveMessage, '✅ ' + res.message + dtTxt + warn, warn ? 'msg-error' : 'msg-success');
+                setMsg(saveMessage, '✅ ' + cleanResMsg + dtTxt + warn, warn ? 'msg-error' : 'msg-success');
             });
             return;
         }
-        if (res.monthLocked) loadDay(ngayInput.value);   // người khác vừa chốt tháng: tải lại để khóa màn hình
-        setMsg(saveMessage, '⚠️ ' + res.message, 'msg-error');
-        
-    } catch(err) { setMsg(saveMessage, '❌ Lỗi: ' + err.message, 'msg-error'); } 
+        if (res.monthLocked) loadDay(ngayInput.value);
+        btnSaveBottom.disabled = false; btnSaveBottom.textContent = 'Gửi báo công';
+        setMsg(saveMessage, '⚠️ ' + cleanResMsg, 'msg-error');
+    } catch(err) { btnSaveBottom.disabled = false; btnSaveBottom.textContent = 'Gửi báo công'; setMsg(saveMessage, '❌ Lỗi: ' + err.message, 'msg-error'); } 
 });
 
 // ================= CẢNH BÁO CHẤM SÓT KHI GỬI BÁO CÔNG =================
@@ -5272,7 +5374,7 @@ function renderRemindBar() {
     if (remindDismissed) { bar.style.display = 'none'; return; }
     const { y, m, attIssues, tb } = remindState;
     const hasAtt = attIssues && attIssues.length > 0;
-    const hideTb = document.body.classList.contains('ft-off-remind_tb');
+    const hideTb = document.body.classList.contains('ft-off-remind_tb') || (document.body.classList.contains('nq-xem_may_moc') && document.body.classList.contains('nq-may_moc'));
     const tbChips = [];
     if (!hideTb && tb && tb.success) {
         if ((tb.kdExpired || []).length) {
@@ -5467,7 +5569,7 @@ async function loadPhanGiuongNgay(isForceAuto, liveEntries) {
             document.getElementById('btnPhanGiuongNgaySave').disabled = false;
             if (isForceAuto || (!res.isSaved && res.list.length > 0)) triggerAutoSavePG();
         }
-    } else { document.getElementById('phanGiuongNgayContent').innerHTML = `<div style="text-align: center; color: #dc2626; padding: 20px;">⚠️ Lỗi: ${res.message}</div>`; }
+    } else { document.getElementById('phanGiuongNgayContent').innerHTML = `<div style="text-align: center; color: #dc2626; padding: 20px;">⚠️ Lỗi: ${esc(res.message)}</div>`; }
 }
 
 document.getElementById('btnPhanGiuongNgaySave')?.addEventListener('click', async () => {
@@ -5719,7 +5821,7 @@ async function loadLichTrucData() {
     }
     let xlw = xlw0, xlMsg = '';
     if (weekMon >= XL_FROM && !(xlw && xlw.success)) { xlw = await xlWeekFromGet(weekMon); if (!xlw.success) xlMsg = xlw.message || 'không rõ nguyên nhân'; }
-    if (!res.success) { document.getElementById('lichTrucContent').innerHTML = `<div style="padding: 20px; color: #dc2626; text-align: center; font-weight: 600;">${res.message}</div>`; return; }
+    if (!res.success) { document.getElementById('lichTrucContent').innerHTML = `<div style="padding: 20px; color: #dc2626; text-align: center; font-weight: 600;">${esc(res.message)}</div>`; return; }
     document.getElementById('lichTrucWeekText').textContent = `(${res.weekStart} - ${res.weekEnd})`;
     const nCols = res.headers.length;
     let html = `<div class="table-wrapper"><table class="lich-truc-table"><thead><tr>`;
@@ -7173,7 +7275,7 @@ async function loadNhatKy() {
         info.textContent = list.length ? `${list.length} thay đổi mới nhất${list.length >= 300 ? ' (còn nữa — hãy lọc theo ngày hoặc nhân viên)' : ''}` : 'Chưa ghi nhận thay đổi nào trong phạm vi này.';
         const chip = (v, bg, fg) => `<span style="background:${bg};color:${fg};font-weight:700;padding:1px 7px;border-radius:6px">${esc(v || '(trống)')}</span>`;
         box.innerHTML = list.length ? `<table class="bc-table"><thead><tr><th>Thời gian</th><th>Người sửa</th><th>Ngày công</th><th>Nhân viên</th><th>Từ</th><th>Thành</th></tr></thead><tbody>${list.map(r =>
-            `<tr><td>${esc(r.at)}</td><td>${esc(r.actor)}${r.type && r.type !== 'Admin' ? ` <span style="color:#94a3b8">(${esc(r.type)})</span>` : ''}</td><td>${nkFmtNgay(r.ngay)}</td><td style="text-align:left">${esc(r.ten)}</td><td>${chip(r.tu, '#f1f5f9', '#475569')}</td><td>${chip(r.thanh, '#dcfce7', '#166534')}</td></tr>`).join('')}</tbody></table>` : '';
+            `<tr><td>${esc(r.at)}</td><td>${esc(r.actor || r.by || '')}${r.type && r.type !== 'Admin' ? ` <span style="color:#94a3b8">(${esc(r.type)})</span>` : ''}</td><td>${nkFmtNgay(r.ngay)}</td><td style="text-align:left">${esc(r.ten)}</td><td>${chip(r.tu, '#f1f5f9', '#475569')}</td><td>${chip(r.thanh, '#dcfce7', '#166534')}</td></tr>`).join('')}</tbody></table>` : '';
     } catch (e) { info.innerHTML = `<span style="color:#dc2626">⚠️ Lỗi: ${esc(e.message)}</span>`; }
     finally { btn.disabled = false; }
 }
@@ -9342,7 +9444,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const seq = ++xlPermSeq;
         const hb0 = $('btnHeaderXepLich'), gp = $('btnGiayPhep');   // nút Xếp lịch ở thanh tiêu đề + nút Giấy phép nghỉ: chỉ hiện khi tài khoản được cấp quyền xếp lịch
         const hb = { style: { set display(v) { if (hb0) { hb0.style.display = v; if (typeof window.syncTbBarLayout === 'function') requestAnimationFrame(() => window.syncTbBarLayout()); } } } };
-        if (gp) gp.style.display = isLoggedIn() ? '' : 'none';   // Giấy phép nghỉ: mọi tài khoản đã đăng nhập đều vào được (không phụ thuộc quyền xếp lịch)
+        if (gp) gp.style.display = (hasPerm('giay_phep') || hasPerm('phep')) ? '' : 'none';
         if (!isLoggedIn()) {
             if (hb) hb.style.display = 'none';
             if (b) {
@@ -9864,7 +9966,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     // Giới hạn: sửa/xóa giấy phép tối đa 3 lần / 1 người / 1 tuần (tuần tính từ Thứ 2). Chỉ Admin không giới hạn; khoacc cũng bị giới hạn như mọi người.
     // Số lần đếm lưu trên máy này (localStorage).
     const GP_MAX_CHANGE = 3;
-    const GP_ALL_USERS = ['khoacc'];   // tài khoản vào được giấy phép của tất cả nhân viên
+    const GP_ALL_USERS = [];   // quản lý hoàn toàn theo phân quyền tài khoản (phep)
     const gpWeekKey = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return gpIsoOf(d); };   // ngày Thứ 2 của tuần hiện tại
     const gpChgKey = st => 'gp_chg_' + trucNorm(st.ten).replace(/\s+/g, '_') + '_w' + gpWeekKey();
     const gpChgGet = st => { try { return +localStorage.getItem(gpChgKey(st)) || 0; } catch (e) { return 0; } };
@@ -10364,9 +10466,11 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         if (err) {
             gpBusy = false; btns.forEach((b, i) => { b.disabled = false; b.textContent = old[i]; });
             if (win && !win.closed) win.close();
+            if (done) gpRenderList();
             return say(`⚠️ ${done ? `Mới lưu được ${done}/${segs.length} đoạn, xem lại danh sách bên dưới. ` : ''}${err} (chưa xuất file)`, false);
         }
         try { window.dispatchEvent(new CustomEvent('gp:saved', { detail: { ten: st.ten, pending: !!asPend, total: pl.total, ranges: pl.ranges.map(r => ({ tu: r.tu, den: r.den })) } })); } catch (e) {}   // báo cho popup: ai làm giấy cho ai
+        if (asPend && typeof window.ntfRefreshAll === 'function') window.ntfRefreshAll();
         let outErr = '';
         try { await gpOutput(mode, st, cv, pl, lyDo, daNghi, win); } catch (ex) { outErr = ex.message || 'Xuất file lỗi.'; }
         gpBusy = false; btns.forEach((b, i) => { b.disabled = false; b.textContent = old[i]; });
@@ -10460,7 +10564,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
             gpBusy = true; say('⏳ Đang xóa đơn…', true);
             let r = null; try { r = await apiFetch('POST', 'pc', { op: 'del', grp: rec.grp, user: loggedUser || '', token: loggedToken || '' }); } catch (ex) { r = { success: false, message: ex.message }; }
             gpBusy = false;
-            if (r && r.success) { gpChgAdd(st); gpPend = r.list || gpPend; if (gpEditId === rec.id) gpResetForm(); gpRenderList(); say('✅ ' + r.message, true); }
+            if (r && r.success) { gpChgAdd(st); gpPend = r.list || gpPend; if (gpEditId === rec.id) gpResetForm(); gpRenderList(); if (typeof window.ntfRefreshAll === 'function') window.ntfRefreshAll(); say('✅ ' + r.message, true); }
             else say('⚠️ ' + ((r && r.message) || 'Xóa thất bại.'), false);
             return;
         }
@@ -10495,6 +10599,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         if (r && r.list) gpPend = r.list;
         if (r && r.daiNgay) { gpDn[rec.nhom] = r.daiNgay; if (rec.nhom === xl.nhom) xl.daiNgay = r.daiNgay; gpAfterChange(rec.nhom, rec.tu, rec.den); }
         gpRenderList();
+        if (typeof window.ntfRefreshAll === 'function') window.ntfRefreshAll();
         if (r && r.success) say(`✅ Đã duyệt phép của ${rec.ten} (${xlDmy(rec.tu)} → ${xlDmy(rec.den)}): đã đưa vào Lịch dài ngày, chấm công và xếp trực. Từ giờ chỉ Admin sửa / xóa được.`, true);
         else say('⚠️ ' + ((r && r.message) || 'Không duyệt được.'), false);
     }
@@ -10508,6 +10613,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         gpBusy = false;
         if (r && r.list) gpPend = r.list;
         gpRenderList();
+        if (typeof window.ntfRefreshAll === 'function') window.ntfRefreshAll();
         if (r && r.success) say(`❌ Đã từ chối phép của ${rec.ten}. Đơn không vào chấm công / xếp trực.`, true);
         else say('⚠️ ' + ((r && r.message) || 'Không từ chối được.'), false);
     }
@@ -10744,11 +10850,17 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     const normKey = s => norm(s).replace(/\s+/g, '');
     const say = (t, ok) => { const m = $('adminMsg'); if (m) { m.textContent = t || ''; m.style.color = ok ? '#16a34a' : '#dc2626'; } };
     let list = [], me = '', staff = [], lastBulkCreated = [];
-    const QUYEN_BASIC = [['cham_cong', '✍️ Chấm công'], ['giao_ban', '📋 Giao ban'], ['chot_thang', '🔒 Chốt tháng']];
+    const QUYEN_BASIC = [
+        ['cham_cong', '✍️ Chấm công'], ['giao_ban', '📋 Giao ban'], ['chot_thang', '🔒 Chốt tháng'],
+        ['xem_cong_thang', '📅 Xem công tháng'], ['in_bao_cong', '🖨️ In báo công'], ['lich_truc', '📅 Lịch trực'],
+        ['xem_phan_giuong', '🛏️ Xem P.giường'], ['xem_may_moc', '🩺 Xem/VS Máy'],
+        ['xuat_truc', '🏥 Xuất trực'], ['xuat_thang', '📅 Xuất tháng'], ['bao_cao', '📊 Báo cáo'],
+        ['nhat_ky', '📜 Nhật ký'], ['giay_phep', '📝 Giấy phép'], ['cong_cu_dd', '🧮 Tính toán·Tra cứu'],
+    ];
     const QUYEN_ADMIN = [
-        ['phan_giuong', '🛏️ Phân giường'], ['may_moc', '🩺 Máy móc'], ['thong_bao', '📢 Thông báo'],
-        ['nhan_vien', '👥 Nhân viên'], ['danh_muc', '🏷️ Danh mục'], ['phep', '🏖️ Duyệt phép'],
-        ['cai_dat', '⚙️ Cài đặt'], ['sao_luu', '💾 Sao lưu D1'],
+        ['bao_cao_benh', '🦠 BC Bệnh (TT 54)'], ['phan_giuong', '🛏️ Sửa P.giường'], ['may_moc', '🩺 QL Máy móc'],
+        ['thong_bao', '📢 Thông báo'], ['phep', '🏖️ Phép năm/Duyệt'], ['nhan_vien', '👥 Nhân viên'],
+        ['danh_muc', '🏷️ Danh mục'], ['cai_dat', '⚙️ Cài đặt'], ['sao_luu', '💾 Sao lưu D1'],
     ];
     const QUYEN = [...QUYEN_BASIC, ...QUYEN_ADMIN];
 
@@ -10841,25 +10953,28 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
               </div>
               <div style="font-size:0.75rem; margin-bottom:6px;"><b>Gán nhân viên:</b>
                 <select class="acc-nv emp-in" style="margin:4px 0 0; width:100%;">${nvOptions(a.nhanVien || '')}</select></div>
-              ${a.role === 'admin'
-                ? `<div style="font-size:0.74rem; margin-bottom:6px; background:#fefce8; border:1px solid #fde047; color:#854d0e; border-radius:6px; padding:5px 7px; font-weight:700;">👑 Admin mặc định có toàn bộ tất cả các quyền (11 quyền quản trị &amp; nghiệp vụ + Xếp lịch BS &amp; ĐD + Quản lý tài khoản)</div>`
-                : `<div style="font-size:0.73rem; margin-bottom:5px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:5px 6px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:4px;">
-                      <b style="color:#334155;">Quyền cơ bản:</b>
-                      <span style="display:inline-flex; gap:4px;">
-                        <button type="button" data-qpreset="basic" style="border:1px solid #cbd5e1; background:#fff; color:#475569; border-radius:4px; padding:1px 6px; font-size:0.68rem; font-weight:700; cursor:pointer;">Cơ bản</button>
-                        <button type="button" data-qpreset="all" style="border:1px solid #93c5fd; background:#eff6ff; color:#1d4ed8; border-radius:4px; padding:1px 6px; font-size:0.68rem; font-weight:700; cursor:pointer;">Chọn hết</button>
-                      </span>
-                    </div>
-                    <div style="display:flex; flex-wrap:wrap; gap:3px 8px; margin-bottom:5px;">${QUYEN_BASIC.map(([k, lb]) => `<label style="white-space:nowrap; cursor:pointer;"><input type="checkbox" class="acc-q" data-q="${k}" ${(a.quyen || '').split(',').includes(k) ? 'checked' : ''}> ${lb}</label>`).join('')}</div>
-                    <div style="border-top:1px dashed #cbd5e1; padding-top:4px; margin-top:2px;">
-                      <b style="color:#0f766e; display:block; margin-bottom:3px;">Ủy quyền quản trị:</b>
-                      <div style="display:flex; flex-wrap:wrap; gap:3px 8px;">${QUYEN_ADMIN.map(([k, lb]) => `<label style="white-space:nowrap; cursor:pointer;"><input type="checkbox" class="acc-q" data-q="${k}" ${(a.quyen || '').split(',').includes(k) ? 'checked' : ''}> ${lb}</label>`).join('')}</div>
-                    </div>
+              <div class="acc-admin-note" style="${a.role === 'admin' ? '' : 'display:none; '}font-size:0.74rem; margin-bottom:6px; background:#fefce8; border:1px solid #fde047; color:#854d0e; border-radius:6px; padding:5px 7px; font-weight:700;">👑 Admin mặc định có toàn bộ tất cả các quyền (23 quyền nút chức năng &amp; quản trị + Xếp lịch BS &amp; ĐD + Quản lý tài khoản)</div>
+              <div class="acc-nv-perms" style="${a.role === 'admin' ? 'display:none; ' : ''}">
+                <div style="font-size:0.73rem; margin-bottom:5px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:5px 6px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:4px;">
+                    <b style="color:#334155;">Nút chức năng &amp; cơ bản:</b>
+                    <span style="display:inline-flex; gap:3px; flex-wrap:wrap;">
+                      <button type="button" data-qpreset="min" style="border:1px solid #cbd5e1; background:#fff; color:#475569; border-radius:4px; padding:1px 5px; font-size:0.65rem; font-weight:700; cursor:pointer;">Tối giản</button>
+                      <button type="button" data-qpreset="basic" style="border:1px solid #a7f3d0; background:#ecfdf5; color:#047857; border-radius:4px; padding:1px 5px; font-size:0.65rem; font-weight:700; cursor:pointer;">Cơ bản</button>
+                      <button type="button" data-qpreset="all" style="border:1px solid #93c5fd; background:#eff6ff; color:#1d4ed8; border-radius:4px; padding:1px 5px; font-size:0.65rem; font-weight:700; cursor:pointer;">Chọn hết</button>
+                      <button type="button" data-qpreset="none" style="border:1px solid #fecaca; background:#fef2f2; color:#b91c1c; border-radius:4px; padding:1px 5px; font-size:0.65rem; font-weight:700; cursor:pointer;">Bỏ hết</button>
+                    </span>
                   </div>
-                  <div style="font-size:0.74rem; margin-bottom:6px;"><b>Quyền xếp lịch trực:</b>
-                    <label style="margin-left:6px; cursor:pointer;"><input type="checkbox" class="acc-bs" ${has('BS') ? 'checked' : ''}> Bác sĩ</label>
-                    <label style="margin-left:6px; cursor:pointer;"><input type="checkbox" class="acc-dd" ${has('DD') ? 'checked' : ''}> Điều dưỡng</label></div>`}
+                  <div style="display:flex; flex-wrap:wrap; gap:3px 8px; margin-bottom:5px;">${QUYEN_BASIC.map(([k, lb]) => `<label style="white-space:nowrap; cursor:pointer;"><input type="checkbox" class="acc-q" data-q="${k}" ${a.role === 'admin' || (a.quyen || '').split(',').includes(k) ? 'checked' : ''}> ${lb}</label>`).join('')}</div>
+                  <div style="border-top:1px dashed #cbd5e1; padding-top:4px; margin-top:2px;">
+                    <b style="color:#0f766e; display:block; margin-bottom:3px;">Ủy quyền quản trị:</b>
+                    <div style="display:flex; flex-wrap:wrap; gap:3px 8px;">${QUYEN_ADMIN.map(([k, lb]) => `<label style="white-space:nowrap; cursor:pointer;"><input type="checkbox" class="acc-q" data-q="${k}" ${a.role !== 'admin' && (a.quyen || '').split(',').includes(k) ? 'checked' : ''}> ${lb}</label>`).join('')}</div>
+                  </div>
+                </div>
+                <div style="font-size:0.74rem; margin-bottom:6px;"><b>Quyền xếp lịch trực:</b>
+                  <label style="margin-left:6px; cursor:pointer;"><input type="checkbox" class="acc-bs" ${a.role !== 'admin' && has('BS') ? 'checked' : ''}> Bác sĩ</label>
+                  <label style="margin-left:6px; cursor:pointer;"><input type="checkbox" class="acc-dd" ${a.role !== 'admin' && has('DD') ? 'checked' : ''}> Điều dưỡng</label></div>
+              </div>
               <div style="display:flex; gap:6px;">
                 <button type="button" data-act="save" class="btn btn-green" style="flex:1; padding:4px; font-size:0.75rem; background:#7c3aed;">💾 Lưu</button>
                 <button type="button" data-act="pw" class="btn btn-green" style="flex:1; padding:4px; font-size:0.75rem; background:#d97706;" ${self ? 'disabled' : ''}>🔑 Đặt lại MK</button>
@@ -10886,7 +11001,16 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         if (b) { b.style.display = n ? '' : 'none'; b.textContent = '💾 Lưu tất cả (' + n + ')'; }
     }
     $('accListBox')?.addEventListener('input', e => { const c = e.target.closest('.acc-card'); if (c) markDirty(c, true); });
-    $('accListBox')?.addEventListener('change', e => { const c = e.target.closest('.acc-card'); if (c) markDirty(c, true); });
+    $('accListBox')?.addEventListener('change', e => {
+        const c = e.target.closest('.acc-card'); if (!c) return;
+        if (e.target.classList.contains('acc-role')) {
+            const isAdm = e.target.value === 'admin';
+            const an = c.querySelector('.acc-admin-note'), np = c.querySelector('.acc-nv-perms');
+            if (an) an.style.display = isAdm ? '' : 'none';
+            if (np) np.style.display = isAdm ? 'none' : '';
+        }
+        markDirty(c, true);
+    });
     $('btnAccSaveAll')?.addEventListener('click', async function () {
         const cards = [...document.querySelectorAll('#accListBox .acc-card[data-dirty="1"]')]; if (!cards.length) return;
         const items = cards.map(c => collect(c, list[+c.dataset.i]));
@@ -10919,10 +11043,16 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         const qp = e.target.closest('button[data-qpreset]');
         if (qp) {
             const card = qp.closest('.acc-card'); if (!card) return;
-            const allOn = qp.dataset.qpreset === 'all';
+            const mode = qp.dataset.qpreset;
             const basicSet = new Set(QUYEN_BASIC.map(x => x[0]));
-            card.querySelectorAll('.acc-q').forEach(cb => { cb.checked = allOn || basicSet.has(cb.dataset.q); });
-            card.querySelectorAll('.acc-bs, .acc-dd').forEach(cb => { cb.checked = allOn; });
+            const minSet = new Set(MIN_QUYEN_KEYS);
+            card.querySelectorAll('.acc-q').forEach(cb => {
+                if (mode === 'all') cb.checked = true;
+                else if (mode === 'none') cb.checked = false;
+                else if (mode === 'min') cb.checked = minSet.has(cb.dataset.q);
+                else cb.checked = basicSet.has(cb.dataset.q);
+            });
+            card.querySelectorAll('.acc-bs, .acc-dd').forEach(cb => { cb.checked = (mode === 'all'); });
             markDirty(card, true);
             return;
         }
@@ -11064,6 +11194,22 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     }
     $('baSelAll')?.addEventListener('click', () => baSelectBy(() => true));
     $('baSelNone')?.addEventListener('click', () => baSelectBy(() => false));
+    const baSetPermPreset = (mode) => {
+        const basicSet = new Set(QUYEN_BASIC.map(x => x[0]));
+        const minSet = new Set(MIN_QUYEN_KEYS);
+        document.querySelectorAll('#bulkAccModal .ba-q').forEach(cb => {
+            if (mode === 'all') cb.checked = true;
+            else if (mode === 'none') cb.checked = false;
+            else if (mode === 'min') cb.checked = minSet.has(cb.dataset.q);
+            else cb.checked = basicSet.has(cb.dataset.q);
+        });
+        if ($('baXlBs')) $('baXlBs').checked = (mode === 'all');
+        if ($('baXlDd')) $('baXlDd').checked = (mode === 'all');
+    };
+    $('baPresetMin')?.addEventListener('click', () => baSetPermPreset('min'));
+    $('baPresetBasic')?.addEventListener('click', () => baSetPermPreset('basic'));
+    $('baPresetAll')?.addEventListener('click', () => baSetPermPreset('all'));
+    $('baPresetNone')?.addEventListener('click', () => baSetPermPreset('none'));
     $('baSelBs')?.addEventListener('click', () => baSelectBy(tr => tr.dataset.grp === 'BS'));
     $('baSelDd')?.addEventListener('click', () => baSelectBy(tr => tr.dataset.grp === 'DD'));
     $('baSelHl')?.addEventListener('click', () => baSelectBy(tr => tr.dataset.grp === 'HL'));
@@ -13053,7 +13199,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     say('⏳ Đang tải dữ liệu trang thiết bị...');
     const params = { user: loggedUser || '', token: loggedToken || '' };
     if (thangLog) params.thang = thangLog;
-    const r = await apiFetch('GET', 'tb_list', params);
+    const r = await apiFetch('POST', 'tb_list', params);
     if (!r || !r.success) { say('⚠️ ' + ((r && r.message) || 'Không tải được dữ liệu máy móc.'), true); return; }
     state.list = r.list || []; state.logs = r.logs || []; state.repairs = r.repairs || []; state.transfers = r.transfers || []; state.inventories = r.inventories || [];
     state.customFields = Array.isArray(r.customFields) ? r.customFields : DEF_FIELDS.slice();
@@ -13954,7 +14100,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
       document.body.appendChild(f);
       const d = f.contentWindow.document; d.open(); d.write(docHtml); d.close();
-      setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 3000); }, 350);
+      setTimeout(() => { const rm = () => { try { f.remove(); } catch (e) {} }; try { f.contentWindow.addEventListener('afterprint', rm, { once: true }); } catch (e) {} f.contentWindow.focus(); f.contentWindow.print(); setTimeout(rm, 60000); }, 350);
     }
   });
 
@@ -13970,6 +14116,10 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     if (!kind || !val) return;
 
     const ld = $('appLoading'); if (ld) ld.style.display = 'none';
+    if (isLoggedIn() && !hasPerm('xem_may_moc') && !hasPerm('may_moc')) {
+      alert('🔒 Tài khoản của bạn chưa được cấp quyền sử dụng mục Máy móc & Thiết bị.');
+      return;
+    }
     $('eqModal').style.display = 'flex';
     await loadAll();
     if (kind === 'tab') {
@@ -15302,7 +15452,7 @@ window.makeQrImgSrc = function (text, pxSize) {
     f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
     document.body.appendChild(f);
     const d = f.contentWindow.document; d.open(); d.write(html); d.close();
-    setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 3000); }, 350);
+    setTimeout(() => { const rm = () => { try { f.remove(); } catch (e) {} }; try { f.contentWindow.addEventListener('afterprint', rm, { once: true }); } catch (e) {} f.contentWindow.focus(); f.contentWindow.print(); setTimeout(rm, 60000); }, 350);
   }
 
   window.ndOpenPrint = function (job) {
@@ -15679,7 +15829,7 @@ window.makeQrImgSrc = function (text, pxSize) {
     try {
       for (let ti = 0; ti < picked.length; ti++) {
         const tName = picked[ti];
-        const rows = rstParsed.tables[tName] || [];
+        const rows = tName === 'accounts' ? (rstParsed.tables[tName] || []).slice().sort((a, b) => (String(b && b.role || '').toLowerCase() === 'admin' ? 1 : 0) - (String(a && a.role || '').toLowerCase() === 'admin' ? 1 : 0)) : (rstParsed.tables[tName] || []);
         const totalChunks = Math.max(1, Math.ceil(rows.length / CHUNK_SIZE));
         for (let ci = 0; ci < totalChunks; ci++) {
           const part = rows.slice(ci * CHUNK_SIZE, (ci + 1) * CHUNK_SIZE);
@@ -15980,6 +16130,9 @@ window.makeQrImgSrc = function (text, pxSize) {
           localStorage.setItem('holidays', JSON.stringify(hlRes.holidays));
           if (ngayInput && ngayInput.value) updateDateDisplay(ngayInput.value);
         }
+        monthTrucCache = {}; monthDataCache = {};
+        if (typeof bcMonthCache === 'object' && bcMonthCache) Object.keys(bcMonthCache).forEach(k => delete bcMonthCache[k]);
+        if (typeof loadDay === 'function' && ngayInput && ngayInput.value) loadDay(ngayInput.value);
         loadHl();
       }
     } catch (e) { say('❌ Lỗi: ' + e.message, false); }
@@ -16092,6 +16245,16 @@ window.makeQrImgSrc = function (text, pxSize) {
   const $ = (id) => document.getElementById(id);
   let loaded = false;
   function openBcbModal() {
+    if (!isLoggedIn()) {
+      const t = $('loginModalTitle'); if (t) t.textContent = '👤 Đăng nhập để dùng Báo cáo bệnh (TT 54)';
+      if ($('lgMsg')) $('lgMsg').textContent = '';
+      if ($('loginModal')) $('loginModal').style.display = 'flex';
+      return;
+    }
+    if (!hasPerm('bao_cao_benh')) {
+      alert('🔒 Tài khoản của bạn chưa được cấp quyền Báo cáo trường hợp bệnh (TT 54). Liên hệ Admin để được phân quyền.');
+      return;
+    }
     const modal = $('bcbModal'), fr = $('bcbFrame');
     if (!modal || !fr) return;
     if (!loaded) {
@@ -16189,6 +16352,10 @@ window.makeQrImgSrc = function (text, pxSize) {
   const $ = (id) => document.getElementById(id);
   let loaded = false;
   function openCcddModal(section) {
+    if (isLoggedIn() && !hasPerm('cong_cu_dd')) {
+      alert('🔒 Tài khoản của bạn chưa được cấp quyền sử dụng Công cụ tính toán tra cứu. Liên hệ Admin để được phân quyền.');
+      return;
+    }
     const modal = $('ccddModal'), fr = $('ccddFrame'), ld = $('ccddLoading');
     if (!modal || !fr) return;
     const hash = section ? ('#' + String(section).replace(/^#/, '')) : '';
@@ -16358,7 +16525,7 @@ window.makeQrImgSrc = function (text, pxSize) {
     const grps = new Map();
     r.list.forEach((x) => {
       if (!x || !x.grp) return;
-      if (!grps.has(x.grp)) grps.set(x.grp, { grp: x.grp, ten: x.ten || '', st: x.trang_thai || 'cho', by: x.nguoi_gui || '', xl: x.nguoi_xl || '', xlAt: x.xl_luc || '', lydo: x.ly_do_tc || '', segs: [] });
+      if (!grps.has(x.grp)) grps.set(x.grp, { grp: x.grp, ten: x.ten || '', st: x.st || x.trang_thai || 'cho', by: x.by || x.nguoi_gui || '', xl: x.xlBy || x.nguoi_xl || '', xlAt: x.xlAt || x.xl_luc || '', lydo: x.lyDoTC || x.ly_do_tc || '', segs: [] });
       grps.get(x.grp).segs.push(x);
     });
     const pending = [...grps.values()].filter((g) => g.st === 'cho');
@@ -16476,7 +16643,7 @@ window.makeQrImgSrc = function (text, pxSize) {
 
   function hasBlockingModalOpen() {
     if ($('ntfOverlay')?.classList.contains('on')) return true;
-    const ids = ['loginModal', 'keyModal', 'adminPanelModal', 'eqModal', 'bcbModal', 'ccddModal', 'xepLichModal', 'lichTrucModal', 'pwaHelpModal'];
+    const ids = ['loginModal', 'keyModal', 'adminPanelModal', 'eqModal', 'bcbModal', 'ccddModal', 'xepLichModal', 'lichTrucModal', 'monthViewModal', 'phanGiuongNgayModal', 'baoCaoModal', 'gbReportModal', 'ndPrintModal', 'pwaHelpModal'];
     return ids.some((id) => {
       const el = $(id);
       return el && el.style.display && el.style.display !== 'none';
@@ -16601,5 +16768,187 @@ window.makeQrImgSrc = function (text, pxSize) {
   maybeShowFirstRunPopup();
 })();
 </script>
+<style id="modalTopXStyle">
+.print-modal, .limit-popup { position: relative; }
+.modal-x-btn {
+  width: 30px; height: 30px; padding: 0 !important;
+  border-radius: 50%; border: 1.5px solid #cbd5e1;
+  background: rgba(255,255,255,.96); color: #475569;
+  font-size: .92rem; font-weight: 800; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(15,23,42,.12);
+  transition: background .15s, color .15s, border-color .15s, transform .1s;
+}
+.modal-x-btn:hover { background: #fee2e2; color: #dc2626; border-color: #fca5a5; }
+.modal-x-btn:active { transform: scale(.94); }
+.modal-x-sticky {
+  position: sticky; top: 0; align-self: flex-end;
+  margin: -4px -6px -26px 0; z-index: 60;
+}
+.limit-popup > .modal-x-abs {
+  position: absolute; top: 8px; right: 8px; z-index: 60;
+}
+.print-modal.has-top-x-sticky > h3:first-of-type {
+  padding-left: 34px; padding-right: 34px;
+}
+.modal-bottom-close-hidden { display: none !important; }
+.modal-actions-empty { display: none !important; }
+@media (max-width: 600px) {
+  .modal-x-btn { width: 32px; height: 32px; font-size: .96rem; }
+  .modal-x-sticky { margin: -2px -2px -28px 0; }
+}
+</style>
+
+<script>
+// ================= NÚT ✖ ĐÓNG Ở GÓC TRÊN CÙNG CHO TẤT CẢ CÁC BẢNG / HỘP THOẠI =================
+(function () {
+  const isStandaloneLT = new URLSearchParams(location.search).get('view') === 'lichtruc';
+
+  const INLINE_TARGETS = {
+    xepLichModal: '.xl-head-acts',
+    eqModal: '.eq-head > div',
+    bulkAccModal: '.ba-modal > div:first-child',
+  };
+
+  const CLOSE_BTN_BY_MODAL = {
+    loginModal: 'btnCloseLoginModal',
+    bulkAccModal: 'btnCloseBulkAcc',
+    phanGiuongNgayModal: 'btnPhanGiuongNgayClose',
+    phanGiuongThangModal: 'btnPhanGiuongThangClose',
+    lichTrucModal: 'btnLichTrucClose',
+    xepLichModal: 'xlClose',
+    gpModal: 'gpClose',
+    xlDnModal: 'xlDnClose',
+    nhatKyModal: 'btnNkClose',
+    exportMonthModal: 'btnExportMonthCancel',
+    tbModal: 'tbClose',
+    baoCaoModal: 'btnBcClose',
+    gbReportModal: 'btnGbrClose',
+    exportTrucModal: 'btnExportTrucCancel',
+    printModal: 'btnPrintCancel',
+    buDetailModal: 'btnBuDetClose',
+    eqModal: 'eqClose',
+    eqViewModal: 'eqViewClose',
+    eqFormModal: 'eqFCancel',
+    eqAssignModal: 'eqAssignCancel',
+    eqReturnModal: 'eqRetCancel',
+    eqKkSessionModal: 'eqKkFCancel',
+    eqTransferModal: 'eqDcCancel',
+    eqRepairModal: 'eqScCancel',
+    eqFieldsModal: 'eqFieldsCancel',
+    eqLogModal: 'eqLCancel',
+    eqImportModal: 'eqImpCancel',
+    eqQrModal: 'eqQrClose',
+    ndPrintModal: 'ndCancel',
+    pwaHelpModal: 'btnPwaHelpClose',
+  };
+
+  const ALREADY_HAS_TOP_X = new Set([
+    'xlDnModal', 'gbReportModal', 'monthViewModal', 'buDetailModal',
+    'bcbModal', 'ccddModal', 'pwaWelcomeModal',
+  ]);
+
+  function findBottomCloseBtn(overlay, modalId) {
+    const knownId = CLOSE_BTN_BY_MODAL[modalId];
+    if (knownId) {
+      const b = document.getElementById(knownId);
+      if (b && overlay.contains(b)) return b;
+    }
+    const actions = overlay.querySelector('.print-modal-actions');
+    if (actions) {
+      const btns = [...actions.querySelectorAll('button')];
+      const match = btns.find((b) => /^(đóng|hủy|đã hiểu)$/i.test(String(b.textContent || '').trim()));
+      if (match) return match;
+    }
+    const lp = overlay.querySelector('.limit-popup');
+    if (lp) {
+      const b = lp.querySelector('button');
+      if (b && /^(đã hiểu|đóng|tuyệt vời)$/i.test(String(b.textContent || '').trim())) return b;
+    }
+    return null;
+  }
+
+  function hideEmptyActionsBar(overlay) {
+    overlay.querySelectorAll('.print-modal-actions').forEach((bar) => {
+      const visibleBtns = [...bar.querySelectorAll('button, a')].filter((el) => {
+        if (el.closest('.modal-bottom-close-hidden')) return false;
+        if (el.classList.contains('modal-bottom-close-hidden')) return false;
+        return true;
+      });
+      if (visibleBtns.length === 0) bar.classList.add('modal-actions-empty');
+    });
+  }
+
+  function triggerModalClose(overlay, bottomBtn) {
+    if (bottomBtn) {
+      bottomBtn.click();
+      return;
+    }
+    overlay.style.display = 'none';
+  }
+
+  function enhanceAllModals() {
+    document.querySelectorAll('.print-modal-overlay').forEach((overlay) => {
+      const modalId = overlay.id || '';
+      if (isStandaloneLT && modalId === 'lichTrucModal') return;
+      const box = overlay.querySelector('.print-modal, .limit-popup');
+      if (!box) return;
+      const bottomBtn = findBottomCloseBtn(overlay, modalId);
+
+      // Ẩn nút Đóng/Hủy ở dưới cùng (giữ nguyên trong DOM để bảo toàn mọi sự kiện đóng cũ)
+      if (bottomBtn && !['limitModal', 'successPopup'].includes(modalId)) {
+        bottomBtn.classList.add('modal-bottom-close-hidden');
+        hideEmptyActionsBar(overlay);
+      }
+
+      if (ALREADY_HAS_TOP_X.has(modalId) || box.querySelector('.modal-x-btn')) return;
+
+      const xBtn = document.createElement('button');
+      xBtn.type = 'button';
+      xBtn.textContent = '✖';
+      xBtn.title = 'Đóng bảng này (Esc)';
+      xBtn.setAttribute('aria-label', 'Đóng');
+      xBtn.setAttribute('data-html2canvas-ignore', 'true');
+      xBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        triggerModalClose(overlay, bottomBtn);
+      });
+
+      const inlineSel = INLINE_TARGETS[modalId];
+      const inlineHost = inlineSel ? box.querySelector(inlineSel) : null;
+      if (inlineHost) {
+        xBtn.className = 'modal-x-btn modal-x-inline';
+        inlineHost.appendChild(xBtn);
+      } else if (box.classList.contains('limit-popup')) {
+        xBtn.className = 'modal-x-btn modal-x-abs';
+        box.insertBefore(xBtn, box.firstChild);
+      } else {
+        xBtn.className = 'modal-x-btn modal-x-sticky';
+        box.classList.add('has-top-x-sticky');
+        box.insertBefore(xBtn, box.firstChild);
+      }
+    });
+  }
+
+  enhanceAllModals();
+
+  // Nhấn phím Esc để đóng nhanh bảng đang mở ở lớp trên cùng
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const openList = [...document.querySelectorAll('.print-modal-overlay')].filter((ov) => {
+      if (isStandaloneLT && ov.id === 'lichTrucModal') return false;
+      const st = getComputedStyle(ov);
+      return st.display !== 'none' && st.visibility !== 'hidden';
+    });
+    if (!openList.length) return;
+    openList.sort((a, b) => (parseInt(getComputedStyle(b).zIndex, 10) || 0) - (parseInt(getComputedStyle(a).zIndex, 10) || 0));
+    const topOv = openList[0];
+    const xBtn = topOv.querySelector('.modal-x-btn, #xlDnCloseTop, #btnGbrCloseTop, #mvCloseTop, #btnBuDetCloseTop, #bcbBtnClose, #ccddBtnClose, #pwaWelcomeX');
+    if (xBtn) xBtn.click();
+  });
+})();
+</script>
+
 </body>
 </html>

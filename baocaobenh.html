@@ -95,7 +95,7 @@ button:focus-visible{outline:3px solid #f5a623;outline-offset:2px}
 @media(min-width:761px){.stick .bar .btns{justify-content:flex-start;flex-wrap:nowrap}.stick .bar .btns .menu{right:auto;left:auto;margin-left:0}.stick .bar .btns button{padding:7px 11px;font-size:13.5px}.stick .bar{justify-content:flex-start}}
 @media print{body{background:#fff;color:#000}.bar,.hint{display:none}:root{--paper:#fff;--ink:#000;--line:#000;--field:transparent}input,textarea{border-bottom:1px dotted #000}.wrap{padding:0}}
 dialog{max-width:min(560px,94vw);border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;padding:14px 16px;font:14px system-ui,sans-serif}
-dialog::backdrop{background:rgba(0,0,0,.4)}dialog h3{margin:0 0 8px}dialog details{margin:8px 0}dialog ol{padding-left:18px;margin:6px 0}
+dialog::backdrop{background:rgba(0,0,0,.4)}dialog{position:relative}dialog h3{margin:0 0 8px;padding-right:34px}.dlg-x{position:sticky;top:0;float:right;margin:-4px -4px 0 6px;z-index:5;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;font-size:15px;font-weight:800;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.dlg-x:hover{background:#fee2e2;color:#dc2626;border-color:#fca5a5}dialog details{margin:8px 0}dialog ol{padding-left:18px;margin:6px 0}
 @media print{dialog{display:none}.noprint{display:none!important}}
 .selbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}.selbar .sm{margin-right:auto}
 #lst button:disabled{opacity:.45;cursor:not-allowed}#lst input[type=checkbox]{width:20px;height:20px}
@@ -222,13 +222,13 @@ p.sm{margin:4px 0 0}
 <input type="file" id="imp" accept=".xlsx,.xls,.csv" hidden>
 <div id="msg" class="msg" role="status"></div>
 </div>
-<dialog id="lst" style="max-width:min(780px,96vw);width:96vw"><h3>Danh sách hồ sơ đã nhập</h3>
+<dialog id="lst" style="max-width:min(780px,96vw);width:96vw"><button type="button" class="dlg-x" onclick="$('lst').close()" title="Đóng">✖</button><h3>Danh sách hồ sơ đã nhập</h3>
 <div style="display:flex;gap:6px;flex-wrap:wrap"><input type="text" id="lq" placeholder="Tìm theo họ tên, mã bệnh nhân, bệnh…" oninput="renderList()" style="flex:1 1 220px;width:auto"><select id="ld" onchange="renderList()" aria-label="Lọc theo ngày nhập"><option value="">Tất cả ngày nhập</option></select><select id="lg" onchange="renderList()" aria-label="Lọc theo trạng thái gửi"><option value="">Tất cả trạng thái</option><option value="0">Chưa gửi</option><option value="1">Đã gửi</option></select></div>
 <div class="selbar"><span class="sm">Đã chọn <b id="sc">0</b> hồ sơ</span>
 <button class="alt" id="bs" onclick="batchSend()">✉ Gửi đã chọn</button><button class="alt" id="bp" onclick="batchPrint()">🖨 In đã chọn</button><button class="alt" id="bx" onclick="batchXls()">⬇ Excel đã chọn</button><button class="alt" id="bw" onclick="batchWord()">⬇ Word đã chọn</button><button class="alt" id="bf" onclick="batchPdf()">⬇ PDF đã chọn</button><button class="alt" id="bz" onclick="batchPdfEach()" title="Mỗi hồ sơ một file PDF: Họ tên_Năm sinh_STT (tải lần lượt từng file)">⬇ PDF từng file</button><button class="alt" id="bzz" onclick="batchPdfEach(true)" title="Mỗi hồ sơ một file PDF, gói trong 1 file ZIP – tải một lần, không bị trình duyệt chặn">⬇ PDF từng file (ZIP)</button></div>
 <p class="sm" id="st" style="margin:8px 0 0;font-weight:bold"></p><div style="max-height:56vh;overflow:auto;margin-top:4px"><table id="lt"></table></div>
-<p class="sm" id="lmsg" style="min-height:1.3em;font-weight:bold"></p><p class="sm" id="ln"></p><div style="text-align:right"><button onclick="$('lst').close()">Đóng</button></div></dialog>
-<dialog id="gsd" style="max-width:min(600px,96vw);width:96vw"><h3>Nhập từ Google Sheet</h3>
+<p class="sm" id="lmsg" style="min-height:1.3em;font-weight:bold"></p><p class="sm" id="ln"></p></dialog>
+<dialog id="gsd" style="max-width:min(600px,96vw);width:96vw"><button type="button" class="dlg-x" onclick="$('gsd').close()" title="Đóng">✖</button><h3>Nhập từ Google Sheet</h3>
 <p class="sm"><b>Cách 1 – Copy & dán (dễ nhất):</b> trong Google Sheet, quét chọn các dòng cần nhập (có hoặc không kèm dòng tiêu đề), nhấn Ctrl+C rồi dán vào ô dưới đây. Các cột phải theo đúng thứ tự của <b>File Excel mẫu</b>.</p>
 <textarea id="gpaste" rows="5" style="height:110px;overflow:auto;resize:vertical" placeholder="Dán dữ liệu vào đây (Ctrl+V)…"></textarea>
 <div style="margin:6px 0 12px"><button onclick="pasteImport()">Nhập dữ liệu đã dán</button></div>
@@ -236,7 +236,7 @@ p.sm{margin:4px 0 0}
 <input type="text" id="glink" placeholder="https://docs.google.com/spreadsheets/d/…/edit#gid=0">
 <div style="margin:6px 0"><button class="alt" onclick="linkImport()">Lấy dữ liệu từ link</button></div>
 <p class="sm"><b>Tạo sheet đúng mẫu:</b> bấm "⬇ File Excel mẫu", mở bằng Google Sheets hoặc Excel – có sẵn các cột đúng thứ tự.</p>
-<div style="text-align:right"><button onclick="$('gsd').close()">Đóng</button></div></dialog>
+</dialog>
 
 <div id="pbatch"></div>
 <div class="ptitle">Biểu mẫu 1 - Báo cáo trường hợp bệnh</div>
@@ -359,7 +359,7 @@ function build(id,list,start,rows){const el=document.getElementById(id);
 build('b24',L24,1,7);build('b48',L48,21,5);
 const ma=document.getElementById('ma');
 for(let i=0;i<10;i++){const e=document.createElement('input');e.type='text';e.maxLength=1;e.inputMode='numeric';e.name='ma'+i;e.setAttribute('form','f');
- e.oninput=()=>{if(e.value&&e.nextElementSibling)e.nextElementSibling.focus()};
+ e.oninput=()=>{e.value=e.value.replace(/\D/g,'').slice(0,1);if(e.value&&e.nextElementSibling)e.nextElementSibling.focus()};
  e.onkeydown=ev=>{if(ev.key==='Backspace'&&!e.value&&e.previousElementSibling)e.previousElementSibling.focus()};
  /* Dán cả mã: lấy các chữ số trong nội dung dán, trải đều vào các ô (đủ 10 số thì luôn điền từ ô đầu) */
  e.addEventListener('paste',ev=>{const t=((ev.clipboardData||window.clipboardData).getData('text')||'').replace(/\D/g,'');if(!t)return;ev.preventDefault();
@@ -394,7 +394,7 @@ const T=v=>String(v??'').trim(),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':
 function msg(t,w){const m=$('msg');m.textContent=t;m.className='msg show'+(w?' warn':'');clearTimeout(msg.t);msg.t=setTimeout(()=>m.className='msg',9000)}
 function getData(){const o={};[...F.elements].forEach(e=>{if(!e.name||/^ma\d$/.test(e.name))return;
  if(e.classList.contains('dt'))o[e.name]=pd(e.value)||'';else if(e.type==='checkbox'){if(e.checked)(o[e.name]=o[e.name]||[]).push(e.value)}else if(e.type==='radio'){if(e.checked)o[e.name]=e.value}else o[e.name]=e.value});
- o.ma=[...Array(10).keys()].map(i=>F.elements['ma'+i].value).join('');return o}
+ o.ma=[...Array(10).keys()].map(i=>F.elements['ma'+i].value).join('').replace(/\D/g,'').slice(0,10);return o}
 function setData(o){F.reset();setTimeout(growAll,0);[...F.elements].forEach(e=>{const n=e.name;if(!n)return;
  if(/^ma\d$/.test(n))e.value=(o.ma||'')[+n[2]]||'';
  else if(e.classList.contains('dt'))e.value=dmy(o[n]);
@@ -599,32 +599,38 @@ async function batchSend(){const L=selRecs();if(!L.length)return;
  const todo=L.filter(r=>!r.gui),skip=L.length-todo.length;
  if(!todo.length){msg('Cả '+L.length+' hồ sơ đã chọn đều đã được đánh dấu ĐÃ GỬI từ trước.',1);return}
  if(!askLoginIfNeeded())return;
- const day=todayISO();todo.forEach(r=>r.gui=day);persist();render();
- const base='Đã đánh dấu ĐÃ GỬI '+todo.length+' hồ sơ ('+dmy(day)+')'+(skip?', bỏ qua '+skip+' hồ sơ đã gửi trước đó':'')+'.';
+ const day=todayISO(),prevGui=todo.map(r=>r.gui||'');
  const syn=todo.filter(r=>r.skey),unsyn=todo.filter(r=>!r.skey);
- msg(base+' Đang cập nhật Cloudflare D1…');
+ msg('Đang cập nhật trạng thái ĐÃ GỬI cho '+todo.length+' hồ sơ lên Cloudflare D1…');
  try{
   if(syn.length){
    const r1=await cfApi('POST','bcb_send',{keys:JSON.stringify(syn.map(r=>r.skey)),gui:day});
-   if(!r1.success){msg(base+' Lỗi cập nhật D1: '+(r1.message||''),1);return}}
+   if(!r1.success){msg('Chưa cập nhật được D1: '+(r1.message||'lỗi máy chủ'),1);return}
+   syn.forEach(r=>r.gui=day)}
   if(unsyn.length){
-   const r2=await cfApi('POST','bcb_save',{records:JSON.stringify(unsyn.map(r=>({...r,_oldKeys:oldKeys(r,dk(r)||('id:'+r.id))})))});
-   if(r2.success&&Array.isArray(r2.keys)){unsyn.forEach((r,i)=>{if(r2.keys[i])r.skey=r2.keys[i].key});persist()}}
+   const r2=await cfApi('POST','bcb_save',{records:JSON.stringify(unsyn.map(r=>({...r,gui:day,_oldKeys:oldKeys(r,dk(r)||('id:'+r.id))})))});
+   if(!r2.success){persist();render();msg('Chưa lưu được '+unsyn.length+' hồ sơ lên D1: '+(r2.message||'lỗi máy chủ'),1);return}
+   const byId=new Map((r2.keys||[]).map(k=>[k.id,k])),byKey=new Map((r2.keys||[]).map(k=>[k.key,k]));
+   unsyn.forEach(r=>{r.gui=day;const k=byId.get(r.id)||byKey.get(dk(r));if(k){r.skey=k.key;delete r._prevKeys}})}
+  persist();render();
+  const base='Đã đánh dấu ĐÃ GỬI '+todo.length+' hồ sơ ('+dmy(day)+')'+(skip?', bỏ qua '+skip+' hồ sơ đã gửi trước đó':'')+'.';
   msg(base+' Đã đồng bộ lên Cloudflare D1.')}
- catch(e){msg(base+' Chưa kết nối được Cloudflare D1: '+e.message,1)}}
+ catch(e){todo.forEach((r,i)=>{if(!r.skey||!r.gui)r.gui=prevGui[i]});persist();render();msg('Chưa kết nối được Cloudflare D1: '+e.message,1)}}
 async function sendRec(id,b){const r=recs.find(x=>x.id===id);if(!r)return;
  if(!askLoginIfNeeded())return;
- const was=!!r.gui,who=r.hoten||r.ma;r.gui=was?'':todayISO();persist();render();
- const base=was?'Đã bỏ đánh dấu gửi của '+who+'.':'Đã đánh dấu '+who+' là ĐÃ GỬI ('+dmy(r.gui)+').';
- msg(base+' Đang cập nhật Cloudflare D1…');
+ const was=!!r.gui,oldGui=r.gui||'',nextGui=was?'':todayISO(),who=r.hoten||r.ma;
+ msg((was?'Đang bỏ đánh dấu gửi của ':'Đang đánh dấu ĐÃ GỬI cho ')+who+' trên Cloudflare D1…');
  try{
   const res=r.skey
-   ?await cfApi('POST','bcb_send',{key:r.skey,gui:r.gui})
-   :await cfApi('POST','bcb_save',{record:JSON.stringify({...r,_oldKeys:oldKeys(r,dk(r)||('id:'+r.id))}),preserve_gui:'0'});
-  if(!res.success){msg(base+' Chưa lưu được lên D1: '+(res.message||''),1);return}
-  if(!r.skey&&res.keys&&res.keys[0]){r.skey=res.keys[0].key;persist()}
+   ?await cfApi('POST','bcb_send',{key:r.skey,gui:nextGui})
+   :await cfApi('POST','bcb_save',{record:JSON.stringify({...r,gui:nextGui,_oldKeys:oldKeys(r,dk(r)||('id:'+r.id))}),preserve_gui:'0'});
+  if(!res.success){msg('Chưa cập nhật được lên D1: '+(res.message||'lỗi máy chủ'),1);return}
+  r.gui=nextGui;
+  if(!r.skey&&res.keys&&res.keys[0]){r.skey=res.keys[0].key;delete r._prevKeys}
+  persist();render();
+  const base=was?'Đã bỏ đánh dấu gửi của '+who+'.':'Đã đánh dấu '+who+' là ĐÃ GỬI ('+dmy(r.gui)+').';
   msg(base+' Đã đồng bộ lên Cloudflare D1.')}
- catch(e){msg(base+' Không kết nối được Cloudflare D1.',1)}}
+ catch(e){r.gui=oldGui;msg('Không kết nối được Cloudflare D1.',1)}}
 function openList(){$('lq').value='';renderList();$('lst').showModal()}
 function listOpen(id){$('lst').close();openRec(id)}
 function listPrint(id){$('lst').close();document.body.classList.remove('batch');openRec(id);setTimeout(()=>{growAll();window.print()},300)}
@@ -803,7 +809,7 @@ async function autoImport(t,w){
    const j=await cfApi('POST','bcb_save',{records:JSON.stringify(payload)});
    if(!j.success){err=j.message||'Lỗi lưu D1';break}
    ok=Math.min(i+100,L.length);sa+=j.added||0;su+=j.updated||0;
-   part.forEach((d,idx)=>{d.skey=(j.keys&&j.keys[idx]&&j.keys[idx].key)||dk(d)})}
+   const byKey=new Map((j.keys||[]).map(k=>[k.key,k])),byId=new Map((j.keys||[]).map(k=>[k.id,k]));part.forEach(d=>{const k=byKey.get(dk(d))||byId.get(d.id);if(k){d.skey=k.key;if(k.id)d.id=k.id;delete d._prevKeys}})}
   catch(e){err='không kết nối được Cloudflare D1';break}}
  persist();render();
  if(err)msg(base+` Đã lưu ${ok}/${L.length} hồ sơ lên D1; dừng vì lỗi: ${err}.`,1);
@@ -859,6 +865,7 @@ function parseDSV(t,d){const rows=[];let r=[],c='',q=false;t=t.replace(/\r\n?/g,
 async function loadDrive(auto){
  const a=getAuth();
  if(!a.user||!a.token){
+  if(recs.length){recs=[];cur=null;persist();render()}
   if(auto)msg('🔒 Đăng nhập tài khoản Chấm công để tải & lưu danh sách báo cáo bệnh trên Cloudflare D1.',1);
   else askLoginIfNeeded();
   return false}
