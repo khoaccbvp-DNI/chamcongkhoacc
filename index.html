@@ -300,11 +300,19 @@
         .pinned-tool-btn { padding:6px 10px; border-radius:8px; font-size:.76rem; font-weight:800; border:1.5px solid #cbd5e1; background:#f8fafc; color:#1e293b; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:4px; transition:filter .14s, transform .1s; }
         .pinned-tool-btn:hover { filter:brightness(.95); }
         .pinned-tool-btn:active { transform:scale(.96); }
-        .pin-cfg-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:5px; }
-        .pin-chk-lbl { display:flex; align-items:center; gap:5px; padding:4px 7px; border:1px solid #e2e8f0; border-radius:7px; background:#f8fafc; font-size:.74rem; font-weight:700; color:#0f172a; cursor:pointer; user-select:none; }
-        .pin-chk-lbl.on { background:#eff6ff; border-color:#93c5fd; color:#1d4ed8; }
+        .main-quick-bar { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:0 0 8px; padding:7px 9px; background:#fff; border:1px solid var(--border); border-radius:10px; box-shadow:0 1px 3px rgba(15,23,42,.05); }
+        .main-quick-bar:empty { display:none; }
+        .main-quick-bar .pinned-tool-btn { padding:6px 11px; font-size:.78rem; }
+        .pin-cfg-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:5px; max-height:290px; overflow-y:auto; padding-right:2px; }
+        .pin-row { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:4px 8px; border:1px solid #e2e8f0; border-radius:7px; background:#fff; font-size:.74rem; font-weight:700; color:#0f172a; }
+        .pin-row.on { background:#f0f9ff; border-color:#7dd3fc; }
+        .pin-row-lbl { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .pin-row-chks { display:inline-flex; align-items:center; gap:7px; flex-shrink:0; }
+        .pin-row-chks label { display:inline-flex; align-items:center; gap:3px; cursor:pointer; font-size:.7rem; font-weight:700; color:#334155; white-space:nowrap; user-select:none; padding:1px 5px; border-radius:5px; background:#f1f5f9; }
+        .pin-row-chks label.on-m { background:#dbeafe; color:#1d4ed8; }
+        .pin-row-chks label.on-f { background:#ccfbf1; color:#0f766e; }
         .lunar-tag { font-size:.77rem; font-weight:700; color:#e0f2fe; opacity:.95; margin-left:4px; white-space:nowrap; }
-        @media (max-width: 860px) { .pin-cfg-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 720px) { .pin-cfg-grid { grid-template-columns:1fr; } .main-quick-bar { flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; } .main-quick-bar::-webkit-scrollbar { display:none; } }
         @media (max-width: 640px) {
             .save-bar .pinned-tools-bar { order:5; flex:1 0 100%; flex-wrap:nowrap; overflow-x:auto; padding-top:3px; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
             .save-bar .pinned-tools-bar::-webkit-scrollbar { display:none; }
@@ -767,6 +775,7 @@
 <div id="remindBar" class="remind-bar" style="display:none;"></div>
 <div id="pwaBanner" class="pwa-banner" role="region" aria-label="Cài đặt ứng dụng"><img src="./icons/icon-192.png" alt="" onerror="this.style.display='none'"><div class="pwa-b-txt"><b>📲 Cài lên màn hình chính (Toàn màn hình)</b><span>Mở nhanh không bị thanh địa chỉ che, chấm công &amp; quét QR mượt hơn.</span></div><button type="button" class="pwa-b-btn" id="btnPwaBannerGo">Cài ngay</button><button type="button" class="pwa-b-x" id="btnPwaBannerClose" title="Đóng gợi ý">✖</button></div>
 <div class="main-content">
+<div id="mainQuickToolsBar" class="main-quick-bar" aria-label="Công cụ nhanh trên màn hình chính"></div>
 <details class="gb-panel" id="gbPanel" open>
     <summary>📋 Báo cáo giao ban – Bệnh nhân<span class="gb-truc" id="gbTruc"></span> <span class="gb-sum" id="gbSum"></span></summary>
     <div class="gb-body">
@@ -998,14 +1007,16 @@
             </div>
             <div class="ft-cfg-box" id="adminPinnedBox" style="border-color:#99f6e4; background:#f0fdfa;">
                 <div class="ft-cfg-head" style="border-bottom-color:#ccfbf1;">
-                    <b style="color:#0f766e;">📌 Ghim nút hay dùng từ menu Công cụ ra thanh dưới cùng (áp dụng cho tất cả tài khoản)</b>
+                    <b style="color:#0f766e;">📌 Cài đặt đưa nút từ menu Công cụ ra Màn hình chính &amp; Chân trang (tất cả tài khoản)</b>
                     <span class="ft-cfg-presets">
-                        <button type="button" id="pinPresetCommon">✨ Gợi ý hay dùng</button>
-                        <button type="button" id="pinPresetClear">✖ Bỏ ghim hết</button>
+                        <button type="button" id="pinPresetCommon">✨ Gợi ý chân trang</button>
+                        <button type="button" id="pinPresetAllMain">📱 Chọn hết MH chính</button>
+                        <button type="button" id="pinPresetAllFoot">📌 Chọn hết Chân trang</button>
+                        <button type="button" id="pinPresetClear">✖ Bỏ hết</button>
                     </span>
                 </div>
                 <div class="pin-cfg-grid" id="adminPinnedList"></div>
-                <div style="font-size:.67rem; color:#475569; margin-top:5px;">Các nút được tích sẽ hiển thị sẵn ngay cạnh chữ <b>Công cụ</b> ở thanh dưới cùng cho mọi tài khoản. <b>Nếu tài khoản nào không có quyền sử dụng nút đó (hoặc chưa đăng nhập với nút cần quyền), nút sẽ tự động ẩn.</b> Bấm <b>💾 Lưu cài đặt</b> để áp dụng toàn khoa.</div>
+                <div style="font-size:.67rem; color:#475569; margin-top:5px;">Tích chọn <b>MH chính</b> để hiện nút ngay phía trên bảng chấm công, hoặc <b>Chân trang</b> để hiện cạnh nút <b>Công cụ</b> ở thanh dưới cùng (hỗ trợ tất cả 22 nút gồm cả 6 mục con của Công cụ tính toán tra cứu). <b>Tài khoản không có quyền sẽ tự động ẩn nút tương ứng.</b> Bấm <b>💾 Lưu cài đặt</b> để lưu lên D1.</div>
             </div>
             <button id="btnSaveSettings" class="btn btn-green" style="width:100%; margin-top:8px; padding:7px;">💾 Lưu cài đặt</button>
         </div>
@@ -1357,7 +1368,7 @@
         <div id="adminMsg" style="text-align:center; font-size:0.8rem; font-weight:600; margin-bottom:8px;"></div>
         <div class="print-modal-actions" style="justify-content:space-between; margin-top:0; padding-top:0; border:none;">
             <button id="btnLogout" class="btn-ghost-light" style="color:#dc2626;">Đăng xuất</button>
-            <button class="btn-ghost-light" onclick="document.getElementById('adminPanelModal').style.display='none'; applyUiFeatures(uiFeaturesKhoa); renderPinnedToolsBar(pinnedToolsKhoa);">Đóng</button>
+            <button class="btn-ghost-light" onclick="document.getElementById('adminPanelModal').style.display='none'; applyUiFeatures(uiFeaturesKhoa); renderPinnedToolsBar(pinnedToolsKhoa, mainToolsKhoa);">Đóng</button>
         </div>
     </div>
 </div>
@@ -2594,24 +2605,31 @@ function uiFeatureGranted(k) {
     return !!(window.myQuyen && window.myQuyen[p]);
 }
 const PINNABLE_TOOLS = [
-    { id: 'btnShowLichTruc',        label: '📅 Lịch trực',         bg: '#fdf4ff', fg: '#a21caf', bd: '#f0abfc', perm: 'lich_truc',    ft: 'tool_lich_truc' },
-    { id: 'btnHeaderXepLich',       label: '🗓️ Xếp lịch',          bg: '#f5f3ff', fg: '#6d28d9', bd: '#ddd6fe', perm: '__xeplich__',  ft: 'hdr_xep_lich',   auth: true },
-    { id: 'btnShowThietBi',         label: '🩺 Máy móc',           bg: '#e0f2fe', fg: '#0369a1', bd: '#7dd3fc', perm: 'may_moc_any',  ft: 'tool_may_moc' },
-    { id: 'btnShowBaoCaoBenh',      label: '🦠 BC Bệnh',           bg: '#fff1f2', fg: '#be123c', bd: '#fecdd3', perm: 'bao_cao_benh', ft: 'tool_bc_benh',   auth: true },
+    { id: 'btnShowLichTruc',        label: '📅 Lịch trực',           bg: '#fdf4ff', fg: '#a21caf', bd: '#f0abfc', perm: 'lich_truc',    ft: 'tool_lich_truc' },
+    { id: 'btnHeaderXepLich',       label: '🗓️ Xếp lịch trực',       bg: '#f5f3ff', fg: '#6d28d9', bd: '#ddd6fe', perm: '__xeplich__',  ft: 'hdr_xep_lich',   auth: true },
+    { id: 'btnShowThietBi',         label: '🩺 Máy móc & VS',        bg: '#e0f2fe', fg: '#0369a1', bd: '#7dd3fc', perm: 'may_moc_any',  ft: 'tool_may_moc' },
+    { id: 'btnShowBaoCaoBenh',      label: '🦠 Báo cáo bệnh',        bg: '#fff1f2', fg: '#be123c', bd: '#fecdd3', perm: 'bao_cao_benh', ft: 'tool_bc_benh',   auth: true },
     { id: 'btnShowCongCuDd',        label: '🧮 Tính toán·Tra cứu ▾', bg: '#e3f4f2', fg: '#0b7a75', bd: '#99f6e4', perm: 'cong_cu_dd',   ft: 'tool_cong_cu_dd' },
-    { id: 'btnShowPhanGiuongNgay',  label: '🛏️ Phân giường',       bg: '#fef3c7', fg: '#b45309', bd: '#fde68a', perm: 'pg_any',       ft: 'phan_giuong' },
-    { id: 'btnShowPhanGiuongThang', label: '🗓️ Mẫu PG tháng',      bg: '#e0f2fe', fg: '#0369a1', bd: '#bae6fd', perm: 'pg_any',       ft: 'phan_giuong' },
-    { id: 'btnShowExportTruc',      label: '🏥 Xuất trực',         bg: '#fef2f2', fg: '#dc2626', bd: '#fecaca', perm: 'xuat_truc',    ft: 'xuat_truc' },
-    { id: 'btnShowExportMonth',     label: '📅 Xuất tháng',        bg: '#eff6ff', fg: '#1d4ed8', bd: '#bfdbfe', perm: 'xuat_thang',   ft: 'xuat_thang' },
-    { id: 'btnShowBaoCao',          label: '📊 Báo cáo công',      bg: '#f5f3ff', fg: '#7c3aed', bd: '#ddd6fe', perm: 'bao_cao',      ft: 'bao_cao' },
-    { id: 'btnShowGbReport',        label: '📈 BC Giao ban',       bg: '#e0f2fe', fg: '#0369a1', bd: '#7dd3fc', perm: 'bao_cao',      ft: 'bao_cao' },
-    { id: 'btnShowNhatKy',          label: '📜 Nhật ký',           bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'nhat_ky',      ft: 'nhat_ky',        auth: true },
-    { id: 'btnGiayPhep',            label: '📝 Giấy phép',         bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'gp_any',       ft: 'nghi_phep',      auth: true },
-    { id: 'btnPhep',                label: '🏖️ Phép năm',          bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'phep',         ft: 'nghi_phep',      auth: true },
-    { id: 'btnThongBao',            label: '📢 Thông báo',         bg: '#fffbeb', fg: '#b45309', bd: '#fde68a', perm: 'thong_bao',    ft: 'hdr_thong_bao',  auth: true },
-    { id: 'btnToggleBulk',          label: '⚡ Chấm nhanh',        bg: '#dbeafe', fg: '#1e40af', bd: '#bfdbfe', perm: 'cham_cong',    ft: 'cham_nhanh',     auth: true },
+    { id: 'ccdd:tracuu',            label: '🔎 Tra cứu (QĐ162·TT51)',bg: '#ecfdf5', fg: '#047857', bd: '#a7f3d0', perm: 'cong_cu_dd',   ft: 'tool_cong_cu_dd' },
+    { id: 'ccdd:congcu',            label: '🧮 Công cụ tính',        bg: '#ecfdf5', fg: '#047857', bd: '#a7f3d0', perm: 'cong_cu_dd',   ft: 'tool_cong_cu_dd' },
+    { id: 'ccdd:chandoan',          label: '📋 Chẩn đoán ĐD',        bg: '#ecfdf5', fg: '#047857', bd: '#a7f3d0', perm: 'cong_cu_dd',   ft: 'tool_cong_cu_dd' },
+    { id: 'ccdd:ontap',             label: '📚 Ôn tập',              bg: '#ecfdf5', fg: '#047857', bd: '#a7f3d0', perm: 'cong_cu_dd',   ft: 'tool_cong_cu_dd', auth: true },
+    { id: 'ccdd:cme',               label: '🎓 Quản lý CME',         bg: '#ecfdf5', fg: '#047857', bd: '#a7f3d0', perm: 'cong_cu_dd',   ft: 'tool_cong_cu_dd', auth: true },
+    { id: 'ccdd:bieumau',           label: '🖨️ Biểu mẫu in nhanh',   bg: '#ecfdf5', fg: '#047857', bd: '#a7f3d0', perm: 'cong_cu_dd',   ft: 'tool_cong_cu_dd' },
+    { id: 'btnShowPhanGiuongNgay',  label: '🛏️ Phân giường ngày',    bg: '#fef3c7', fg: '#b45309', bd: '#fde68a', perm: 'pg_any',       ft: 'phan_giuong' },
+    { id: 'btnShowPhanGiuongThang', label: '🗓️ Mẫu PG tháng',        bg: '#e0f2fe', fg: '#0369a1', bd: '#bae6fd', perm: 'pg_any',       ft: 'phan_giuong' },
+    { id: 'btnShowExportTruc',      label: '🏥 Xuất trực',           bg: '#fef2f2', fg: '#dc2626', bd: '#fecaca', perm: 'xuat_truc',    ft: 'xuat_truc' },
+    { id: 'btnShowExportMonth',     label: '📅 Xuất tháng',          bg: '#eff6ff', fg: '#1d4ed8', bd: '#bfdbfe', perm: 'xuat_thang',   ft: 'xuat_thang' },
+    { id: 'btnShowBaoCao',          label: '📊 Báo cáo công',        bg: '#f5f3ff', fg: '#7c3aed', bd: '#ddd6fe', perm: 'bao_cao',      ft: 'bao_cao' },
+    { id: 'btnShowGbReport',        label: '📈 BC Giao ban',         bg: '#e0f2fe', fg: '#0369a1', bd: '#7dd3fc', perm: 'bao_cao',      ft: 'bao_cao' },
+    { id: 'btnShowNhatKy',          label: '📜 Nhật ký',             bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'nhat_ky',      ft: 'nhat_ky',        auth: true },
+    { id: 'btnGiayPhep',            label: '📝 Giấy phép nghỉ',      bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'gp_any',       ft: 'nghi_phep',      auth: true },
+    { id: 'btnPhep',                label: '🏖️ Phép năm',            bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'phep',         ft: 'nghi_phep',      auth: true },
+    { id: 'btnThongBao',            label: '📢 Thông báo',           bg: '#fffbeb', fg: '#b45309', bd: '#fde68a', perm: 'thong_bao',    ft: 'hdr_thong_bao',  auth: true },
+    { id: 'btnToggleBulk',          label: '⚡ Chấm nhanh',          bg: '#dbeafe', fg: '#1e40af', bd: '#bfdbfe', perm: 'cham_cong',    ft: 'cham_nhanh',     auth: true },
 ];
 let pinnedToolsKhoa = (() => { try { const a = JSON.parse(localStorage.getItem('pinned_tools') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+let mainToolsKhoa = (() => { try { const a = JSON.parse(localStorage.getItem('main_tools') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
 
 function canShowPinnedTool(it) {
     if (!it) return false;
@@ -2626,17 +2644,28 @@ function canShowPinnedTool(it) {
     return hasPerm(it.perm);
 }
 
-function renderPinnedToolsBar(listOpt) {
-    const bar = document.getElementById('pinnedToolsBar'); if (!bar) return;
-    const ids = Array.isArray(listOpt) ? listOpt : (pinnedToolsKhoa || []);
+function buildPinnedButtonsHtml(ids, place) {
     const byId = {}; PINNABLE_TOOLS.forEach(x => { byId[x.id] = x; });
-    const vis = ids.map(id => byId[id]).filter(it => it && canShowPinnedTool(it));
-    bar.innerHTML = vis.map(it => `<button type="button" class="pinned-tool-btn" data-pin-target="${escAttr(it.id)}" style="background:${it.bg}; color:${it.fg}; border-color:${it.bd};" title="Mở nhanh ${escAttr(it.label)}">${esc(it.label)}</button>`).join('');
+    const vis = (Array.isArray(ids) ? ids : []).map(id => byId[id]).filter(it => it && canShowPinnedTool(it));
+    return vis.map(it => `<button type="button" class="pinned-tool-btn" data-pin-target="${escAttr(it.id)}" data-pin-place="${place}" style="background:${it.bg}; color:${it.fg}; border-color:${it.bd};" title="Mở nhanh ${escAttr(it.label)}">${esc(it.label)}</button>`).join('');
+}
+
+function renderPinnedToolsBar(footOpt, mainOpt) {
+    const footBar = document.getElementById('pinnedToolsBar');
+    if (footBar) footBar.innerHTML = buildPinnedButtonsHtml(Array.isArray(footOpt) ? footOpt : (pinnedToolsKhoa || []), 'foot');
+    const mainBar = document.getElementById('mainQuickToolsBar');
+    if (mainBar) mainBar.innerHTML = buildPinnedButtonsHtml(Array.isArray(mainOpt) ? mainOpt : (mainToolsKhoa || []), 'main');
     if (typeof syncBottomPadding === 'function') setTimeout(syncBottomPadding, 20);
 }
-document.getElementById('pinnedToolsBar')?.addEventListener('click', (e) => {
+
+function handlePinnedToolClick(e) {
     const b = e.target.closest('button[data-pin-target]'); if (!b) return;
-    if (b.dataset.pinTarget === 'btnShowCongCuDd') {
+    const tid = b.dataset.pinTarget || '';
+    if (tid.startsWith('ccdd:')) {
+        if (typeof window.openCongCuTraCuu === 'function') window.openCongCuTraCuu(tid.slice(5));
+        return;
+    }
+    if (tid === 'btnShowCongCuDd') {
         e.stopPropagation();
         const pop = document.getElementById('ccddPinPop');
         if (!pop) return;
@@ -2647,44 +2676,77 @@ document.getElementById('pinnedToolsBar')?.addEventListener('click', (e) => {
             const pw = Math.min(320, window.innerWidth - 20);
             const left = Math.max(10, Math.min(r.left, window.innerWidth - pw - 10));
             pop.style.left = left + 'px';
-            pop.style.bottom = (window.innerHeight - r.top + 8) + 'px';
+            if (b.dataset.pinPlace === 'main') {
+                pop.style.bottom = 'auto';
+                pop.style.top = Math.min(window.innerHeight - 210, r.bottom + 8) + 'px';
+            } else {
+                pop.style.top = 'auto';
+                pop.style.bottom = (window.innerHeight - r.top + 8) + 'px';
+            }
         }
         return;
     }
-    const target = document.getElementById(b.dataset.pinTarget);
+    const target = document.getElementById(tid);
     if (target) target.click();
-});
+}
+document.getElementById('pinnedToolsBar')?.addEventListener('click', handlePinnedToolClick);
+document.getElementById('mainQuickToolsBar')?.addEventListener('click', handlePinnedToolClick);
 
 function renderAdminPinnedList() {
     const box = document.getElementById('adminPinnedList'); if (!box) return;
-    const set = new Set(pinnedToolsKhoa || []);
+    const fSet = new Set(pinnedToolsKhoa || []);
+    const mSet = new Set(mainToolsKhoa || []);
     box.innerHTML = PINNABLE_TOOLS.map(it => {
-        const on = set.has(it.id);
-        return `<label class="pin-chk-lbl${on ? ' on' : ''}"><input type="checkbox" class="pin-chk" value="${escAttr(it.id)}"${on ? ' checked' : ''}><span>${esc(it.label)}</span></label>`;
+        const onM = mSet.has(it.id), onF = fSet.has(it.id);
+        return `<div class="pin-row${onM || onF ? ' on' : ''}">
+            <span class="pin-row-lbl" title="${escAttr(it.label)}">${esc(it.label)}</span>
+            <span class="pin-row-chks">
+                <label class="${onM ? 'on-m' : ''}" title="Hiển thị trên Màn hình chính"><input type="checkbox" class="pin-main-chk" value="${escAttr(it.id)}"${onM ? ' checked' : ''}> MH chính</label>
+                <label class="${onF ? 'on-f' : ''}" title="Hiển thị trên thanh Chân trang"><input type="checkbox" class="pin-chk" value="${escAttr(it.id)}"${onF ? ' checked' : ''}> Chân trang</label>
+            </span>
+        </div>`;
     }).join('');
 }
 function collectPinnedToolsFromAdmin() {
     return [...document.querySelectorAll('#adminPinnedList input.pin-chk:checked')].map(cb => cb.value);
 }
+function collectMainToolsFromAdmin() {
+    return [...document.querySelectorAll('#adminPinnedList input.pin-main-chk:checked')].map(cb => cb.value);
+}
+function syncPinRowClasses() {
+    document.querySelectorAll('#adminPinnedList .pin-row').forEach(row => {
+        const m = row.querySelector('.pin-main-chk'), f = row.querySelector('.pin-chk');
+        const onM = !!(m && m.checked), onF = !!(f && f.checked);
+        row.classList.toggle('on', onM || onF);
+        m?.closest('label')?.classList.toggle('on-m', onM);
+        f?.closest('label')?.classList.toggle('on-f', onF);
+    });
+}
 document.getElementById('adminPinnedList')?.addEventListener('change', (e) => {
-    const cb = e.target.closest('input.pin-chk'); if (!cb) return;
-    cb.closest('.pin-chk-lbl')?.classList.toggle('on', cb.checked);
-    renderPinnedToolsBar(collectPinnedToolsFromAdmin());
+    if (!e.target.closest('input.pin-chk, input.pin-main-chk')) return;
+    syncPinRowClasses();
+    renderPinnedToolsBar(collectPinnedToolsFromAdmin(), collectMainToolsFromAdmin());
 });
 document.getElementById('pinPresetCommon')?.addEventListener('click', () => {
     const common = new Set(['btnShowLichTruc', 'btnShowThietBi', 'btnShowBaoCaoBenh', 'btnShowCongCuDd', 'btnShowPhanGiuongNgay']);
-    document.querySelectorAll('#adminPinnedList input.pin-chk').forEach(cb => {
-        cb.checked = common.has(cb.value);
-        cb.closest('.pin-chk-lbl')?.classList.toggle('on', cb.checked);
-    });
-    renderPinnedToolsBar(collectPinnedToolsFromAdmin());
+    document.querySelectorAll('#adminPinnedList input.pin-chk').forEach(cb => { cb.checked = common.has(cb.value); });
+    syncPinRowClasses();
+    renderPinnedToolsBar(collectPinnedToolsFromAdmin(), collectMainToolsFromAdmin());
+});
+document.getElementById('pinPresetAllMain')?.addEventListener('click', () => {
+    document.querySelectorAll('#adminPinnedList input.pin-main-chk').forEach(cb => { cb.checked = true; });
+    syncPinRowClasses();
+    renderPinnedToolsBar(collectPinnedToolsFromAdmin(), collectMainToolsFromAdmin());
+});
+document.getElementById('pinPresetAllFoot')?.addEventListener('click', () => {
+    document.querySelectorAll('#adminPinnedList input.pin-chk').forEach(cb => { cb.checked = true; });
+    syncPinRowClasses();
+    renderPinnedToolsBar(collectPinnedToolsFromAdmin(), collectMainToolsFromAdmin());
 });
 document.getElementById('pinPresetClear')?.addEventListener('click', () => {
-    document.querySelectorAll('#adminPinnedList input.pin-chk').forEach(cb => {
-        cb.checked = false;
-        cb.closest('.pin-chk-lbl')?.classList.remove('on');
-    });
-    renderPinnedToolsBar([]);
+    document.querySelectorAll('#adminPinnedList input.pin-chk, #adminPinnedList input.pin-main-chk').forEach(cb => { cb.checked = false; });
+    syncPinRowClasses();
+    renderPinnedToolsBar([], []);
 });
 
 function applyUiFeatures(cfg) {
@@ -3120,6 +3182,7 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
         trucRiengNotes: JSON.stringify(collectTrucRieng().notes),
         uiFeatures: JSON.stringify(collectUiFeaturesFromAdmin()),
         pinnedTools: JSON.stringify(collectPinnedToolsFromAdmin()),
+        mainTools: JSON.stringify(collectMainToolsFromAdmin()),
         user: loggedUser, token: loggedToken 
     });
     
@@ -3135,7 +3198,7 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
         localStorage.setItem('roles_bs_kb', rolesBsKbKhoa); localStorage.setItem('roles_bs_tk', rolesBsTkKhoa);
         localStorage.setItem('roles_bs_no_cchn', rolesBsNoCchnKhoa); localStorage.setItem('bs_no_cchn_names', JSON.stringify(bsNoCchnNamesKhoa));
         localStorage.setItem('roles_dd_cs', rolesDdCsKhoa); localStorage.setItem('roles_dd_hc', rolesDdHcKhoa); localStorage.setItem('roles_dd_pt', rolesDdPtKhoa);
-        uiFeaturesKhoa = collectUiFeaturesFromAdmin(); localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); pinnedToolsKhoa = collectPinnedToolsFromAdmin(); localStorage.setItem('pinned_tools', JSON.stringify(pinnedToolsKhoa)); applyUiFeatures(uiFeaturesKhoa);
+        uiFeaturesKhoa = collectUiFeaturesFromAdmin(); localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); pinnedToolsKhoa = collectPinnedToolsFromAdmin(); localStorage.setItem('pinned_tools', JSON.stringify(pinnedToolsKhoa)); mainToolsKhoa = collectMainToolsFromAdmin(); localStorage.setItem('main_tools', JSON.stringify(mainToolsKhoa)); applyUiFeatures(uiFeaturesKhoa);
         const _tr = collectTrucRieng(); setTrucRiengFromServer(_tr.names, _tr.notes); if (typeof refreshDoiTruc === 'function') refreshDoiTruc();
         
         document.getElementById('adminMsg').textContent = res.message; document.getElementById('adminMsg').style.color = '#16a34a'; 
@@ -3650,6 +3713,7 @@ async function apiFetch(method, action, params={}) {
             if (Array.isArray(res.trucRiengNames)) setTrucRiengFromServer(res.trucRiengNames, res.trucRiengNotes || {});
             if (res.uiFeatures && typeof res.uiFeatures === 'object' && !Array.isArray(res.uiFeatures)) { uiFeaturesKhoa = res.uiFeatures; localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); }
             if (Array.isArray(res.pinnedTools)) { pinnedToolsKhoa = res.pinnedTools; localStorage.setItem('pinned_tools', JSON.stringify(pinnedToolsKhoa)); }
+            if (Array.isArray(res.mainTools)) { mainToolsKhoa = res.mainTools; localStorage.setItem('main_tools', JSON.stringify(mainToolsKhoa)); }
             applyUiFeatures(uiFeaturesKhoa);
             
             updateDateDisplay(today); loadedDay = today; processDayData(res.data || res.dayData, res.sheetName, res.sheetGid, res.isLocked24h, lockInfoOf(res));
