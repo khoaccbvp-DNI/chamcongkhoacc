@@ -12316,6 +12316,17 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 .eq-auto-scard b { color:#0f766e; font-size:.78rem; display:flex; justify-content:space-between; gap:4px; }
 .eq-auto-scard .cnt { background:#ccfbf1; color:#115e59; padding:0 6px; border-radius:999px; font-size:.7rem; }
 .eq-auto-scard .sub { color:#64748b; font-size:.67rem; margin-top:2px; }
+.eq-auto-scard .sacts { display:flex; gap:4px; margin-top:4px; }
+.eq-auto-scard .sacts button { border:1px solid #cbd5e1; background:#f8fafc; color:#1e3a8a; border-radius:5px; padding:1px 6px; font-size:.65rem; font-weight:700; cursor:pointer; }
+.eq-auto-scard .sacts button:hover { background:#dbeafe; border-color:#93c5fd; }
+.eq-auto-shift-bar { display:flex; flex-wrap:wrap; align-items:center; gap:5px; padding:6px 8px; margin-bottom:6px; border-radius:8px; background:#fefce8; border:1px solid #fde68a; font-size:.73rem; }
+.eq-auto-shift-bar b { color:#92400e; }
+.eq-auto-shift-bar input[type="date"] { padding:3px 6px; border:1px solid #fcd34d; border-radius:6px; font-size:12.5px !important; font-weight:700; background:#fff; color:#0f172a; }
+.eq-auto-shift-bar input[type="number"] { width:48px; padding:3px 4px; border:1px solid #fcd34d; border-radius:6px; font-size:12.5px !important; text-align:center; background:#fff; }
+.eq-auto-shift-bar button { border:1px solid #f59e0b; background:#fff; color:#92400e; border-radius:6px; padding:3px 8px; font-size:.71rem; font-weight:800; cursor:pointer; }
+.eq-auto-shift-bar button:hover { background:#fef3c7; }
+.eq-auto-pitem .shift-tag { font-size:.6rem; font-weight:800; color:#92400e; background:#fef3c7; border:1px solid #fcd34d; padding:0 4px; border-radius:4px; flex-shrink:0; }
+.eq-auto-outbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; padding-top:8px; border-top:1px solid #e2e8f0; }
 .eq-auto-tbl-wrap { max-height:240px; overflow:auto; border:1px solid #e2e8f0; border-radius:8px; background:#fff; }
 .eq-auto-tbl { width:100%; border-collapse:collapse; font-size:.74rem; }
 .eq-auto-tbl th { position:sticky; top:0; background:#f1f5f9; color:#334155; font-weight:800; padding:5px 7px; text-align:left; border-bottom:1px solid #cbd5e1; z-index:2; }
@@ -12440,6 +12451,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         </select>
         <button type="button" id="eqBtnAssignMgr" class="btn btn-green" style="display:none; background:#0f766e;" disabled>👤 Phân người QL (<span id="eqListSelCnt">0</span>)</button>
         <button type="button" id="eqBtnAutoAssign" class="btn btn-green" style="display:none; background:#4f46e5;" title="Chia trang thiết bị tự động cho các nhân sự được chọn, có chọn cách chia &amp; ghi nhớ lần chia gần nhất">🤖 Chia máy tự động</button>
+        <button type="button" id="eqBtnPrintByMgr" class="btn btn-green" style="background:#0f766e;" title="In A4 hoặc xuất file danh sách máy theo từng người quản lý (kèm mã QR từng máy)">🖨️ In A4+QR theo người</button>
         <button type="button" id="eqBtnBatchDc" class="btn btn-green" style="display:none; background:#7c3aed;" disabled title="Gộp các máy đã tích vào 1 phiếu điều chuyển">🚚 Điều chuyển (<span id="eqListSelCnt2">0</span>)</button>
         <button type="button" id="eqBtnBatchFix" class="btn btn-green" style="display:none; background:#ea580c;" disabled title="Gộp các máy đã tích vào 1 phiếu báo hỏng / sửa chữa">🛠️ Báo hỏng gộp (<span id="eqListSelCnt3">0</span>)</button>
         <button type="button" id="eqBtnPrintQrBatch" class="btn btn-green" style="background:#0369a1;" title="Tạo & in tem mã QR dán lên máy (các máy đã tích, hoặc toàn bộ danh sách đang lọc)">📱 Tem QR (<span id="eqListSelCnt4">Tất cả</span>)</button>
@@ -12779,6 +12791,17 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         <span>2️⃣ Chọn số người &amp; danh sách nhân sự được chia</span>
         <span id="eqAutoPeopleStats" style="color:#047857; font-size:.76rem;">Đã chọn 0 người</span>
       </div>
+      <div class="eq-auto-shift-bar">
+        <b>🩺 Chia cho Tua trực:</b>
+        <input type="date" id="eqAutoShiftDate" title="Chọn ngày để lấy danh sách tua trực">
+        <button type="button" id="eqAutoPickShiftDd" title="Lấy danh sách Điều dưỡng đang trực ngày này từ Lịch trực / Chấm công">👩‍⚕️ Lấy ĐD tua trực</button>
+        <button type="button" id="eqAutoPickShiftAll" title="Lấy toàn bộ BS + ĐD + HL đang trực ngày này">🏥 Lấy cả tua trực</button>
+        <span style="color:#d97706;">|</span>
+        <span style="font-weight:700; color:#92400e;">Chia nhóm:</span>
+        <input type="number" id="eqAutoTuaCount" min="2" max="12" value="4" title="Số tua trực (vd 4 tua)">
+        <button type="button" id="eqAutoPickTuaBtn" title="Tạo và chọn Tua trực 1..N để chia máy đều cho từng tua">🏷️ Chọn N Tua trực</button>
+        <span id="eqAutoShiftBadge" style="font-weight:800; color:#0f766e; margin-left:auto;"></span>
+      </div>
       <div class="eq-auto-people-bar">
         <span style="font-size:.72rem; font-weight:700; color:#334155;">Số người chia:</span>
         <input type="number" id="eqAutoPickN" min="1" max="50" value="6" title="Nhập số lượng người muốn chọn nhanh để chia">
@@ -12808,8 +12831,16 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     </div>
 
     <div id="eqAutoMsg" class="eq-msg"></div>
-    <div class="print-modal-actions">
-      <button type="button" id="eqAutoCancel" class="btn-ghost-light">Hủy</button>
+    <div class="eq-auto-outbar">
+      <label style="font-size:.73rem; font-weight:700; color:#334155; display:inline-flex; align-items:center; gap:4px; cursor:pointer; margin-right:auto;">
+        <input type="checkbox" id="eqAutoPageBreak" checked> 📄 Mỗi người / tua 1 trang A4 riêng
+      </label>
+      <button type="button" id="eqAutoPrintA4" class="btn btn-green" style="background:#1e3a8a; padding:6px 11px; font-size:.78rem;" title="In A4 danh sách từng người kèm mã QR của từng thiết bị">🖨️ In A4 + QR từng người</button>
+      <button type="button" id="eqAutoExpHtml" class="btn btn-green" style="background:#0284c7; padding:6px 11px; font-size:.78rem;" title="Xuất file HTML kèm mã QR offline để gửi Zalo hoặc in PDF/A4 trên bất kỳ máy nào">📄 Xuất file In + QR (.html)</button>
+      <button type="button" id="eqAutoExpXlsx" class="btn btn-green" style="background:#15803d; padding:6px 11px; font-size:.78rem;" title="Xuất file Excel gồm bảng tổng hợp, chi tiết kèm link QR và từng sheet riêng cho mỗi người">📊 Xuất Excel (.xlsx)</button>
+    </div>
+    <div class="print-modal-actions" style="margin-top:8px;">
+      <button type="button" id="eqAutoCancel" class="btn-ghost-light">Đóng</button>
       <button type="button" id="eqAutoSave" class="btn btn-green" style="background:#4f46e5;">💾 Áp dụng &amp; Lưu phân công lên D1</button>
     </div>
   </div>
@@ -14510,10 +14541,13 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     random:      { label: '🎲 Chia ngẫu nhiên cân bằng', desc: 'Xáo trộn ngẫu nhiên toàn bộ thiết bị rồi chia đều cho các nhân sự được chọn (bấm "Chia lại" để đổi phương án).' },
   };
 
-  let autoPool = [];       // [{ name, cd, isDd, isPrev }]
+  let autoPool = [];       // [{ name, cd, isDd, isPrev, isShift }]
   let autoSelected = new Set(); // norm(name)
   let autoPlan = [];       // [{ dev, prevMgr, newMgr }]
   let autoSeedShift = 0;   // tăng mỗi lần bấm "Chia lại / Xoay vòng khác"
+  let autoShiftDate = '';  // YYYY-MM-DD nếu đang chia theo tua trực ngày cụ thể
+  let autoShiftLabel = ''; // vd: "Tua trực ngày 22/12/2026 (Điều dưỡng)" hoặc "Theo 4 Tua trực"
+  let autoShiftNormSet = new Set();
 
   function getLastAutoAssign() {
     if (state.lastAutoAssign && typeof state.lastAutoAssign === 'object') return state.lastAutoAssign;
@@ -14601,7 +14635,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     }
     const mInfo = AUTO_MODE_META[last.mode] || { label: last.mode || 'Tự động' };
     const nPeople = (last.people && last.people.length) || Object.keys(last.byPerson || {}).length || 0;
-    txt.innerHTML = `🕒 <b>Lần chia gần nhất:</b> ${esc(last.at || '—')}${last.by ? ' · bởi <b>' + esc(last.by) + '</b>' : ''} · <b>${last.count} máy</b> cho <b>${nPeople} người</b> · ${esc(mInfo.label)}`;
+    txt.innerHTML = `🕒 <b>Lần chia gần nhất:</b> ${esc(last.at || '—')}${last.by ? ' · bởi <b>' + esc(last.by) + '</b>' : ''} · <b>${last.count} máy</b> cho <b>${nPeople} người/tua</b>${last.shiftLabel ? ' · <span style="color:#92400e;font-weight:800;">🩺 ' + esc(last.shiftLabel) + '</span>' : ''} · ${esc(mInfo.label)}`;
     if (det) {
       const bp = last.byPerson || {};
       const entries = Object.entries(bp).sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0], 'vi'));
@@ -14626,6 +14660,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       return `<label class="eq-auto-pitem${on ? ' on' : ''}" title="${escAttr(p.name + (p.cd ? ' (' + p.cd + ')' : '') + ' · Hiện giữ ' + curN + ' máy')}">
         <input type="checkbox" class="eq-auto-pchk" value="${escAttr(p.key)}"${on ? ' checked' : ''}>
         <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(p.name)}</span>
+        ${autoShiftNormSet.has(p.key) ? '<span class="shift-tag">Trực</span>' : ''}
         ${p.isPrev ? '<span class="prev-tag">Lần trước</span>' : ''}
         ${p.cd ? `<span class="cd">${esc(p.cd)}</span>` : ''}
       </label>`;
@@ -14801,6 +14836,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       return `<div class="eq-auto-scard">
         <b><span>👤 ${esc(nm)}</span><span class="cnt">${info.list.length} máy</span></b>
         <div class="sub">${info.list.length ? esc(topNames) + (info.list.length > 3 ? '…' : '') : 'Chưa gán máy nào'}</div>
+        ${info.list.length ? `<div class="sacts"><button type="button" data-auto-print-one="${escAttr(nm)}" title="In A4 kèm mã QR riêng cho ${escAttr(nm)}">🖨️ In A4+QR</button><button type="button" data-auto-html-one="${escAttr(nm)}" title="Xuất file riêng cho ${escAttr(nm)}">📄 Xuất file</button></div>` : ''}
       </div>`;
     }).join('');
 
@@ -14842,6 +14878,9 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     if (!state.canManage) return;
     buildAutoPeoplePool();
     autoSeedShift = 0;
+    autoShiftDate = ''; autoShiftLabel = ''; autoShiftNormSet = new Set();
+    if ($('eqAutoShiftDate')) $('eqAutoShiftDate').value = (ngayInput && ngayInput.value) ? ngayInput.value : todayStr();
+    if ($('eqAutoShiftBadge')) $('eqAutoShiftBadge').textContent = '';
     const checkedIds = getCheckedListIds();
     const selOpt = $('eqAutoScope')?.querySelector('option[value="selected"]');
     if (selOpt) selOpt.textContent = `☑️ Chỉ các máy đã tích chọn ở bảng (${checkedIds.length} máy)`;
@@ -14946,6 +14985,8 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     const meta = {
       mode: $('eqAutoMode')?.value || 'rotate',
       scope: $('eqAutoScope')?.value || 'active',
+      shiftDate: autoShiftDate || '',
+      shiftLabel: autoShiftLabel || '',
       people,
       rotateOffset: nextOffset,
     };
@@ -14963,12 +15004,439 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         state.lastAutoAssign = r.lastAutoAssign;
         try { localStorage.setItem('tb_auto_assign_last_v1', JSON.stringify(r.lastAutoAssign)); } catch (e) {}
       }
-      $('eqAutoAssignModal').style.display = 'none';
+      renderAutoLastBanner();
+      say('✅ ' + r.message + ' Bạn có thể bấm "🖨️ In A4 + QR từng người" hoặc "📄 Xuất file" ngay bên dưới!', false, 'eqAutoMsg');
       say('✅ ' + r.message);
       loadAll();
     } else {
       say('⚠️ ' + ((r && r.message) || 'Lưu phân công tự động thất bại.'), true, 'eqAutoMsg');
     }
+  });
+
+  // ===== CHIA MÁY CHO TUA TRỰC (LẤY TỰ ĐỘNG TỪ LỊCH TRỰC / CHẤM CÔNG HOẶC CHIA THEO N TUA TRỰC) =====
+  async function loadShiftTeamForAuto(onlyDd) {
+    const day = ($('eqAutoShiftDate')?.value || '').trim() || (ngayInput && ngayInput.value) || todayStr();
+    const dmyTxt = day.split('-').reverse().join('/');
+    say(`⏳ Đang lấy danh sách tua trực ngày ${dmyTxt}...`, false, 'eqAutoMsg');
+
+    const picked = new Map(); // norm -> { name, cd, ma }
+    const addShiftMember = (ten, cd, ma) => {
+      const cleanName = titleName(String(ten || '').trim());
+      if (!cleanName) return;
+      if (onlyDd && cd && !isNurseRole(cd)) return;
+      const k = norm(cleanName);
+      if (!picked.has(k)) picked.set(k, { key: k, name: cleanName, cd: cd || '', ma: ma || 'T' });
+    };
+
+    // 1) Nếu đúng ngày đang mở trên bảng chấm công và đã có người chấm trực, ưu tiên lấy theo thực tế chấm công
+    if (typeof loadedDay !== 'undefined' && loadedDay === day && Array.isArray(currentData)) {
+      currentData.forEach((r) => {
+        if (!r || r.ck) return;
+        const kh = String(r.kyhieu || '').trim();
+        if (kh && typeof isDutySym === 'function' && isDutySym(kh)) {
+          addShiftMember(r.ten, r.chucdanh || '', kh);
+        }
+      });
+    }
+
+    // 2) Nếu chưa có trên bảng chấm công (hoặc chọn ngày khác), gọi API truc_ngay từ Lịch trực
+    if (!picked.size) {
+      try {
+        const res = await apiFetch('GET', 'truc_ngay', { ngay: day });
+        if (res && res.success && Array.isArray(res.list)) {
+          res.list.forEach((x) => {
+            const ma = String((x && x.ma) || '').trim();
+            const isT = ma && (ma.toUpperCase() === 'T' || (typeof isDutySym === 'function' && isDutySym(ma)));
+            if (!isT) return;
+            const staffRec = (currentData || []).find((r) => r && norm(r.ten) === norm(x.ten));
+            const cd = (staffRec && staffRec.chucdanh) || (x.nhom === 'BS' ? 'BS' : (x.nhom === 'DD' ? 'ĐD' : ''));
+            addShiftMember(x.ten, cd, ma);
+          });
+        }
+      } catch (e) {}
+    }
+
+    if (!picked.size) {
+      say(`⚠️ Không tìm thấy ${onlyDd ? 'Điều dưỡng trực' : 'nhân sự trực'} nào trong lịch/bảng công ngày ${dmyTxt}. Hãy kiểm tra Lịch trực hoặc chọn ngày khác.`, true, 'eqAutoMsg');
+      return;
+    }
+
+    autoShiftDate = day;
+    autoShiftLabel = `Tua trực ngày ${dmyTxt}` + (onlyDd ? ' (Điều dưỡng)' : ' (Cả tua)');
+    autoShiftNormSet = new Set();
+    autoSelected = new Set();
+
+    picked.forEach((m) => {
+      autoShiftNormSet.add(m.key);
+      if (!autoPool.some((p) => p.key === m.key)) {
+        autoPool.unshift({ key: m.key, name: m.name, cd: m.cd, isDd: isNurseRole(m.cd), isPrev: false });
+      }
+      autoSelected.add(m.key);
+    });
+    if ($('eqAutoShiftBadge')) $('eqAutoShiftBadge').textContent = `✅ ${autoShiftLabel}: ${picked.size} người`;
+    renderAutoPeopleGrid();
+    computeAutoPlan();
+    say(`🩺 Đã chọn ${picked.size} nhân sự của ${autoShiftLabel} để chia thiết bị.`, false, 'eqAutoMsg');
+  }
+
+  $('eqAutoPickShiftDd')?.addEventListener('click', () => loadShiftTeamForAuto(true));
+  $('eqAutoPickShiftAll')?.addEventListener('click', () => loadShiftTeamForAuto(false));
+  $('eqAutoPickTuaBtn')?.addEventListener('click', () => {
+    const n = Math.max(2, Math.min(12, parseInt($('eqAutoTuaCount')?.value, 10) || 4));
+    autoShiftDate = '';
+    autoShiftLabel = `Chia đều theo ${n} Tua trực`;
+    autoShiftNormSet = new Set();
+    autoSelected = new Set();
+    for (let i = 1; i <= n; i++) {
+      const nm = `Tua trực ${i}`;
+      const k = norm(nm);
+      autoShiftNormSet.add(k);
+      if (!autoPool.some((p) => p.key === k)) {
+        autoPool.unshift({ key: k, name: nm, cd: 'Tua', isDd: false, isPrev: false });
+      }
+      autoSelected.add(k);
+    }
+    if ($('eqAutoShiftBadge')) $('eqAutoShiftBadge').textContent = `✅ ${autoShiftLabel}`;
+    renderAutoPeopleGrid();
+    computeAutoPlan();
+    say(`🏷️ Đã chọn ${n} nhóm (Tua trực 1 → Tua trực ${n}) để chia đều trang thiết bị.`, false, 'eqAutoMsg');
+  });
+
+  // ===== IN A4 & XUẤT FILE DANH SÁCH TỪNG NGƯỜI KÈM MÃ QR TỪNG MÁY =====
+  function buildGroupsFromPlan(onlyPerson) {
+    const map = new Map();
+    autoPlan.forEach((x) => {
+      const nm = String(x.newMgr || '').trim() || 'Chưa phân công';
+      if (onlyPerson && norm(nm) !== norm(onlyPerson)) return;
+      if (!map.has(nm)) map.set(nm, []);
+      map.get(nm).push(x.dev);
+    });
+    return [...map.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0], 'vi'))
+      .map(([person, devices]) => ({ person, devices }));
+  }
+
+  function buildGroupsFromCurrentList() {
+    const devs = getFilteredList().filter((d) => d.tinh_trang !== 'Ngưng sử dụng');
+    const map = new Map();
+    devs.forEach((d) => {
+      const nm = String(d.nguoi_phu_trach || '').trim() || 'Chưa phân người quản lý';
+      if (!map.has(nm)) map.set(nm, []);
+      map.get(nm).push(d);
+    });
+    return [...map.entries()]
+      .sort((a, b) => {
+        if (a[0] === 'Chưa phân người quản lý') return 1;
+        if (b[0] === 'Chưa phân người quản lý') return -1;
+        return a[0].localeCompare(b[0], 'vi');
+      })
+      .map(([person, devices]) => ({ person, devices }));
+  }
+
+  function buildPerPersonQrA4Html(groups, opts) {
+    const { orgParent, orgUnit } = getNdOrgLabels();
+    const o = opts || {};
+    const pageBreak = o.pageBreak !== false;
+    const now = new Date();
+    const dateLine = `Ngày ${String(now.getDate()).padStart(2, '0')} tháng ${String(now.getMonth() + 1).padStart(2, '0')} năm ${now.getFullYear()}`;
+    const subTitle = o.subTitle || '';
+    const modeLabel = o.modeLabel || '';
+    const totalDevsAll = groups.reduce((s, g) => s + g.devices.length, 0);
+
+    const pagesHtml = groups.map((g, gIdx) => {
+      const rowsHtml = g.devices.map((d, i) => {
+        const url = eqDevUrl(d.id);
+        const qrSrc = window.makeQrImgSrc(url, 180);
+        const specParts = [d.ma ? `Mã: ${d.ma}` : '', d.model ? `Model: ${d.model}` : '', d.serial ? `S/N: ${d.serial}` : ''].filter(Boolean).join(' · ');
+        const vsTxt = d.lich_text || (d.chu_ky ? `Định kỳ ${d.chu_ky} ngày` : '');
+        return `<tr>
+          <td class="c">${i + 1}</td>
+          <td class="c qr-cell">${qrSrc ? `<img src="${qrSrc}" alt="QR">` : ''}</td>
+          <td>
+            <div class="d-name">${esc(d.ten || '')}</div>
+            ${specParts ? `<div class="d-sub">${esc(specParts)}</div>` : ''}
+          </td>
+          <td>${esc(d.vi_tri || '—')}</td>
+          <td class="c">
+            <div>${esc(d.tinh_trang || 'Hoạt động')}</div>
+            ${vsTxt ? `<div class="d-sub">${esc(vsTxt)}</div>` : ''}
+          </td>
+          <td class="note-col">${d.ghi_chu ? esc(d.ghi_chu) : ''}</td>
+        </tr>`;
+      }).join('');
+
+      const isLast = gIdx === groups.length - 1;
+      return `<section class="a4-sheet${pageBreak && !isLast ? ' brk' : ''}">
+        <table class="nd-hdr">
+          <tr>
+            <td style="width:45%;">
+              <div class="org-p">${esc(orgParent)}</div>
+              <div class="org-u">${esc(orgUnit)}</div>
+              <div class="org-line"></div>
+            </td>
+            <td style="width:55%;">
+              <div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+              <div class="dl">Độc lập - Tự do - Hạnh phúc</div>
+              <div class="qh-line"></div>
+              <div class="dt">${esc(dateLine)}</div>
+            </td>
+          </tr>
+        </table>
+
+        <div class="doc-title">DANH SÁCH PHÂN CÔNG QUẢN LÝ TRANG THIẾT BỊ</div>
+        ${subTitle ? `<div class="doc-sub">${esc(subTitle)}</div>` : ''}
+
+        <div class="meta-bar">
+          <div><b>Người phụ trách / Tua trực:</b> <span class="mgr-name">${esc(g.person)}</span></div>
+          <div><b>Số lượng:</b> ${g.devices.length} thiết bị${groups.length > 1 ? ` (Tổng đợt: ${totalDevsAll} máy / ${groups.length} người)` : ''}</div>
+          ${modeLabel ? `<div><b>Hình thức:</b> ${esc(modeLabel)}</div>` : ''}
+        </div>
+
+        <table class="dev-tbl">
+          <thead>
+            <tr>
+              <th style="width:28px;">STT</th>
+              <th style="width:68px;">Mã QR</th>
+              <th>Tên thiết bị / Thông số</th>
+              <th style="width:92px;">Vị trí</th>
+              <th style="width:105px;">Tình trạng / VS</th>
+              <th style="width:105px;">Kiểm tra / Ghi chú</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+
+        <div class="qr-tip">* Quét mã QR bên cạnh từng máy bằng điện thoại để mở thẳng hồ sơ, ký nhật ký vệ sinh, kiểm kê hoặc báo hỏng thiết bị.</div>
+
+        <table class="sign-tbl">
+          <tr>
+            <td>
+              <div class="st">NGƯỜI PHỤ TRÁCH / NHẬN BÀN GIAO</div>
+              <div class="sn">(Ký, ghi rõ họ tên)</div>
+              <div class="sp">${esc(g.person)}</div>
+            </td>
+            <td>
+              <div class="st">NGƯỜI GIAO / ĐẠI DIỆN KHOA</div>
+              <div class="sn">(Ký, ghi rõ họ tên)</div>
+              <div class="sp">&nbsp;</div>
+            </td>
+          </tr>
+        </table>
+      </section>`;
+    }).join('');
+
+    return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Danh sách phân công thiết bị kèm mã QR (A4)</title><style>
+      @page { size: A4 portrait; margin: 12mm 12mm 12mm 15mm; }
+      * { box-sizing: border-box; }
+      body { font-family: "Times New Roman", Times, serif; font-size: 11.5pt; color: #000; background: #e2e8f0; margin: 0; padding: 12px; }
+      .no-print { max-width: 210mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 12px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: system-ui, sans-serif; font-size: 13px; }
+      .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
+      .a4-sheet { width: 210mm; max-width: 100%; margin: 0 auto 14px; background: #fff; padding: 12mm 12mm 12mm 15mm; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+      .nd-hdr { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+      .nd-hdr td { text-align: center; vertical-align: top; padding: 0; }
+      .org-p { font-size: 10.5pt; text-transform: uppercase; }
+      .org-u { font-size: 10.5pt; font-weight: bold; text-transform: uppercase; }
+      .org-line { width: 42%; border-bottom: 1pt solid #000; margin: 2px auto 0; }
+      .qh { font-size: 10.5pt; font-weight: bold; }
+      .dl { font-size: 11pt; font-weight: bold; }
+      .qh-line { width: 52%; border-bottom: 1pt solid #000; margin: 2px auto 0; }
+      .dt { font-size: 10.5pt; font-style: italic; margin-top: 4px; }
+      .doc-title { text-align: center; font-size: 13.5pt; font-weight: bold; margin: 8px 0 2px; letter-spacing: .2px; }
+      .doc-sub { text-align: center; font-size: 11pt; font-style: italic; margin-bottom: 6px; }
+      .meta-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; border: 0.75pt solid #333; background: #f8fafc; padding: 5px 8px; margin: 6px 0 8px; font-size: 10.5pt; }
+      .mgr-name { font-size: 11.5pt; font-weight: bold; text-transform: uppercase; }
+      .dev-tbl { width: 100%; border-collapse: collapse; font-size: 10pt; }
+      .dev-tbl th, .dev-tbl td { border: 0.65pt solid #000; padding: 4px 5px; vertical-align: middle; }
+      .dev-tbl th { background: #f1f5f9; font-weight: bold; text-align: center; }
+      .dev-tbl tr { page-break-inside: avoid; break-inside: avoid; }
+      .c { text-align: center; }
+      .qr-cell { padding: 3px !important; width: 68px; }
+      .qr-cell img { width: 58px; height: 58px; display: block; margin: 0 auto; }
+      .d-name { font-weight: bold; font-size: 10.5pt; }
+      .d-sub { font-size: 8.8pt; color: #333; margin-top: 1px; }
+      .note-col { font-size: 9pt; }
+      .qr-tip { font-size: 9pt; font-style: italic; margin-top: 6px; color: #222; }
+      .sign-tbl { width: 100%; border-collapse: collapse; margin-top: 12px; page-break-inside: avoid; break-inside: avoid; }
+      .sign-tbl td { width: 50%; text-align: center; vertical-align: top; }
+      .sign-tbl .st { font-weight: bold; font-size: 10.5pt; }
+      .sign-tbl .sn { font-style: italic; font-size: 9.5pt; margin-top: 1px; }
+      .sign-tbl .sp { font-weight: bold; font-size: 10.5pt; margin-top: 44px; }
+      @media print {
+        body { background: #fff; padding: 0; }
+        .no-print { display: none !important; }
+        .a4-sheet { width: auto; margin: 0; padding: 0; box-shadow: none; }
+        .a4-sheet.brk { page-break-after: always; break-after: page; }
+        .a4-sheet:not(.brk) { margin-bottom: 14mm; border-bottom: 1pt dashed #999; padding-bottom: 10mm; }
+      }
+    </style></head><body>
+      <div class="no-print">
+        <span>📋 Danh sách phân công trang thiết bị kèm mã QR (${groups.length} người/tua · ${totalDevsAll} thiết bị)</span>
+        <button type="button" onclick="window.print()">🖨️ In A4 / Lưu PDF</button>
+      </div>
+      ${pagesHtml}
+    </body></html>`;
+  }
+
+  function printA4HtmlDoc(docHtml) {
+    const win = window.open('', '_blank', 'width=1024,height=780');
+    if (win && !win.closed) {
+      win.document.open();
+      win.document.write(docHtml.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},350);};<\/script></body>'));
+      win.document.close();
+      return;
+    }
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
+    document.body.appendChild(f);
+    f.contentDocument.open();
+    f.contentDocument.write(docHtml);
+    f.contentDocument.close();
+    setTimeout(() => {
+      const rm = () => { try { f.remove(); } catch (e) {} };
+      try { f.contentWindow.addEventListener('afterprint', rm, { once: true }); } catch (e) {}
+      f.contentWindow.focus();
+      f.contentWindow.print();
+      setTimeout(rm, 60000);
+    }, 350);
+  }
+
+  function downloadHtmlDoc(docHtml, filename) {
+    const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  function exportPerPersonExcel(groups, opts) {
+    if (typeof XLSX === 'undefined') return alert('Thư viện Excel (XLSX) chưa sẵn sàng. Vui lòng kiểm tra kết nối mạng.');
+    const o = opts || {};
+    const wb = XLSX.utils.book_new();
+    // Sheet 1: Tổng hợp
+    const sumRows = [
+      ['DANH SÁCH PHÂN CÔNG QUẢN LÝ TRANG THIẾT BỊ'],
+      [o.subTitle || ('Ngày xuất: ' + todayStr().split('-').reverse().join('/'))],
+      [],
+      ['STT', 'Người phụ trách / Tua trực', 'Số lượng máy', 'Danh sách thiết bị'],
+    ];
+    groups.forEach((g, idx) => {
+      sumRows.push([idx + 1, g.person, g.devices.length, g.devices.map((d) => d.ten + (d.ma ? ' (' + d.ma + ')' : '')).join('; ')]);
+    });
+    const wsSum = XLSX.utils.aoa_to_sheet(sumRows);
+    wsSum['!cols'] = [{ wch: 6 }, { wch: 26 }, { wch: 14 }, { wch: 70 }];
+    XLSX.utils.book_append_sheet(wb, wsSum, 'TongHop');
+
+    // Sheet 2: Chi tiết tất cả + Link mã QR
+    const allRows = [['STT', 'Người phụ trách / Tua trực', 'Mã TB', 'Tên thiết bị', 'Model', 'Serial', 'Vị trí', 'Tình trạng', 'Lịch vệ sinh', 'Ghi chú', 'Link mã QR']];
+    let stt = 0;
+    groups.forEach((g) => {
+      g.devices.forEach((d) => {
+        stt++;
+        allRows.push([
+          stt, g.person, d.ma || '', d.ten || '', d.model || '', d.serial || '',
+          d.vi_tri || '', d.tinh_trang || '', d.lich_text || (d.chu_ky ? d.chu_ky + ' ngày' : ''),
+          d.ghi_chu || '', eqDevUrl(d.id),
+        ]);
+      });
+    });
+    const wsAll = XLSX.utils.aoa_to_sheet(allRows);
+    wsAll['!cols'] = [{ wch: 6 }, { wch: 22 }, { wch: 12 }, { wch: 28 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 22 }, { wch: 46 }];
+    XLSX.utils.book_append_sheet(wb, wsAll, 'ChiTiet_TatCa');
+
+    // Sheet riêng cho từng người (tối đa 30 sheet để file gọn)
+    const usedNames = new Set(['TongHop', 'ChiTiet_TatCa']);
+    groups.slice(0, 30).forEach((g, idx) => {
+      const pRows = [
+        ['PHÂN CÔNG QUẢN LÝ TRANG THIẾT BỊ — ' + g.person.toUpperCase()],
+        [o.subTitle || ('Ngày: ' + todayStr().split('-').reverse().join('/'))],
+        [],
+        ['STT', 'Mã TB', 'Tên thiết bị', 'Model / Serial', 'Vị trí', 'Tình trạng', 'Lịch VS', 'Ghi chú', 'Link mã QR'],
+      ];
+      g.devices.forEach((d, i) => {
+        pRows.push([
+          i + 1, d.ma || '', d.ten || '', [d.model, d.serial].filter(Boolean).join(' / '),
+          d.vi_tri || '', d.tinh_trang || '', d.lich_text || (d.chu_ky ? d.chu_ky + ' ngày' : ''),
+          d.ghi_chu || '', eqDevUrl(d.id),
+        ]);
+      });
+      const wsP = XLSX.utils.aoa_to_sheet(pRows);
+      wsP['!cols'] = [{ wch: 6 }, { wch: 12 }, { wch: 28 }, { wch: 22 }, { wch: 16 }, { wch: 14 }, { wch: 16 }, { wch: 22 }, { wch: 46 }];
+      let baseName = String(g.person || ('Nguoi_' + (idx + 1))).replace(/[\\/?*[\]:]/g, '').trim().slice(0, 26) || ('Nguoi_' + (idx + 1));
+      let sName = baseName, suf = 2;
+      while (usedNames.has(sName)) { sName = baseName.slice(0, 24) + '_' + (suf++); }
+      usedNames.add(sName);
+      XLSX.utils.book_append_sheet(wb, wsP, sName);
+    });
+
+    const slug = (o.fileSlug || 'PhanCongThietBi') + '_' + todayStr() + '.xlsx';
+    XLSX.writeFile(wb, slug);
+  }
+
+  function getAutoPrintOpts() {
+    const mode = $('eqAutoMode')?.value || 'rotate';
+    const mInfo = AUTO_MODE_META[mode] || { label: '' };
+    return {
+      pageBreak: $('eqAutoPageBreak') ? $('eqAutoPageBreak').checked : true,
+      subTitle: autoShiftLabel ? `Phân công cho: ${autoShiftLabel}` : `Đợt phân công tự động ngày ${todayStr().split('-').reverse().join('/')}`,
+      modeLabel: mInfo.label.replace(/^[^\wÀ-ỹ]+\s*/u, ''),
+      fileSlug: autoShiftDate ? ('PhanCongThietBi_TuaTruc_' + autoShiftDate) : 'PhanCongThietBi_TuDong',
+    };
+  }
+
+  $('eqAutoPrintA4')?.addEventListener('click', () => {
+    const groups = buildGroupsFromPlan();
+    if (!groups.length) return say('⚠️ Chưa có danh sách phân công để in.', true, 'eqAutoMsg');
+    printA4HtmlDoc(buildPerPersonQrA4Html(groups, getAutoPrintOpts()));
+  });
+
+  $('eqAutoExpHtml')?.addEventListener('click', () => {
+    const groups = buildGroupsFromPlan();
+    if (!groups.length) return say('⚠️ Chưa có danh sách phân công để xuất.', true, 'eqAutoMsg');
+    const opts = getAutoPrintOpts();
+    downloadHtmlDoc(buildPerPersonQrA4Html(groups, opts), `${opts.fileSlug}_${todayStr()}.html`);
+    say('✅ Đã tải file HTML In A4 kèm đầy đủ mã QR từng thiết bị!', false, 'eqAutoMsg');
+  });
+
+  $('eqAutoExpXlsx')?.addEventListener('click', () => {
+    const groups = buildGroupsFromPlan();
+    if (!groups.length) return say('⚠️ Chưa có danh sách phân công để xuất Excel.', true, 'eqAutoMsg');
+    exportPerPersonExcel(groups, getAutoPrintOpts());
+    say('✅ Đã tải file Excel danh sách từng người kèm link mã QR!', false, 'eqAutoMsg');
+  });
+
+  $('eqAutoSum')?.addEventListener('click', (e) => {
+    const bPr = e.target.closest('[data-auto-print-one]');
+    if (bPr) {
+      const nm = bPr.dataset.autoPrintOne;
+      const groups = buildGroupsFromPlan(nm);
+      if (groups.length) printA4HtmlDoc(buildPerPersonQrA4Html(groups, getAutoPrintOpts()));
+      return;
+    }
+    const bHt = e.target.closest('[data-auto-html-one]');
+    if (bHt) {
+      const nm = bHt.dataset.autoHtmlOne;
+      const groups = buildGroupsFromPlan(nm);
+      if (groups.length) {
+        const safe = nm.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+        downloadHtmlDoc(buildPerPersonQrA4Html(groups, getAutoPrintOpts()), `PhanCongThietBi_${safe || 'NhanSu'}_${todayStr()}.html`);
+        say(`✅ Đã xuất file In A4 + QR riêng cho ${nm}!`, false, 'eqAutoMsg');
+      }
+    }
+  });
+
+  // Nút in A4 + QR theo từng người ngay từ Tab 1 (dữ liệu hiện tại đang lưu trên D1)
+  $('eqBtnPrintByMgr')?.addEventListener('click', () => {
+    const groups = buildGroupsFromCurrentList();
+    if (!groups.length) return alert('Chưa có thiết bị nào trong danh sách để in.');
+    const last = getLastAutoAssign();
+    const subTitle = (last && last.shiftLabel)
+      ? `Phân công hiện hành (${last.shiftLabel} · cập nhật ${last.at || ''})`
+      : `Danh sách phân công hiện hành ngày ${todayStr().split('-').reverse().join('/')}`;
+    printA4HtmlDoc(buildPerPersonQrA4Html(groups, { pageBreak: true, subTitle, modeLabel: 'Theo phân công hiện tại' }));
   });
 
   // Tùy chỉnh cột
