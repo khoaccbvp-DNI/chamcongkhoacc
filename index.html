@@ -154,7 +154,6 @@
         body.ft-off-bao_cao #btnShowBaoCao, body.ft-off-bao_cao #btnShowGbReport { display:none !important; }
         body.ft-off-nhat_ky #btnShowNhatKy { display:none !important; }
         body.ft-off-nghi_phep #btnPhep, body.ft-off-nghi_phep #btnGiayPhep { display:none !important; }
-        body.ft-off-pwa_install #btnPwaInstall { display:none !important; }
         .ft-cfg-box { background:#fff; border:1px solid #93c5fd; border-radius:8px; padding:8px 10px; margin-top:8px; }
         .ft-cfg-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px; padding-bottom:5px; border-bottom:1px solid #dbeafe; }
         .ft-cfg-head b { font-size:.8rem; color:#1e40af; }
@@ -287,6 +286,21 @@
         #saveMessage { font-size:.8rem; padding:4px 10px; border-radius:6px; flex:1; text-align:center; }
         #saveMessage:empty { padding:0; }
         .save-actions { display:inline-flex; align-items:center; gap:7px; flex-shrink:0; }
+        .pinned-tools-bar { display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap; min-width:0; }
+        .pinned-tools-bar:empty { display:none; }
+        .pinned-tool-btn { padding:6px 10px; border-radius:8px; font-size:.76rem; font-weight:800; border:1.5px solid #cbd5e1; background:#f8fafc; color:#1e293b; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:4px; transition:filter .14s, transform .1s; }
+        .pinned-tool-btn:hover { filter:brightness(.95); }
+        .pinned-tool-btn:active { transform:scale(.96); }
+        .pin-cfg-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:5px; }
+        .pin-chk-lbl { display:flex; align-items:center; gap:5px; padding:4px 7px; border:1px solid #e2e8f0; border-radius:7px; background:#f8fafc; font-size:.74rem; font-weight:700; color:#0f172a; cursor:pointer; user-select:none; }
+        .pin-chk-lbl.on { background:#eff6ff; border-color:#93c5fd; color:#1d4ed8; }
+        .lunar-tag { font-size:.77rem; font-weight:700; color:#e0f2fe; opacity:.95; margin-left:4px; white-space:nowrap; }
+        @media (max-width: 860px) { .pin-cfg-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 640px) {
+            .save-bar .pinned-tools-bar { order:5; flex:1 0 100%; flex-wrap:nowrap; overflow-x:auto; padding-top:3px; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+            .save-bar .pinned-tools-bar::-webkit-scrollbar { display:none; }
+            .pinned-tool-btn { padding:5px 8px; font-size:.72rem; flex-shrink:0; }
+        }
         .btn-month-footer { padding:8px 13px; background:#0284c7; color:#fff; border:none; border-radius:8px; font-size:.85rem; font-weight:700; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:4px; transition:opacity .15s, transform .12s; }
         .btn-month-footer:hover { opacity:.9; }
         .btn-month-footer:active { transform:scale(0.97); }
@@ -799,7 +813,7 @@
     </div>
     <div class="save-bar" id="saveFooter">
         <button class="btn-tools-toggle" id="btnToggleTools" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="toolsBar" title="Mở menu công cụ"><span class="tt-ic">🛠️</span><span class="tt-txt">Công cụ</span><span class="tt-arr">▲</span></button>
-        <span class="save-count" id="saveCount"></span><span id="saveMessage"></span>
+        <span class="save-count" id="saveCount"></span><div class="pinned-tools-bar" id="pinnedToolsBar" aria-label="Công cụ ghim nhanh"></div><span id="saveMessage"></span>
         <div class="save-actions">
             <button class="btn-month-footer" id="btnViewMonthAll" type="button" title="Xem bảng chấm công cả tháng của tất cả nhân viên">📅 <span class="bf-full">Xem công tháng</span><span class="bf-short">Công tháng</span></button>
             <button class="btn-print-footer" id="btnPrint" type="button" title="In giấy báo công (A5)">🖨️ <span class="bf-full">In báo công</span><span class="bf-short">In</span></button>
@@ -964,6 +978,17 @@
                 </div>
                 <div class="ft-cfg-groups" id="adminFeatureList"></div>
                 <div style="font-size:.67rem; color:#64748b; margin-top:5px;">Các nút có nhãn <b>theo quyền</b> vẫn <b>luôn hiển thị</b> đối với Admin và tài khoản được cấp quyền tương ứng, kể cả khi tắt công tắc chung. Bấm <b>Lưu cài đặt</b> để lưu lên D1 cho toàn khoa.</div>
+            </div>
+            <div class="ft-cfg-box" id="adminPinnedBox" style="border-color:#99f6e4; background:#f0fdfa;">
+                <div class="ft-cfg-head" style="border-bottom-color:#ccfbf1;">
+                    <b style="color:#0f766e;">📌 Ghim nút hay dùng từ menu Công cụ ra thanh dưới cùng (áp dụng cho tất cả tài khoản)</b>
+                    <span class="ft-cfg-presets">
+                        <button type="button" id="pinPresetCommon">✨ Gợi ý hay dùng</button>
+                        <button type="button" id="pinPresetClear">✖ Bỏ ghim hết</button>
+                    </span>
+                </div>
+                <div class="pin-cfg-grid" id="adminPinnedList"></div>
+                <div style="font-size:.67rem; color:#475569; margin-top:5px;">Các nút được tích sẽ hiển thị sẵn ngay cạnh chữ <b>Công cụ</b> ở thanh dưới cùng cho mọi tài khoản. <b>Nếu tài khoản nào không có quyền sử dụng nút đó (hoặc chưa đăng nhập với nút cần quyền), nút sẽ tự động ẩn.</b> Bấm <b>💾 Lưu cài đặt</b> để áp dụng toàn khoa.</div>
             </div>
             <button id="btnSaveSettings" class="btn btn-green" style="width:100%; margin-top:8px; padding:7px;">💾 Lưu cài đặt</button>
         </div>
@@ -1315,7 +1340,7 @@
         <div id="adminMsg" style="text-align:center; font-size:0.8rem; font-weight:600; margin-bottom:8px;"></div>
         <div class="print-modal-actions" style="justify-content:space-between; margin-top:0; padding-top:0; border:none;">
             <button id="btnLogout" class="btn-ghost-light" style="color:#dc2626;">Đăng xuất</button>
-            <button class="btn-ghost-light" onclick="document.getElementById('adminPanelModal').style.display='none'; applyUiFeatures(uiFeaturesKhoa);">Đóng</button>
+            <button class="btn-ghost-light" onclick="document.getElementById('adminPanelModal').style.display='none'; applyUiFeatures(uiFeaturesKhoa); renderPinnedToolsBar(pinnedToolsKhoa);">Đóng</button>
         </div>
     </div>
 </div>
@@ -2503,22 +2528,20 @@ const UI_FEATURE_GROUPS = [
         ]
     },
     {
-        title: 'Tất cả nút trong Menu 🛠️ Công cụ',
+        title: 'Menu 🛠️ Công cụ (dưới cùng)',
         items: [
-            ['cham_nhanh',     '⚡ Chấm nhanh'],
-            ['hdr_thong_bao',  '📢 Thông báo'],
-            ['tool_lich_truc', '📅 Lịch Trực'],
+            ['tool_lich_truc', '📅 Lịch trực'],
             ['hdr_xep_lich',   '🗓️ Xếp lịch trực'],
-            ['phan_giuong',    '🛏️ Phân Giường Ngày & Mẫu PG Tháng'],
-            ['xuat_truc',      '🏥 Xuất Trực'],
-            ['xuat_thang',     '📅 Xuất Tháng'],
-            ['bao_cao',        '📊 Báo cáo công & BC Giao ban'],
+            ['hdr_thong_bao',  '📢 Phát thông báo'],
             ['tool_may_moc',   '🩺 Máy móc & VS'],
-            ['tool_bc_benh',   '🦠 Báo cáo bệnh'],
-            ['nghi_phep',      '🏖️ Phép năm & Giấy phép nghỉ'],
-            ['nhat_ky',        '📜 Nhật ký'],
-            ['pwa_install',    '📲 Cài ứng dụng'],
+            ['tool_bc_benh',   '🦠 Báo cáo bệnh (TT 54)'],
             ['tool_cong_cu_dd','🧮 Công cụ tính toán tra cứu'],
+            ['phan_giuong',    '🛏️ Phân giường (Ngày & Tháng)'],
+            ['xuat_truc',      '🏥 Xuất / In bảng trực'],
+            ['xuat_thang',     '📅 Xuất / In bảng tháng'],
+            ['bao_cao',        '📊 Báo cáo công & Giao ban'],
+            ['nhat_ky',        '📜 Nhật ký sửa công'],
+            ['nghi_phep',      '🏖️ Phép năm & Giấy phép'],
         ]
     }
 ];
@@ -2549,15 +2572,96 @@ let uiFeaturesKhoa = (() => { try { const o = JSON.parse(localStorage.getItem('u
 function uiFeatureGranted(k) {
     const p = UI_FEATURE_PERM[k];
     if (!p || !isLoggedIn()) return false;
-    if (p === '__xeplich__') return isAdminActive() || !!(window.myXepLich && String(window.myXepLich).trim());
-    return isAdminActive() || !!(window.myQuyen && window.myQuyen[p]);
+    if (isAdminActive()) return true;
+    if (p === '__xeplich__') return !!(window.myXepLich && String(window.myXepLich).trim());
+    return !!(window.myQuyen && window.myQuyen[p]);
 }
+const PINNABLE_TOOLS = [
+    { id: 'btnShowLichTruc',        label: '📅 Lịch trực',         bg: '#fdf4ff', fg: '#a21caf', bd: '#f0abfc', perm: 'lich_truc',    ft: 'tool_lich_truc' },
+    { id: 'btnHeaderXepLich',       label: '🗓️ Xếp lịch',          bg: '#f5f3ff', fg: '#6d28d9', bd: '#ddd6fe', perm: '__xeplich__',  ft: 'hdr_xep_lich',   auth: true },
+    { id: 'btnShowThietBi',         label: '🩺 Máy móc',           bg: '#e0f2fe', fg: '#0369a1', bd: '#7dd3fc', perm: 'may_moc_any',  ft: 'tool_may_moc' },
+    { id: 'btnShowBaoCaoBenh',      label: '🦠 BC Bệnh',           bg: '#fff1f2', fg: '#be123c', bd: '#fecdd3', perm: 'bao_cao_benh', ft: 'tool_bc_benh',   auth: true },
+    { id: 'btnShowCongCuDd',        label: '🧮 Tính toán·Tra cứu', bg: '#e3f4f2', fg: '#0b7a75', bd: '#99f6e4', perm: 'cong_cu_dd',   ft: 'tool_cong_cu_dd' },
+    { id: 'btnShowPhanGiuongNgay',  label: '🛏️ Phân giường',       bg: '#fef3c7', fg: '#b45309', bd: '#fde68a', perm: 'pg_any',       ft: 'phan_giuong' },
+    { id: 'btnShowPhanGiuongThang', label: '🗓️ Mẫu PG tháng',      bg: '#e0f2fe', fg: '#0369a1', bd: '#bae6fd', perm: 'pg_any',       ft: 'phan_giuong' },
+    { id: 'btnShowExportTruc',      label: '🏥 Xuất trực',         bg: '#fef2f2', fg: '#dc2626', bd: '#fecaca', perm: 'xuat_truc',    ft: 'xuat_truc' },
+    { id: 'btnShowExportMonth',     label: '📅 Xuất tháng',        bg: '#eff6ff', fg: '#1d4ed8', bd: '#bfdbfe', perm: 'xuat_thang',   ft: 'xuat_thang' },
+    { id: 'btnShowBaoCao',          label: '📊 Báo cáo công',      bg: '#f5f3ff', fg: '#7c3aed', bd: '#ddd6fe', perm: 'bao_cao',      ft: 'bao_cao' },
+    { id: 'btnShowGbReport',        label: '📈 BC Giao ban',       bg: '#e0f2fe', fg: '#0369a1', bd: '#7dd3fc', perm: 'bao_cao',      ft: 'bao_cao' },
+    { id: 'btnShowNhatKy',          label: '📜 Nhật ký',           bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'nhat_ky',      ft: 'nhat_ky',        auth: true },
+    { id: 'btnGiayPhep',            label: '📝 Giấy phép',         bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'gp_any',       ft: 'nghi_phep',      auth: true },
+    { id: 'btnPhep',                label: '🏖️ Phép năm',          bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'phep',         ft: 'nghi_phep',      auth: true },
+    { id: 'btnThongBao',            label: '📢 Thông báo',         bg: '#fffbeb', fg: '#b45309', bd: '#fde68a', perm: 'thong_bao',    ft: 'hdr_thong_bao',  auth: true },
+    { id: 'btnToggleBulk',          label: '⚡ Chấm nhanh',        bg: '#dbeafe', fg: '#1e40af', bd: '#bfdbfe', perm: 'cham_cong',    ft: 'cham_nhanh',     auth: true },
+];
+let pinnedToolsKhoa = (() => { try { const a = JSON.parse(localStorage.getItem('pinned_tools') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+
+function canShowPinnedTool(it) {
+    if (!it) return false;
+    if (it.ft && document.body.classList.contains('ft-off-' + it.ft)) return false;
+    if (it.auth && !isLoggedIn()) return false;
+    if (!isLoggedIn()) return true;
+    if (isAdminActive()) return true;
+    if (it.perm === '__xeplich__') return !!(window.myXepLich && String(window.myXepLich).trim());
+    if (it.perm === 'may_moc_any') return hasPerm('xem_may_moc') || hasPerm('may_moc');
+    if (it.perm === 'pg_any') return hasPerm('xem_phan_giuong') || hasPerm('phan_giuong');
+    if (it.perm === 'gp_any') return hasPerm('giay_phep') || hasPerm('phep');
+    return hasPerm(it.perm);
+}
+
+function renderPinnedToolsBar(listOpt) {
+    const bar = document.getElementById('pinnedToolsBar'); if (!bar) return;
+    const ids = Array.isArray(listOpt) ? listOpt : (pinnedToolsKhoa || []);
+    const byId = {}; PINNABLE_TOOLS.forEach(x => { byId[x.id] = x; });
+    const vis = ids.map(id => byId[id]).filter(it => it && canShowPinnedTool(it));
+    bar.innerHTML = vis.map(it => `<button type="button" class="pinned-tool-btn" data-pin-target="${escAttr(it.id)}" style="background:${it.bg}; color:${it.fg}; border-color:${it.bd};" title="Mở nhanh ${escAttr(it.label)}">${esc(it.label)}</button>`).join('');
+    if (typeof syncBottomPadding === 'function') setTimeout(syncBottomPadding, 20);
+}
+document.getElementById('pinnedToolsBar')?.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-pin-target]'); if (!b) return;
+    const target = document.getElementById(b.dataset.pinTarget);
+    if (target) target.click();
+});
+
+function renderAdminPinnedList() {
+    const box = document.getElementById('adminPinnedList'); if (!box) return;
+    const set = new Set(pinnedToolsKhoa || []);
+    box.innerHTML = PINNABLE_TOOLS.map(it => {
+        const on = set.has(it.id);
+        return `<label class="pin-chk-lbl${on ? ' on' : ''}"><input type="checkbox" class="pin-chk" value="${escAttr(it.id)}"${on ? ' checked' : ''}><span>${esc(it.label)}</span></label>`;
+    }).join('');
+}
+function collectPinnedToolsFromAdmin() {
+    return [...document.querySelectorAll('#adminPinnedList input.pin-chk:checked')].map(cb => cb.value);
+}
+document.getElementById('adminPinnedList')?.addEventListener('change', (e) => {
+    const cb = e.target.closest('input.pin-chk'); if (!cb) return;
+    cb.closest('.pin-chk-lbl')?.classList.toggle('on', cb.checked);
+    renderPinnedToolsBar(collectPinnedToolsFromAdmin());
+});
+document.getElementById('pinPresetCommon')?.addEventListener('click', () => {
+    const common = new Set(['btnShowLichTruc', 'btnShowThietBi', 'btnShowBaoCaoBenh', 'btnShowCongCuDd', 'btnShowPhanGiuongNgay']);
+    document.querySelectorAll('#adminPinnedList input.pin-chk').forEach(cb => {
+        cb.checked = common.has(cb.value);
+        cb.closest('.pin-chk-lbl')?.classList.toggle('on', cb.checked);
+    });
+    renderPinnedToolsBar(collectPinnedToolsFromAdmin());
+});
+document.getElementById('pinPresetClear')?.addEventListener('click', () => {
+    document.querySelectorAll('#adminPinnedList input.pin-chk').forEach(cb => {
+        cb.checked = false;
+        cb.closest('.pin-chk-lbl')?.classList.remove('on');
+    });
+    renderPinnedToolsBar([]);
+});
+
 function applyUiFeatures(cfg) {
     const f = cfg || uiFeaturesKhoa || {};
     ALL_UI_FEATURE_KEYS.forEach(k => {
         const off = (f[k] === 0 || f[k] === false) && !uiFeatureGranted(k);
         document.body.classList.toggle('ft-off-' + k, off);
     });
+    renderPinnedToolsBar();
     if (typeof window.syncTbBarLayout === 'function') requestAnimationFrame(() => window.syncTbBarLayout());
     if (typeof syncBottomPadding === 'function') setTimeout(syncBottomPadding, 30);
     if (typeof renderRemindBar === 'function') setTimeout(() => { try { renderRemindBar(); } catch (e) {} }, 0);
@@ -2675,6 +2779,7 @@ btnOpenLogin?.addEventListener('click', () => {
         if (document.getElementById('adminRolesBsNoCchn')) document.getElementById('adminRolesBsNoCchn').value = rolesBsNoCchnKhoa;
         renderAdminBsNoCchnList();
         renderAdminFeatureList();
+        renderAdminPinnedList();
         document.getElementById('adminRolesDdCs').value = rolesDdCsKhoa;
         document.getElementById('adminRolesDdHc').value = rolesDdHcKhoa;
         document.getElementById('adminRolesDdPt').value = rolesDdPtKhoa;
@@ -2981,6 +3086,7 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
         trucRiengNames: JSON.stringify(collectTrucRieng().names),
         trucRiengNotes: JSON.stringify(collectTrucRieng().notes),
         uiFeatures: JSON.stringify(collectUiFeaturesFromAdmin()),
+        pinnedTools: JSON.stringify(collectPinnedToolsFromAdmin()),
         user: loggedUser, token: loggedToken 
     });
     
@@ -2996,7 +3102,7 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
         localStorage.setItem('roles_bs_kb', rolesBsKbKhoa); localStorage.setItem('roles_bs_tk', rolesBsTkKhoa);
         localStorage.setItem('roles_bs_no_cchn', rolesBsNoCchnKhoa); localStorage.setItem('bs_no_cchn_names', JSON.stringify(bsNoCchnNamesKhoa));
         localStorage.setItem('roles_dd_cs', rolesDdCsKhoa); localStorage.setItem('roles_dd_hc', rolesDdHcKhoa); localStorage.setItem('roles_dd_pt', rolesDdPtKhoa);
-        uiFeaturesKhoa = collectUiFeaturesFromAdmin(); localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); applyUiFeatures(uiFeaturesKhoa);
+        uiFeaturesKhoa = collectUiFeaturesFromAdmin(); localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); pinnedToolsKhoa = collectPinnedToolsFromAdmin(); localStorage.setItem('pinned_tools', JSON.stringify(pinnedToolsKhoa)); applyUiFeatures(uiFeaturesKhoa);
         const _tr = collectTrucRieng(); setTrucRiengFromServer(_tr.names, _tr.notes); if (typeof refreshDoiTruc === 'function') refreshDoiTruc();
         
         document.getElementById('adminMsg').textContent = res.message; document.getElementById('adminMsg').style.color = '#16a34a'; 
@@ -3510,6 +3616,7 @@ async function apiFetch(method, action, params={}) {
             rolesDdPtKhoa = res.rolesDdPt || 'PTĐD'; localStorage.setItem('roles_dd_pt', rolesDdPtKhoa);
             if (Array.isArray(res.trucRiengNames)) setTrucRiengFromServer(res.trucRiengNames, res.trucRiengNotes || {});
             if (res.uiFeatures && typeof res.uiFeatures === 'object' && !Array.isArray(res.uiFeatures)) { uiFeaturesKhoa = res.uiFeatures; localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); }
+            if (Array.isArray(res.pinnedTools)) { pinnedToolsKhoa = res.pinnedTools; localStorage.setItem('pinned_tools', JSON.stringify(pinnedToolsKhoa)); }
             applyUiFeatures(uiFeaturesKhoa);
             
             updateDateDisplay(today); loadedDay = today; processDayData(res.data || res.dayData, res.sheetName, res.sheetGid, res.isLocked24h, lockInfoOf(res));
@@ -3524,87 +3631,92 @@ function todayStr() { const d = new Date(); return `${d.getFullYear()}-${pad(d.g
 function parseNgay(s) { const p = s.split('-'); return new Date(+p[0], +p[1]-1, +p[2]); }
 function pad(n) { return n < 10 ? '0' + n : '' + n; }
 
-// Chuyển đổi Dương lịch -> Âm lịch Việt Nam (thuật toán Hồ Ngọc Đức, múi giờ +7)
+// ===== LỊCH ÂM VIỆT NAM (UTC+7 — thuật toán thiên văn Hồ Ngọc Đức) =====
+const LUNAR_CAN = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý'];
+const LUNAR_CHI = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'];
 function solarToLunarVN(dd, mm, yy) {
-    const INT = x => Math.floor(x);
+    const INT = Math.floor, PI = Math.PI, tz = 7;
     const jdFromDate = (d, m, y) => {
         const a = INT((14 - m) / 12), y1 = y + 4800 - a, m1 = m + 12 * a - 3;
-        let jd = d + INT((153 * m1 + 2) / 5) + 365 * y1 + INT(y1 / 4) - INT(y1 / 100) + INT(y1 / 400) - 32045;
-        if (jd < 2299161) jd = d + INT((153 * m1 + 2) / 5) + 365 * y1 + INT(y1 / 4) - 32083;
-        return jd;
+        return d + INT((153 * m1 + 2) / 5) + 365 * y1 + INT(y1 / 4) - INT(y1 / 100) + INT(y1 / 400) - 32045;
     };
     const newMoon = (k) => {
-        const T = k / 1236.85, T2 = T * T, T3 = T2 * T, dr = Math.PI / 180;
-        let jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
-        jd1 += 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+        const T = k / 1236.85, T2 = T * T, T3 = T2 * T, dr = PI / 180;
+        let Jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
+        Jd1 += 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
         const M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
         const Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
         const F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
         let C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M);
-        C1 = C1 - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(2 * dr * Mpr);
-        C1 = C1 - 0.0004 * Math.sin(3 * dr * Mpr) + 0.0104 * Math.sin(2 * dr * F);
-        C1 = C1 - 0.0051 * Math.sin((M + Mpr) * dr) - 0.0074 * Math.sin((M - Mpr) * dr);
-        C1 = C1 + 0.0004 * Math.sin((2 * F + M) * dr) - 0.0004 * Math.sin((2 * F - M) * dr);
-        C1 = C1 - 0.0006 * Math.sin((2 * F + Mpr) * dr) + 0.0010 * Math.sin((2 * F - Mpr) * dr) + 0.0005 * Math.sin((Mpr + 2 * M) * dr);
-        const deltat = T < -11
-            ? (0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000081 * T * T3)
-            : (-0.000278 + 0.000265 * T + 0.000262 * T2);
-        return INT(jd1 + C1 - deltat + 0.5 + 0);
+        C1 = C1 - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr) - 0.0004 * Math.sin(dr * 3 * Mpr);
+        C1 = C1 + 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mpr)) - 0.0074 * Math.sin(dr * (M - Mpr));
+        C1 = C1 + 0.0004 * Math.sin(dr * (2 * F + M)) - 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mpr));
+        C1 = C1 + 0.0010 * Math.sin(dr * (2 * F - Mpr)) + 0.0005 * Math.sin(dr * (2 * Mpr + M));
+        const deltat = T < -11 ? (0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3) : (-0.000278 + 0.000265 * T + 0.000262 * T2);
+        return Jd1 + C1 - deltat;
     };
-    const sunLongitude = (jdn, tz) => {
-        const T = (jdn - 2451545.5 - tz / 24) / 36525, T2 = T * T, dr = Math.PI / 180;
-        let M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
+    const sunLon = (jdn) => {
+        const T = (jdn - 2451545.0) / 36525, T2 = T * T, dr = PI / 180;
+        const M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
         const L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
-        let DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M);
-        DL = DL + (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M);
+        const DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M) + (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M);
         let L = (L0 + DL) * dr;
-        L = L - Math.PI * 2 * INT(L / (Math.PI * 2));
-        return INT(L / Math.PI * 6);
+        L = L - PI * 2 * INT(L / (PI * 2));
+        return INT(L / PI * 6);
     };
-    const lunarMonth11 = (yy, tz) => {
-        const off = jdFromDate(31, 12, yy) - 2415021;
-        const k = INT(off / 29.530588853);
-        let nm = newMoon(k), sunLong = sunLongitude(nm, tz);
-        if (sunLong >= 9) nm = newMoon(k - 1);
+    const nmDay = (k) => INT(newMoon(k) + 0.5 + tz / 24);
+    const getM11 = (y) => {
+        const off = jdFromDate(31, 12, y) - 2415021, k = INT(off / 29.530588853);
+        let nm = nmDay(k);
+        if (sunLon(nm - 0.5 - tz / 24) >= 9) nm = nmDay(k - 1);
         return nm;
     };
-    const leapOffset = (a11, tz) => {
+    const getLeapOff = (a11) => {
         const k = INT((a11 - 2415021.076998695) / 29.530588853 + 0.5);
-        let last = 0, i = 1, arc = sunLongitude(newMoon(k + i), tz);
-        do { last = arc; i++; arc = sunLongitude(newMoon(k + i), tz); } while (arc !== last && i < 14);
+        let last = 0, i = 1, arc = sunLon(nmDay(k + i) - 0.5 - tz / 24);
+        while (arc !== last && i < 14) { last = arc; i++; arc = sunLon(nmDay(k + i) - 0.5 - tz / 24); }
         return i - 1;
     };
-    const tz = 7, dayNumber = jdFromDate(dd, mm, yy);
-    const k = INT((dayNumber - 2415021.076998695) / 29.530588853);
-    let monthStart = newMoon(k + 1);
-    if (monthStart > dayNumber) monthStart = newMoon(k);
-    let a11 = lunarMonth11(yy, tz), b11 = a11, lunarYear = yy;
-    if (a11 >= monthStart) { lunarYear = yy; a11 = lunarMonth11(yy - 1, tz); }
-    else { lunarYear = yy + 1; b11 = lunarMonth11(yy + 1, tz); }
-    const lunarDay = dayNumber - monthStart + 1;
-    const diff = INT((monthStart - a11) / 29);
+    const dayNum = jdFromDate(dd, mm, yy);
+    const k = INT((dayNum - 2415021.076998695) / 29.530588853);
+    let mStart = nmDay(k + 1);
+    if (mStart > dayNum) mStart = nmDay(k);
+    let a11 = getM11(yy), b11 = a11, lunarYear;
+    if (a11 >= mStart) { lunarYear = yy; a11 = getM11(yy - 1); }
+    else { lunarYear = yy + 1; b11 = getM11(yy + 1); }
+    const lunarDay = dayNum - mStart + 1;
+    const diff = INT((mStart - a11) / 29);
     let lunarLeap = 0, lunarMonth = diff + 11;
     if (b11 - a11 > 365) {
-        const leapOff = leapOffset(a11, tz);
-        if (diff >= leapOff) { lunarMonth = diff + 10; if (diff === leapOff) lunarLeap = 1; }
+        const lo = getLeapOff(a11);
+        if (diff >= lo) { lunarMonth = diff + 10; if (diff === lo) lunarLeap = 1; }
     }
     if (lunarMonth > 12) lunarMonth -= 12;
     if (lunarMonth >= 11 && diff < 4) lunarYear -= 1;
-    return { day: lunarDay, month: lunarMonth, year: lunarYear, leap: !!lunarLeap };
+    const canChi = LUNAR_CAN[(lunarYear + 6) % 10] + ' ' + LUNAR_CHI[(lunarYear + 8) % 12];
+    return { day: lunarDay, month: lunarMonth, year: lunarYear, leap: !!lunarLeap, canChi };
 }
 
 function updateDateDisplay(s) {
-    if (!s) { dateDisplay.textContent = ''; return; }
+    if (!s) { dateDisplay.textContent = ''; dateDisplay.title = ''; return; }
     const d = parseNgay(s);
-    const ln = solarToLunarVN(d.getDate(), d.getMonth() + 1, d.getFullYear());
-    const lunarStr = `Âm: ${pad(ln.day)}/${pad(ln.month)}${ln.leap ? ' nhuận' : ''}`;
-    let text = `${THU[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth()+1)} · ${lunarStr}`;
+    let text = `${THU[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
     let type = holidaysData[s];
-    if (type === 'le') { text += ' 🌟 (NGÀY LỄ)'; dateDisplay.style.color = '#fef08a'; } 
-    else if (type === 'nghi_bu') { text += ' 🛋️ (NGHỈ BÙ LỄ)'; dateDisplay.style.color = '#fca5a5'; } 
-    else if (type === 'lam_bu') { text += ' 💼 (LÀM BÙ)'; dateDisplay.style.color = '#86efac'; } 
+    if (type === 'le') { text += ' 🌟 (NGÀY LỄ)'; dateDisplay.style.color = '#fef08a'; }
+    else if (type === 'nghi_bu') { text += ' 🛋️ (NGHỈ BÙ LỄ)'; dateDisplay.style.color = '#fca5a5'; }
+    else if (type === 'lam_bu') { text += ' 💼 (LÀM BÙ)'; dateDisplay.style.color = '#86efac'; }
     else { dateDisplay.style.color = '#fde68a'; }
-    dateDisplay.textContent = text;
+    let lunarHtml = '', lunarTip = '';
+    try {
+        const al = solarToLunarVN(d.getDate(), d.getMonth() + 1, d.getFullYear());
+        const dTxt = al.day <= 10 ? ('Mùng ' + al.day) : String(al.day);
+        const mTxt = al.month === 1 ? 'Giêng' : (al.month === 12 ? 'Chạp' : String(al.month));
+        const shortAl = `${al.day}/${al.month}${al.leap ? 'N' : ''} ÂL`;
+        lunarHtml = `<span class="lunar-tag">· 🌙 ${esc(shortAl)}</span>`;
+        lunarTip = `Lịch âm Việt Nam: ${dTxt} tháng ${mTxt}${al.leap ? ' (nhuận)' : ''} năm ${al.canChi} (${al.year})`;
+    } catch (e) {}
+    dateDisplay.innerHTML = esc(text) + lunarHtml;
+    dateDisplay.title = lunarTip;
 }
 
 document.getElementById('btnPrevDay')?.addEventListener('click', async () => {
@@ -6459,7 +6571,7 @@ async function loadLichTrucData() {
         if (res && res.success) {
             data = res; offset = new Date(res.now).getTime() - new Date(local(new Date())).getTime();
         } else data = { active: data.active, items: [], error: (res && res.message) || 'lỗi' };
-        $('btnThongBao').style.display = ((data.canPost || isAdminActive()) && !(uiFeaturesKhoa && (uiFeaturesKhoa.hdr_thong_bao === 0 || uiFeaturesKhoa.hdr_thong_bao === false))) ? '' : 'none';
+        $('btnThongBao').style.display = (data.canPost || isAdminActive()) ? '' : 'none';
         renderBar();
         publishPriv();
         return !!(res && res.success);
@@ -9810,7 +9922,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         }
         const perm = await checkXlPerm(force);
         if (seq !== xlPermSeq) return perm;
-        if (hb) hb.style.display = (perm.canAny && !(uiFeaturesKhoa && (uiFeaturesKhoa.hdr_xep_lich === 0 || uiFeaturesKhoa.hdr_xep_lich === false))) ? '' : 'none';
+        if (hb) hb.style.display = perm.canAny ? '' : 'none';
         if (!b) return perm;
         if (perm.canAny) {
             b.style.display = '';
