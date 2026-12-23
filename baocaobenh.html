@@ -240,6 +240,7 @@ p.sm{margin:4px 0 0}
 .dup-btn-allow{background:#fff;color:#15803d;border:2px solid #16a34a}
 .dup-btn-allow:hover{background:#f0fdf4}
 @media(max-width:600px){.dup-grid{grid-template-columns:1fr}}
+body.bcb-ro button[onclick="saveRec()"],body.bcb-ro button[onclick="newForm()"],body.bcb-ro .bcb-edit-only{display:none!important}
 </style>
 </head>
 <body>
@@ -620,7 +621,9 @@ function doSaveRecConfirmed(d,forceNew){
  msg(note,st==='dup');exportOnSave(d,note,st);
 }
 
-function saveRec(){const bad=[...document.querySelectorAll('.dt')].find(e=>T(e.value)&&!pdEl(e));if(bad){bad.focus();msg(bad.classList.contains('dt-birth')?'Ngày/năm sinh không hợp lệ – hãy nhập dd/mm/yyyy (vd 15/03/1990) hoặc chỉ năm sinh (vd 1990).':'Ngày không hợp lệ – hãy nhập dạng dd/mm/yyyy (hoặc gõ liền 150390).',1);return}
+let bcbCanEdit=true;
+function applyBcbReadOnly(canEd){bcbCanEdit=canEd!==false;document.body.classList.toggle('bcb-ro',!bcbCanEdit);}
+function saveRec(){if(!bcbCanEdit){msg('👁️ Tài khoản trung gian (khoacc) chỉ có quyền xem, không chỉnh sửa được.',1);return}const bad=[...document.querySelectorAll('.dt')].find(e=>T(e.value)&&!pdEl(e));if(bad){bad.focus();msg(bad.classList.contains('dt-birth')?'Ngày/năm sinh không hợp lệ – hãy nhập dd/mm/yyyy (vd 15/03/1990) hoặc chỉ năm sinh (vd 1990).':'Ngày không hợp lệ – hãy nhập dạng dd/mm/yyyy (hoặc gõ liền 150390).',1);return}
  const d=getData();if(!d.hoten.trim()){msg('Vui lòng nhập họ tên bệnh nhân.',1);return}
  if(!T(d.ma)){const e0=document.querySelector('[name=ma0]');if(e0){e0.scrollIntoView({block:'center'});e0.focus()}msg('Chưa có mã bệnh nhân – hãy nhập mã bệnh nhân rồi mới lưu được.',1);return}
  const matches=findDuplicatePatients(d,cur);
@@ -643,7 +646,7 @@ function renderList(){const q=nq($('lq').value),th=r=>/^\d{4}-\d{2}$/.test(r.tha
  let last=null,h='';
  rows.forEach(([r,i])=>{const k=r.nhap||'';
   if(k!==last){last=k;h+=`<tr class="gh"><td colspan="8">📅 ${k?'Ngày nhập '+dmy(k):'Chưa rõ ngày nhập'} – ${cn[k]} hồ sơ</td></tr>`}
-  h+=`<tr${r.id===cur?' class="on"':''}><td><input type="checkbox" ${sel.has(r.id)?'checked':''} onchange="selTog('${r.id}',this.checked)" aria-label="Chọn hồ sơ"></td><td>${i+1}</td><td>${esc(r.hoten)}${r.gui?`<br><span class="sm">✓ Đã gửi ${dmy(r.gui)}</span>`:''}</td><td>${esc(r.ma)}</td><td>${esc((r.benh||[]).join('; '))}</td><td>${dmy(r.nhap)}</td><td>${th(r)}</td><td class="a"><button class="${r.gui?'alt':''}" onclick="sendRec('${r.id}',this)" title="${r.gui?'Bấm để bỏ đánh dấu đã gửi':'Đánh dấu đã gửi báo cáo'}">${r.gui?'✓ Đã gửi':'✉ Gửi'}</button> <button class="alt" onclick="listOpen('${r.id}')">Sửa</button> <button class="alt" onclick="listPrint('${r.id}')">In</button> <button class="alt" onclick="$('lst').close();cloneRec('${r.id}')">Nhân bản</button> <button class="alt" onclick="delRec('${r.id}',this)">Xóa</button></td></tr>`});
+  h+=`<tr${r.id===cur?' class="on"':''}><td><input type="checkbox" ${sel.has(r.id)?'checked':''} onchange="selTog('${r.id}',this.checked)" aria-label="Chọn hồ sơ"></td><td>${i+1}</td><td>${esc(r.hoten)}${r.gui?`<br><span class="sm">✓ Đã gửi ${dmy(r.gui)}</span>`:''}</td><td>${esc(r.ma)}</td><td>${esc((r.benh||[]).join('; '))}</td><td>${dmy(r.nhap)}</td><td>${th(r)}</td><td class="a">${bcbCanEdit?`<button class="${r.gui?'alt':''}" onclick="sendRec('${r.id}',this)" title="${r.gui?'Bấm để bỏ đánh dấu đã gửi':'Đánh dấu đã gửi báo cáo'}">${r.gui?'✓ Đã gửi':'✉ Gửi'}</button> `:''}<button class="alt" onclick="listOpen('${r.id}')">${bcbCanEdit?'Sửa':'Xem'}</button> <button class="alt" onclick="listPrint('${r.id}')">In</button>${bcbCanEdit?` <button class="alt" onclick="$('lst').close();cloneRec('${r.id}')">Nhân bản</button> <button class="alt" onclick="delRec('${r.id}',this)">Xóa</button>`:''}</td></tr>`});
  $('lt').innerHTML='<tr><th><input type="checkbox" id="ska" onchange="selAll(this.checked)" aria-label="Chọn tất cả"></th><th>#</th><th>Họ tên</th><th>Mã BN</th><th>Bệnh</th><th>Ngày nhập</th><th>Tháng</th><th></th></tr>'+(rows.length?h:'<tr><td colspan="8">'+(recs.length?'Không có hồ sơ khớp.':'Chưa có hồ sơ nào.')+'</td></tr>');
  $('st').textContent='Thống kê gửi báo cáo: đã gửi '+ns+' – chưa gửi '+(base.length-ns)+' (tổng '+base.length+' hồ sơ'+(f?' của ngày '+dmy(f):'')+')';
  updSel();
@@ -1105,12 +1108,13 @@ async function loadDrive(auto){
  try{j=await cfApi('POST','bcb_list',{limit:2000})}
  catch(e){msg('Không kết nối được máy chủ Cloudflare D1: '+e.message,1);return false}
  if(!j||!j.success||!Array.isArray(j.list)){msg('Cloudflare D1 báo: '+((j&&j.message)||'không đọc được dữ liệu.'),1);return false}
- const unsynced=recs.filter(r=>!r.skey);
+ applyBcbReadOnly(j.canEdit !== false);
+ const unsynced=bcbCanEdit?recs.filter(r=>!r.skey):[];
  const serverList=j.list.map(x=>({...x,skey:x.skey||dk(x)||('id:'+x.id)}));
  const sKeys=new Set(serverList.map(x=>dk(x)).filter(Boolean));
  recs=[...serverList,...unsynced.filter(u=>!sKeys.has(dk(u)))];
  persist();render();
- msg((auto?'☁ Cloudflare D1: ':'✅ Đã tải ')+serverList.length+' hồ sơ từ Cloudflare D1'+(unsynced.length?` (+${unsynced.length} hồ sơ cục bộ chưa đồng bộ)`:'')+'.');
+ msg((auto?'☁ Cloudflare D1: ':'✅ Đã tải ')+serverList.length+' hồ sơ từ Cloudflare D1'+(bcbCanEdit?'':' · 👁️ Chế độ chỉ xem (TK trung gian)')+(unsynced.length?` (+${unsynced.length} hồ sơ cục bộ chưa đồng bộ)`:'')+'.');
  if(!auto)openList();return true}
 function ingestTable(all,defTh,w,t){const H=(all[0]||[]).map(T);
  if(!H.includes(COLS[0][0])){const x=ingest(all.slice(1),defTh,w);t.n+=x.n;t.u+=x.u;t.skip+=x.skip;t.nomc+=x.nomc;t.list.push(...x.list);return}
