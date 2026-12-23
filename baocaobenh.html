@@ -211,7 +211,35 @@ p.sm{margin:4px 0 0}
 
 .cf-pill{font:700 12px system-ui,sans-serif;padding:4px 9px;border-radius:999px;border:1px solid #86efac;background:#f0fdf4;color:#166534;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer}
 .cf-pill.off{border-color:#fca5a5;background:#fef2f2;color:#b91c1c}
-@media print{.cf-pill{display:none!important}}
+@media print{.cf-pill,.dup-inline-bar,#dupWarnDlg{display:none!important}}
+.dup-inline-bar{display:none;margin:8px 0 0;padding:8px 12px;border-radius:8px;background:#fef2f2;border:2px solid #dc2626;color:#991b1b;font:700 13px/1.45 system-ui,sans-serif;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;box-shadow:0 2px 8px rgba(220,38,38,.18)}
+.dup-inline-bar.show{display:flex}
+.dup-inline-bar button{background:#dc2626;color:#fff;border:none;border-radius:6px;padding:5px 11px;font-weight:800;font-size:12.5px;cursor:pointer}
+.dup-inline-bar button:hover{background:#b91c1c}
+#dupWarnDlg{max-width:min(720px,96vw);width:96vw;border:3px solid #dc2626!important;border-radius:12px;padding:0!important;overflow:hidden;box-shadow:0 12px 36px rgba(185,28,28,.35)}
+#dupWarnDlg::backdrop{background:rgba(127,29,29,.58)}
+.dup-head{background:linear-gradient(135deg,#991b1b,#dc2626);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dup-head h3{margin:0;font:900 16px/1.3 system-ui,sans-serif;color:#fff;display:flex;align-items:center;gap:7px}
+.dup-head .dup-x{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:7px;padding:4px 10px;font-weight:800;cursor:pointer}
+.dup-body{padding:13px 16px;max-height:62vh;overflow-y:auto;background:#fff;font:13.5px/1.48 system-ui,sans-serif;color:#111827}
+.dup-lead{background:#fef2f2;border:1.5px solid #fca5a5;color:#991b1b;border-radius:8px;padding:8px 11px;margin-bottom:10px;font-weight:700;font-size:13px}
+.dup-card{border:2px solid #fca5a5;background:#fff5f5;border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.dup-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;padding-bottom:6px;border-bottom:1px dashed #fca5a5}
+.dup-name{font-size:15px;font-weight:900;color:#991b1b}
+.dup-tags{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}
+.dup-tag{display:inline-block;background:#dc2626;color:#fff;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px}
+.dup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;font-size:12.8px;color:#1f2937}
+.dup-grid .full{grid-column:1 / -1}
+.dup-grid b{color:#374151}
+.dup-open-btn{background:#1d4ed8;color:#fff;border:none;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.dup-open-btn:hover{background:#1e40af}
+.dup-foot{padding:11px 16px;background:#fef2f2;border-top:1.5px solid #fecaca;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dup-foot button{border-radius:8px;padding:8px 14px;font:800 13px system-ui,sans-serif;cursor:pointer}
+.dup-btn-stop{background:#dc2626;color:#fff;border:none}
+.dup-btn-stop:hover{background:#b91c1c}
+.dup-btn-allow{background:#fff;color:#15803d;border:2px solid #16a34a}
+.dup-btn-allow:hover{background:#f0fdf4}
+@media(max-width:600px){.dup-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -221,7 +249,22 @@ p.sm{margin:4px 0 0}
 <span class="btns"><button onclick="saveRec()" aria-label="Lưu hồ sơ">💾 Lưu<span class="lg"> hồ sơ</span></button><button class="alt" onclick="newForm()" aria-label="Hồ sơ mới">＋ <span class="lg">Hồ sơ </span>mới</button><button class="alt" onclick="openList()" aria-label="Danh sách hồ sơ">📋 <span class="lg">Danh sách </span>(<span id="cnt2">0</span>)</button><button class="alt" onclick="loadDrive()" aria-label="Tải hồ sơ từ Cloudflare D1">☁ Tải<span class="lg"> từ Cloudflare</span></button><button class="alt" onclick="document.body.classList.remove('batch');window.print()" aria-label="In">🖨 In</button><button class="alt" onclick="curPdf()" id="cpdf" aria-label="Xuất PDF">⬇ PDF</button><button class="alt mbtn" onclick="toggleMenu()" aria-label="Thêm chức năng">⋯ Khác</button><span class="menu" id="menu" onclick="closeMenu()"><button class="alt" onclick="curWord()">⬇ Xuất Word hồ sơ này</button><button class="alt" onclick="cloneRec()">⧉ Nhân bản</button><button class="alt" onclick="$('imp').click()">⬆ Nhập từ Excel</button><button class="alt" onclick="$('gsd').showModal()">📥 Nhập từ Google Sheet</button><button class="alt" onclick="tplXlsx()">⬇ File Excel mẫu</button><button class="alt" onclick="toggleTheme()">🌓 Đổi giao diện Sáng/Tối</button></span><span id="cfPill" class="cf-pill" onclick="askLoginIfNeeded()" title="Trạng thái kết nối Cloudflare D1">☁ Cloudflare D1</span></span></div>
 <input type="file" id="imp" accept=".xlsx,.xls,.csv" hidden>
 <div id="msg" class="msg" role="status"></div>
+<div id="dupInlineBar" class="dup-inline-bar" role="alert"><span id="dupInlineTxt"></span><button type="button" onclick="openDupModalFromCurrent()">🔍 Xem chi tiết BN trùng</button></div>
 </div>
+<dialog id="dupWarnDlg">
+ <div class="dup-head">
+  <h3>🚨 CẢNH BÁO TRÙNG BỆNH NHÂN ĐÃ BÁO CÁO</h3>
+  <button type="button" class="dup-x" onclick="closeDupWarn()" title="Đóng">✖</button>
+ </div>
+ <div class="dup-body">
+  <div id="dupWarnLead" class="dup-lead"></div>
+  <div id="dupWarnCards"></div>
+ </div>
+ <div class="dup-foot">
+  <button type="button" class="dup-btn-stop" onclick="closeDupWarn()">🛑 Dừng lại / Sửa thông tin</button>
+  <button type="button" class="dup-btn-allow" id="dupBtnAllow" onclick="confirmNotDuplicate()">✅ Đã dò — KHÔNG trùng, cho phép nhập tiếp</button>
+ </div>
+</dialog>
 <dialog id="lst" style="max-width:min(780px,96vw);width:96vw"><button type="button" class="dlg-x" onclick="$('lst').close()" title="Đóng">✖</button><h3>Danh sách hồ sơ đã nhập</h3>
 <div style="display:flex;gap:6px;flex-wrap:wrap"><input type="text" id="lq" placeholder="Tìm theo họ tên, mã bệnh nhân, bệnh…" oninput="renderList()" style="flex:1 1 220px;width:auto"><select id="ld" onchange="renderList()" aria-label="Lọc theo ngày nhập"><option value="">Tất cả ngày nhập</option></select><select id="lg" onchange="renderList()" aria-label="Lọc theo trạng thái gửi"><option value="">Tất cả trạng thái</option><option value="0">Chưa gửi</option><option value="1">Đã gửi</option></select></div>
 <div class="selbar"><span class="sm">Đã chọn <b id="sc">0</b> hồ sơ</span>
@@ -251,7 +294,7 @@ p.sm{margin:4px 0 0}
 </div>
 
 <div class="row r4">
- <div class="cell"><label class="l">Ngày, tháng, năm sinh:</label><input type="text" name="ngaysinh" class="dt" placeholder="dd/mm/yyyy" inputmode="numeric" autocomplete="off"></div>
+ <div class="cell"><label class="l">Ngày, tháng, năm sinh:</label><input type="text" name="ngaysinh" class="dt dt-birth" placeholder="dd/mm/yyyy hoặc năm sinh" inputmode="numeric" autocomplete="off"></div>
  <div class="cell"><label class="l">Giới tính:</label>
   <label class="ck"><input type="radio" name="gioitinh" value="Nam">Nam</label>
   <label class="ck"><input type="radio" name="gioitinh" value="Nữ">Nữ</label></div>
@@ -393,21 +436,202 @@ const d8=v=>{v=String(v||'');const a=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(v);if(
 const T=v=>String(v??'').trim(),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function msg(t,w){const m=$('msg');m.textContent=t;m.className='msg show'+(w?' warn':'');clearTimeout(msg.t);msg.t=setTimeout(()=>m.className='msg',9000)}
 function getData(){const o={};[...F.elements].forEach(e=>{if(!e.name||/^ma\d$/.test(e.name))return;
- if(e.classList.contains('dt'))o[e.name]=pd(e.value)||'';else if(e.type==='checkbox'){if(e.checked)(o[e.name]=o[e.name]||[]).push(e.value)}else if(e.type==='radio'){if(e.checked)o[e.name]=e.value}else o[e.name]=e.value});
+ if(e.classList.contains('dt'))o[e.name]=pdEl(e)||'';else if(e.type==='checkbox'){if(e.checked)(o[e.name]=o[e.name]||[]).push(e.value)}else if(e.type==='radio'){if(e.checked)o[e.name]=e.value}else o[e.name]=e.value});
  o.ma=[...Array(10).keys()].map(i=>F.elements['ma'+i].value).join('').replace(/\D/g,'').slice(0,10);return o}
 function setData(o){F.reset();setTimeout(growAll,0);[...F.elements].forEach(e=>{const n=e.name;if(!n)return;
  if(/^ma\d$/.test(n))e.value=(o.ma||'')[+n[2]]||'';
  else if(e.classList.contains('dt'))e.value=dmy(o[n]);
  else if(e.type==='checkbox')e.checked=(o[n]||[]).includes(e.value);
  else if(e.type==='radio')e.checked=o[n]===e.value;
- else e.value=o[n]||''})}
-function saveRec(){const bad=[...document.querySelectorAll('.dt')].find(e=>T(e.value)&&!pd(e.value));if(bad){bad.focus();msg('Ngày không hợp lệ – hãy nhập dạng dd/mm/yyyy (hoặc gõ liền 150390).',1);return}
+ else e.value=o[n]||''});dupAllowedSig='';dupLastPopupSig='';updateDupInlineBar([])}
+/* ===== HỆ THỐNG CHẶN TRÙNG BỆNH NHÂN & POPUP CẢNH BÁO ĐỎ ===== */
+let dupAllowedSig='',dupPendingAction=null,dupLastPopupSig='';
+const normTenDup=s=>T(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+const normPhoneDup=s=>String(s||'').replace(/\D/g,'');
+const birthYearOf=s=>{const m=/((?:19|20)\d{2})/.exec(String(s||''));return m?m[1]:''};
+const dupSigOf=d=>[cur||'',normTenDup(d.hoten),T(d.ngaysinh),normPhoneDup(d.sdt),String(d.ma||'').replace(/\D/g,'')].join('|');
+
+function findDuplicatePatients(d,excludeId){
+ const tenD=normTenDup(d.hoten);
+ const maD=String(d.ma||'').replace(/\D/g,'');
+ const sdtD=normPhoneDup(d.sdt);
+ const nsD=T(d.ngaysinh);
+ const yD=birthYearOf(nsD);
+ const gtD=T(d.gioitinh);
+ const pxD=normTenDup(d.phuong);
+ const out=[];
+ recs.forEach(r=>{
+  if(!r||(excludeId&&r.id===excludeId))return;
+  const tenR=normTenDup(r.hoten);
+  const maR=String(r.ma||'').replace(/\D/g,'');
+  const sdtR=normPhoneDup(r.sdt);
+  const nsR=T(r.ngaysinh);
+  const yR=birthYearOf(nsR);
+  const reasons=[];
+  let score=0,sameMa=false;
+
+  if(maD.length>=4&&maR&&maD===maR){
+   reasons.push('🚨 Trùng Mã bệnh nhân / Mã y tế ('+r.ma+')');
+   score+=100;sameMa=true;
+  }
+  if(sdtD.length>=8&&sdtR.length>=8&&sdtD===sdtR){
+   reasons.push('📞 Trùng Số điện thoại ('+r.sdt+')');
+   score+=65;
+  }
+  if(tenD.length>=3&&tenR&&tenD===tenR){
+   if(nsD.length===10&&nsR.length===10&&nsD===nsR){
+    reasons.push('👤 Trùng Họ tên & Ngày tháng năm sinh ('+dmy(r.ngaysinh)+')');
+    score+=90;
+   }else if(yD&&yR&&yD===yR){
+    reasons.push('👤 Trùng Họ tên & Năm sinh ('+yR+')');
+    score+=75;
+   }else if(!yD||!yR){
+    reasons.push('⚠️ Trùng Họ và tên ('+r.hoten+')');
+    score+=45;
+   }else{
+    reasons.push('⚠️ Trùng Họ và tên (năm sinh đã lưu: '+yR+')');
+    score+=25;
+   }
+  }else if(nsD.length===10&&nsR.length===10&&nsD===nsR){
+   if(gtD&&T(r.gioitinh)===gtD&&pxD&&pxD===normTenDup(r.phuong)){
+    reasons.push('📅 Trùng Ngày sinh ('+dmy(nsR)+') + Giới tính + Phường/xã');
+    score+=40;
+   }
+  }
+  if(reasons.length)out.push({rec:r,reasons,score,sameMa});
+ });
+ out.sort((a,b)=>b.score-a.score||String(b.rec.nhap||'').localeCompare(String(a.rec.nhap||'')));
+ return out;
+}
+
+function updateDupInlineBar(matches){
+ const bar=$('dupInlineBar'),txt=$('dupInlineTxt');
+ if(!bar||!txt)return;
+ if(!matches||!matches.length){bar.classList.remove('show');return}
+ const sig=dupSigOf(getData());
+ const approved=dupAllowedSig===sig;
+ txt.innerHTML=approved
+  ?`⚠️ Phát hiện ${matches.length} hồ sơ có thông tin trùng khớp — <b>đã xác nhận KHÔNG trùng (được phép nhập tiếp)</b>.`
+  :`🚨 CẢNH BÁO TRÙNG: Phát hiện <b>${matches.length}</b> bệnh nhân có thông tin trùng khớp (${esc(matches[0].rec.hoten||matches[0].rec.ma)})!`;
+ bar.classList.add('show');
+}
+
+function showDupWarnModal(matches,fromSave){
+ const dlg=$('dupWarnDlg');if(!dlg||!matches||!matches.length)return;
+ const hasSameMa=matches.some(m=>m.sameMa);
+ $('dupWarnLead').innerHTML=(fromSave
+  ?`⛔ <b>ĐÃ TẠM CHẶN LƯU HỒ SƠ!</b> Tìm thấy <b>${matches.length}</b> bệnh nhân đã có trên hệ thống trùng thông tin với hồ sơ bạn đang nhập.`
+  :`🚨 <b>PHÁT HIỆN NGHI TRÙNG BỆNH NHÂN!</b> Hệ thống tìm thấy <b>${matches.length}</b> hồ sơ đã có khớp thông tin bạn vừa nhập.`)
+  +' Hãy kiểm tra kỹ chi tiết bên dưới: nếu đúng là BN đã báo cáo hãy bấm <b>Mở hồ sơ BN này</b>; nếu dò không trùng thì bấm <b>Cho phép nhập tiếp</b>.'
+  +(hasSameMa?'<br><span style="color:#7f1d1d;">⚠️ Lưu ý: Có hồ sơ trùng <b>Mã bệnh nhân / Mã y tế</b> — nếu xác nhận không trùng để nhập tiếp, hệ thống sẽ lưu thành hồ sơ riêng biệt (không ghi đè hồ sơ cũ).</span>':'');
+
+ $('dupWarnCards').innerHTML=matches.slice(0,12).map(m=>{
+  const r=m.rec;
+  const addr=[r.sonha&&('Số nhà '+r.sonha),r.duong,r.to,r.phuong,r.tinh].filter(Boolean).join(', ');
+  const benhTxt=Array.isArray(r.benh)&&r.benh.length?r.benh.join('; '):(r.benh||'—');
+  const guiBadge=r.gui?`<span style="color:#15803d;font-weight:800;">✓ Đã gửi (${dmy(r.gui)})</span>`:'<span style="color:#b45309;font-weight:700;">⏳ Chưa gửi</span>';
+  return `<div class="dup-card">
+   <div class="dup-card-top">
+    <div>
+     <div class="dup-name">${esc(r.hoten||'(Chưa có tên)')}</div>
+     <div class="dup-tags">${m.reasons.map(rs=>`<span class="dup-tag">${esc(rs)}</span>`).join('')}</div>
+    </div>
+    <button type="button" class="dup-open-btn" onclick="openDupExisting('${esc(r.id)}')">📂 Mở hồ sơ BN này</button>
+   </div>
+   <div class="dup-grid">
+    <div><b>Mã BN / Mã YT:</b> <span style="color:#b91c1c;font-weight:800;">${esc(r.ma||'—')}</span></div>
+    <div><b>Ngày / Năm sinh:</b> ${esc(dmy(r.ngaysinh)||r.ngaysinh||'—')} ${r.gioitinh?'· '+esc(r.gioitinh):''}</div>
+    <div><b>Số điện thoại:</b> ${esc(r.sdt||'—')}</div>
+    <div><b>Trạng thái:</b> ${guiBadge}</div>
+    <div class="full"><b>Chẩn đoán bệnh:</b> <span style="color:#991b1b;font-weight:700;">${esc(benhTxt)}</span></div>
+    <div><b>Ngày nhập viện:</b> ${esc(dmy(r.ngaynv)||'—')}</div>
+    <div><b>Ngày nhập BC:</b> ${esc(dmy(r.nhap)||'—')}</div>
+    ${addr?`<div class="full"><b>Địa chỉ:</b> ${esc(addr)}</div>`:''}
+    ${r.nguoibc?`<div class="full"><b>Người báo cáo:</b> ${esc(r.nguoibc)}${r.donvi?' · '+esc(r.donvi):''}</div>`:''}
+   </div>
+  </div>`;
+ }).join('');
+
+ const allowBtn=$('dupBtnAllow');
+ if(allowBtn){
+  allowBtn.textContent=fromSave
+   ?'✅ Đã dò — KHÔNG trùng, cho phép lưu mới'
+   :'✅ Đã dò — KHÔNG trùng, cho phép nhập tiếp';
+ }
+ dupPendingAction=fromSave?'save':null;
+ if(!dlg.open)dlg.showModal();
+}
+
+function closeDupWarn(){
+ dupPendingAction=null;
+ const dlg=$('dupWarnDlg');if(dlg&&dlg.open)dlg.close();
+}
+
+function openDupExisting(id){
+ closeDupWarn();
+ dupAllowedSig='';dupLastPopupSig='';
+ updateDupInlineBar([]);
+ openRec(id);
+ msg('📂 Đã mở hồ sơ bệnh nhân đã tồn tại để kiểm tra / cập nhật.');
+}
+
+function confirmNotDuplicate(){
+ const d=getData();
+ const sig=dupSigOf(d);
+ dupAllowedSig=sig;
+ dupLastPopupSig=sig;
+ const act=dupPendingAction;
+ dupPendingAction=null;
+ const dlg=$('dupWarnDlg');if(dlg&&dlg.open)dlg.close();
+ updateDupInlineBar(findDuplicatePatients(d,cur));
+ if(act==='save'){
+  doSaveRecConfirmed(d,true);
+ }else{
+  msg('✅ Đã xác nhận KHÔNG trùng — bạn có thể tiếp tục nhập hồ sơ này.');
+ }
+}
+
+function openDupModalFromCurrent(){
+ const d=getData();
+ const matches=findDuplicatePatients(d,cur);
+ if(!matches.length){updateDupInlineBar([]);msg('Không phát hiện hồ sơ trùng khớp nào.');return}
+ showDupWarnModal(matches,false);
+}
+
+function checkLiveDuplicate(triggerPopup){
+ const d=getData();
+ const matches=findDuplicatePatients(d,cur);
+ updateDupInlineBar(matches);
+ if(!matches.length){dupLastPopupSig='';return}
+ const sig=dupSigOf(d);
+ if(triggerPopup&&dupAllowedSig!==sig&&dupLastPopupSig!==sig){
+  dupLastPopupSig=sig;
+  showDupWarnModal(matches,false);
+ }
+}
+
+function doSaveRecConfirmed(d,forceNew){
+ const old=recs.find(r=>r.id!==cur&&dk(r)&&dk(r)===dk(d));
+ d.id=cur||uid();
+ if(forceNew&&old){d._forceNew=true;d.skey='id:'+d.id;}
+ const st=upsert(d);cur=d.id;rememberDefaults(d);persist();render();
+ updateDupInlineBar([]);
+ const note=forceNew&&old?'✅ Đã xác nhận không trùng — đã lưu thành hồ sơ mới riêng biệt (không ghi đè hồ sơ cũ).':(st==='dup'?`⚠ Mã bệnh nhân ${d.ma} đã có${old&&old.hoten?' ('+old.hoten+')':''} – đã GHI ĐÈ lên hồ sơ cũ.`:st==='upd'?'Đã cập nhật hồ sơ.':'Đã lưu hồ sơ.');
+ msg(note,st==='dup');exportOnSave(d,note,st);
+}
+
+function saveRec(){const bad=[...document.querySelectorAll('.dt')].find(e=>T(e.value)&&!pdEl(e));if(bad){bad.focus();msg(bad.classList.contains('dt-birth')?'Ngày/năm sinh không hợp lệ – hãy nhập dd/mm/yyyy (vd 15/03/1990) hoặc chỉ năm sinh (vd 1990).':'Ngày không hợp lệ – hãy nhập dạng dd/mm/yyyy (hoặc gõ liền 150390).',1);return}
  const d=getData();if(!d.hoten.trim()){msg('Vui lòng nhập họ tên bệnh nhân.',1);return}
  if(!T(d.ma)){const e0=document.querySelector('[name=ma0]');if(e0){e0.scrollIntoView({block:'center'});e0.focus()}msg('Chưa có mã bệnh nhân – hãy nhập mã bệnh nhân rồi mới lưu được.',1);return}
- const old=recs.find(r=>r.id!==cur&&dk(r)&&dk(r)===dk(d));
- d.id=cur||uid();const st=upsert(d);cur=d.id;rememberDefaults(d);persist();render();
- const note=st==='dup'?`⚠ Mã bệnh nhân ${d.ma} đã có${old&&old.hoten?' ('+old.hoten+')':''} – đã GHI ĐÈ lên hồ sơ cũ.`:st==='upd'?'Đã cập nhật hồ sơ.':'Đã lưu hồ sơ.';
- msg(note,st==='dup');exportOnSave(d,note,st)}
+ const matches=findDuplicatePatients(d,cur);
+ const sig=dupSigOf(d);
+ if(matches.length&&dupAllowedSig!==sig){
+  updateDupInlineBar(matches);
+  showDupWarnModal(matches,true);
+  return;
+ }
+ doSaveRecConfirmed(d,matches.length>0&&dupAllowedSig===sig);
+}
 const sel=new Set();let vis=[];const nq=t=>slug(t).toLowerCase();
 function renderList(){const q=nq($('lq').value),th=r=>/^\d{4}-\d{2}$/.test(r.thang||'')?r.thang.slice(5)+'/'+r.thang.slice(0,4):'';
  const ds=[...new Set(recs.map(r=>r.nhap||'').filter(Boolean))].sort().reverse(),sd=$('ld'),pv=sd.value,cn={};
@@ -591,7 +815,7 @@ function toggleTheme(){
 try{const th=localStorage.getItem('bctb_theme');if(th==='dark'||th==='light')document.documentElement.setAttribute('data-theme',th)}catch(e){}
 async function curWord(){
  if(typeof docx==='undefined'){msg('Chưa tải được thư viện Word, kiểm tra mạng.',1);return}
- const bad=[...document.querySelectorAll('.dt')].find(e=>T(e.value)&&!pd(e.value));if(bad){bad.focus();msg('Ngày không hợp lệ – hãy nhập dạng dd/mm/yyyy.',1);return}
+ const bad=[...document.querySelectorAll('.dt')].find(e=>T(e.value)&&!pdEl(e));if(bad){bad.focus();msg('Ngày không hợp lệ – hãy nhập dạng dd/mm/yyyy.',1);return}
  try{const d=getData();await saveFile(wordName({...d,id:cur||'form'}),await wordBuf(d),WM);msg('Đã xuất file Word (.docx) theo đúng Biểu mẫu 1 (TT 54).')}
  catch(e){msg('Không tạo được file Word: '+(e.message||e),1)}}
 /* ---- Gửi hàng loạt: đánh dấu ĐÃ GỬI cho các hồ sơ đã chọn và đồng bộ Cloudflare D1 ---- */
@@ -715,7 +939,7 @@ function byMonth(L=recs){const g={};L.forEach(r=>{const k=/^\d{4}-\d{2}$/.test(r
 /* Khóa trùng: mã bệnh nhân; nếu chưa có mã thì họ tên + ngày sinh */
 const dk=r=>T(r.ma)?'m'+T(r.ma):(T(r.ngaysinh)?'t'+slug(r.hoten)+'|'+r.ngaysinh:'');
 const monthOf=(d,fb)=>/^\d{4}-\d{2}-\d{2}$/.test(T(d.ngaynv))?d.ngaynv.slice(0,7):(/^\d{4}-\d{2}$/.test(fb||'')?fb:nowYM());
-function upsert(d){const oid=d.id,i=recs.findIndex(r=>r.id===oid),k=dk(d),j=k?recs.findIndex(r=>r.id!==oid&&dk(r)===k):-1;
+function upsert(d){const oid=d.id,i=recs.findIndex(r=>r.id===oid),k=dk(d),j=(!d._forceNew&&k)?recs.findIndex(r=>r.id!==oid&&dk(r)===k):-1;
  if(j>=0){const o=recs[j],prevKeys=[o.skey,i>=0?recs[i].skey:'',d.skey].filter(Boolean);d.id=o.id;d.skey=o.skey||(i>=0?recs[i].skey:'')||d.skey||'';if(prevKeys.length)d._prevKeys=prevKeys;d.thang=monthOf(d,o.thang);d.nhap=d.nhap||o.nhap||todayISO();d.gui=d.gui||o.gui;recs[j]=d;if(i>=0)recs.splice(i,1);return'dup'}
  if(i>=0){const prev=recs[i];d.skey=prev.skey||d.skey||'';if(prev.skey)d._prevKeys=[prev.skey];d.thang=monthOf(d,prev.thang);d.nhap=d.nhap||prev.nhap||todayISO();d.gui=d.gui||prev.gui;recs[i]=d;return'upd'}
  d.thang=monthOf(d,d.thang);d.nhap=d.nhap||todayISO();recs.push(d);return'new'}
@@ -731,7 +955,7 @@ async function saveBook(wb,name){
  if(typeof XLSX==='undefined'){msg('Chưa tải được thư viện Excel, hãy kiểm tra mạng và tải lại trang.',1);return}
  await saveFile(name,xlsBuf(wb),XM);msg('Đã tải file '+name+' (xem trong thư mục Tải xuống).')}
 /* ---- Word ---- */
-const dmy=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');return m?`${m[3]}/${m[2]}/${m[1]}`:''};
+const dmy=v=>{const s=String(v||'').trim();if(/^(19|20)\d{2}$/.test(s))return s;const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);return m?`${m[3]}/${m[2]}/${m[1]}`:''};
 const slug=t=>T(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'');
 function fields(d){const bn=d.benh||[],dia=[d.sonha&&'Số nhà '+d.sonha,d.duong,d.to,d.phuong,d.tinh].filter(Boolean).join(', ');
  return[['#','THÔNG TIN BỆNH NHÂN'],['Họ và tên (CHỮ IN)',(d.hoten||'').toUpperCase()],['Mã bệnh nhân',d.ma],['Ngày, tháng, năm sinh',dmy(d.ngaysinh)],['Giới tính',d.gioitinh],
@@ -815,15 +1039,18 @@ async function autoImport(t,w){
  if(err)msg(base+` Đã lưu ${ok}/${L.length} hồ sơ lên D1; dừng vì lỗi: ${err}.`,1);
  else msg(base+` Đã lưu ${ok} hồ sơ lên Cloudflare D1 (thêm mới ${sa}`+(su?`, ghi đè/cập nhật ${su}`:'')+').',su>0||t.u>0)}
 /* ---- Gõ ngày nhanh: 150390 / 15390 / 15/3/90 / 15-3-1990 -> dd/mm/yyyy ---- */
-function pd(t){t=T(t);if(!t)return'';let d,m,y,a;
+function pd(t,allowYearOnly){t=T(t);if(!t)return'';let d,m,y,a;
+ if(allowYearOnly&&/^(19|20)\d{2}$/.test(t)){const yy=+t;if(yy>=1900&&yy<=new Date().getFullYear()+1)return t}
  if(/^\d+$/.test(t)){if(t.length===8){d=t.slice(0,2);m=t.slice(2,4);y=t.slice(4)}else if(t.length===6){d=t.slice(0,2);m=t.slice(2,4);y=t.slice(4)}
   else if(t.length===4){d=t.slice(0,2);m=t.slice(2,4);y=new Date().getFullYear()}else return null}
+ else if(a=t.match(/^(\d{4})-(\d{2})-(\d{2})$/)){y=a[1];m=a[2];d=a[3]}
  else if(a=t.match(/^(\d{1,2})[\/.\- ](\d{1,2})(?:[\/.\- ](\d{2}|\d{4}))?$/)){d=a[1];m=a[2];y=a[3]||new Date().getFullYear()}
  else return null;
  d=+d;m=+m;y=+y;if(y<100)y+=y<=new Date().getFullYear()%100?2000:1900;
  const t2=new Date(y,m-1,d);if(t2.getFullYear()!==y||t2.getMonth()!==m-1||t2.getDate()!==d)return null;
  return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
-document.querySelectorAll('.dt').forEach(e=>e.addEventListener('blur',()=>{const v=pd(e.value);if(v)e.value=dmy(v);e.style.outline=T(e.value)&&!v?'2px solid #c0392b':''}));
+const pdEl=e=>pd(e.value,e.classList.contains('dt-birth'));
+document.querySelectorAll('.dt').forEach(e=>e.addEventListener('blur',()=>{const v=pdEl(e);if(v)e.value=dmy(v);e.style.outline=T(e.value)&&!v?'2px solid #c0392b':''}));
 function quickDis(){const t=T($('qb').value);if(!t)return;const on=[],off=[];
  t.split(/[;,\s]+/).filter(Boolean).forEach(x=>{const neg=x[0]==='-',m=x.replace(/^-/,'').match(/^(\d+)(?:-(\d+))?$/);
   if(!m)return;const a=+m[1],b=+(m[2]||m[1]);for(let i=Math.min(a,b);i<=Math.max(a,b);i++)(neg?off:on).push(i)});
@@ -836,11 +1063,11 @@ async function exportOnSave(d,note,st){
  if(!askLoginIfNeeded()){msg((note||'')+' Đã lưu tạm trên trình duyệt (chưa đăng nhập nên chưa ghi lên Cloudflare D1).',1);return}
  msg((note?note+' ':'')+'Đang lưu lên Cloudflare D1…',st==='dup');
  try{
-  const key=dk(d)||('id:'+d.id);
-  const recPayload={...d,_oldKeys:oldKeys(d,key)};
+  const key=(d._forceNew||(d.skey&&String(d.skey).startsWith('id:')))?('id:'+d.id):(dk(d)||('id:'+d.id));
+  const recPayload={...d,_oldKeys:d._forceNew?[]:oldKeys(d,key)};
   const j=await cfApi('POST','bcb_save',{record:JSON.stringify(recPayload)});
   if(!j.success){msg((note?note+' ':'')+'Chưa lưu được lên Cloudflare D1: '+(j.message||'lỗi máy chủ'),1);return}
-  d.skey=(j.keys&&j.keys[0]&&j.keys[0].key)||key;delete d._prevKeys;
+  d.skey=(j.keys&&j.keys[0]&&j.keys[0].key)||key;delete d._prevKeys;delete d._forceNew;
   if(j.keys&&j.keys[0]&&j.keys[0].id)d.id=j.keys[0].id;
   persist();render();
   const detail=j.added?'đã thêm mới trên Cloudflare D1':(st==='upd'?'đã cập nhật trên Cloudflare D1':'ĐÃ GHI ĐÈ hồ sơ cùng mã bệnh nhân trên Cloudflare D1')+(j.moved?' (chuyển sang tháng '+d.thang+')':'');
@@ -908,6 +1135,25 @@ window.addEventListener('message',ev=>{
  else if(ev.data.type==='bcb_reload'){updateCfPill();loadDrive(false)}
 });
 window.addEventListener('storage',ev=>{if(ev.key==='admin_user'||ev.key==='admin_token')updateCfPill()});
+/* Gắn kiểm tra trùng tự động khi nhập Họ tên, Ngày/năm sinh, SĐT, Mã BN */
+['hoten','ngaysinh','sdt'].forEach(nm=>{
+ const el=F.elements[nm];
+ if(el){
+  el.addEventListener('blur',()=>setTimeout(()=>checkLiveDuplicate(true),60));
+  el.addEventListener('input',()=>updateDupInlineBar(findDuplicatePatients(getData(),cur)));
+ }
+});
+for(let i=0;i<10;i++){
+ const el=F.elements['ma'+i];
+ if(el){
+  el.addEventListener('input',()=>{
+   const ma=[...Array(10).keys()].map(k=>F.elements['ma'+k].value).join('').replace(/\D/g,'');
+   if(ma.length>=6)setTimeout(()=>checkLiveDuplicate(true),80);
+   else updateDupInlineBar(findDuplicatePatients(getData(),cur));
+  });
+  el.addEventListener('blur',()=>setTimeout(()=>checkLiveDuplicate(true),80));
+ }
+}
 render();applyDefaults();growAll();updateCfPill();
 /* Tự động tải danh sách từ Cloudflare D1 khi mở */
 loadDrive(true);
