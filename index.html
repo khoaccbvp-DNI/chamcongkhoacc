@@ -1369,6 +1369,13 @@
                     <input type="checkbox" id="dbExpIncludeLogs" style="cursor:pointer;"> Bao gồm cả bảng <code>api_history</code> &amp; <code>du_cache</code> (file sẽ nặng hơn)
                 </label>
                 <button id="btnDbExportJson" class="btn btn-green" type="button" style="width:100%; padding:7px; background:#0891b2; margin-top:4px;">⬇️ Tải bản sao lưu D1 (.json)</button>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px;">
+ <button type="button" id="btnCloudBackupGdrive" class="btn btn-green" style="background:#16a34a;padding:6px;">☁️ Google Drive</button>
+ <button type="button" id="btnCloudBackupOnedrive" class="btn btn-green" style="background:#0369a1;padding:6px;">📂 OneDrive</button>
+ <button type="button" id="btnCloudBackupWebdav" class="btn btn-green" style="background:#475569;padding:6px;">🗄️ WebDAV / NAS</button>
+ <button type="button" id="btnCloudBackupCfg" class="btn-ghost-light" style="border:1px solid #93c5fd;color:#1e3a8a;background:#eff6ff;padding:6px;">⚙️ Cấu hình đám mây</button>
+</div>
+<div id="cloudBackupStatus" class="emp-hint" style="margin-top:6px;color:#0f172a;">Chưa cấu hình đích đám mây (Google Drive / OneDrive / WebDAV).</div>
             </div>
             <div class="db-rst-box" id="dbRestoreCard">
                 <div style="font-weight:800; font-size:0.85rem; margin-bottom:6px; color:#9a3412; border-bottom:1px solid #fed7aa; padding-bottom:5px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -25276,6 +25283,136 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   }
   window.addEventListener('hashchange', checkDashHash);
   setTimeout(checkDashHash, 540);
+})();
+</script>
+
+
+<div id="cloudBackupModal" class="print-modal-overlay" style="display:none;z-index:465;">
+ <div class="print-modal" style="max-width:560px;width:95vw;padding:16px 18px;border-radius:12px;background:#fff;">
+  <h3 style="margin:0 0 8px;color:#1e3a8a;">☁️ Cấu hình sao lưu D1 lên Đám mây</h3>
+  <p style="margin:0 0 10px;font-size:.82rem;color:#475569;line-height:1.45;">Tải bản sao lưu JSON từ Cloudflare D1 rồi tự động đẩy lên <b>Google Drive</b> (qua Google Apps Script Web App), <b>OneDrive</b> (Microsoft Graph Access Token) hoặc <b>WebDAV / NAS</b> (như Nextcloud/OwnCloud/NAS). Cấu hình lưu cục bộ trên trình duyệt này.</p>
+  <label style="display:block;font-size:.78rem;font-weight:700;color:#0f172a;margin-bottom:6px;">Google Drive — Apps Script Web App URL
+   <input type="url" id="cbGdriveUrl" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;margin-top:3px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;">
+  </label>
+  <label style="display:block;font-size:.78rem;font-weight:700;color:#0f172a;margin-bottom:6px;">OneDrive — Thư mục đích (tùy chọn) &amp; Access Token
+   <div style="display:flex;gap:6px;margin-top:3px;flex-wrap:wrap;">
+    <input type="text" id="cbOnedriveFolder" placeholder="KhoaCapCuu_Backup" style="flex:1;min-width:140px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;">
+    <input type="password" id="cbOnedriveToken" placeholder="Microsoft Graph Bearer Token" style="flex:2;min-width:200px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;">
+   </div>
+  </label>
+  <label style="display:block;font-size:.78rem;font-weight:700;color:#0f172a;margin-bottom:10px;">WebDAV / NAS — URL thư mục &amp; thông tin xác thực
+   <div style="display:flex;gap:6px;margin-top:3px;flex-wrap:wrap;">
+    <input type="url" id="cbWebdavUrl" placeholder="https://nas.example.com/remote.php/dav/files/user/Backup" style="flex:2;min-width:220px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;">
+    <input type="text" id="cbWebdavUser" placeholder="User" style="flex:1;min-width:90px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;">
+    <input type="password" id="cbWebdavPass" placeholder="App Pass" style="flex:1;min-width:100px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;">
+   </div>
+  </label>
+  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+   <button type="button" class="btn-ghost-light" id="cbBtnCancel">Hủy</button>
+   <button type="button" class="btn btn-green" id="cbBtnSave" style="background:#1d4ed8;">💾 Lưu cấu hình</button>
+  </div>
+ </div>
+</div>
+
+<script>
+// ================= SAO LƯU D1 LÊN GOOGLE DRIVE / ONEDRIVE / WEBDAV =================
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const KEY = 'd1_cloud_backup_cfg_v1';
+  const say = (t, ok) => { if (typeof bkSay === 'function') bkSay(t, ok); const s = $('cloudBackupStatus'); if (s) { s.textContent = t; s.style.color = ok ? '#15803d' : '#b91c1c'; } };
+  const loadCfg = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
+  const saveCfg = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o || {})); } catch (e) {} };
+
+  function syncStatusLabel() {
+    const c = loadCfg(), parts = [];
+    if (c.gdriveUrl) parts.push('Google Drive');
+    if (c.onedriveToken) parts.push('OneDrive');
+    if (c.webdavUrl) parts.push('WebDAV/NAS');
+    const s = $('cloudBackupStatus');
+    if (s) s.textContent = parts.length ? ('Đã cấu hình: ' + parts.join(' · ')) : 'Chưa cấu hình đích đám mây (Google Drive / OneDrive / WebDAV).';
+  }
+
+  async function fetchD1BackupPayload() {
+    const inc = $('dbExpIncludeLogs') && $('dbExpIncludeLogs').checked ? '1' : '0';
+    const r = await apiFetch('POST', 'db_export', { user: loggedUser, token: loggedToken, include_logs: inc });
+    if (!r || !r.success) throw new Error((r && r.message) || 'Không trích xuất được dữ liệu D1.');
+    const fileName = `chamcong_d1_backup_${todayStr()}.json`;
+    const jsonText = JSON.stringify(r, null, 2);
+    return { r, fileName, jsonText };
+  }
+
+  async function pushToProvider(provider, btn) {
+    const cfg = loadCfg();
+    const oldTxt = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang tải...'; }
+    try {
+      const { r, fileName, jsonText } = await fetchD1BackupPayload();
+      if (provider === 'gdrive') {
+        if (!cfg.gdriveUrl) { openCfg(); say('Nhập Google Apps Script Web App URL để sao lưu Google Drive.', false); return; }
+        const resp = await fetch(cfg.gdriveUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ fileName, mimeType: 'application/json', content: jsonText, tableCount: r.tableCount, totalRows: r.totalRows }),
+        });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        say(`✅ Đã đẩy ${fileName} lên Google Drive (${r.tableCount} bảng).`, true);
+      } else if (provider === 'onedrive') {
+        if (!cfg.onedriveToken) { openCfg(); say('Nhập OneDrive Access Token để sao lưu OneDrive.', false); return; }
+        const folder = encodeURIComponent((cfg.onedriveFolder || 'KhoaCapCuu_Backup').trim().replace(/^\/+|\/+$/g, ''));
+        const url = `https://graph.microsoft.com/v1.0/me/drive/root:/${folder}/${encodeURIComponent(fileName)}:/content`;
+        const resp = await fetch(url, {
+          method: 'PUT',
+          headers: { Authorization: 'Bearer ' + cfg.onedriveToken.trim(), 'Content-Type': 'application/json' },
+          body: jsonText,
+        });
+        if (!resp.ok) throw new Error('Graph HTTP ' + resp.status);
+        say(`✅ Đã đẩy ${fileName} lên OneDrive (${r.tableCount} bảng).`, true);
+      } else if (provider === 'webdav') {
+        if (!cfg.webdavUrl) { openCfg(); say('Nhập WebDAV / NAS URL để sao lưu.', false); return; }
+        const base = cfg.webdavUrl.trim().replace(/\/+$/, '');
+        const headers = { 'Content-Type': 'application/json;charset=utf-8' };
+        if (cfg.webdavUser) headers.Authorization = 'Basic ' + btoa(`${cfg.webdavUser}:${cfg.webdavPass || ''}`);
+        const resp = await fetch(`${base}/${encodeURIComponent(fileName)}`, { method: 'PUT', headers, body: jsonText });
+        if (!resp.ok) throw new Error('WebDAV HTTP ' + resp.status);
+        say(`✅ Đã đẩy ${fileName} lên WebDAV/NAS (${r.tableCount} bảng).`, true);
+      }
+    } catch (e) {
+      say('❌ Sao lưu đám mây thất bại: ' + (e && e.message ? e.message : e), false);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = oldTxt; }
+    }
+  }
+
+  function openCfg() {
+    const c = loadCfg();
+    if ($('cbGdriveUrl')) $('cbGdriveUrl').value = c.gdriveUrl || '';
+    if ($('cbOnedriveFolder')) $('cbOnedriveFolder').value = c.onedriveFolder || 'KhoaCapCuu_Backup';
+    if ($('cbOnedriveToken')) $('cbOnedriveToken').value = c.onedriveToken || '';
+    if ($('cbWebdavUrl')) $('cbWebdavUrl').value = c.webdavUrl || '';
+    if ($('cbWebdavUser')) $('cbWebdavUser').value = c.webdavUser || '';
+    if ($('cbWebdavPass')) $('cbWebdavPass').value = c.webdavPass || '';
+    if ($('cloudBackupModal')) $('cloudBackupModal').style.display = 'flex';
+  }
+
+  $('btnCloudBackupCfg')?.addEventListener('click', openCfg);
+  $('cbBtnCancel')?.addEventListener('click', () => { if ($('cloudBackupModal')) $('cloudBackupModal').style.display = 'none'; });
+  $('cbBtnSave')?.addEventListener('click', () => {
+    saveCfg({
+      gdriveUrl: ($('cbGdriveUrl')?.value || '').trim(),
+      onedriveFolder: ($('cbOnedriveFolder')?.value || 'KhoaCapCuu_Backup').trim(),
+      onedriveToken: ($('cbOnedriveToken')?.value || '').trim(),
+      webdavUrl: ($('cbWebdavUrl')?.value || '').trim(),
+      webdavUser: ($('cbWebdavUser')?.value || '').trim(),
+      webdavPass: ($('cbWebdavPass')?.value || '').trim(),
+    });
+    if ($('cloudBackupModal')) $('cloudBackupModal').style.display = 'none';
+    syncStatusLabel();
+    say('✅ Đã lưu cấu hình sao lưu đám mây.', true);
+  });
+  $('btnCloudBackupGdrive')?.addEventListener('click', function () { pushToProvider('gdrive', this); });
+  $('btnCloudBackupOnedrive')?.addEventListener('click', function () { pushToProvider('onedrive', this); });
+  $('btnCloudBackupWebdav')?.addEventListener('click', function () { pushToProvider('webdav', this); });
+  syncStatusLabel();
 })();
 </script>
 
