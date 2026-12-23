@@ -4161,7 +4161,7 @@ function getDeviceId() {
 }
 function logHistory(action, params, out) {
     try {
-        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts']);
+        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts', 'tb_list', 'xl_get', 'xl_swap_list', 'inbox', 'qr_bc_info', 'bb_hop_list', 'bb_hop_get', 'bb_hop_auto', 'bb_hop_year_td']);
         if (readOnly.has(action) || params.tb || (action === 'pc' && params.op === 'list') || (action === 'phep' && params.op !== 'save')) return;
         const isLoginAct = action === 'login' || action === 'redeem_key';
         const authUser = isLoginAct ? ((out && out.user) || params.user || '') : (isLoggedIn() ? loggedUser : '');
@@ -4201,6 +4201,12 @@ function logHistory(action, params, out) {
         else if (action === 'save_settings') entry.summary = 'Lưu cài đặt khoa';
         else if (action === 'qr_bc_submit') entry.summary = 'QR tự báo công ngày ' + (params.ngay || '') + ' (' + (params.kyhieu || '') + ')';
         else if (action === 'qr_bc_cfg') entry.summary = 'Cài đặt khung giờ & mã QR Báo công (' + (params.start_time || '') + ' – ' + (params.end_time || '') + ')';
+        else if (action === 'bb_hop_save') entry.summary = 'Lưu Biên bản họp khoa ' + (params.thang || '');
+        else if (action === 'bb_hop_del') entry.summary = 'Xóa Biên bản họp khoa';
+        else if (action === 'xl_swap_create') entry.summary = 'Gửi đề xuất đổi trực ' + (params.nguoi_gui_ten || '') + ' ↔ ' + (params.nguoi_doi_ten || '');
+        else if (action === 'xl_swap_review') entry.summary = (params.decision === 'duyet' ? 'Duyệt' : 'Từ chối') + ' yêu cầu đổi trực';
+        else if (action === 'xl_swap_cancel') entry.summary = 'Hủy yêu cầu đổi trực';
+        else if (action === 'xl_swap_direct') entry.summary = 'Chủ động đổi lịch trực ' + (params.nguoi_gui_ten || '') + ' ↔ ' + (params.nguoi_doi_ten || '');
         else if (action === 'lock_month') entry.summary = (params.lock === '0' ? 'Mở khóa tháng ' : 'Chốt tháng ') + (params.thang || '');
         else if (action === 'kh_save') entry.summary = 'Cập nhật danh sách ký hiệu chấm công';
         else if (action === 'holiday_save') entry.summary = 'Cập nhật danh sách ngày lễ';
@@ -24600,12 +24606,21 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     const card = e.target.closest('.ibx-item[data-ibx-id]'); if (!card) return;
     const id = card.dataset.ibxId;
     const it = items.find((x) => x.id === id);
-    if (!it || it.read) return;
-    it.read = true; unread = Math.max(0, unread - 1); syncBell(); renderInbox();
-    try {
-      const r = await apiFetch('POST', 'inbox', { op: 'read', id, user: loggedUser, token: loggedToken });
-      if (r && r.success) { items = r.items || items; unread = Number(r.unreadCount) || 0; syncBell(); renderInbox(); }
-    } catch (ex) {}
+    if (!it) return;
+    if (!it.read) {
+      it.read = true; unread = Math.max(0, unread - 1); syncBell(); renderInbox();
+      try {
+        const r = await apiFetch('POST', 'inbox', { op: 'read', id, user: loggedUser, token: loggedToken });
+        if (r && r.success) { items = r.items || items; unread = Number(r.unreadCount) || 0; syncBell(); renderInbox(); }
+      } catch (ex) {}
+    }
+    if (it.kind === 'tc_handover_in' || it.kind === 'tc_handover_ok') {
+      if (typeof applyQuyen === 'function') await applyQuyen();
+      if (it.kind === 'tc_handover_in' && typeof window.openThuChi === 'function') {
+        $('inboxModal').style.display = 'none';
+        window.openThuChi();
+      }
+    }
   });
 
   setTimeout(() => refreshInbox(false), 1200);
