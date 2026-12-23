@@ -2211,6 +2211,7 @@ tr:last-child td {
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
 
                             <button
+                                id="btnDashAddCme"
                                 class="btn btn-primary"
                                 onclick="openCMEModal()">
 
@@ -2219,6 +2220,7 @@ tr:last-child td {
                             </button>
 
                             <button
+                                id="btnDashImpCme"
                                 class="btn btn-secondary"
                                 onclick="openCMEImportModal()">
 
@@ -2288,6 +2290,7 @@ tr:last-child td {
                         </div>
 
                         <button
+                            id="btnPageAddCme"
                             class="btn btn-primary"
                             onclick="openCMEModal()">
 
@@ -2321,6 +2324,7 @@ tr:last-child td {
                         <div class="toolbar-right">
 
                             <button
+                                id="btnPageImpCme"
                                 class="btn btn-secondary"
                                 onclick="openCMEImportModal()">
 
@@ -3573,7 +3577,8 @@ const API_URL = (function(){
       try { const cs = JSON.parse(sessionStorage.getItem('cme_session') || 'null'); curTok = (cs && cs.token) || ''; } catch(e){}
       if(curTok !== expectedTok){
         const isAdm = String(r).toLowerCase() === 'admin';
-        sessionStorage.setItem('cme_user', JSON.stringify({ id: u, username: u, fullName: u, role: isAdm ? 'admin' : 'user', departmentId: 'dep_kcc', departmentName: 'Khoa Cấp cứu - HSTC - CĐ' }));
+        const isRoAll = u.toLowerCase() === 'khoacc';
+        sessionStorage.setItem('cme_user', JSON.stringify({ id: u, username: u, fullName: u, role: isAdm ? 'admin' : 'user', canViewAllCME: isAdm || isRoAll, canEditCME: !isRoAll, cmeReadOnly: isRoAll, departmentId: 'dep_kcc', departmentName: 'Khoa Cấp cứu - HSTC - CĐ' }));
         sessionStorage.setItem('cme_session', JSON.stringify({ token: expectedTok, expiresAt: Date.now() + 30 * 86400000 }));
       }
     } else if (window.parent && window.parent !== window) {
@@ -4027,14 +4032,20 @@ function updateUserUI() {
         .textContent = name;
 
 
+    const _roAll = !canEditCmeRecords() && isCmeViewAll();
     document
         .getElementById(
             'headerUserRole'
         )
-        .textContent =
-            getRoleName(
+        .textContent = _roAll
+            ? 'Chỉ xem toàn bộ CME'
+            : getRoleName(
                 currentUser.role
             );
+    ['btnDashAddCme', 'btnDashImpCme', 'btnPageAddCme', 'btnPageImpCme'].forEach(bid => {
+        const el = document.getElementById(bid);
+        if (el) el.style.display = canEditCmeRecords() ? '' : 'none';
+    });
 
 
     document
@@ -4379,7 +4390,7 @@ function loadDemoData() {
 
 function updateDashboard() {
 
-    const isAdmin = !!(currentUser && currentUser.role === 'admin');
+    const canViewAll = isCmeViewAll();
     const scopedCME = getScopedCMEList();
 
     document
@@ -4392,7 +4403,7 @@ function updateDashboard() {
     const statUsersEl = document.getElementById('statUsers');
     const statUsersCard = statUsersEl && statUsersEl.closest('.stat-card');
     const statUsersLbl = statUsersCard && statUsersCard.querySelector('.stat-label');
-    if (isAdmin) {
+    if (canViewAll) {
         if (statUsersLbl) statUsersLbl.textContent = 'Tài khoản D1';
         statUsersEl.textContent = usersData.length;
     } else {
@@ -4519,9 +4530,7 @@ function populateDashboardEmployeeOptions() {
 
     if (!select) return;
 
-    const isAdmin =
-        currentUser &&
-        currentUser.role === 'admin';
+    const isAdmin = isCmeViewAll();
 
     const prevValue = select.value;
 
@@ -5854,6 +5863,10 @@ async function submitCMEImport() {
 
 
 function openCMEImportModal() {
+    if (!canEditCmeRecords()) {
+        showToast('Tài khoản này chỉ có quyền xem toàn bộ CME, không được phép nhập dữ liệu.', 'warning');
+        return;
+    }
 
     cmeImportValidRows = [];
     cmeImportErrorCount = 0;
@@ -5916,6 +5929,19 @@ function isCmeAdmin() {
     return !!(currentUser && currentUser.role === 'admin');
 }
 
+function isCmeViewAll() {
+    if (!currentUser) return false;
+    if (currentUser.role === 'admin' || currentUser.canViewAllCME === true) return true;
+    return String(currentUser.username || '').trim().toLowerCase() === 'khoacc';
+}
+
+function canEditCmeRecords() {
+    if (!currentUser) return false;
+    if (currentUser.canEditCME === false || currentUser.cmeReadOnly === true) return false;
+    if (String(currentUser.username || '').trim().toLowerCase() === 'khoacc') return false;
+    return true;
+}
+
 function getCMEOwnerLabel(item) {
     if (!item) return '-';
     if (item.fullName && item.fullName !== item.username) return item.fullName;
@@ -5932,7 +5958,7 @@ function getCMEOwnerLabel(item) {
 
 function getScopedCMEList() {
     const list = Array.isArray(cmeData) ? cmeData : [];
-    if (isCmeAdmin()) return list;
+    if (isCmeViewAll()) return list;
     const myU = String((currentUser && currentUser.username) || '').trim().toLowerCase();
     if (!myU) return [];
     return list.filter(item => String((item && item.username) || '').trim().toLowerCase() === myU);
@@ -5942,14 +5968,20 @@ function populateCMEUserFilter() {
     const sel = document.getElementById('cmeUserFilter');
     const banner = document.getElementById('cmeScopeBanner');
     const adm = isCmeAdmin();
+    const viewAll = isCmeViewAll();
+    const canEdit = canEditCmeRecords();
     if (banner && currentUser) {
         const myName = currentUser.fullName || currentUser.username || '';
-        banner.innerHTML = adm
-            ? `👑 <strong>Admin D1</strong> (${escapeHtml(myName)}) — Xem &amp; quản lý toàn bộ CME của tất cả tài khoản.`
-            : `👤 Đang hiển thị CME của tài khoản D1: <strong>${escapeHtml(myName)}</strong> (@${escapeHtml(currentUser.username || '')}).`;
+        if (!canEdit && viewAll) {
+            banner.innerHTML = `👁️ <strong>${escapeHtml(myName)}</strong> (@${escapeHtml(currentUser.username || '')}) — <strong>Chỉ xem</strong> toàn bộ CME của tất cả tài khoản D1 (không chỉnh sửa được).`;
+        } else if (adm) {
+            banner.innerHTML = `👑 <strong>Admin D1</strong> (${escapeHtml(myName)}) — Xem &amp; quản lý toàn bộ CME của tất cả tài khoản.`;
+        } else {
+            banner.innerHTML = `👤 Đang hiển thị CME của tài khoản D1: <strong>${escapeHtml(myName)}</strong> (@${escapeHtml(currentUser.username || '')}).`;
+        }
     }
     if (!sel) return;
-    if (!adm) {
+    if (!viewAll) {
         sel.style.display = 'none';
         sel.value = '';
         return;
@@ -5979,7 +6011,7 @@ function populateCMEUserFilter() {
 
 function getFilteredCMEList() {
     const search = (document.getElementById('cmeSearch')?.value || '').toLowerCase().trim();
-    const userFilter = isCmeAdmin() ? (document.getElementById('cmeUserFilter')?.value || '').trim().toLowerCase() : '';
+    const userFilter = isCmeViewAll() ? (document.getElementById('cmeUserFilter')?.value || '').trim().toLowerCase() : '';
     return getScopedCMEList().filter(item => {
         if (userFilter && String(item.username || '').trim().toLowerCase() !== userFilter) return false;
         if (!search) return true;
@@ -5999,7 +6031,7 @@ function viewUserCME(username) {
     navigate('cme');
     populateCMEUserFilter();
     const sel = document.getElementById('cmeUserFilter');
-    if (sel && isCmeAdmin()) {
+    if (sel && isCmeViewAll()) {
         sel.value = username || '';
     }
     renderCME();
@@ -6020,11 +6052,12 @@ function renderCME() {
         return;
     }
 
+    const canEdit = canEditCmeRecords();
     const totalHours = Math.round(data.reduce((s, x) => s + (Number(x.hours) || 0), 0) * 100) / 100;
 
     container.innerHTML = `
         <div style="font-size:12px; color:#475569; margin-bottom:8px; font-weight:600;">
-            Hiển thị <strong>${data.length}</strong> bản ghi CME · Tổng <strong>${totalHours}</strong> tiết
+            Hiển thị <strong>${data.length}</strong> bản ghi CME · Tổng <strong>${totalHours}</strong> tiết${canEdit ? '' : ' · <span style="color:#b45309;">🔒 Chế độ chỉ xem</span>'}
         </div>
         <table>
             <thead>
@@ -6035,7 +6068,7 @@ function renderCME() {
                     <th>Ngày</th>
                     <th>Số tiết</th>
                     <th>Đơn vị cấp CME</th>
-                    <th>Thao tác</th>
+                    ${canEdit ? '<th>Thao tác</th>' : ''}
                 </tr>
             </thead>
             <tbody>
@@ -6054,12 +6087,12 @@ function renderCME() {
                         <td>${formatDate(item.date)}</td>
                         <td><strong>${item.hours || 0}</strong></td>
                         <td>${escapeHtml(item.instructor || '-')}</td>
-                        <td>
+                        ${canEdit ? `<td>
                             <div class="actions">
                                 <button class="action-btn" title="Sửa" onclick="editCME('${escapeHtml(item.id)}')">✏️</button>
                                 <button class="action-btn" title="Xóa" onclick="deleteCME('${escapeHtml(item.id)}')">🗑️</button>
                             </div>
-                        </td>
+                        </td>` : ''}
                     </tr>
                 `).join('')}
             </tbody>
@@ -6099,6 +6132,10 @@ function populateCMEAssigneeSelect(selectedUsername) {
 }
 
 function openCMEModal(id = null) {
+    if (!canEditCmeRecords()) {
+        showToast('Tài khoản này chỉ có quyền xem toàn bộ CME, không được phép thêm hoặc chỉnh sửa.', 'warning');
+        return;
+    }
     document.getElementById('cmeId').value = id || '';
     if (id) {
         const item = cmeData.find(x => x.id === id);
@@ -6126,6 +6163,10 @@ function editCME(id) {
 }
 
 async function saveCME() {
+    if (!canEditCmeRecords()) {
+        showToast('Tài khoản này chỉ có quyền xem toàn bộ CME, không được phép chỉnh sửa.', 'warning');
+        return;
+    }
     if (!lockButton('saveCMEBtn')) return;
     const id = document.getElementById('cmeId').value;
     const assigneeUsername = isCmeAdmin()
@@ -6175,6 +6216,10 @@ async function saveCME() {
 }
 
 async function deleteCME(id) {
+    if (!canEditCmeRecords()) {
+        showToast('Tài khoản này chỉ có quyền xem toàn bộ CME, không được phép xóa.', 'warning');
+        return;
+    }
 
     if (
         !confirm(
