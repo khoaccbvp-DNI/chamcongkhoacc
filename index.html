@@ -3080,6 +3080,10 @@ let pinnedToolsKhoa = normalizePinList(loadJsonArr('pinned_tools'));
 let mainToolsKhoa = normalizePinList(loadJsonArr('main_tools'));
 let toolsOrderKhoa = normalizePinList(loadJsonArr('tools_order_d1'));
 
+let loggedUser = localStorage.getItem('admin_user') || '';
+let loggedToken = localStorage.getItem('admin_token') || '';
+let loggedRole = localStorage.getItem('admin_role') || 'admin'; // phiên cũ chưa lưu quyền => Admin (tài khoản cũ đều là admin)
+
 // ===== LƯU VỊ TRÍ SẮP XẾP NÚT CHỨC NĂNG RIÊNG THEO TỪNG TÀI KHOẢN (ĐỒNG BỘ CLOUDFLARE D1) =====
 function uiOrderStorageKey(u) {
     const s = String(u || (typeof loggedUser !== 'undefined' ? loggedUser : '') || '').trim().toLowerCase();
@@ -3150,6 +3154,7 @@ function canShowPinnedTool(it) {
     if (it.perm === 'cong_cu_dd' && document.body.classList.contains('ft-off-tool_cong_cu_dd')) return false;
     if (it.auth && !isLoggedIn()) return false;
     if (!isLoggedIn()) return true;
+    if (!it.perm) return true;
     if (it.perm === '__has_nv__') return isLoggedIn() && !!(window.myNhanVien && String(window.myNhanVien).trim());
     if (isAdminActive()) return true;
     if (it.perm === '__xeplich__') return !!(window.myXepLich && String(window.myXepLich).trim());
@@ -3379,7 +3384,7 @@ function renderAdminPinnedList() {
         getId: (el) => el.dataset.pinId || '',
         onReorder: () => {
             renderPinnedToolsBar(collectPinnedToolsFromAdmin(), collectMainToolsFromAdmin());
-            applyToolsBarOrder(collectToolsOrderFromAdmin());
+            applyToolsBarOrder(collectToolsOrderFromAdmin(), true);
         },
     });
 }
@@ -3459,9 +3464,7 @@ function collectUiFeaturesFromAdmin() {
     });
     return out;
 }
-let loggedUser = localStorage.getItem('admin_user') || '';
-let loggedToken = localStorage.getItem('admin_token') || '';
-let loggedRole = localStorage.getItem('admin_role') || 'admin'; // phiên cũ chưa lưu quyền => Admin (tài khoản cũ đều là admin)
+// (loggedUser, loggedToken, loggedRole đã khai báo ở đầu script để tránh TDZ)
 const btnOpenLogin = document.getElementById('btnOpenLogin');
 
 window.myQuyen = null; window.myXepLich = '';
@@ -3669,6 +3672,7 @@ document.getElementById('btnCopyKey')?.addEventListener('click', async function(
 
 document.getElementById('btnLogout')?.addEventListener('click', () => {
     loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = ''; window.myNhanVien = ''; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv');
+    window.myUiOrder = loadLocalUiOrder(''); applyToolsBarOrder(); renderPinnedToolsBar();
     checkLoginUI(); document.getElementById('adminPanelModal').style.display = 'none';
     if (ngayInput.value) loadDay(ngayInput.value);
     if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox();
@@ -4342,6 +4346,7 @@ async function apiFetch(method, action, params={}) {
             if (out && out.authError && isLoggedIn() && action !== 'login' && action !== 'my_perms') {
                 loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = '';
                 window.myNhanVien = ''; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv');
+                window.myUiOrder = loadLocalUiOrder(''); applyToolsBarOrder(); renderPinnedToolsBar();
                 checkLoginUI(true);
             }
             if (method !== 'GET' && out && out.success) logHistory(action, params, out);
