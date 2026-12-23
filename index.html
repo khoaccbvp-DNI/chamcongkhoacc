@@ -1610,6 +1610,7 @@
             <input type="date" id="lichTrucDate" style="border: 1px solid var(--border); padding: 5px 8px; border-radius: 6px; color: var(--text); background: white; font-weight: 700; width: 130px; text-align: center; font-size:0.85rem;">
             <button id="btnNextWeek" class="btn-ghost-light" style="padding: 5px 10px; border: 1px solid var(--border);">Sau ▶</button>
             <button id="btnShowXepLich" class="btn-ghost-light" type="button" style="display:none; padding:5px 11px; border:1px solid #7c3aed; color:#7c3aed; font-weight:800; white-space:nowrap;" title="Xếp lịch trực Bác sĩ / Điều dưỡng (ca 12h, 24h)">🗓️ Xếp lịch</button>
+            <button id="btnLtSwap" class="btn-ghost-light xl-swap-btn" type="button" style="padding:5px 11px; white-space:nowrap;" title="Đề xuất đổi trực với đồng nghiệp hoặc duyệt đơn đổi trực">🔄 Đổi trực<span id="ltSwapBadge" class="xl-swap-bdg" style="display:none;">0</span></button>
             <button id="btnLichTrucZalo" class="btn btn-green" type="button" style="background:#0068ff; padding:5px 11px; white-space:nowrap;" title="Chụp lịch trực tuần thành ảnh để gửi Zalo">📸 Gửi Zalo</button>
             <button id="btnLichTrucPrint" class="btn btn-green" type="button" style="background:#334155; padding:5px 11px; white-space:nowrap;" title="In lịch trực chuẩn NĐ 30/2020/NĐ-CP">🖨️ In lịch</button>
         </div>
@@ -1626,6 +1627,7 @@
             <h3>🗓️ Xếp lịch trực</h3>
             <div class="xl-head-acts">
                 <button id="xlDnOpenBtn" class="btn xl-dn-open" type="button" title="Lịch dài ngày từ ngày → đến ngày: Tăng cường, Hậu sản, Nghỉ phép, Đi học…">📋 Dài ngày<span id="xlDnBadge" class="xl-dn-badge" style="display:none;">0</span></button>
+                <button id="xlSwapOpenBtn" class="btn xl-swap-btn" type="button" style="padding:5px 10px; font-size:.76rem;" title="Đề xuất đổi trực hoặc duyệt đơn đổi trực">🔄 Đổi trực<span id="xlSwapBadge" class="xl-swap-bdg" style="display:none;">0</span></button>
                 <button id="xlLoginBtn" class="btn-login xl-login-btn" type="button">👤 Đăng nhập để xếp lịch</button>
             </div>
         </div>
@@ -1711,6 +1713,7 @@
             </details>
         </div>
         <div id="xlBalanceBar" class="xl-bal-bar"></div>
+        <div id="xlSwapNoteBar" class="xl-swap-note-bar" style="display:none;"></div>
         <div id="xlGrid" class="xl-grid-wrap"></div>
         <div id="xlPhepBox"></div>
         <details id="xlXferBox" class="xl-xfer-wrap" style="display:none;">
@@ -1766,6 +1769,74 @@
         </div>
     </div>
 </div>
+<div id="xlSwapModal" class="print-modal-overlay" style="display:none; z-index:362;">
+  <div class="print-modal" style="max-width:700px; width:96vw; max-height:92vh; overflow-y:auto;">
+    <h3 style="margin-top:0; color:#b45309; display:flex; align-items:center; justify-content:center; gap:8px;">🔄 Đề xuất &amp; Duyệt Đổi trực</h3>
+    <div class="sw-tabs" id="xlSwapTabs">
+      <button type="button" class="sw-tab on" data-sw-tab="new">✉️ Gửi yêu cầu đổi trực</button>
+      <button type="button" class="sw-tab" data-sw-tab="list">✅ Danh sách &amp; Duyệt<span id="xlSwapTabBadge" class="xl-swap-bdg" style="display:none;">0</span></button>
+    </div>
+
+    <div id="xlSwapPaneNew">
+      <div id="xlSwapLoginHint" style="display:none; background:#fffbeb; border:1px solid #fcd34d; color:#92400e; border-radius:8px; padding:9px 11px; margin-bottom:9px; font-size:.8rem; font-weight:700; text-align:center;">
+        🔒 Cần đăng nhập tài khoản để gửi yêu cầu đổi trực.
+        <button type="button" id="xlSwapNeedLoginBtn" class="btn" style="background:#1d4ed8; color:#fff; padding:4px 11px; font-size:.76rem; margin-left:6px;">👤 Đăng nhập ngay</button>
+      </div>
+      <div class="sw-form" id="xlSwapFormWrap">
+        <label>Nhóm trực
+          <select id="swNhom">
+            <option value="DD">👩‍⚕️ Điều dưỡng</option>
+            <option value="BS">👨‍⚕️ Bác sĩ</option>
+            <option value="HL">🧹 Hộ lý</option>
+          </select>
+        </label>
+        <label>Hình thức đổi
+          <select id="swKieu">
+            <option value="doi_hai_chieu">🔄 Đổi chéo 2 ngày (A ↔ B)</option>
+            <option value="nho_truc">🤝 Nhờ trực thay (B trực thay A)</option>
+          </select>
+        </label>
+        <label>Người xin đổi (A)
+          <select id="swFromStaff"></select>
+        </label>
+        <label>Ngày &amp; ca trực cần đổi của A
+          <select id="swFromShift"></select>
+        </label>
+        <label>Đổi với ai / Người trực thay (B)
+          <select id="swToStaff"></select>
+        </label>
+        <label id="swToShiftWrap">Ngày &amp; ca trực của B (để đổi chéo)
+          <select id="swToShift"></select>
+        </label>
+        <label class="full">Lý do đổi trực / Ghi chú
+          <input type="text" id="swLyDo" maxlength="250" placeholder="Ví dụ: Việc gia đình, đi học, đổi ca theo thỏa thuận...">
+        </label>
+      </div>
+      <div id="swPreviewBox" style="display:none; margin-top:8px; padding:8px 10px; border-radius:8px; background:#eff6ff; border:1px solid #bfdbfe; font-size:.78rem; color:#1e3a8a; line-height:1.45;"></div>
+      <div id="swNewMsg" style="margin-top:7px; font-size:.78rem; font-weight:700;"></div>
+      <div class="print-modal-actions" style="margin-top:10px;">
+        <button type="button" id="xlSwapClose" class="btn-ghost-light">Đóng</button>
+        <button type="button" id="swBtnSubmit" class="btn btn-green" style="background:#d97706;">📨 Gửi yêu cầu duyệt đổi trực</button>
+      </div>
+    </div>
+
+    <div id="xlSwapPaneList" style="display:none;">
+      <div class="sw-filter-row" id="swFilterRow">
+        <button type="button" class="sw-fbtn on" data-sw-f="cho">⏳ Chờ duyệt</button>
+        <button type="button" class="sw-fbtn" data-sw-f="duyet">✅ Đã duyệt</button>
+        <button type="button" class="sw-fbtn" data-sw-f="tuchoi">❌ Từ chối</button>
+        <button type="button" class="sw-fbtn" data-sw-f="all">📋 Tất cả</button>
+        <button type="button" id="swBtnReload" class="sw-fbtn" style="margin-left:auto;">🔄 Tải lại</button>
+      </div>
+      <div id="swListMsg" style="margin-bottom:6px; font-size:.76rem; font-weight:700;"></div>
+      <div id="swListWrap"></div>
+      <div class="print-modal-actions" style="margin-top:10px;">
+        <button type="button" id="xlSwapClose2" class="btn-ghost-light" style="width:100%;">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="xlDnModal" class="print-modal-overlay" style="display:none; z-index:380;">
     <div class="print-modal xl-dn-modal">
         <div class="xl-head" style="margin-bottom:6px;">
@@ -1960,6 +2031,39 @@
 .xl-dp-apply-btn.on { border-color:#16a34a; background:#dcfce7; color:#15803d; box-shadow:0 1px 2px rgba(22,163,74,.2); }
 .xl-dp-apply-btn:disabled { opacity:.6; cursor:wait; }
 .xl-dp-apply-ro { font-size:.72rem; font-weight:800; color:#15803d; background:#dcfce7; border:1px solid #86efac; border-radius:999px; padding:2px 9px; }
+.xl-swap-btn { position:relative; border:1px solid #f59e0b !important; background:#fffbeb !important; color:#b45309 !important; font-weight:800 !important; }
+.xl-swap-btn:hover { background:#fef3c7 !important; }
+.xl-swap-bdg { display:inline-flex; align-items:center; justify-content:center; min-width:17px; height:17px; padding:0 5px; border-radius:999px; background:#dc2626; color:#fff; font-size:.66rem; font-weight:900; margin-left:4px; vertical-align:middle; }
+.xl-sw-mk { font-size:.66rem; margin-left:2px; vertical-align:middle; }
+.xl-t td.day-cell.swapped { box-shadow:inset 0 0 0 2px #f59e0b; position:relative; }
+.xl-t td.day-cell.swapped::after { content:'🔄'; position:absolute; top:0; right:1px; font-size:.5rem; line-height:1; pointer-events:none; }
+.lt-swaps-box { margin:8px 0; padding:8px 10px; border:1.5px solid #93c5fd; background:#eff6ff; border-radius:8px; font-size:.75rem; color:#1e3a8a; line-height:1.5; }
+.lt-swaps-box b.t { display:block; margin-bottom:2px; color:#1d4ed8; }
+.xl-swap-note-bar { margin:4px 0 6px; padding:6px 9px; border:1px solid #93c5fd; background:#eff6ff; border-radius:8px; font-size:.73rem; color:#1e3a8a; line-height:1.45; }
+.sw-tabs { display:flex; gap:6px; margin-bottom:10px; border-bottom:1.5px solid #e2e8f0; padding-bottom:6px; }
+.sw-tab { flex:1; border:1px solid #cbd5e1; background:#f8fafc; color:#334155; padding:7px 10px; border-radius:8px; font-size:.8rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px; }
+.sw-tab.on { background:#1d4ed8; color:#fff; border-color:#1d4ed8; }
+.sw-form { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+.sw-form .full { grid-column:1 / -1; }
+.sw-form label { display:flex; flex-direction:column; gap:3px; font-size:.75rem; font-weight:700; color:#334155; }
+.sw-form select, .sw-form input, .sw-form textarea { width:100%; border:1px solid #cbd5e1; border-radius:7px; padding:6px 8px; font-size:13.5px !important; font-weight:600; color:#0f172a; background:#fff; }
+.sw-card { border:1px solid #e2e8f0; border-radius:9px; padding:9px 10px; margin-bottom:7px; background:#fff; font-size:.77rem; line-height:1.45; }
+.sw-card.cho { border-color:#fcd34d; background:#fffbeb; }
+.sw-card.duyet { border-color:#86efac; background:#f0fdf4; }
+.sw-card.tuchoi { border-color:#fecaca; background:#fef2f2; }
+.sw-card.huy { opacity:.7; background:#f8fafc; }
+.sw-card-head { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:4px; }
+.sw-st { font-size:.69rem; font-weight:800; padding:2px 8px; border-radius:999px; }
+.sw-st.cho { background:#fef3c7; color:#b45309; border:1px solid #fcd34d; }
+.sw-st.duyet { background:#dcfce7; color:#15803d; border:1px solid #86efac; }
+.sw-st.tuchoi { background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; }
+.sw-st.huy { background:#e2e8f0; color:#475569; }
+.sw-acts { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+.sw-acts button { border:none; border-radius:7px; padding:5px 11px; font-size:.75rem; font-weight:800; cursor:pointer; color:#fff; }
+.sw-filter-row { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:8px; }
+.sw-fbtn { border:1px solid #cbd5e1; background:#fff; color:#334155; padding:4px 10px; border-radius:999px; font-size:.73rem; font-weight:700; cursor:pointer; }
+.sw-fbtn.on { background:#1d4ed8; color:#fff; border-color:#1d4ed8; }
+@media (max-width: 620px) { .sw-form { grid-template-columns:1fr; } }
 .xl-so-wrap { font-size:0.8rem; font-weight:800; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
 .xl-so-short { display:none; }
 .xl-nav-btn { padding:5px 12px; border:1px solid var(--border); min-width:36px; min-height:34px; display:inline-flex; align-items:center; justify-content:center; }
@@ -5951,6 +6055,13 @@ async function applyTrucSchedule(day) {
     if (dpGrps.length) {
         html += `<div style="margin-bottom:3px; color:#92400e; font-weight:800;">🛡️ Đang áp <b>Lịch dự phòng</b> vào chấm công cho: <b>${esc(dpGrps.join(', '))}</b></div>`;
     }
+    if (Array.isArray(res.swaps) && res.swaps.length) {
+        const fD = (s) => (s && s.length === 10 ? s.slice(8, 10) + '/' + s.slice(5, 7) : s);
+        const swLines = res.swaps.map(sw => sw.kieu === 'doi_hai_chieu' && sw.ngay_doi
+            ? `${esc(trucShort(sw.nguoi_gui_ten))} (${fD(sw.ngay_gui)}) ↔ ${esc(trucShort(sw.nguoi_doi_ten))} (${fD(sw.ngay_doi)})${sw.ly_do ? ' · ' + esc(sw.ly_do) : ''}`
+            : `${esc(trucShort(sw.nguoi_doi_ten))} trực thay ${esc(trucShort(sw.nguoi_gui_ten))} (${fD(sw.ngay_gui)})${sw.ly_do ? ' · ' + esc(sw.ly_do) : ''}`);
+        html += `<div style="margin-bottom:3px; color:#1d4ed8; font-weight:700;">🔄 Đổi trực đã duyệt hôm nay: ${swLines.join(' ; ')}</div>`;
+    }
     const otherCodes = Object.keys(otherByCode);
     if (canFill && (nT || otherCodes.length)) {
         const parts = [];
@@ -6758,6 +6869,25 @@ async function loadLichTrucData() {
     let bsHtml = '';
     const xlOk = !!(xlw && xlw.success && Array.isArray(xlw.bs));
     const CA_TXT = { N: 'Ngày', D: 'Đêm', '24': '24h', P: 'Phép' };
+    const ltWeekIsos = [];
+    for (let i = 0; i < 7; i++) {
+        const d0 = new Date(weekMon + 'T00:00:00'); d0.setDate(d0.getDate() + i);
+        ltWeekIsos.push(d0.getFullYear() + '-' + pad(d0.getMonth() + 1) + '-' + pad(d0.getDate()));
+    }
+    const ltSwaps = (xlw && xlw.success && Array.isArray(xlw.swaps)) ? xlw.swaps : [];
+    const ltSwapCellMap = {};
+    const fmtSwD = (s) => (s && s.length === 10 ? s.slice(8, 10) + '/' + s.slice(5, 7) : s);
+    ltSwaps.forEach(sw => {
+        const desc = sw.kieu === 'doi_hai_chieu' && sw.ngay_doi
+            ? `Đổi trực: ${trucShort(sw.nguoi_gui_ten)} (${fmtSwD(sw.ngay_gui)}) ↔ ${trucShort(sw.nguoi_doi_ten)} (${fmtSwD(sw.ngay_doi)})${sw.ly_do ? ' · ' + sw.ly_do : ''}${sw.duyet_boi ? ' · Duyệt: ' + sw.duyet_boi : ''}`
+            : `Trực thay: ${trucShort(sw.nguoi_doi_ten)} thay ${trucShort(sw.nguoi_gui_ten)} ngày ${fmtSwD(sw.ngay_gui)}${sw.ly_do ? ' · ' + sw.ly_do : ''}${sw.duyet_boi ? ' · Duyệt: ' + sw.duyet_boi : ''}`;
+        if (sw.ngay_gui && sw.nguoi_doi_ten) ltSwapCellMap[sw.ngay_gui + '|' + trucNorm(sw.nguoi_doi_ten)] = desc;
+        if (sw.kieu === 'doi_hai_chieu' && sw.ngay_doi && sw.nguoi_gui_ten) ltSwapCellMap[sw.ngay_doi + '|' + trucNorm(sw.nguoi_gui_ten)] = desc;
+    });
+    if (xlw && typeof xlw.swapPendingCount === 'number' && typeof window.setSwapBadges === 'function') {
+        window.setSwapBadges(xlw.swapPendingCount);
+    }
+
     const xlBand = (arr, title, cls, bandCls) => {   // dựng khối từ dữ liệu Xếp lịch (xl_tuan)
         const maxK = Math.max(0, ...arr.map(a => (a || []).length));
         let h = `<tr><td colspan="${nCols}" class="lt-band ${bandCls || ''}">${title}</td></tr>`;
@@ -6771,8 +6901,11 @@ async function loadLichTrucData() {
                     const sp = isBase ? null : (window.xlSpecInfo ? window.xlSpecInfo(it.ca) : { kind: it.ca === 'P' ? 'P' : 'OT', short: CA_TXT[it.ca] || it.ca });
                     const clsCa = isBase ? it.ca : sp.kind;
                     const txtCa = isBase ? (CA_TXT[it.ca] || '') : sp.short;
-                    const tip = it.note ? ` title="${escAttr(it.ten + ' · ' + txtCa + ' — ' + it.note)}"` : '';
-                    h += `<td class="${wk}${cls} cell-has-val"><span class="xl-lt xl-lt-${clsCa}"${tip}>${esc(trucShort(it.ten))}${it.ca === '24' ? '' : `<small>${esc(txtCa)}</small>`}</span></td>`;   // ca 24h: chỉ hiện tên
+                    const swDesc = ltWeekIsos[c] ? ltSwapCellMap[ltWeekIsos[c] + '|' + trucNorm(it.ten)] : '';
+                    const fullTip = [it.note ? `${it.ten} · ${txtCa} — ${it.note}` : '', swDesc ? `🔄 ${swDesc}` : ''].filter(Boolean).join('\n');
+                    const tip = fullTip ? ` title="${escAttr(fullTip)}"` : '';
+                    const swBadge = swDesc ? '<span class="xl-sw-mk" title="Đã đổi trực">🔄</span>' : '';
+                    h += `<td class="${wk}${cls} cell-has-val"><span class="xl-lt xl-lt-${clsCa}"${tip}>${esc(trucShort(it.ten))}${it.ca === '24' ? '' : `<small>${esc(txtCa)}</small>`}${swBadge}</span></td>`;   // ca 24h: chỉ hiện tên
                 } else h += `<td class="${wk}${cls} cell-empty"></td>`;
             }
             h += '</tr>';
@@ -6828,7 +6961,16 @@ async function loadLichTrucData() {
     if (xlw && xlw.success && Array.isArray(xlw.dn) && xlw.dn.length && window.ltDnBoxes) {
         html += window.ltDnBoxes(xlw.dn, iso => { const p = String(iso || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}` : iso; }, 'trong tuần ');
     }
-    if (dt && dt.success && Array.isArray(dt.list) && dt.list.length) {
+    if (ltSwaps.length) {
+        html += `<div class="lt-swaps-box"><b class="t">🔄 Ghi chú đổi trực đã duyệt (${ltSwaps.length})</b>` + ltSwaps.map(sw => {
+            const caLbl = (c) => c === '24' ? '24h' : (c === 'N' ? 'Ngày' : (c === 'D' ? 'Đêm' : c));
+            const mainTxt = sw.kieu === 'doi_hai_chieu' && sw.ngay_doi
+                ? `<b>${esc(trucShort(sw.nguoi_gui_ten))}</b> (${fmtSwD(sw.ngay_gui)} · ${caLbl(sw.ca_gui)}) ↔ <b>${esc(trucShort(sw.nguoi_doi_ten))}</b> (${fmtSwD(sw.ngay_doi)} · ${caLbl(sw.ca_doi)})`
+                : `<b>${esc(trucShort(sw.nguoi_doi_ten))}</b> trực thay <b>${esc(trucShort(sw.nguoi_gui_ten))}</b> ngày <b>${fmtSwD(sw.ngay_gui)}</b> (${caLbl(sw.ca_gui)})`;
+            return `<div>• ${mainTxt}${sw.ly_do ? ` — <i>${esc(sw.ly_do)}</i>` : ''}${sw.duyet_boi ? ` <span style="opacity:.78;">(Duyệt: ${esc(sw.duyet_boi)})</span>` : ''}</div>`;
+        }).join('') + `</div>`;
+    }
+        if (dt && dt.success && Array.isArray(dt.list) && dt.list.length) {
         html += `<div class="lt-doitruc"><b class="t">🔄 Đổi trực trong tuần (${dt.list.length})</b>` + dt.list.map(x => {
             const p = String(x.ngay).split('-'); const d = p.length === 3 ? `${p[2]}/${p[1]}` : x.ngay;
             return `<div>${esc(d)} · <b>${esc(trucShort(x.ten))}</b>: lịch ${esc(x.lich || 'không có')} → chấm ${esc(x.thuc)} <span style="opacity:.75">(${esc(x.loai)}${x.by ? ' · ' + esc(x.by) : ''})</span></div>`;
@@ -9321,7 +9463,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     const DOW_TXT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
     const $ = id => document.getElementById(id);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    let xl = { thang: '', nhom: 'BS', dp: false, xlDpShow: false, so: 1, days: 31, staff: [], grid: {}, daiNgay: [], chotRules: [], canEdit: false, isAdmin: false, brush: '12', lastBrushNhom: '', dirty: false, busy: false, view: 'tuan', seg: 0, selDay: 1, goLast: false, goDay: 0 };
+    let xl = { thang: '', nhom: 'BS', dp: false, xlDpShow: false, so: 1, days: 31, staff: [], grid: {}, daiNgay: [], swaps: [], chotRules: [], canEdit: false, isAdmin: false, brush: '12', lastBrushNhom: '', dirty: false, busy: false, view: 'tuan', seg: 0, selDay: 1, goLast: false, goDay: 0 };
     const xlEffNhom = (base) => (base || xl.nhom) + (xl.dp ? '_DP' : '');
     const defaultBrushFor = nhom => nhom === 'DD' ? '24' : '12';
     // Ghi nhớ lựa chọn lần gần nhất (theo từng nhóm BS / ĐD, trên máy này)
@@ -9540,7 +9682,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         xl.days = r.days; xl.so = r.soNguoi || (xl.nhom === 'DD' ? 2 : 1);
         const lastSo = +xlRecall('so'), chuaXep = !Object.values(r.grid || {}).some(g => Object.keys(g).length);
         if (chuaXep && lastSo >= 1 && lastSo <= 6) xl.so = lastSo;   // tháng chưa xếp: lấy số người/ca lần gần nhất
-        $('xlSo').value = String(xl.so); $('xlSo').disabled = !r.canEdit; xl.staff = r.staff || []; xl.daiNgay = r.daiNgay || []; xl.chotRules = r.chotRules || []; xl.canEdit = !!r.canEdit; xl.isAdmin = !!r.isAdmin; xl.dirty = false; xl.mainDirty = false; xl.selIso = ''; hist.u = []; hist.r = []; Object.keys(xlAdjCache).forEach(k => delete xlAdjCache[k]);
+        $('xlSo').value = String(xl.so); $('xlSo').disabled = !r.canEdit; xl.staff = r.staff || []; xl.daiNgay = r.daiNgay || []; xl.swaps = Array.isArray(r.swaps) ? r.swaps : []; xl.chotRules = r.chotRules || []; if (typeof r.swapPendingCount === 'number' && typeof window.setSwapBadges === 'function') window.setSwapBadges(r.swapPendingCount); xl.canEdit = !!r.canEdit; xl.isAdmin = !!r.isAdmin; xl.dirty = false; xl.mainDirty = false; xl.selIso = ''; hist.u = []; hist.r = []; Object.keys(xlAdjCache).forEach(k => delete xlAdjCache[k]);
         if (xl.lastBrushNhom !== xl.nhom) { setBrush(xlRecall('ca') || r.defaultCa || defaultBrushFor(xl.nhom)); xl.lastBrushNhom = xl.nhom; }
         if (!xl.isAdmin && $('xlChotBox')) $('xlChotBox').style.display = 'none';
         updBtns(); syncDnBadge();
@@ -10070,6 +10212,28 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
 
         const bal = computeGroupBalance();
         renderBalanceBar(bal);
+        const swCellMap = {};
+        const fmtSw = (s) => (s && s.length === 10 ? s.slice(8, 10) + '/' + s.slice(5, 7) : s);
+        (xl.swaps || []).forEach(sw => {
+            const desc = sw.kieu === 'doi_hai_chieu' && sw.ngay_doi
+                ? `Đổi trực: ${trucShort(sw.nguoi_gui_ten)} (${fmtSw(sw.ngay_gui)}) ↔ ${trucShort(sw.nguoi_doi_ten)} (${fmtSw(sw.ngay_doi)})${sw.ly_do ? ' · ' + sw.ly_do : ''}${sw.duyet_boi ? ' · Duyệt: ' + sw.duyet_boi : ''}`
+                : `Trực thay: ${trucShort(sw.nguoi_doi_ten)} thay ${trucShort(sw.nguoi_gui_ten)} (${fmtSw(sw.ngay_gui)})${sw.ly_do ? ' · ' + sw.ly_do : ''}${sw.duyet_boi ? ' · Duyệt: ' + sw.duyet_boi : ''}`;
+            if (sw.ngay_gui && sw.nguoi_doi_ten) swCellMap[sw.ngay_gui + '|' + trucNorm(sw.nguoi_doi_ten)] = desc;
+            if (sw.kieu === 'doi_hai_chieu' && sw.ngay_doi && sw.nguoi_gui_ten) swCellMap[sw.ngay_doi + '|' + trucNorm(sw.nguoi_gui_ten)] = desc;
+        });
+        const swBar = $('xlSwapNoteBar');
+        if (swBar) {
+            if (!xl.dp && (xl.swaps || []).length) {
+                swBar.style.display = '';
+                swBar.innerHTML = `<b>🔄 Đổi trực đã duyệt tháng ${m}/${y} (${xl.swaps.length}):</b> ` + xl.swaps.map(sw =>
+                    sw.kieu === 'doi_hai_chieu' && sw.ngay_doi
+                        ? `${esc(trucShort(sw.nguoi_gui_ten))} (${fmtSw(sw.ngay_gui)}) ↔ ${esc(trucShort(sw.nguoi_doi_ten))} (${fmtSw(sw.ngay_doi)})${sw.ly_do ? ' <i>(' + esc(sw.ly_do) + ')</i>' : ''}`
+                        : `${esc(trucShort(sw.nguoi_doi_ten))} thay ${esc(trucShort(sw.nguoi_gui_ten))} (${fmtSw(sw.ngay_gui)})${sw.ly_do ? ' <i>(' + esc(sw.ly_do) + ')</i>' : ''}`
+                ).join(' · ');
+            } else {
+                swBar.style.display = 'none';
+            }
+        }
         if (xl.view === 'ngay') {
             gridEl.innerHTML = renderDayMode(y, m, seg);
             gridEl.scrollTop = prevTop;
@@ -10123,10 +10287,14 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
                 const c = (xl.grid[s.ten] || {})[d] || '';
                 const dk = xlDayKind(xlIso(d));
                 const dayCls = dk === 'le' ? 'le ' : (dk === 'we' ? 'we ' : '');
-                const wi = shiftWarnInfo(s.ten, xlIso(d));
+                const curIso = xlIso(d);
+                const wi = shiftWarnInfo(s.ten, curIso);
                 const wCls = wi ? (wi.level === 'high' ? 'warn ' : 'warn-near ') : '';
-                const cTip = wi ? ` title="${escAttr('⚠️ ' + wi.msg)}"` : '';
-                h += `<td class="day-cell ${xl.canEdit && !isLocked(d) ? 'c' : 'ro'} ${isLocked(d) ? 'lk ' : ''}${dayCls}${c ? 'c' + c : ''} ${wCls}${c && c !== 'P' && dayProblem(d) ? 'bad' : ''}" data-i="${i}" data-d="${d}"${cTip}>${CA_LABEL[c] || ''}</td>`;
+                const swInfo = swCellMap[curIso + '|' + trucNorm(s.ten)] || '';
+                const swCls = swInfo ? 'swapped ' : '';
+                const tipParts = [wi ? '⚠️ ' + wi.msg : '', swInfo ? '🔄 ' + swInfo : ''].filter(Boolean);
+                const cTip = tipParts.length ? ` title="${escAttr(tipParts.join(' | '))}"` : '';
+                h += `<td class="day-cell ${xl.canEdit && !isLocked(d) ? 'c' : 'ro'} ${isLocked(d) ? 'lk ' : ''}${dayCls}${c ? 'c' + c : ''} ${wCls}${swCls}${c && c !== 'P' && dayProblem(d) ? 'bad' : ''}" data-i="${i}" data-d="${d}"${cTip}>${CA_LABEL[c] || ''}</td>`;
             }
             ext.post.forEach(o => { h += xlExtCell(s, i, o); });
             h += `<td class="col-wl">${wlHtml}</td><td class="tot">${totStr}</td></tr>`;
@@ -10632,6 +10800,9 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         $('xepLichModal').style.display = 'flex';
         xlLoad();
     }
+    window.xlReloadIfOpen = function () {
+        if ($('xepLichModal')?.style.display === 'flex' && !xl.dirty) xlLoad(true);
+    };
     $('btnHeaderXepLich')?.addEventListener('click', async () => {
         if (isLoggedIn()) {
             const perm = await checkXlPerm(false);
@@ -11943,7 +12114,15 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         let extra = '<div class="nd-note"><b>Ghi chú ký hiệu:</b> 24 = Trực 24 giờ; N = Trực ngày 12 giờ; Đ = Trực đêm 12 giờ; P = Nghỉ phép.</div>';
         const ym = xl.thang;
         const dnM = (xl.daiNgay || []).filter(x => x.tu <= ym + '-31' && x.den >= ym + '-01');
-        if (dnM.length) {
+        if (!xl.dp && (xl.swaps || []).length) {
+            const fSw = (s) => (s && s.length === 10 ? s.slice(8, 10) + '/' + s.slice(5, 7) : s);
+            extra += '<div class="nd-note" style="margin-top:4pt;"><b>Ghi chú đổi trực đã duyệt:</b> ' +
+                xl.swaps.map(sw => sw.kieu === 'doi_hai_chieu' && sw.ngay_doi
+                    ? `${esc(sw.nguoi_gui_ten)} (${fSw(sw.ngay_gui)}) ↔ ${esc(sw.nguoi_doi_ten)} (${fSw(sw.ngay_doi)})${sw.ly_do ? ' – ' + esc(sw.ly_do) : ''}`
+                    : `${esc(sw.nguoi_doi_ten)} trực thay ${esc(sw.nguoi_gui_ten)} (${fSw(sw.ngay_gui)})${sw.ly_do ? ' – ' + esc(sw.ly_do) : ''}`
+                ).join('; ') + '.</div>';
+        }
+                if (dnM.length) {
             extra += '<div class="nd-note" style="margin-top:4pt;"><b>Lịch dài ngày trong tháng:</b> ' +
                 dnM.map(x => `${esc(x.ten)} (${esc(x.ma)}: ${x.tu.split('-').reverse().join('/')} – ${x.den.split('-').reverse().join('/')}${x.ghichu ? ' – ' + esc(x.ghichu) : ''})`).join('; ') + '.</div>';
         }
@@ -17876,7 +18055,7 @@ window.makeQrImgSrc = function (text, pxSize) {
   }
   function extractLtNotes(container) {
     let out = '';
-    container.querySelectorAll('.lt-dn-box, .lt-doitruc').forEach((el) => {
+    container.querySelectorAll('.lt-dn-box, .lt-swaps-box, .lt-doitruc').forEach((el) => {
       out += `<div class="nd-note">${el.innerHTML}</div>`;
     });
     return out;
@@ -19448,6 +19627,7 @@ window.makeQrImgSrc = function (text, pxSize) {
     xepLichModal: 'xlClose',
     gpModal: 'gpClose',
     xlDnModal: 'xlDnClose',
+    xlSwapModal: 'xlSwapClose',
     nhatKyModal: 'btnNkClose',
     exportMonthModal: 'btnExportMonthCancel',
     tbModal: 'tbClose',
@@ -20032,6 +20212,398 @@ window.makeQrImgSrc = function (text, pxSize) {
     closeLunarPicker();
   });
   window.addEventListener('resize', () => { if (pop.classList.contains('open')) positionPop(); });
+})();
+</script>
+
+
+<script>
+// ================= MODULE ĐỀ XUẤT & DUYỆT ĐỔI TRỰC TỰ ĐỘNG (LỊCH TRỰC + XẾP LỊCH + CHẤM CÔNG) =================
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const dmy = (s) => (s && s.length === 10 ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : (s || ''));
+  const dm = (s) => (s && s.length === 10 ? s.slice(8, 10) + '/' + s.slice(5, 7) : (s || ''));
+  const dowTxt = (iso) => {
+    if (!iso || iso.length < 10) return '';
+    const d = new Date(iso + 'T00:00:00');
+    return ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][d.getDay()] || '';
+  };
+  const caTxt = (ca) => (ca === '24' ? 'Trực 24h' : (ca === 'N' ? 'Trực ngày 12h' : (ca === 'D' ? 'Trực đêm 12h' : ca)));
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+  const state = {
+    tab: 'new',
+    filter: 'cho',
+    list: [],
+    options: null,
+    isAdmin: false,
+    canReviewBs: false,
+    canReviewDd: false,
+    myUser: '',
+    myName: '',
+    loadedThang: '',
+  };
+
+  window.setSwapBadges = function (n) {
+    const num = Math.max(0, Number(n) || 0);
+    ['ltSwapBadge', 'xlSwapBadge', 'xlSwapTabBadge'].forEach((id) => {
+      const el = $(id); if (!el) return;
+      el.style.display = num > 0 ? 'inline-flex' : 'none';
+      el.textContent = num > 99 ? '99+' : String(num);
+    });
+  };
+
+  function setMsg(id, text, isErr) {
+    const el = $(id); if (!el) return;
+    el.style.color = isErr ? '#dc2626' : '#15803d';
+    el.textContent = text || '';
+  }
+
+  function showTab(t) {
+    state.tab = t;
+    document.querySelectorAll('#xlSwapTabs .sw-tab').forEach((b) => b.classList.toggle('on', b.dataset.swTab === t));
+    if ($('xlSwapPaneNew')) $('xlSwapPaneNew').style.display = t === 'new' ? '' : 'none';
+    if ($('xlSwapPaneList')) $('xlSwapPaneList').style.display = t === 'list' ? '' : 'none';
+  }
+
+  function canReviewNhom(nhom) {
+    if (state.isAdmin || isAdminActive()) return true;
+    return nhom === 'BS' ? !!state.canReviewBs : !!state.canReviewDd;
+  }
+
+  function getCurGrpObj() {
+    const g = ($('swNhom')?.value || 'DD').toUpperCase();
+    return (state.options && state.options.groups && state.options.groups[g]) || { staff: [], shifts: {} };
+  }
+
+  function populateStaffSelects(autoSelectMe) {
+    const grpKey = ($('swNhom')?.value || 'DD').toUpperCase();
+    const grp = getCurGrpObj();
+    const staff = grp.staff || [];
+    const shifts = grp.shifts || {};
+    const fromSel = $('swFromStaff'), toSel = $('swToStaff');
+    if (!fromSel || !toSel) return;
+
+    const canPickAny = canReviewNhom(grpKey === 'BS' ? 'BS' : 'DD');
+    const myNk = norm(state.myName || '');
+    const myMatch = myNk ? staff.find((s) => norm(s.ten) === myNk) : null;
+
+    const prevFrom = fromSel.value;
+    const fromList = (!canPickAny && myMatch) ? [myMatch] : staff;
+    fromSel.innerHTML = fromList.length
+      ? fromList.map((s) => {
+          const cnt = (shifts[s.ten] || []).length;
+          return `<option value="${escAttr(s.ten)}">${esc(s.ten)}${cnt ? ` (${cnt} ca)` : ' (chưa có ca)'}</option>`;
+        }).join('')
+      : '<option value="">— Chưa có nhân sự —</option>';
+    fromSel.disabled = !canPickAny && !!myMatch;
+
+    if (autoSelectMe && myMatch) fromSel.value = myMatch.ten;
+    else if (prevFrom && fromList.some((s) => s.ten === prevFrom)) fromSel.value = prevFrom;
+    else if (myMatch && fromList.some((s) => s.ten === myMatch.ten)) fromSel.value = myMatch.ten;
+
+    const chosenFrom = fromSel.value;
+    const prevTo = toSel.value;
+    const toList = staff.filter((s) => norm(s.ten) !== norm(chosenFrom));
+    toSel.innerHTML = '<option value="">— Chọn đồng nghiệp đổi cùng —</option>' + toList.map((s) => {
+      const cnt = (shifts[s.ten] || []).length;
+      return `<option value="${escAttr(s.ten)}">${esc(s.ten)}${cnt ? ` (${cnt} ca)` : ''}</option>`;
+    }).join('');
+    if (prevTo && toList.some((s) => s.ten === prevTo)) toSel.value = prevTo;
+
+    populateShiftSelects();
+  }
+
+  function populateShiftSelects() {
+    const grp = getCurGrpObj();
+    const shifts = grp.shifts || {};
+    const kieu = $('swKieu')?.value || 'doi_hai_chieu';
+    const fromTen = $('swFromStaff')?.value || '';
+    const toTen = $('swToStaff')?.value || '';
+
+    const fromShifts = shifts[fromTen] || [];
+    const fromShiftSel = $('swFromShift');
+    if (fromShiftSel) {
+      const prev = fromShiftSel.value;
+      fromShiftSel.innerHTML = fromShifts.length
+        ? fromShifts.map((x) => `<option value="${escAttr(x.ngay + '|' + x.ca)}">${dowTxt(x.ngay)} ${dmy(x.ngay)} · ${caTxt(x.ca)}</option>`).join('')
+        : '<option value="">— Chưa có ca trực nào được xếp —</option>';
+      if (prev && fromShifts.some((x) => (x.ngay + '|' + x.ca) === prev)) fromShiftSel.value = prev;
+    }
+
+    const toWrap = $('swToShiftWrap'), toShiftSel = $('swToShift');
+    if (toWrap) toWrap.style.display = kieu === 'doi_hai_chieu' ? '' : 'none';
+    if (toShiftSel && kieu === 'doi_hai_chieu') {
+      const toShifts = shifts[toTen] || [];
+      const prev = toShiftSel.value;
+      toShiftSel.innerHTML = !toTen
+        ? '<option value="">— Hãy chọn người đổi cùng trước —</option>'
+        : (toShifts.length
+            ? toShifts.map((x) => `<option value="${escAttr(x.ngay + '|' + x.ca)}">${dowTxt(x.ngay)} ${dmy(x.ngay)} · ${caTxt(x.ca)}</option>`).join('')
+            : '<option value="">— Người này chưa có ca trực (chọn "Nhờ trực thay") —</option>');
+      if (prev && toShifts.some((x) => (x.ngay + '|' + x.ca) === prev)) toShiftSel.value = prev;
+    }
+    updateSwapPreview();
+  }
+
+  function updateSwapPreview() {
+    const box = $('swPreviewBox'); if (!box) return;
+    const kieu = $('swKieu')?.value || 'doi_hai_chieu';
+    const fromTen = $('swFromStaff')?.value || '';
+    const toTen = $('swToStaff')?.value || '';
+    const [ngayA, caA] = String($('swFromShift')?.value || '').split('|');
+    const [ngayB, caB] = String($('swToShift')?.value || '').split('|');
+    if (!fromTen || !toTen || !ngayA || (kieu === 'doi_hai_chieu' && !ngayB)) {
+      box.style.display = 'none';
+      return;
+    }
+    box.style.display = '';
+    if (kieu === 'doi_hai_chieu') {
+      box.innerHTML = `📌 <b>Tóm tắt đề xuất đổi chéo:</b><br>
+        • Ngày <b>${dowTxt(ngayA)} ${dmy(ngayA)}</b> (${caTxt(caA)}): <b>${esc(fromTen)}</b> → chuyển cho <b>${esc(toTen)}</b> trực.<br>
+        • Ngày <b>${dowTxt(ngayB)} ${dmy(ngayB)}</b> (${caTxt(caB)}): <b>${esc(toTen)}</b> → chuyển cho <b>${esc(fromTen)}</b> trực.<br>
+        <span style="font-size:.72rem; color:#475569;">Khi được duyệt, hệ thống sẽ tự động đổi trên Lịch trực, Xếp lịch, gắn ghi chú và tự cập nhật Chấm công.</span>`;
+    } else {
+      box.innerHTML = `📌 <b>Tóm tắt đề xuất nhờ trực thay:</b><br>
+        • Ngày <b>${dowTxt(ngayA)} ${dmy(ngayA)}</b> (${caTxt(caA)}): <b>${esc(toTen)}</b> trực thay cho <b>${esc(fromTen)}</b>.<br>
+        <span style="font-size:.72rem; color:#475569;">Khi được duyệt, hệ thống sẽ tự động đổi trên Lịch trực, Xếp lịch, gắn ghi chú và tự cập nhật Chấm công.</span>`;
+    }
+  }
+
+  function renderSwapList() {
+    const wrap = $('swListWrap'); if (!wrap) return;
+    const f = state.filter;
+    const rows = (state.list || []).filter((r) => f === 'all' || r.trang_thai === f);
+    if (!rows.length) {
+      wrap.innerHTML = `<div style="padding:18px; text-align:center; color:#64748b; font-size:.8rem;">Chưa có yêu cầu đổi trực nào${f !== 'all' ? ' ở mục này' : ''}.</div>`;
+      return;
+    }
+    const stLbl = { cho: '⏳ Chờ duyệt', duyet: '✅ Đã duyệt', tuchoi: '❌ Từ chối', huy: '↩️ Đã hủy' };
+    const meUser = String(state.myUser || loggedUser || '').toLowerCase();
+
+    wrap.innerHTML = rows.map((r) => {
+      const grpTxt = r.nhom === 'BS' ? '👨‍⚕️ Bác sĩ' : (r.is_hl ? '🧹 Hộ lý' : '👩‍⚕️ Điều dưỡng');
+      const canRev = r.trang_thai === 'cho' && canReviewNhom(r.nhom);
+      const canCan = r.trang_thai === 'cho' && (canRev || (meUser && String(r.nguoi_gui_user || '').toLowerCase() === meUser));
+      const detail = r.kieu === 'doi_hai_chieu' && r.ngay_doi
+        ? `<b>${esc(r.nguoi_gui_ten)}</b> (${dowTxt(r.ngay_gui)} ${dmy(r.ngay_gui)} · ${caTxt(r.ca_gui)}) <span style="color:#d97706; font-weight:900;">↔</span> <b>${esc(r.nguoi_doi_ten)}</b> (${dowTxt(r.ngay_doi)} ${dmy(r.ngay_doi)} · ${caTxt(r.ca_doi)})`
+        : `<b>${esc(r.nguoi_doi_ten)}</b> trực thay <b>${esc(r.nguoi_gui_ten)}</b> ngày <b>${dowTxt(r.ngay_gui)} ${dmy(r.ngay_gui)}</b> (${caTxt(r.ca_gui)})`;
+      return `<div class="sw-card ${escAttr(r.trang_thai)}">
+        <div class="sw-card-head">
+          <span style="font-weight:800; color:#334155;">${grpTxt} · <span style="font-weight:600; color:#64748b;">Gửi lúc ${esc(r.tao_luc)}${r.nguoi_gui_user ? ' (' + esc(r.nguoi_gui_user) + ')' : ''}</span></span>
+          <span class="sw-st ${escAttr(r.trang_thai)}">${stLbl[r.trang_thai] || esc(r.trang_thai)}</span>
+        </div>
+        <div>${detail}</div>
+        ${r.ly_do ? `<div style="color:#475569; margin-top:2px;">📝 <b>Lý do:</b> ${esc(r.ly_do)}</div>` : ''}
+        ${r.trang_thai === 'duyet' ? `<div style="color:#15803d; font-size:.73rem; margin-top:3px;">✔ Duyệt bởi <b>${esc(r.duyet_boi)}</b> (${esc(r.duyet_luc)})${r.da_vao_cong ? ' · ' + esc(r.da_vao_cong) : ''}</div>` : ''}
+        ${r.trang_thai === 'tuchoi' ? `<div style="color:#b91c1c; font-size:.73rem; margin-top:3px;">✖ Từ chối bởi <b>${esc(r.duyet_boi)}</b> (${esc(r.duyet_luc)})${r.ly_do_tc ? ' — Lý do: ' + esc(r.ly_do_tc) : ''}</div>` : ''}
+        ${(canRev || canCan) ? `<div class="sw-acts">
+          ${canRev ? `<button type="button" data-sw-act="duyet" data-sw-id="${escAttr(r.id)}" style="background:#16a34a;">✅ Duyệt &amp; Tự đổi lịch</button>` : ''}
+          ${canRev ? `<button type="button" data-sw-act="tuchoi" data-sw-id="${escAttr(r.id)}" style="background:#dc2626;">❌ Từ chối</button>` : ''}
+          ${canCan ? `<button type="button" data-sw-act="huy" data-sw-id="${escAttr(r.id)}" style="background:#64748b;">↩️ Hủy đơn</button>` : ''}
+        </div>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  async function loadSwapData(thangPref, withOptions, autoSelectMe) {
+    const th = (thangPref && /^\d{4}-\d{2}$/.test(thangPref)) ? thangPref : todayStr().slice(0, 7);
+    state.loadedThang = th;
+    const logged = isLoggedIn();
+    if ($('xlSwapLoginHint')) $('xlSwapLoginHint').style.display = logged ? 'none' : '';
+    if ($('xlSwapFormWrap')) $('xlSwapFormWrap').style.opacity = logged ? '1' : '.45';
+    if ($('swBtnSubmit')) $('swBtnSubmit').disabled = !logged;
+
+    setMsg('swListMsg', '⏳ Đang tải danh sách đổi trực...', false);
+    const r = await apiFetch('POST', 'xl_swap_list', {
+      thang: th,
+      with_options: withOptions ? '1' : '0',
+      user: loggedUser || '',
+      token: loggedToken || '',
+    });
+    if (!r || !r.success) {
+      setMsg('swListMsg', '⚠️ ' + ((r && r.message) || 'Không tải được dữ liệu đổi trực.'), true);
+      return;
+    }
+    state.list = r.list || [];
+    state.isAdmin = !!r.isAdmin;
+    state.canReviewBs = !!r.canReviewBs;
+    state.canReviewDd = !!r.canReviewDd;
+    state.myUser = r.myUser || '';
+    state.myName = r.myName || '';
+    if (r.options) state.options = r.options;
+    window.setSwapBadges(r.pendingReviewCount || 0);
+    setMsg('swListMsg', '', false);
+
+    if (autoSelectMe && state.options && state.myName) {
+      const nk = norm(state.myName);
+      for (const gk of ['BS', 'DD', 'HL']) {
+        if ((state.options.groups[gk]?.staff || []).some((s) => norm(s.ten) === nk)) {
+          if ($('swNhom')) $('swNhom').value = gk;
+          break;
+        }
+      }
+    }
+    populateStaffSelects(autoSelectMe);
+    renderSwapList();
+  }
+
+  async function openSwapModal(opts) {
+    const o = opts || {};
+    const thang = o.thang || ($('xlThang')?.value) || (String($('lichTrucDate')?.value || '').slice(0, 7)) || todayStr().slice(0, 7);
+    if (o.nhom && $('swNhom')) $('swNhom').value = o.nhom;
+    setMsg('swNewMsg', '', false);
+    if ($('swLyDo')) $('swLyDo').value = '';
+    $('xlSwapModal').style.display = 'flex';
+    await loadSwapData(thang, true, !o.nhom);
+    const hasRev = (state.isAdmin || state.canReviewBs || state.canReviewDd) && state.list.some((x) => x.trang_thai === 'cho');
+    showTab(o.tab || (hasRev ? 'list' : 'new'));
+  }
+
+  window.openXlSwapModal = openSwapModal;
+  window.refreshSwapBadgeOnly = async function () {
+    if (!isLoggedIn()) { window.setSwapBadges(0); return; }
+    try {
+      const r = await apiFetch('POST', 'xl_swap_list', { status: 'cho', user: loggedUser || '', token: loggedToken || '' });
+      if (r && r.success) window.setSwapBadges(r.pendingReviewCount || 0);
+    } catch (e) {}
+  };
+
+  $('btnLtSwap')?.addEventListener('click', () => openSwapModal({ thang: String($('lichTrucDate')?.value || '').slice(0, 7) }));
+  $('xlSwapOpenBtn')?.addEventListener('click', () => openSwapModal({ thang: $('xlThang')?.value || '', nhom: $('xlNhom')?.value || '' }));
+  $('xlSwapClose')?.addEventListener('click', () => { $('xlSwapModal').style.display = 'none'; });
+  $('xlSwapClose2')?.addEventListener('click', () => { $('xlSwapModal').style.display = 'none'; });
+  $('xlSwapNeedLoginBtn')?.addEventListener('click', () => {
+    const t = $('loginModalTitle'); if (t) t.textContent = '👤 Đăng nhập để gửi yêu cầu đổi trực';
+    if ($('lgMsg')) { $('lgMsg').style.color = '#0369a1'; $('lgMsg').textContent = 'Đăng nhập tài khoản để gửi hoặc duyệt đổi trực.'; }
+    if ($('loginModal')) $('loginModal').style.display = 'flex';
+  });
+  $('xlSwapTabs')?.addEventListener('click', (e) => {
+    const b = e.target.closest('.sw-tab'); if (!b) return;
+    showTab(b.dataset.swTab);
+  });
+  $('swNhom')?.addEventListener('change', () => populateStaffSelects(true));
+  $('swKieu')?.addEventListener('change', populateShiftSelects);
+  $('swFromStaff')?.addEventListener('change', () => populateStaffSelects(false));
+  $('swToStaff')?.addEventListener('change', populateShiftSelects);
+  $('swFromShift')?.addEventListener('change', updateSwapPreview);
+  $('swToShift')?.addEventListener('change', updateSwapPreview);
+
+  $('swFilterRow')?.addEventListener('click', (e) => {
+    const b = e.target.closest('.sw-fbtn[data-sw-f]'); if (!b) return;
+    state.filter = b.dataset.swF;
+    document.querySelectorAll('#swFilterRow .sw-fbtn[data-sw-f]').forEach((x) => x.classList.toggle('on', x.dataset.swF === state.filter));
+    renderSwapList();
+  });
+  $('swBtnReload')?.addEventListener('click', () => loadSwapData(state.loadedThang, true, false));
+
+  $('swBtnSubmit')?.addEventListener('click', async function () {
+    if (!isLoggedIn()) return setMsg('swNewMsg', '⚠️ Vui lòng đăng nhập tài khoản trước.', true);
+    const nhomRaw = ($('swNhom')?.value || 'DD').toUpperCase();
+    const kieu = $('swKieu')?.value || 'doi_hai_chieu';
+    const nguoiGui = $('swFromStaff')?.value || '';
+    const nguoiDoi = $('swToStaff')?.value || '';
+    const [ngayGui] = String($('swFromShift')?.value || '').split('|');
+    const [ngayDoi] = String($('swToShift')?.value || '').split('|');
+    const lyDo = ($('swLyDo')?.value || '').trim();
+
+    if (!nguoiGui || !ngayGui) return setMsg('swNewMsg', '⚠️ Vui lòng chọn người xin đổi và ngày trực cần đổi.', true);
+    if (!nguoiDoi) return setMsg('swNewMsg', '⚠️ Vui lòng chọn đồng nghiệp muốn đổi cùng.', true);
+    if (kieu === 'doi_hai_chieu' && !ngayDoi) return setMsg('swNewMsg', '⚠️ Vui lòng chọn ngày trực của đồng nghiệp (hoặc chuyển sang "Nhờ trực thay").', true);
+
+    this.disabled = true;
+    setMsg('swNewMsg', '⏳ Đang gửi yêu cầu đổi trực...', false);
+    const r = await apiFetch('POST', 'xl_swap_create', {
+      nhom: nhomRaw,
+      is_hl: nhomRaw === 'HL' ? '1' : '0',
+      kieu,
+      nguoi_gui_ten: nguoiGui,
+      ngay_gui: ngayGui,
+      nguoi_doi_ten: nguoiDoi,
+      ngay_doi: kieu === 'doi_hai_chieu' ? ngayDoi : '',
+      ly_do: lyDo,
+      user: loggedUser,
+      token: loggedToken,
+    });
+    this.disabled = false;
+    if (r && r.success) {
+      if ($('swLyDo')) $('swLyDo').value = '';
+      setMsg('swNewMsg', '✅ ' + r.message, false);
+      await loadSwapData(state.loadedThang, true, false);
+      state.filter = 'cho';
+      document.querySelectorAll('#swFilterRow .sw-fbtn[data-sw-f]').forEach((x) => x.classList.toggle('on', x.dataset.swF === 'cho'));
+      showTab('list');
+      setMsg('swListMsg', '✅ ' + r.message, false);
+    } else {
+      setMsg('swNewMsg', '⚠️ ' + ((r && r.message) || 'Gửi yêu cầu đổi trực thất bại.'), true);
+    }
+  });
+
+  $('swListWrap')?.addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-sw-act]'); if (!b) return;
+    const act = b.dataset.swAct, id = b.dataset.swId;
+    const rec = (state.list || []).find((x) => x.id === id);
+    if (!rec) return;
+
+    if (act === 'duyet') {
+      const desc = rec.kieu === 'doi_hai_chieu' && rec.ngay_doi
+        ? `${rec.nguoi_gui_ten} (${dm(rec.ngay_gui)}) ↔ ${rec.nguoi_doi_ten} (${dm(rec.ngay_doi)})`
+        : `${rec.nguoi_doi_ten} trực thay ${rec.nguoi_gui_ten} (${dm(rec.ngay_gui)})`;
+      if (!confirm(`Duyệt đổi trực:\n${desc}\n\nHệ thống sẽ TỰ ĐỘNG đổi trên Lịch trực, Xếp lịch, gắn ghi chú và tự cập nhật vào Chấm công. Đồng ý duyệt?`)) return;
+      b.disabled = true;
+      setMsg('swListMsg', '⏳ Đang duyệt & tự động cập nhật Lịch trực + Xếp lịch + Chấm công...', false);
+      const r = await apiFetch('POST', 'xl_swap_review', { id, decision: 'duyet', user: loggedUser, token: loggedToken });
+      b.disabled = false;
+      if (r && r.success) {
+        setMsg('swListMsg', '✅ ' + r.message, false);
+        await loadSwapData(state.loadedThang, true, false);
+        if ($('lichTrucModal')?.style.display === 'flex' && typeof loadLichTrucData === 'function') loadLichTrucData();
+        if (typeof window.xlReloadIfOpen === 'function') window.xlReloadIfOpen();
+        if (loadedDay && (loadedDay === rec.ngay_gui || loadedDay === rec.ngay_doi) && typeof loadDay === 'function') {
+          loadDay(loadedDay);
+        } else if (loadedDay && typeof applyTrucSchedule === 'function') {
+          applyTrucSchedule(loadedDay);
+        }
+      } else {
+        setMsg('swListMsg', '⚠️ ' + ((r && r.message) || 'Duyệt thất bại.'), true);
+      }
+      return;
+    }
+
+    if (act === 'tuchoi') {
+      const lyDo = prompt('Nhập lý do từ chối (có thể để trống):', '');
+      if (lyDo === null) return;
+      b.disabled = true;
+      const r = await apiFetch('POST', 'xl_swap_review', { id, decision: 'tuchoi', ly_do_tc: lyDo.trim(), user: loggedUser, token: loggedToken });
+      b.disabled = false;
+      if (r && r.success) {
+        setMsg('swListMsg', '✅ ' + r.message, false);
+        await loadSwapData(state.loadedThang, false, false);
+      } else {
+        setMsg('swListMsg', '⚠️ ' + ((r && r.message) || 'Từ chối thất bại.'), true);
+      }
+      return;
+    }
+
+    if (act === 'huy') {
+      if (!confirm('Hủy yêu cầu đổi trực này?')) return;
+      b.disabled = true;
+      const r = await apiFetch('POST', 'xl_swap_cancel', { id, user: loggedUser, token: loggedToken });
+      b.disabled = false;
+      if (r && r.success) {
+        setMsg('swListMsg', '✅ ' + r.message, false);
+        await loadSwapData(state.loadedThang, false, false);
+      } else {
+        setMsg('swListMsg', '⚠️ ' + ((r && r.message) || 'Hủy yêu cầu thất bại.'), true);
+      }
+    }
+  });
+
+  const origSyncLtDp = window.syncLtDpUi;
+  window.syncLtDpUi = function () {
+    if (typeof origSyncLtDp === 'function') origSyncLtDp();
+    if ($('xlSwapModal')?.style.display === 'flex') loadSwapData(state.loadedThang, true, true);
+  };
 })();
 </script>
 
