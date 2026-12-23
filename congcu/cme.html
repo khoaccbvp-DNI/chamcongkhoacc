@@ -1855,8 +1855,9 @@ tr:last-child td {
                 <button
                     class="menu-item"
                     data-page="bulk"
+                    style="display:none"
                     onclick="navigate('bulk')"
-                    title="Tạo tài khoản hàng loạt">
+                    title="Tài khoản được quản lý tập trung trên Cloudflare D1">
 
                     <span class="menu-icon">👥+</span>
                     <span class="menu-text">Tạo tài khoản hàng loạt</span>
@@ -2273,13 +2274,15 @@ tr:last-child td {
                                 Quản lý CME
                             </div>
 
-                            <div style="
-                                font-size:12px;
-                                color:#64748b;
-                                margin-top:4px;
-                            ">
-                                Nội dung CME được nhập trực tiếp,
-                                không sử dụng danh mục cố định.
+                            <div
+                                id="cmeScopeBanner"
+                                style="
+                                    font-size:12px;
+                                    color:#0369a1;
+                                    font-weight:600;
+                                    margin-top:4px;
+                                ">
+                                Đồng bộ theo tài khoản Cloudflare D1 — mỗi tài khoản chỉ xem CME của bản thân; Admin xem toàn bộ.
                             </div>
 
                         </div>
@@ -2297,13 +2300,21 @@ tr:last-child td {
 
                     <div class="toolbar">
 
-                        <div class="toolbar-left">
+                        <div class="toolbar-left" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
 
                             <input
                                 id="cmeSearch"
                                 class="form-control search-box"
-                                placeholder="🔎 Tìm CME..."
+                                placeholder="🔎 Tìm họ tên, tài khoản, nội dung CME..."
                                 oninput="renderCME()">
+
+                            <select
+                                id="cmeUserFilter"
+                                class="form-select"
+                                style="display:none; min-width:210px;"
+                                onchange="renderCME()">
+                                <option value="">-- Tất cả tài khoản D1 --</option>
+                            </select>
 
                         </div>
 
@@ -2364,17 +2375,14 @@ tr:last-child td {
 
                     <div class="card-header">
 
-                        <div class="card-title">
-                            Quản lý tài khoản
+                        <div>
+                            <div class="card-title">
+                                Danh sách tài khoản (Đồng bộ Cloudflare D1)
+                            </div>
+                            <div style="font-size:12px; color:#0369a1; margin-top:4px;">
+                                Tài khoản, mật khẩu và phân quyền được quản lý tập trung trên Cloudflare D1 tại mục <strong>Admin → 🔑 Tài khoản</strong> của hệ thống Chấm công.
+                            </div>
                         </div>
-
-                        <button
-                            class="btn btn-primary"
-                            onclick="openUserModal()">
-
-                            ＋ Thêm tài khoản
-
-                        </button>
 
                     </div>
 
@@ -2834,6 +2842,26 @@ tr:last-child td {
 
 
             <div class="form-grid">
+
+                <div class="form-group full" id="cmeAssigneeGroup">
+
+                    <label class="form-label">
+                        Nhân viên / Tài khoản D1 *
+                    </label>
+
+                    <select
+                        id="cmeAssignee"
+                        class="form-select"
+                        style="display:none;">
+                    </select>
+
+                    <input
+                        id="cmeAssigneeReadonly"
+                        class="form-control"
+                        readonly
+                        style="background:#f8fafc; font-weight:600; color:#1e293b;">
+
+                </div>
 
                 <div class="form-group full">
 
@@ -3534,17 +3562,23 @@ const API_URL = (function(){
   if(/^https?:\/\//.test(CC_API_CONFIGURED)) return CC_API_CONFIGURED;
   return 'https://chamcong.khoaccbvp.workers.dev/api';
 })();
-(function(){
+(function syncFromD1Storage(){
   try{
-    if(!sessionStorage.getItem('cme_session')){
-      const u = localStorage.getItem('admin_user') || '';
-      const t = localStorage.getItem('admin_token') || '';
-      const r = localStorage.getItem('admin_role') || '';
-      if(u && t){
+    const u = (localStorage.getItem('admin_user') || '').trim();
+    const t = (localStorage.getItem('admin_token') || '').trim();
+    const r = (localStorage.getItem('admin_role') || '').trim();
+    if(u && t){
+      const expectedTok = u + '::' + t;
+      let curTok = '';
+      try { const cs = JSON.parse(sessionStorage.getItem('cme_session') || 'null'); curTok = (cs && cs.token) || ''; } catch(e){}
+      if(curTok !== expectedTok){
         const isAdm = String(r).toLowerCase() === 'admin';
         sessionStorage.setItem('cme_user', JSON.stringify({ id: u, username: u, fullName: u, role: isAdm ? 'admin' : 'user', departmentId: 'dep_kcc', departmentName: 'Khoa Cấp cứu - HSTC - CĐ' }));
-        sessionStorage.setItem('cme_session', JSON.stringify({ token: u + '::' + t, expiresAt: Date.now() + 30 * 86400000 }));
+        sessionStorage.setItem('cme_session', JSON.stringify({ token: expectedTok, expiresAt: Date.now() + 30 * 86400000 }));
       }
+    } else if (window.parent && window.parent !== window) {
+      sessionStorage.removeItem('cme_user');
+      sessionStorage.removeItem('cme_session');
     }
   }catch(e){}
 })();
@@ -4168,6 +4202,28 @@ async function loadAllData() {
 
         if (!DEMO_MODE) {
 
+            try {
+                const meRes = await apiRequest('me');
+                if (meRes && meRes.user) {
+                    currentUser = meRes.user;
+                    sessionStorage.setItem('cme_user', JSON.stringify(currentUser));
+                    if (meRes.session) {
+                        currentSession = meRes.session;
+                        sessionStorage.setItem('cme_session', JSON.stringify(currentSession));
+                    }
+                    updateUserUI();
+                }
+            } catch (meErr) {
+                sessionStorage.removeItem('cme_user');
+                sessionStorage.removeItem('cme_session');
+                currentUser = null;
+                currentSession = null;
+                document.getElementById('app').style.display = 'none';
+                document.getElementById('loginPage').style.display = 'flex';
+                showToast(meErr.message || 'Phiên đăng nhập D1 hết hạn, vui lòng đăng nhập lại', 'error');
+                return;
+            }
+
             await Promise.all([
                 loadCME(),
                 loadUsers(),
@@ -4323,20 +4379,27 @@ function loadDemoData() {
 
 function updateDashboard() {
 
+    const isAdmin = !!(currentUser && currentUser.role === 'admin');
+    const scopedCME = getScopedCMEList();
+
     document
         .getElementById(
             'statCME'
         )
         .textContent =
-            cmeData.length;
+            scopedCME.length;
 
-
-    document
-        .getElementById(
-            'statUsers'
-        )
-        .textContent =
-            usersData.length;
+    const statUsersEl = document.getElementById('statUsers');
+    const statUsersCard = statUsersEl && statUsersEl.closest('.stat-card');
+    const statUsersLbl = statUsersCard && statUsersCard.querySelector('.stat-label');
+    if (isAdmin) {
+        if (statUsersLbl) statUsersLbl.textContent = 'Tài khoản D1';
+        statUsersEl.textContent = usersData.length;
+    } else {
+        if (statUsersLbl) statUsersLbl.textContent = 'Tổng số tiết CME';
+        const totalHrs = Math.round(scopedCME.reduce((s, x) => s + (Number(x.hours) || 0), 0) * 100) / 100;
+        statUsersEl.textContent = totalHrs;
+    }
 
 
     document
@@ -4464,6 +4527,13 @@ function populateDashboardEmployeeOptions() {
 
     const uniqueMap = new Map();
 
+    if (isAdmin) {
+        usersData.forEach(u => {
+            if (!u || !u.username) return;
+            uniqueMap.set(u.username, u.fullName || u.username);
+        });
+    }
+
     cmeData.forEach(item => {
 
         const username = item.username || '';
@@ -4527,25 +4597,17 @@ function populateDashboardEmployeeOptions() {
 
         select.value = prevValue;
 
-    } else if (
-        !dashboardEmployeeDefaultApplied &&
-        currentUser &&
-        currentUser.username
-    ) {
-
-        // Mặc định khi vào Dashboard: chỉ hiển thị đúng tên của
-        // chính người đang đăng nhập (admin có thể đổi sang người
-        // khác hoặc "Tất cả nhân viên" sau đó).
-        if (
-            employees.some(
-                e => e.username === currentUser.username
-            )
+    } else if (!dashboardEmployeeDefaultApplied) {
+        if (isAdmin) {
+            select.value = '';
+        } else if (
+            currentUser &&
+            currentUser.username &&
+            employees.some(e => e.username === currentUser.username)
         ) {
             select.value = currentUser.username;
         }
-
         dashboardEmployeeDefaultApplied = true;
-
     }
 
 }
@@ -4961,16 +5023,26 @@ function renderRecentCME() {
     }
 
 
+    const scoped = getScopedCMEList();
+    if (!scoped.length) {
+        container.innerHTML = `
+            <div class="empty">
+                <div class="empty-icon">📚</div>
+                Chưa có dữ liệu CME
+            </div>
+        `;
+        return;
+    }
     const data =
-        [...cmeData]
+        [...scoped]
         .sort(
             (a,b) =>
-                String(b.date)
+                String(b.date || '')
                 .localeCompare(
-                    String(a.date)
+                    String(a.date || '')
                 )
         )
-        .slice(0,5);
+        .slice(0,8);
 
 
     container.innerHTML = `
@@ -4979,6 +5051,7 @@ function renderRecentCME() {
 
                 <thead>
                     <tr>
+                        <th>Họ và tên</th>
                         <th>Nội dung CME</th>
                         <th>Ngày</th>
                         <th>Số tiết</th>
@@ -4991,6 +5064,11 @@ function renderRecentCME() {
                     ${data.map(item => `
 
                         <tr>
+
+                            <td>
+                                <strong>${escapeHtml(getCMEOwnerLabel(item))}</strong>
+                                ${item.username ? `<div style="font-size:11px; color:#64748b;">@${escapeHtml(item.username)}</div>` : ''}
+                            </td>
 
                             <td>
                                 <strong>
@@ -5092,7 +5170,8 @@ function exportCMEToExcel() {
     }
 
 
-    if (!cmeData.length) {
+    const exportList = getFilteredCMEList();
+    if (!exportList.length) {
 
         showToast(
             'Không có dữ liệu CME để xuất',
@@ -5104,10 +5183,10 @@ function exportCMEToExcel() {
 
 
     const rows =
-        cmeData.map(
+        exportList.map(
             (item, index) => ({
                 'STT': index + 1,
-                'Họ và tên': item.fullName || '',
+                'Họ và tên': getCMEOwnerLabel(item),
                 'Tài khoản': item.username || '',
                 'Nội dung CME': item.title || '',
                 'Mô tả': item.content || '',
@@ -5833,455 +5912,267 @@ function openCMEImportModal() {
 }
 
 
+function isCmeAdmin() {
+    return !!(currentUser && currentUser.role === 'admin');
+}
+
+function getCMEOwnerLabel(item) {
+    if (!item) return '-';
+    if (item.fullName && item.fullName !== item.username) return item.fullName;
+    const uLc = String(item.username || '').trim().toLowerCase();
+    if (uLc) {
+        const hit = (usersData || []).find(u => u && String(u.username || '').toLowerCase() === uLc);
+        if (hit && hit.fullName) return hit.fullName;
+        if (currentUser && String(currentUser.username || '').toLowerCase() === uLc && currentUser.fullName) {
+            return currentUser.fullName;
+        }
+    }
+    return item.fullName || item.username || '-';
+}
+
+function getScopedCMEList() {
+    const list = Array.isArray(cmeData) ? cmeData : [];
+    if (isCmeAdmin()) return list;
+    const myU = String((currentUser && currentUser.username) || '').trim().toLowerCase();
+    if (!myU) return [];
+    return list.filter(item => String((item && item.username) || '').trim().toLowerCase() === myU);
+}
+
+function populateCMEUserFilter() {
+    const sel = document.getElementById('cmeUserFilter');
+    const banner = document.getElementById('cmeScopeBanner');
+    const adm = isCmeAdmin();
+    if (banner && currentUser) {
+        const myName = currentUser.fullName || currentUser.username || '';
+        banner.innerHTML = adm
+            ? `👑 <strong>Admin D1</strong> (${escapeHtml(myName)}) — Xem &amp; quản lý toàn bộ CME của tất cả tài khoản.`
+            : `👤 Đang hiển thị CME của tài khoản D1: <strong>${escapeHtml(myName)}</strong> (@${escapeHtml(currentUser.username || '')}).`;
+    }
+    if (!sel) return;
+    if (!adm) {
+        sel.style.display = 'none';
+        sel.value = '';
+        return;
+    }
+    const prev = sel.value;
+    const map = new Map();
+    (usersData || []).forEach(u => {
+        if (!u || !u.username) return;
+        map.set(u.username.toLowerCase(), { username: u.username, fullName: u.fullName || u.username });
+    });
+    (cmeData || []).forEach(it => {
+        if (!it || !it.username) return;
+        const k = it.username.toLowerCase();
+        if (!map.has(k)) map.set(k, { username: it.username, fullName: getCMEOwnerLabel(it) });
+    });
+    const arr = [...map.values()].sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi'));
+    sel.style.display = 'block';
+    sel.innerHTML = `<option value="">-- Tất cả tài khoản D1 (${arr.length}) --</option>`
+        + arr.map(u => `<option value="${escapeHtml(u.username)}">${escapeHtml(u.fullName)} (@${escapeHtml(u.username)})</option>`).join('');
+    if (prev && arr.some(u => u.username.toLowerCase() === prev.toLowerCase())) {
+        const exact = arr.find(u => u.username.toLowerCase() === prev.toLowerCase());
+        sel.value = exact.username;
+    } else {
+        sel.value = '';
+    }
+}
+
+function getFilteredCMEList() {
+    const search = (document.getElementById('cmeSearch')?.value || '').toLowerCase().trim();
+    const userFilter = isCmeAdmin() ? (document.getElementById('cmeUserFilter')?.value || '').trim().toLowerCase() : '';
+    return getScopedCMEList().filter(item => {
+        if (userFilter && String(item.username || '').trim().toLowerCase() !== userFilter) return false;
+        if (!search) return true;
+        const text = [
+            getCMEOwnerLabel(item),
+            item.username,
+            item.title,
+            item.instructor,
+            item.content,
+            item.note
+        ].join(' ').toLowerCase();
+        return text.includes(search);
+    });
+}
+
+function viewUserCME(username) {
+    navigate('cme');
+    populateCMEUserFilter();
+    const sel = document.getElementById('cmeUserFilter');
+    if (sel && isCmeAdmin()) {
+        sel.value = username || '';
+    }
+    renderCME();
+}
+
 function renderCME() {
-
-    const container =
-        document.getElementById(
-            'cmeTable'
-        );
-
-
-    const search =
-        (
-            document
-            .getElementById(
-                'cmeSearch'
-            )
-            .value ||
-            ''
-        )
-        .toLowerCase()
-        .trim();
-
-
-    const data =
-        cmeData.filter(item => {
-
-            const text =
-                [
-                    item.title,
-                    item.instructor,
-                    item.content,
-                    item.note
-                ]
-                .join(' ')
-                .toLowerCase();
-
-            return text.includes(search);
-
-        });
-
+    populateCMEUserFilter();
+    const container = document.getElementById('cmeTable');
+    const data = getFilteredCMEList();
 
     if (!data.length) {
-
         container.innerHTML = `
             <div class="empty">
                 <div class="empty-icon">📚</div>
                 Không có dữ liệu CME
             </div>
         `;
-
         return;
-
     }
 
+    const totalHours = Math.round(data.reduce((s, x) => s + (Number(x.hours) || 0), 0) * 100) / 100;
 
     container.innerHTML = `
-
+        <div style="font-size:12px; color:#475569; margin-bottom:8px; font-weight:600;">
+            Hiển thị <strong>${data.length}</strong> bản ghi CME · Tổng <strong>${totalHours}</strong> tiết
+        </div>
         <table>
-
             <thead>
-
                 <tr>
-
-                    <th>
-                        Nội dung CME
-                    </th>
-
-                    <th>
-                        Ngày
-                    </th>
-
-                    <th>
-                        Số tiết
-                    </th>
-
-                    <th>
-                        Đơn vị cấp CME
-                    </th>
-
-                    <th>
-                        Thao tác
-                    </th>
-
+                    <th style="width:44px; text-align:center;">STT</th>
+                    <th style="min-width:170px;">Họ và tên</th>
+                    <th>Nội dung CME</th>
+                    <th>Ngày</th>
+                    <th>Số tiết</th>
+                    <th>Đơn vị cấp CME</th>
+                    <th>Thao tác</th>
                 </tr>
-
             </thead>
-
-
             <tbody>
-
-                ${data.map(item => `
-
+                ${data.map((item, idx) => `
                     <tr>
-
+                        <td style="text-align:center; color:#64748b; font-weight:600;">${idx + 1}</td>
                         <td>
-
-                            <strong>
-                                ${escapeHtml(
-                                    item.title || ''
-                                )}
-                            </strong>
-
-                            ${
-                                item.content
-                                ?
-                                `<div style="
-                                    font-size:11px;
-                                    color:#64748b;
-                                    margin-top:3px;
-                                ">
-                                    ${escapeHtml(
-                                        item.content
-                                    )}
-                                </div>`
-                                :
-                                ''
-                            }
-
+                            <strong style="color:#0f172a;">${escapeHtml(getCMEOwnerLabel(item))}</strong>
+                            ${item.username ? `<div style="font-size:11px; color:#64748b;">@${escapeHtml(item.username)}</div>` : ''}
                         </td>
-
-
                         <td>
-                            ${formatDate(
-                                item.date
-                            )}
+                            <strong>${escapeHtml(item.title || '')}</strong>
+                            ${item.content ? `<div style="font-size:11px; color:#64748b; margin-top:3px;">${escapeHtml(item.content)}</div>` : ''}
+                            ${item.note ? `<div style="font-size:11px; color:#0369a1; margin-top:2px;">📝 ${escapeHtml(item.note)}</div>` : ''}
                         </td>
-
-
+                        <td>${formatDate(item.date)}</td>
+                        <td><strong>${item.hours || 0}</strong></td>
+                        <td>${escapeHtml(item.instructor || '-')}</td>
                         <td>
-                            ${item.hours || 0}
-                        </td>
-
-
-                        <td>
-                            ${escapeHtml(
-                                item.instructor || '-'
-                            )}
-                        </td>
-
-
-                        <td>
-
                             <div class="actions">
-
-                                <button
-                                    class="action-btn"
-                                    title="Sửa"
-                                    onclick="editCME('${item.id}')">
-
-                                    ✏️
-
-                                </button>
-
-                                <button
-                                    class="action-btn"
-                                    title="Xóa"
-                                    onclick="deleteCME('${item.id}')">
-
-                                    🗑️
-
-                                </button>
-
+                                <button class="action-btn" title="Sửa" onclick="editCME('${escapeHtml(item.id)}')">✏️</button>
+                                <button class="action-btn" title="Xóa" onclick="deleteCME('${escapeHtml(item.id)}')">🗑️</button>
                             </div>
-
                         </td>
-
                     </tr>
-
                 `).join('')}
-
             </tbody>
-
         </table>
-
     `;
-
 }
 
+function populateCMEAssigneeSelect(selectedUsername) {
+    const sel = document.getElementById('cmeAssignee');
+    const ro = document.getElementById('cmeAssigneeReadonly');
+    if (!sel || !ro) return;
+    const adm = isCmeAdmin();
+    if (!adm) {
+        sel.style.display = 'none';
+        ro.style.display = 'block';
+        const nm = (currentUser && (currentUser.fullName || currentUser.username)) || '';
+        const un = (currentUser && currentUser.username) || '';
+        ro.value = un ? `${nm} (@${un})` : nm;
+        return;
+    }
+    sel.style.display = 'block';
+    ro.style.display = 'none';
+    const map = new Map();
+    (usersData || []).forEach(u => {
+        if (!u || !u.username) return;
+        map.set(u.username.toLowerCase(), { username: u.username, fullName: u.fullName || u.username });
+    });
+    if (currentUser && currentUser.username && !map.has(currentUser.username.toLowerCase())) {
+        map.set(currentUser.username.toLowerCase(), { username: currentUser.username, fullName: currentUser.fullName || currentUser.username });
+    }
+    const arr = [...map.values()].sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi'));
+    sel.innerHTML = arr.map(u => `<option value="${escapeHtml(u.username)}">${escapeHtml(u.fullName)} (@${escapeHtml(u.username)})</option>`).join('');
+    const want = String(selectedUsername || (document.getElementById('cmeUserFilter')?.value) || (currentUser && currentUser.username) || '').toLowerCase();
+    const hit = arr.find(u => u.username.toLowerCase() === want);
+    if (hit) sel.value = hit.username;
+    else if (arr.length) sel.value = arr[0].username;
+}
 
 function openCMEModal(id = null) {
-
-    document
-        .getElementById(
-            'cmeId'
-        )
-        .value = id || '';
-
-
+    document.getElementById('cmeId').value = id || '';
     if (id) {
-
-        const item =
-            cmeData.find(
-                x => x.id === id
-            );
-
-
+        const item = cmeData.find(x => x.id === id);
         if (!item) return;
-
-
-        document
-            .getElementById(
-                'cmeModalTitle'
-            )
-            .textContent =
-                'Sửa CME';
-
-
-        document
-            .getElementById(
-                'cmeTitle'
-            )
-            .value =
-                item.title || '';
-
-
-        document
-            .getElementById(
-                'cmeDate'
-            )
-            .value =
-                item.date || '';
-
-
-        document
-            .getElementById(
-                'cmeHours'
-            )
-            .value =
-                item.hours || '';
-
-
-        document
-            .getElementById(
-                'cmeInstructor'
-            )
-            .value =
-                item.instructor || '';
-
-
-        document
-            .getElementById(
-                'cmeContent'
-            )
-            .value =
-                item.content || '';
-
-
-        document
-            .getElementById(
-                'cmeNote'
-            )
-            .value =
-                item.note || '';
-
+        document.getElementById('cmeModalTitle').textContent = 'Sửa CME';
+        document.getElementById('cmeTitle').value = item.title || '';
+        document.getElementById('cmeDate').value = item.date || '';
+        document.getElementById('cmeHours').value = item.hours || '';
+        document.getElementById('cmeInstructor').value = item.instructor || '';
+        document.getElementById('cmeContent').value = item.content || '';
+        document.getElementById('cmeNote').value = item.note || '';
+        populateCMEAssigneeSelect(item.username || '');
     } else {
-
-        document
-            .getElementById(
-                'cmeModalTitle'
-            )
-            .textContent =
-                'Thêm CME';
-
-
-        [
-            'cmeTitle',
-            'cmeDate',
-            'cmeHours',
-            'cmeInstructor',
-            'cmeContent',
-            'cmeNote'
-        ]
-        .forEach(id => {
-
-            document
-                .getElementById(id)
-                .value = '';
-
+        document.getElementById('cmeModalTitle').textContent = 'Thêm CME';
+        ['cmeTitle', 'cmeDate', 'cmeHours', 'cmeInstructor', 'cmeContent', 'cmeNote'].forEach(fid => {
+            document.getElementById(fid).value = '';
         });
-
+        populateCMEAssigneeSelect('');
     }
-
-
-    openModal(
-        'cmeModal'
-    );
-
+    openModal('cmeModal');
 }
-
 
 function editCME(id) {
-
     openCMEModal(id);
-
 }
-
 
 async function saveCME() {
-
     if (!lockButton('saveCMEBtn')) return;
-
-    const id =
-        document
-        .getElementById(
-            'cmeId'
-        )
-        .value;
-
+    const id = document.getElementById('cmeId').value;
+    const assigneeUsername = isCmeAdmin()
+        ? (document.getElementById('cmeAssignee')?.value || (currentUser && currentUser.username) || '')
+        : ((currentUser && currentUser.username) || '');
 
     const data = {
-
         id,
-
-        title:
-            document
-            .getElementById(
-                'cmeTitle'
-            )
-            .value
-            .trim(),
-
-        date:
-            document
-            .getElementById(
-                'cmeDate'
-            )
-            .value,
-
-        hours:
-            document
-            .getElementById(
-                'cmeHours'
-            )
-            .value,
-
-        instructor:
-            document
-            .getElementById(
-                'cmeInstructor'
-            )
-            .value
-            .trim(),
-
-        content:
-            document
-            .getElementById(
-                'cmeContent'
-            )
-            .value
-            .trim(),
-
-        note:
-            document
-            .getElementById(
-                'cmeNote'
-            )
-            .value
-            .trim()
-
+        assigneeUsername,
+        username: assigneeUsername,
+        title: document.getElementById('cmeTitle').value.trim(),
+        date: document.getElementById('cmeDate').value,
+        hours: document.getElementById('cmeHours').value,
+        instructor: document.getElementById('cmeInstructor').value.trim(),
+        content: document.getElementById('cmeContent').value.trim(),
+        note: document.getElementById('cmeNote').value.trim()
     };
 
-
     if (!data.title) {
-
-        showToast(
-            'Vui lòng nhập nội dung CME',
-            'warning'
-        );
-
+        showToast('Vui lòng nhập nội dung CME', 'warning');
         unlockButton('saveCMEBtn');
-
         return;
-
     }
-
 
     try {
-
         if (DEMO_MODE) {
-
             if (id) {
-
-                const index =
-                    cmeData.findIndex(
-                        x => x.id === id
-                    );
-
-                if (index >= 0) {
-
-                    cmeData[index] = {
-                        ...cmeData[index],
-                        ...data
-                    };
-
-                }
-
+                const index = cmeData.findIndex(x => x.id === id);
+                if (index >= 0) cmeData[index] = { ...cmeData[index], ...data };
             } else {
-
-                data.id =
-                    'CME' +
-                    Date.now();
-
-                cmeData.unshift(
-                    data
-                );
-
+                data.id = 'CME' + Date.now();
+                cmeData.unshift(data);
             }
-
         } else {
-
-            await apiRequest(
-                id
-                    ? 'updateCME'
-                    : 'createCME',
-                data
-            );
-
-            await loadCME();
-
+            await apiRequest(id ? 'updateCME' : 'createCME', data);
+            await Promise.all([loadCME(), loadUsers()]);
         }
-
-
-        closeModal(
-            'cmeModal'
-        );
-
+        closeModal('cmeModal');
         renderCME();
-
         updateDashboard();
-
-        showToast(
-            'Đã lưu CME',
-            'success'
-        );
-
+        showToast('Đã lưu CME', 'success');
     } catch (error) {
-
-        showToast(
-            error.message ||
-            'Không thể lưu CME',
-            'error'
-        );
-
+        showToast(error.message || 'Không thể lưu CME', 'error');
     } finally {
-
         unlockButton('saveCMEBtn');
-
     }
-
 }
-
 
 async function deleteCME(id) {
 
@@ -6308,7 +6199,7 @@ async function deleteCME(id) {
                 { id }
             );
 
-            await loadCME();
+            await Promise.all([loadCME(), loadUsers()]);
 
         }
 
@@ -6361,7 +6252,7 @@ async function loadUsers() {
             result.data || [];
 
         renderUsers();
-
+        renderCME();
         updateDashboard();
 
     } catch (error) {
@@ -6378,185 +6269,54 @@ async function loadUsers() {
 
 
 function renderUsers() {
-
-    const container =
-        document.getElementById(
-            'usersTable'
-        );
-
-
-    const search =
-        (
-            document
-            .getElementById(
-                'userSearch'
-            )
-            .value ||
-            ''
-        )
-        .toLowerCase()
-        .trim();
-
-
-    const data =
-        usersData.filter(item => {
-
-            const text =
-                [
-                    item.username,
-                    item.fullName,
-                    item.departmentName,
-                    item.role
-                ]
-                .join(' ')
-                .toLowerCase();
-
-            return text.includes(search);
-
-        });
-
+    const container = document.getElementById('usersTable');
+    if (!container) return;
+    const search = (document.getElementById('userSearch')?.value || '').toLowerCase().trim();
+    const data = (usersData || []).filter(item => {
+        const text = [item.username, item.fullName, item.departmentName, item.role].join(' ').toLowerCase();
+        return text.includes(search);
+    });
 
     if (!data.length) {
-
-        container.innerHTML = `
-            <div class="empty">
-                <div class="empty-icon">👥</div>
-                Không có tài khoản
-            </div>
-        `;
-
+        container.innerHTML = `<div class="empty"><div class="empty-icon">👥</div>Không có tài khoản D1</div>`;
         return;
-
     }
 
-
     container.innerHTML = `
-
         <table>
-
             <thead>
-
                 <tr>
-
-                    <th>
-                        Tài khoản
-                    </th>
-
-                    <th>
-                        Họ tên
-                    </th>
-
-                    <th>
-                        Khoa / Phòng
-                    </th>
-
-                    <th>
-                        Vai trò
-                    </th>
-
-                    <th>
-                        Trạng thái
-                    </th>
-
-                    <th>
-                        Thao tác
-                    </th>
-
+                    <th>Tài khoản D1</th>
+                    <th>Họ và tên</th>
+                    <th>Vai trò</th>
+                    <th>Số lượt CME</th>
+                    <th>Tổng tiết</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
                 </tr>
-
             </thead>
-
-
             <tbody>
-
                 ${data.map(item => `
-
                     <tr>
-
+                        <td><strong>@${escapeHtml(item.username)}</strong></td>
+                        <td><strong>${escapeHtml(item.fullName || item.username)}</strong></td>
+                        <td>${getRoleName(item.role)}</td>
+                        <td><strong>${item.cmeCount || 0}</strong></td>
+                        <td><strong>${item.cmeHours || 0}</strong> tiết</td>
                         <td>
-                            <strong>
-                                ${escapeHtml(
-                                    item.username
-                                )}
-                            </strong>
+                            ${item.status === 'active'
+                                ? '<span class="badge badge-success">Hoạt động</span>'
+                                : '<span class="badge badge-danger">Đã khóa / Hết hạn</span>'}
                         </td>
-
                         <td>
-                            ${escapeHtml(
-                                item.fullName
-                            )}
+                            <button class="btn btn-secondary" style="padding:4px 10px; font-size:12px;" onclick="viewUserCME('${escapeHtml(item.username)}')">📚 Xem CME</button>
                         </td>
-
-                        <td>
-                            ${escapeHtml(
-                                item.departmentName ||
-                                '-'
-                            )}
-                        </td>
-
-                        <td>
-                            ${getRoleName(
-                                item.role
-                            )}
-                        </td>
-
-                        <td>
-
-                            ${
-                                item.status === 'active'
-
-                                ?
-
-                                `<span class="badge badge-success">
-                                    Hoạt động
-                                </span>`
-
-                                :
-
-                                `<span class="badge badge-danger">
-                                    Đã khóa
-                                </span>`
-                            }
-
-                        </td>
-
-
-                        <td>
-
-                            <div class="actions">
-
-                                <button
-                                    class="action-btn"
-                                    onclick="editUser('${item.id}')">
-
-                                    ✏️
-
-                                </button>
-
-                                <button
-                                    class="action-btn"
-                                    onclick="toggleUser('${item.id}')">
-
-                                    🔒
-
-                                </button>
-
-                            </div>
-
-                        </td>
-
                     </tr>
-
                 `).join('')}
-
             </tbody>
-
         </table>
-
     `;
-
 }
-
 
 function fillDepartmentSelects() {
 

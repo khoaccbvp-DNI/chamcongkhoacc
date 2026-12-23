@@ -97,7 +97,8 @@
         body.nq-in_bao_cong #btnPrint { display:none !important; }
         body.nq-lich_truc #btnShowLichTruc { display:none !important; }
         body.nq-xem_phan_giuong.nq-phan_giuong #btnShowPhanGiuongNgay, body.nq-xem_phan_giuong.nq-phan_giuong #btnShowPhanGiuongThang { display:none !important; }
-        body.nq-xem_may_moc.nq-may_moc #btnShowThietBi, body.nq-xem_may_moc.nq-may_moc #btnScanQrDev, body.nq-xem_may_moc.nq-may_moc .rm-grp-tb, body.nq-xem_may_moc.nq-may_moc .rm-sep-tb { display:none !important; }
+        body.nq-xem_may_moc.nq-may_moc #btnShowThietBi, body.nq-xem_may_moc.nq-may_moc .rm-grp-tb, body.nq-xem_may_moc.nq-may_moc .rm-sep-tb { display:none !important; }
+        body.nq-cai_dat #btnQrBaoCong, body.guest #btnQrBaoCong { display:none !important; }
         body.nq-xuat_truc #btnShowExportTruc { display:none !important; }
         body.nq-xuat_thang #btnShowExportMonth, body.nq-xuat_thang #mvBtnPrint, body.nq-xuat_thang #mvBtnExcel { display:none !important; }
         body.nq-bao_cao #btnShowBaoCao, body.nq-bao_cao #btnShowGbReport, body.nq-bao_cao #btnShowGbReportInline { display:none !important; }
@@ -162,7 +163,7 @@
         body.ft-off-in_bao_cong #btnPrint { display:none !important; }
         body.ft-off-cham_nhanh #bulkBar, body.ft-off-cham_nhanh #btnToggleBulk { display:none !important; }
         body.ft-off-tool_lich_truc #btnShowLichTruc { display:none !important; }
-        body.ft-off-tool_may_moc #btnShowThietBi, body.ft-off-tool_may_moc #btnScanQrDev { display:none !important; }
+        body.ft-off-tool_may_moc #btnShowThietBi { display:none !important; }
         body.ft-off-tool_qr_bc #btnQrBaoCong { display:none !important; }
         body.ft-off-tool_bc_benh #btnShowBaoCaoBenh { display:none !important; }
         body.ft-off-tool_thu_chi #btnShowThuChi { display:none !important; }
@@ -884,8 +885,8 @@
         <button class="btn-tool tool-bc" id="btnShowGbReport" type="button" style="color:#0369a1; background:#e0f2fe; border-color:#7dd3fc;">📈 BC Giao ban</button>
         <button class="btn-tool" id="btnShowBienBanHop" type="button" style="color:#1e40af; background:#eff6ff; border-color:#93c5fd;" title="Lập, lưu, in A4 &amp; xuất Word Biên bản họp khoa chuẩn Nghị định 30/2020/NĐ-CP">📑 Biên bản họp khoa</button>
         <button class="btn-tool tool-tb" id="btnShowThietBi" type="button" style="color:#0369a1; background:#e0f2fe; border-color:#7dd3fc;">🩺 Máy móc &amp; VS</button>
-        <button class="btn-tool tool-tb" id="btnScanQrDev" type="button" style="color:#0284c7; background:#f0f9ff; border-color:#38bdf8; font-weight:800;" title="Mở camera quét mã QR dán trên thiết bị để xem hồ sơ, check vệ sinh, báo hư hỏng">📷 Quét QR thiết bị</button>
-        <button class="btn-tool" id="btnQrBaoCong" type="button" style="color:#0f766e; background:#f0fdfa; border-color:#5eead4; font-weight:800;" title="Tự báo công hàng ngày qua mã QR (hoặc Admin cài đặt giờ &amp; in mã QR dán tại khoa)">📱 QR Báo công</button>
+        <button class="btn-tool" id="btnScanQrDev" type="button" style="color:#0284c7; background:#f0f9ff; border-color:#38bdf8; font-weight:800;" title="Mở camera quét mã QR Báo công hàng ngày hoặc mã QR dán trên thiết bị">📷 Quét QR (Báo công · Máy)</button>
+        <button class="btn-tool" id="btnQrBaoCong" type="button" style="color:#0f766e; background:#f0fdfa; border-color:#5eead4; font-weight:800;" title="Admin cài đặt khung giờ, hiển thị &amp; in Mã QR Báo công hàng ngày dán tại khoa">📱 Tạo QR Báo công</button>
         <button class="btn-tool" id="btnShowBaoCaoBenh" type="button" style="color:#be123c; background:#fff1f2; border-color:#fecdd3;" title="Báo cáo trường hợp bệnh theo Thông tư 54/2015/TT-BYT">🦠 Báo cáo bệnh</button>
         <button class="btn-tool" id="btnShowThuChi" type="button" style="color:#b91c1c; background:#fef2f2; border-color:#fca5a5;" title="Quản lý Thu chi nội bộ khoa, Gửi tiết kiệm &amp; Bàn giao quỹ (Cloudflare D1)">💰 Thu chi nội bộ</button>
         <a class="btn-tool tool-in" id="btnPhep" href="#" style="display:none">🏖️ Phép năm</a>
@@ -2989,8 +2990,8 @@ const PINNABLE_TOOLS = [
     { id: 'btnShowLichTruc',        label: '📅 Lịch trực',        bg: '#fdf4ff', fg: '#a21caf', bd: '#f0abfc', perm: 'lich_truc',    ft: 'tool_lich_truc' },
     { id: 'btnHeaderXepLich',       label: '🗓️ Xếp lịch trực',    bg: '#f5f3ff', fg: '#6d28d9', bd: '#ddd6fe', perm: '__xeplich__',  ft: 'hdr_xep_lich',   auth: true },
     { id: 'btnShowThietBi',         label: '🩺 Máy móc & VS',     bg: '#e0f2fe', fg: '#0369a1', bd: '#7dd3fc', perm: 'may_moc_any',  ft: 'tool_may_moc' },
-    { id: 'btnScanQrDev',           label: '📷 Quét QR máy',      bg: '#f0f9ff', fg: '#0284c7', bd: '#38bdf8', perm: 'may_moc_any',  ft: 'tool_may_moc' },
-    { id: 'btnQrBaoCong',           label: '📱 QR Báo công',      bg: '#f0fdfa', fg: '#0f766e', bd: '#5eead4', perm: '',             ft: 'tool_qr_bc' },
+    { id: 'btnScanQrDev',           label: '📷 Quét QR',          bg: '#f0f9ff', fg: '#0284c7', bd: '#38bdf8', perm: '',             ft: '' },
+    { id: 'btnQrBaoCong',           label: '📱 Tạo QR Báo công',  bg: '#f0fdfa', fg: '#0f766e', bd: '#5eead4', perm: 'cai_dat',      ft: 'tool_qr_bc',   auth: true },
     { id: 'btnShowBaoCaoBenh',      label: '🦠 Báo cáo bệnh',     bg: '#fff1f2', fg: '#be123c', bd: '#fecdd3', perm: 'bao_cao_benh', ft: 'tool_bc_benh',   auth: true },
     { id: 'btnShowThuChi',          label: '💰 Thu chi nội bộ',   bg: '#fef2f2', fg: '#b91c1c', bd: '#fca5a5', perm: 'thu_chi_any',  ft: 'tool_thu_chi',   auth: true },
     { id: 'btnCcTraCuu',            label: '🔎 Tra cứu',          bg: '#e3f4f2', fg: '#0b7a75', bd: '#99f6e4', perm: 'cong_cu_dd',   ft: 'tool_cc_tracuu' },
@@ -13709,7 +13710,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 <!-- Sub-modal Quét mã QR thiết bị (Camera trực tiếp + Đèn pin + Ảnh QR + Nhập mã) -->
 <div id="eqQrScanModal" class="print-modal-overlay" style="display:none; z-index:398;">
   <div class="print-modal" style="max-width:520px; width:96vw; max-height:92vh; overflow-y:auto;">
-    <h3 style="margin-top:0; color:#0284c7; display:flex; align-items:center; justify-content:center; gap:7px;">📷 Quét mã QR thiết bị</h3>
+    <h3 style="margin-top:0; color:#0284c7; display:flex; align-items:center; justify-content:center; gap:7px;">📷 Quét mã QR (Báo công · Thiết bị)</h3>
     <div id="eqQrScanStatus" class="eq-qr-status">⏳ Đang khởi động camera...</div>
     <div class="eq-qr-stage" id="eqQrScanStage">
       <video id="eqQrScanVideo" playsinline muted autoplay></video>
@@ -18400,10 +18401,6 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   }
 
   async function openDevQrScanner() {
-    if (isLoggedIn() && window.myQuyen && !hasPerm('xem_may_moc') && !hasPerm('may_moc')) {
-      alert('🔒 Tài khoản của bạn chưa được cấp quyền sử dụng mục Máy móc & Thiết bị.');
-      return;
-    }
     if (typeof stopKkCamera === 'function') stopKkCamera();
     if ($('eqViewModal')) $('eqViewModal').style.display = 'none';
     if ($('eqQrManualIn')) $('eqQrManualIn').value = '';
@@ -23728,16 +23725,12 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 <div id="qrBcModal" class="print-modal-overlay" style="display:none; z-index:392;">
   <div class="print-modal qbc-shell">
     <div class="qbc-top">
-      <h3>📱 QR Báo công hàng ngày</h3>
+      <h3 id="qbcModalTitle">📱 QR Báo công hàng ngày</h3>
       <button type="button" id="qbcBtnClose" class="qbc-close">✖ Đóng</button>
     </div>
-    <div class="qbc-tabs" id="qbcTabs" style="display:none;">
-      <button type="button" class="qbc-tab on" data-qbc-tab="self">✍️ Tự báo công của tôi</button>
-      <button type="button" class="qbc-tab" data-qbc-tab="cfg">⚙️ Cài đặt giờ &amp; Mã QR</button>
-    </div>
     <div class="qbc-body">
-      <!-- PANE 1: TỰ BÁO CÔNG CÁ NHÂN -->
-      <div id="qbcPaneSelf" style="display:flex; flex-direction:column; gap:10px;">
+      <!-- PANE 1: CHỈ HIỆN KHI NHÂN VIÊN QUÉT ĐÚNG MÃ QR BÁO CÔNG -->
+      <div id="qbcPaneSelf" style="display:none; flex-direction:column; gap:10px;">
         <div class="qbc-card">
           <div class="qbc-who">
             <div>
@@ -23749,7 +23742,10 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
               <input type="date" id="qbcDate" class="qbc-date-in" data-native-date="1">
             </div>
           </div>
-          <div id="qbcWinBanner" class="qbc-win before">⏳ Đang kiểm tra khung giờ báo công theo máy chủ...</div>
+          <div id="qbcWinBanner" class="qbc-win before">⏳ Đang kiểm tra mã QR &amp; khung giờ báo công...</div>
+          <div id="qbcNeedScanBox" style="display:none; text-align:center; padding:8px 6px;">
+            <button type="button" id="qbcBtnOpenCam" class="btn btn-green" style="background:#0284c7; padding:9px 16px; font-weight:800; font-size:.86rem;">📷 Mở camera quét Mã QR Báo công tại khoa</button>
+          </div>
           <div id="qbcNoteBanner" style="display:none; font-size:.76rem; color:#0f766e; background:#f0fdfa; border:1px solid #99f6e4; border-radius:8px; padding:6px 9px; font-weight:700;"></div>
           <div id="qbcCurrentInfo" style="font-size:.79rem; color:#334155; display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center;"></div>
         </div>
@@ -23770,26 +23766,43 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
         </div>
       </div>
 
-      <!-- PANE 2: ADMIN CÀI ĐẶT GIỜ & MÃ QR -->
+      <!-- PANE 2: ADMIN TẠO MÃ QR, CÀI GIỜ & IN / TRÌNH CHIẾU MÃ QR TẠI KHOA -->
       <div id="qbcPaneCfg" style="display:none; flex-direction:column; gap:10px;">
         <div class="qbc-card">
-          <b style="font-size:.86rem; color:#0f766e;">⚙️ Cấu hình khung giờ báo công &amp; chống báo bù</b>
-          <label class="qbc-chk-row"><input type="checkbox" id="qbcCfgEnabled" checked> Bật tính năng tự báo công qua mã QR</label>
+          <b style="font-size:.88rem; color:#0f766e;">📱 Mã QR Báo công hàng ngày (Nhân viên quét mã này để đăng nhập &amp; báo công)</b>
+          <div class="qbc-qr-box">
+            <img id="qbcQrImg" src="" alt="Mã QR Báo công hàng ngày">
+            <div style="flex:1 1 220px; min-width:0; display:flex; flex-direction:column; gap:6px;">
+              <div id="qbcQrSummary" style="font-size:.78rem; color:#0f172a; line-height:1.45;"></div>
+              <input type="text" id="qbcQrUrlInput" readonly style="width:100%; border:1px solid #99f6e4; border-radius:7px; padding:5px 8px; font-size:12px !important; background:#fff; color:#334155; font-family:monospace;">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" id="qbcBtnPrintPoster" class="btn btn-green" style="background:#1e3a8a; padding:6px 11px; font-size:.76rem; font-weight:800;">🖨️ In bảng QR dán khoa (A4)</button>
+                <button type="button" id="qbcBtnScreenQr" class="btn btn-green" style="background:#0f766e; padding:6px 11px; font-size:.76rem; font-weight:800;">🖥️ Phóng to QR trên màn hình</button>
+                <button type="button" id="qbcBtnCopyUrl" class="btn-ghost-light" style="border:1px solid #0d9488; color:#0f766e; background:#fff; padding:6px 10px; font-size:.76rem; font-weight:800;">📋 Chép link QR</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="qbc-card">
+          <b style="font-size:.86rem; color:#0f766e;">⚙️ Cài đặt khung giờ báo công &amp; bảo mật mã QR</b>
+          <label class="qbc-chk-row"><input type="checkbox" id="qbcCfgEnabled" checked> Bật cho phép nhân viên quét mã QR báo công hàng ngày</label>
           <div class="qbc-cfg-grid">
             <label>Giờ bắt đầu báo công (giờ VN)
               <input type="time" id="qbcCfgStart" value="06:30">
             </label>
-            <label>Giờ kết thúc báo công (hết giờ khóa)
+            <label>Giờ kết thúc báo công (hết giờ tự khóa)
               <input type="time" id="qbcCfgEnd" value="08:30">
             </label>
           </div>
-          <label class="qbc-chk-row"><input type="checkbox" id="qbcCfgAllowFuture" checked> Cho phép báo trước ngày tương lai (từ hôm nay trở về sau · luôn khóa ngày đã qua)</label>
-          <label class="qbc-chk-row"><input type="checkbox" id="qbcCfgRequireTok"> Bắt buộc quét đúng mã QR mới nhất (chặn mã QR cũ nếu đã đổi mã)</label>
-          <label style="display:flex; flex-direction:column; gap:3px; font-size:.75rem; font-weight:800; color:#334155;">Ghi chú hiển thị trên màn hình &amp; bảng QR (không bắt buộc):
+          <label class="qbc-chk-row"><input type="checkbox" id="qbcCfgAllowFuture" checked> Cho phép báo trước ngày tương lai (từ hôm nay trở về sau · luôn khóa báo bù ngày đã qua)</label>
+          <label class="qbc-chk-row"><input type="checkbox" id="qbcCfgRequireTok" checked> Bắt buộc quét đúng Mã QR có mã xác thực (chặn báo công nếu không quét mã)</label>
+          <label class="qbc-chk-row"><input type="checkbox" id="qbcCfgDailyRotate"> Tự động đổi Mã QR mỗi ngày (khuyên bật nếu chiếu QR trên màn hình phòng giao ban; tắt nếu in giấy dán cố định)</label>
+          <label style="display:flex; flex-direction:column; gap:3px; font-size:.75rem; font-weight:800; color:#334155;">Ghi chú hiển thị trên bảng QR (không bắt buộc):
             <input type="text" id="qbcCfgNote" maxlength="250" placeholder="VD: Nhân viên quét QR tự báo công trước 08h30 hằng ngày." style="border:1px solid #cbd5e1; border-radius:7px; padding:6px 8px; font-size:13.5px !important;">
           </label>
           <div>
-            <div style="font-size:.75rem; font-weight:800; color:#334155; margin-bottom:4px;">Ký hiệu cho phép nhân viên tự báo <span style="font-weight:600; color:#64748b;">(bỏ tích hết = cho phép tất cả ký hiệu của khoa)</span>:</div>
+            <div style="font-size:.75rem; font-weight:800; color:#334155; margin-bottom:4px;">Ký hiệu cho phép báo qua QR <span style="font-weight:600; color:#64748b;">(bỏ tích hết = cho phép tất cả ký hiệu)</span>:</div>
             <div id="qbcCfgAllowedWrap" class="qbc-allow-wrap"></div>
           </div>
           <div style="display:flex; gap:7px; flex-wrap:wrap;">
@@ -23800,23 +23813,8 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
         </div>
 
         <div class="qbc-card">
-          <b style="font-size:.86rem; color:#0f766e;">🖨️ Mã QR Báo công hàng ngày (dán tại phòng giao ban / bảng tin khoa)</b>
-          <div class="qbc-qr-box">
-            <img id="qbcQrImg" src="" alt="Mã QR Báo công hàng ngày">
-            <div style="flex:1 1 220px; min-width:0; display:flex; flex-direction:column; gap:6px;">
-              <div id="qbcQrSummary" style="font-size:.78rem; color:#0f172a; line-height:1.45;"></div>
-              <input type="text" id="qbcQrUrlInput" readonly style="width:100%; border:1px solid #99f6e4; border-radius:7px; padding:5px 8px; font-size:12px !important; background:#fff; color:#334155; font-family:monospace;">
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" id="qbcBtnCopyUrl" class="btn-ghost-light" style="border:1px solid #0d9488; color:#0f766e; background:#fff; padding:6px 10px; font-size:.76rem; font-weight:800;">📋 Chép link QR</button>
-                <button type="button" id="qbcBtnPrintPoster" class="btn btn-green" style="background:#1e3a8a; padding:6px 11px; font-size:.76rem; font-weight:800;">🖨️ In bảng QR dán khoa (A4)</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="qbc-card">
           <div class="qbc-row">
-            <b style="font-size:.82rem; color:#334155;">📋 Nhân viên đã tự báo công qua QR (<span id="qbcLogDateLbl">hôm nay</span>)</b>
+            <b style="font-size:.82rem; color:#334155;">📋 Nhân viên đã quét QR báo công (<span id="qbcLogDateLbl">hôm nay</span>)</b>
             <button type="button" id="qbcBtnReloadLog" class="btn-ghost-light" style="padding:3px 9px; font-size:.73rem; border:1px solid #cbd5e1;">🔄 Làm mới</button>
           </div>
           <div id="qbcLogWrap" style="max-height:210px; overflow:auto;"></div>
@@ -23827,14 +23825,14 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 </div>
 
 <script>
-// ================= MODULE MÃ QR BÁO CÔNG HÀNG NGÀY (TỰ BÁO THEO TÀI KHOẢN & KHUNG GIỜ) =================
+// ================= MODULE MÃ QR BÁO CÔNG HÀNG NGÀY (BẮT BUỘC QUÉT MÃ QR · ĐĂNG NHẬP · THEO TÀI KHOẢN & KHUNG GIỜ) =================
 (function () {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dmy = (s) => (s && s.length === 10 ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : (s || ''));
 
   const st = {
-    tab: 'self',
+    mode: 'cfg',
     info: null,
     selectedCode: '',
     qrToken: '',
@@ -23852,11 +23850,26 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     el.textContent = msg || '';
   }
 
-  function showTab(t) {
-    st.tab = t;
-    document.querySelectorAll('#qbcTabs .qbc-tab').forEach((b) => b.classList.toggle('on', b.dataset.qbcTab === t));
-    if ($('qbcPaneSelf')) $('qbcPaneSelf').style.display = t === 'self' ? 'flex' : 'none';
-    if ($('qbcPaneCfg')) $('qbcPaneCfg').style.display = t === 'cfg' ? 'flex' : 'none';
+  function clearQrHashFromUrl() {
+    try {
+      if (/^#qr-baocong/i.test(String(location.hash || '')) || /[?&](?:view=qr_baocong|qr_bc=1)/i.test(String(location.search || ''))) {
+        const sp = new URLSearchParams(location.search || '');
+        sp.delete('view'); sp.delete('qr_bc'); sp.delete('k');
+        const qs = sp.toString();
+        history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+      }
+    } catch (e) {}
+  }
+
+  function setViewMode(m) {
+    st.mode = m === 'self' ? 'self' : 'cfg';
+    if ($('qbcPaneSelf')) $('qbcPaneSelf').style.display = st.mode === 'self' ? 'flex' : 'none';
+    if ($('qbcPaneCfg')) $('qbcPaneCfg').style.display = st.mode === 'cfg' ? 'flex' : 'none';
+    if ($('qbcModalTitle')) {
+      $('qbcModalTitle').textContent = st.mode === 'self'
+        ? '📱 Quét QR Báo công hàng ngày'
+        : '📱 Tạo & Cài đặt Mã QR Báo công hàng ngày';
+    }
   }
 
   function buildQrBcUrl(qrCode) {
@@ -23875,9 +23888,9 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     if ($('qbcQrSummary')) {
       $('qbcQrSummary').innerHTML = `
         <div><b>Trạng thái:</b> ${cfg.enabled ? '<span style="color:#15803d;">🟢 Đang bật</span>' : '<span style="color:#dc2626;">🔴 Đang tắt</span>'}</div>
-        <div><b>Khung giờ báo công:</b> <span style="color:#0f766e; font-weight:900;">${esc(cfg.startTime)} – ${esc(cfg.endTime)}</span> (giờ Việt Nam)</div>
-        <div><b>Chống báo bù:</b> Luôn khóa ngày quá khứ &amp; hết giờ hôm nay${cfg.allowFuture ? ' · Cho báo trước ngày tương lai' : ' · Chỉ báo đúng ngày hôm nay'}</div>
-        <div><b>Quyền cá nhân:</b> Mỗi tài khoản chỉ tự báo được cho chính mình</div>`;
+        <div><b>Khung giờ báo công:</b> <span style="color:#0f766e; font-weight:900;">${esc(cfg.startTime)} – ${esc(cfg.endTime)}</span> (giờ VN)</div>
+        <div><b>Cơ chế mã QR:</b> ${cfg.dailyRotate ? '<span style="color:#1d4ed8; font-weight:800;">Tự đổi mã mỗi ngày</span>' : 'Mã cố định dán bảng khoa'} · ${cfg.requireToken ? 'Bắt buộc quét đúng mã' : 'Không kiểm tra mã'}</div>
+        <div><b>Quy định:</b> Quét QR → đăng nhập TK cá nhân → chỉ báo cho chính mình từ hôm nay trở về sau, <b>không báo bù</b>.</div>`;
     }
   }
 
@@ -23903,7 +23916,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     if (dtIn) {
       dtIn.min = d.today;
       dtIn.value = d.ngay || d.today;
-      dtIn.disabled = !(d.cfg && d.cfg.allowFuture);
+      dtIn.disabled = d.tokenInvalid || !(d.cfg && d.cfg.allowFuture);
       dtIn.title = (d.cfg && d.cfg.allowFuture)
         ? 'Chỉ được chọn từ hôm nay trở về sau (không báo bù ngày đã qua)'
         : 'Đang khóa chỉ báo đúng ngày hôm nay';
@@ -23911,13 +23924,15 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 
     const win = d.window || {};
     const banner = $('qbcWinBanner');
+    const needScanBox = $('qbcNeedScanBox');
+    const pickCard = $('qbcPickCard');
     let canSubmitNow = true;
     let bannerCls = 'open';
     let bannerTxt = win.reason || '';
 
     if (d.tokenInvalid) {
       canSubmitNow = false; bannerCls = 'closed';
-      bannerTxt = '🔒 Mã QR này đã hết hiệu lực. Vui lòng quét lại mã QR mới nhất dán tại khoa!';
+      bannerTxt = '🔒 Cần quét đúng Mã QR Báo công dán tại khoa mới có thể báo công' + (d.cfg && d.cfg.dailyRotate ? ' (mã QR tự đổi mỗi ngày).' : '!');
     } else if (!d.myStaff) {
       canSubmitNow = false; bannerCls = 'closed';
       bannerTxt = `🔒 Tài khoản @${d.myUser} chưa được gắn tên nhân viên. Liên hệ Admin gắn họ tên nhân viên trong mục Tài khoản để tự báo công.`;
@@ -23936,13 +23951,15 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
       bannerTxt = (win.state === 'before' ? '⏳ ' : '🔒 ') + (win.reason || 'Ngoài khung giờ báo công.');
     } else {
       bannerCls = win.state === 'future' ? 'future' : 'open';
-      bannerTxt = (win.state === 'future' ? '📅 ' : '🟢 ') + (win.reason || 'Đang trong khung giờ báo công.');
+      bannerTxt = (win.state === 'future' ? '📅 ' : '🟢 ') + (win.reason || 'Đã xác thực Mã QR · đang trong khung giờ báo công.');
     }
 
     if (banner) {
       banner.className = 'qbc-win ' + bannerCls;
       banner.textContent = bannerTxt;
     }
+    if (needScanBox) needScanBox.style.display = d.tokenInvalid ? '' : 'none';
+    if (pickCard) pickCard.style.display = d.tokenInvalid ? 'none' : 'flex';
 
     const noteEl = $('qbcNoteBanner');
     if (noteEl) {
@@ -23971,7 +23988,6 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 
     const grid = $('qbcSymGrid');
     if (grid) {
-      // Hiển thị các ký hiệu phổ biến nhất (hoặc tối đa 16 ký hiệu đầu) dạng nút lớn 1 chạm
       grid.innerHTML = khList.slice(0, 16).map((k) => {
         const clr = k.color || '#0f766e';
         return `<button type="button" class="qbc-sym-btn" data-code="${escAttr(k.ma)}"${canSubmitNow ? '' : ' disabled'}>
@@ -24012,7 +24028,8 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     if ($('qbcCfgStart')) $('qbcCfgStart').value = cfg.startTime || '06:30';
     if ($('qbcCfgEnd')) $('qbcCfgEnd').value = cfg.endTime || '08:30';
     if ($('qbcCfgAllowFuture')) $('qbcCfgAllowFuture').checked = cfg.allowFuture !== false;
-    if ($('qbcCfgRequireTok')) $('qbcCfgRequireTok').checked = !!cfg.requireToken;
+    if ($('qbcCfgRequireTok')) $('qbcCfgRequireTok').checked = cfg.requireToken !== false;
+    if ($('qbcCfgDailyRotate')) $('qbcCfgDailyRotate').checked = !!cfg.dailyRotate;
     if ($('qbcCfgNote')) $('qbcCfgNote').value = cfg.note || '';
 
     const allKh = Array.isArray(d.allKyhieu) ? d.allKyhieu : (d.kyhieu || []);
@@ -24032,15 +24049,17 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
         ? `<table class="qbc-log-tbl"><thead><tr><th>Thời gian</th><th>Nhân viên</th><th>Ký hiệu</th></tr></thead><tbody>`
           + logs.map((r) => `<tr><td>${esc(r.at)}</td><td><b>${esc(r.ten)}</b></td><td><b style="color:#0f766e;">${esc(r.thanh)}</b>${r.tu ? ` <span style="color:#64748b; font-size:.7rem;">(từ ${esc(r.tu)})</span>` : ''}</td></tr>`).join('')
           + '</tbody></table>'
-        : '<div style="padding:12px; text-align:center; color:#64748b; font-size:.77rem;">Chưa có nhân viên nào tự báo công qua QR ngày này.</div>';
+        : '<div style="padding:12px; text-align:center; color:#64748b; font-size:.77rem;">Chưa có nhân viên nào quét QR báo công ngày này.</div>';
     }
   }
 
-  async function loadQrBcInfo(targetDate, openTab) {
+  async function loadQrBcInfo(targetDate, wantMode) {
     saySelf(''); sayCfg('');
-    if ($('qbcWinBanner')) {
+    const mode = wantMode || st.mode;
+    setViewMode(mode);
+    if (mode === 'self' && $('qbcWinBanner')) {
       $('qbcWinBanner').className = 'qbc-win before';
-      $('qbcWinBanner').textContent = '⏳ Đang tải trạng thái & khung giờ báo công từ Cloudflare D1...';
+      $('qbcWinBanner').textContent = '⏳ Đang xác thực mã QR & khung giờ báo công từ Cloudflare D1...';
     }
     const r = await apiFetch('POST', 'qr_bc_info', {
       user: loggedUser || '',
@@ -24054,17 +24073,23 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
         promptLoginForQrBc(st.qrToken);
         return;
       }
-      if ($('qbcWinBanner')) {
+      if (mode === 'self' && $('qbcWinBanner')) {
         $('qbcWinBanner').className = 'qbc-win closed';
         $('qbcWinBanner').textContent = '⚠️ ' + ((r && r.message) || 'Không tải được thông tin báo công.');
+      } else {
+        sayCfg('⚠️ ' + ((r && r.message) || 'Không tải được cấu hình QR.'), true);
       }
       return;
     }
     st.info = r;
-    if ($('qbcTabs')) $('qbcTabs').style.display = r.canConfig ? 'flex' : 'none';
-    showTab(openTab && r.canConfig ? openTab : (r.canConfig ? st.tab : 'self'));
-    renderSelfPane();
-    if (r.canConfig) renderCfgPane();
+    if (mode === 'cfg' && !r.canConfig) {
+      $('qrBcModal').style.display = 'none';
+      alert('🔒 Chỉ Admin hoặc người có quyền Cài đặt mới được tạo & cấu hình Mã QR Báo công. Nhân viên vui lòng quét mã QR dán tại khoa.');
+      return;
+    }
+    setViewMode(mode);
+    if (mode === 'self') renderSelfPane();
+    else renderCfgPane();
   }
 
   function promptLoginForQrBc(qrToken) {
@@ -24075,7 +24100,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     const lm = $('lgMsg');
     if (lm) {
       lm.style.color = '#0f766e';
-      lm.textContent = 'Quét QR Báo công hàng ngày — vui lòng đăng nhập tài khoản cá nhân để tự báo công.';
+      lm.textContent = 'Đã quét Mã QR Báo công — vui lòng đăng nhập tài khoản cá nhân để tự báo công.';
     }
     if ($('lgUser')) $('lgUser').value = '';
     if ($('lgPass')) $('lgPass').value = '';
@@ -24085,16 +24110,31 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 
   async function openQrBaoCongModal(opts) {
     const o = opts || {};
+    const wantMode = o.fromQr ? 'self' : (o.mode || o.tab || 'cfg');
     if (o.k !== undefined) st.qrToken = String(o.k || '');
-    if (!isLoggedIn()) {
-      promptLoginForQrBc(st.qrToken);
+
+    if (wantMode === 'self') {
+      if (!isLoggedIn()) {
+        promptLoginForQrBc(st.qrToken);
+        return;
+      }
+      st.pendingQr = null;
+      const ld = $('appLoading'); if (ld) ld.style.display = 'none';
+      $('qrBcModal').style.display = 'flex';
+      await loadQrBcInfo(o.ngay || '', 'self');
       return;
     }
-    st.pendingQr = null;
-    const ld = $('appLoading'); if (ld) ld.style.display = 'none';
-    st.tab = o.tab || 'self';
+
+    if (!isLoggedIn() || (!isAdminActive() && !hasPerm('cai_dat'))) {
+      if (typeof window.openDevQrScanner === 'function') {
+        window.openDevQrScanner();
+      } else {
+        alert('📱 Nhân viên vui lòng quét Mã QR Báo công dán tại khoa bằng camera điện thoại.');
+      }
+      return;
+    }
     $('qrBcModal').style.display = 'flex';
-    await loadQrBcInfo(o.ngay || '', o.tab || '');
+    await loadQrBcInfo('', 'cfg');
   }
 
   window.openQrBaoCongModal = openQrBaoCongModal;
@@ -24102,21 +24142,21 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     if (isLoggedIn() && st.pendingQr) {
       const p = st.pendingQr;
       st.pendingQr = null;
-      await openQrBaoCongModal({ k: p.k, fromQr: true, tab: 'self' });
+      await openQrBaoCongModal({ k: p.k, fromQr: true });
       return;
     }
     if ($('qrBcModal')?.style.display === 'flex') {
       if (!isLoggedIn()) $('qrBcModal').style.display = 'none';
-      else await loadQrBcInfo($('qbcDate')?.value || '', st.tab);
+      else await loadQrBcInfo($('qbcDate')?.value || '', st.mode);
     }
   };
 
-  function printQrBcPoster() {
+  function openQrPosterHtml(autoPrint) {
     const d = st.info;
     if (!d || !d.cfg) return;
     const cfg = d.cfg;
     const url = buildQrBcUrl(cfg.qrCode || '');
-    const qrSrc = typeof window.makeQrImgSrc === 'function' ? window.makeQrImgSrc(url, 460) : '';
+    const qrSrc = typeof window.makeQrImgSrc === 'function' ? window.makeQrImgSrc(url, 480) : '';
     let orgParent = 'BỆNH VIỆN PHỔI ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ';
     try {
       const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
@@ -24143,25 +24183,27 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
       .note { margin-top: 10pt; font-size: 12.5pt; font-style: italic; color: #991b1b; font-weight: bold; }
       @media print { body { background: #fff; padding: 0; } .no-print { display: none !important; } .poster { width: auto; box-shadow: none; } }
     </style></head><body>
-    <div class="no-print"><span>🖨️ Bảng Mã QR Báo công hàng ngày (Khổ A4 — dán tại phòng giao ban)</span><button type="button" onclick="window.print()">🖨️ In ngay</button></div>
+    <div class="no-print"><span>${autoPrint ? '🖨️ Bảng Mã QR Báo công hàng ngày (Khổ A4)' : '🖥️ Màn hình trình chiếu Mã QR Báo công hôm nay (' + dmy(d.today) + ')'}</span><button type="button" onclick="window.print()">🖨️ In A4</button></div>
     <div class="poster">
       <div class="org-p">${esc(orgParent)}</div>
       <div class="org-u">${esc(orgUnit)}</div>
       <div class="title">QUÉT MÃ QR BÁO CÔNG HÀNG NGÀY</div>
-      <div class="time-box">⏰ KHUNG GIỜ BÁO CÔNG: ${esc(cfg.startTime)} – ${esc(cfg.endTime)}</div>
+      <div class="time-box">⏰ KHUNG GIỜ BÁO CÔNG: ${esc(cfg.startTime)} – ${esc(cfg.endTime)}${cfg.dailyRotate ? ' · NGÀY ' + dmy(d.today) : ''}</div>
       <div><div class="qr-wrap"><img src="${qrSrc}" alt="QR Báo công"></div></div>
       <div class="steps">
-        <div><b>Bước 1:</b> Mở camera điện thoại (hoặc Zalo / nút Quét QR trên ứng dụng) quét mã QR phía trên.</div>
+        <div><b>Bước 1:</b> Mở camera điện thoại (hoặc Zalo / nút 📷 Quét QR trên ứng dụng) quét mã QR phía trên.</div>
         <div><b>Bước 2:</b> Đăng nhập tài khoản cá nhân (nếu chưa đăng nhập trên máy).</div>
         <div><b>Bước 3:</b> Chọn ký hiệu chấm công của bản thân và bấm <b>Xác nhận báo công</b>.</div>
       </div>
-      <div class="note">⚠️ Lưu ý: Tài khoản của ai chỉ báo công được cho người đó, chỉ báo từ hôm nay trở về sau — quá giờ kết thúc (${esc(cfg.endTime)}) hệ thống tự khóa, không báo bù được.${cfg.note ? '<br>' + esc(cfg.note) : ''}</div>
+      <div class="note">⚠️ Lưu ý: Bắt buộc quét đúng Mã QR tại khoa; tài khoản của ai chỉ báo được cho người đó, chỉ báo từ hôm nay trở về sau — quá giờ kết thúc (${esc(cfg.endTime)}) hệ thống tự khóa, không báo bù được.${cfg.note ? '<br>' + esc(cfg.note) : ''}</div>
     </div></body></html>`;
 
-    const win = window.open('', '_blank', 'width=900,height=780');
+    const win = window.open('', '_blank', 'width=920,height=800');
     if (win && !win.closed) {
       win.document.open();
-      win.document.write(docHtml.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>'));
+      win.document.write(autoPrint
+        ? docHtml.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>')
+        : docHtml);
       win.document.close();
       return;
     }
@@ -24172,19 +24214,23 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => { try { f.remove(); } catch (e) {} }, 60000); }, 300);
   }
 
-  // Event bindings
-  $('btnQrBaoCong')?.addEventListener('click', () => openQrBaoCongModal({ tab: 'self' }));
+  function closeQrBcModal() {
+    $('qrBcModal').style.display = 'none';
+    st.qrToken = '';
+    clearQrHashFromUrl();
+  }
+
+  $('btnQrBaoCong')?.addEventListener('click', () => openQrBaoCongModal({ mode: 'cfg' }));
   $('btnAdmOpenQrBc')?.addEventListener('click', () => {
     if ($('adminPanelModal')) $('adminPanelModal').style.display = 'none';
-    openQrBaoCongModal({ tab: 'cfg' });
+    openQrBaoCongModal({ mode: 'cfg' });
   });
-  $('qbcBtnClose')?.addEventListener('click', () => { $('qrBcModal').style.display = 'none'; });
-  $('qrBcModal')?.addEventListener('click', (e) => { if (e.target.id === 'qrBcModal') $('qrBcModal').style.display = 'none'; });
-  $('btnCloseLoginModal')?.addEventListener('click', () => { st.pendingQr = null; });
-
-  $('qbcTabs')?.addEventListener('click', (e) => {
-    const b = e.target.closest('.qbc-tab[data-qbc-tab]');
-    if (b) showTab(b.dataset.qbcTab);
+  $('qbcBtnClose')?.addEventListener('click', closeQrBcModal);
+  $('qrBcModal')?.addEventListener('click', (e) => { if (e.target.id === 'qrBcModal') closeQrBcModal(); });
+  $('btnCloseLoginModal')?.addEventListener('click', () => { st.pendingQr = null; clearQrHashFromUrl(); });
+  $('qbcBtnOpenCam')?.addEventListener('click', () => {
+    closeQrBcModal();
+    if (typeof window.openDevQrScanner === 'function') window.openDevQrScanner();
   });
 
   $('qbcDate')?.addEventListener('change', function () {
@@ -24222,6 +24268,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     this.disabled = false;
     if (r && r.success) {
       saySelf('✅ ' + r.message, false);
+      clearQrHashFromUrl();
       await loadQrBcInfo(ngay, 'self');
       if (loadedDay && loadedDay === ngay && typeof loadDay === 'function') loadDay(loadedDay);
     } else {
@@ -24242,6 +24289,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
       end_time: $('qbcCfgEnd')?.value || '08:30',
       allow_future: $('qbcCfgAllowFuture')?.checked ? '1' : '0',
       require_token: $('qbcCfgRequireTok')?.checked ? '1' : '0',
+      daily_rotate: $('qbcCfgDailyRotate')?.checked ? '1' : '0',
       note: ($('qbcCfgNote')?.value || '').trim(),
       allowed_codes: JSON.stringify(allowedCodes),
       rotate_code: rotateCode ? '1' : '0',
@@ -24249,7 +24297,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     if (btn) btn.disabled = false;
     if (r && r.success) {
       sayCfg('✅ ' + r.message, false);
-      await loadQrBcInfo($('qbcDate')?.value || '', 'cfg');
+      await loadQrBcInfo('', 'cfg');
     } else {
       sayCfg('⚠️ ' + ((r && r.message) || 'Lưu cấu hình thất bại.'), true);
     }
@@ -24257,10 +24305,10 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 
   $('qbcBtnSaveCfg')?.addEventListener('click', () => saveQrBcCfg(false));
   $('qbcBtnRotateQr')?.addEventListener('click', () => {
-    if (!confirm('Tạo mã QR mới? (Nếu bạn đang bật "Bắt buộc quét đúng mã QR mới nhất", mã QR cũ đã in sẽ hết hiệu lực.)')) return;
+    if (!confirm('Tạo mã QR mới? Mã QR cũ đã in sẽ ngay lập tức hết hiệu lực.')) return;
     saveQrBcCfg(true);
   });
-  $('qbcBtnReloadLog')?.addEventListener('click', () => loadQrBcInfo($('qbcDate')?.value || '', 'cfg'));
+  $('qbcBtnReloadLog')?.addEventListener('click', () => loadQrBcInfo('', 'cfg'));
   $('qbcBtnCopyUrl')?.addEventListener('click', async function () {
     const u = $('qbcQrUrlInput')?.value || '';
     if (!u) return;
@@ -24268,9 +24316,9 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     const old = this.textContent; this.textContent = '✅ Đã chép link!';
     setTimeout(() => { this.textContent = old; }, 1600);
   });
-  $('qbcBtnPrintPoster')?.addEventListener('click', printQrBcPoster);
+  $('qbcBtnPrintPoster')?.addEventListener('click', () => openQrPosterHtml(true));
+  $('qbcBtnScreenQr')?.addEventListener('click', () => openQrPosterHtml(false));
 
-  // Tự phát hiện khi quét mã QR Báo công từ camera điện thoại (#qr-baocong, #qr-baocong-<token>, ?view=qr_baocong, ?qr_bc=1)
   function checkQrBcDeepLink() {
     const h = String(location.hash || '');
     const sp = new URLSearchParams(location.search || '');
@@ -24279,7 +24327,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     if (mh) { matched = true; tok = mh[1] || ''; }
     else if (sp.get('view') === 'qr_baocong' || sp.get('qr_bc') === '1') { matched = true; tok = sp.get('k') || ''; }
     if (!matched) return;
-    openQrBaoCongModal({ k: tok, fromQr: true, tab: 'self' });
+    openQrBaoCongModal({ k: tok, fromQr: true });
   }
   window.addEventListener('hashchange', checkQrBcDeepLink);
   setTimeout(checkQrBcDeepLink, 420);
