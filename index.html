@@ -803,7 +803,7 @@
                 <button id="btnNextDay" title="Ngày hôm sau">▶</button>
             </div>
         </div>
-        <button id="btnInboxNotif" type="button" class="btn-login" style="display:none; position:relative; padding:5px 9px; background:rgba(255,255,255,0.2); margin-right:4px;" title="Hộp thư thông báo cá nhân (kết quả duyệt phép, đổi trực, bàn giao quỹ)">🔔<span id="inboxBadge" style="display:none; position:absolute; top:-4px; right:-4px; min-width:17px; height:17px; padding:0 4px; border-radius:999px; background:#ef4444; color:#fff; font-size:.66rem; font-weight:900; align-items:center; justify-content:center; border:1.5px solid #fff;">0</span></button>
+        <button id="btnInboxNotif" type="button" class="btn-login" style="display:none; position:relative; padding:5px 9px; background:rgba(255,255,255,0.2); margin-right:4px;" title="Hộp thư thông báo cá nhân (kết quả duyệt phép, đổi trực, bàn giao quỹ)">🔔<span id="inboxWarnBang" class="ibx-warn-bang" style="display:none;" title="Có ngày chưa báo công / chưa báo giao ban trong tháng">!</span><span id="inboxBadge" style="display:none; position:absolute; top:-4px; right:-4px; min-width:17px; height:17px; padding:0 4px; border-radius:999px; background:#ef4444; color:#fff; font-size:.66rem; font-weight:900; align-items:center; justify-content:center; border:1.5px solid #fff;">0</span></button>
         <button id="btnOpenLogin" class="btn-login hdr-login-btn">👤 <span class="lg-name">Đăng nhập</span></button>
     </div>
 </header>
@@ -6669,6 +6669,7 @@ btnSaveBottom?.addEventListener('click', async () => {
                 if (autoOpenDash && typeof window.openDeptDashboard === 'function') {
                     window.openDeptDashboard({ ngay: ngayInput.value, afterSave: true });
                 }
+                if (typeof window.refreshInbox === 'function') window.refreshInbox(false);
             } else {
                 btnSaveBottom.textContent = '📋 Gửi giao ban';
                 setMsg(saveMessage, '⚠️ ' + ((gbRes && gbRes.message) || 'Chưa gửi được giao ban.'), 'msg-error');
@@ -6730,11 +6731,12 @@ btnSaveBottom?.addEventListener('click', async () => {
                 loadPhanGiuongNgay(false);
             }
             const autoOpenDash = !(uiFeaturesKhoa && (uiFeaturesKhoa.auto_open_dash === 0 || uiFeaturesKhoa.auto_open_dash === false));
-            if (autoOpenDash && typeof window.openDeptDashboard === 'function') {
-                Promise.resolve(gbPromise).finally(() => {
+            Promise.resolve(gbPromise).finally(() => {
+                if (typeof window.refreshInbox === 'function') window.refreshInbox(false);
+                if (autoOpenDash && typeof window.openDeptDashboard === 'function') {
                     window.openDeptDashboard({ ngay: gbDay, afterSave: true });
-                });
-            }
+                }
+            });
             
             pendingTrucRefresh = true;
             const loadP = loadDay(gbDay);
@@ -24534,6 +24536,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
       clearQrHashFromUrl();
       await loadQrBcInfo(ngay, 'self');
       if (loadedDay && loadedDay === ngay && typeof loadDay === 'function') loadDay(loadedDay);
+      if (typeof window.refreshInbox === 'function') window.refreshInbox(false);
       const autoOpenDash = !(uiFeaturesKhoa && (uiFeaturesKhoa.auto_open_dash === 0 || uiFeaturesKhoa.auto_open_dash === false));
       if (autoOpenDash && typeof window.openDeptDashboard === 'function') {
         setTimeout(() => {
@@ -24623,6 +24626,21 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 .ibx-dot { width: 9px; height: 9px; border-radius: 999px; background: #ef4444; flex-shrink: 0; margin-top: 4px; }
 .ibx-desc { font-size: .77rem; color: #334155; line-height: 1.42; }
 .ibx-meta { font-size: .69rem; color: #64748b; margin-top: 4px; font-weight: 600; }
+@keyframes ibxBlinkBang {
+  0%, 100% { transform: scale(1); background: #dc2626; box-shadow: 0 0 0 0 rgba(239,68,68,.75); opacity: 1; }
+  50% { transform: scale(1.18); background: #ef4444; box-shadow: 0 0 0 7px rgba(239,68,68,0); opacity: .78; }
+}
+@keyframes ibxBellGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,.7); background: rgba(220,38,38,.42); }
+  50% { box-shadow: 0 0 0 6px rgba(239,68,68,0); background: rgba(239,68,68,.72); }
+}
+.ibx-warn-bang { position: absolute; top: -5px; left: -5px; width: 18px; height: 18px; border-radius: 999px; background: #dc2626; color: #fff; font-size: .74rem; font-weight: 900; line-height: 1; align-items: center; justify-content: center; border: 1.5px solid #fff; animation: ibxBlinkBang 1s ease-in-out infinite; pointer-events: none; z-index: 2; }
+#btnInboxNotif.has-miss-alert { animation: ibxBellGlow 1.2s ease-in-out infinite; border: 1.5px solid #fca5a5; }
+.ibx-miss-box { background: #fef2f2; border: 2px solid #dc2626; border-radius: 10px; padding: 9px 11px; display: flex; flex-direction: column; gap: 6px; animation: dashCardBlink 1.3s ease-in-out infinite; }
+.ibx-miss-h { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: .8rem; font-weight: 900; color: #b91c1c; }
+.ibx-miss-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.ibx-miss-chip { border: 1.5px solid #dc2626; background: #fee2e2; color: #991b1b; border-radius: 999px; padding: 2px 8px; font-size: .72rem; font-weight: 800; cursor: pointer; animation: dashChipBlink 1.15s ease-in-out infinite; }
+.ibx-miss-chip:hover { background: #dc2626; color: #fff; }
 </style>
 
 <div id="inboxModal" class="print-modal-overlay" style="display:none; z-index:425;">
@@ -24644,18 +24662,49 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 (function () {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let items = [], unread = 0, isRelayIbx = false;
+  let items = [], unread = 0, isRelayIbx = false, missingRep = null;
+  const dmShort = (iso) => (iso && iso.length === 10 ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : (iso || ''));
 
   function syncBell() {
-    const btn = $('btnInboxNotif'), bdg = $('inboxBadge');
+    const btn = $('btnInboxNotif'), bdg = $('inboxBadge'), bang = $('inboxWarnBang');
     if (!btn) return;
     const on = isLoggedIn();
+    const hasMiss = !!(on && missingRep && missingRep.hasAlert);
     btn.style.display = on ? 'inline-flex' : 'none';
+    btn.classList.toggle('has-miss-alert', hasMiss);
+    if (bang) bang.style.display = hasMiss ? 'inline-flex' : 'none';
     if (bdg) {
       bdg.style.display = (on && unread > 0) ? 'inline-flex' : 'none';
       bdg.textContent = unread > 99 ? '99+' : String(unread);
     }
+    if (hasMiss) {
+      const parts = [];
+      if (missingRep.missingAttCount) parts.push(`${missingRep.missingAttCount} ngày chưa báo công`);
+      if (missingRep.missingGbCount) parts.push(`${missingRep.missingGbCount} ngày chưa báo giao ban`);
+      btn.title = `⚠️ CẢNH BÁO tháng ${String(missingRep.thang || '').slice(5)}/${String(missingRep.thang || '').slice(0, 4)}: ${parts.join(', ')}! Bấm để xem chi tiết.`;
+    } else {
+      btn.title = 'Hộp thư thông báo cá nhân (kết quả duyệt phép, đổi trực, bàn giao quỹ)';
+    }
     if (typeof window.syncTbBarLayout === 'function') window.syncTbBarLayout();
+  }
+
+  function renderMissingBoxHtml() {
+    if (!missingRep || !missingRep.hasAlert) return '';
+    const thLbl = missingRep.thang ? `${missingRep.thang.slice(5)}/${missingRep.thang.slice(0, 4)}` : '';
+    const attChips = (missingRep.missingAttDays || []).map((iso) =>
+      `<button type="button" class="ibx-miss-chip" data-miss-kind="att" data-miss-day="${escAttr(iso)}" title="Bấm để mở ngày ${dmShort(iso)} và báo công ngay">✍️ ${dmShort(iso)}</button>`
+    ).join('');
+    const gbChips = (missingRep.missingGbDays || []).map((iso) =>
+      `<button type="button" class="ibx-miss-chip" data-miss-kind="gb" data-miss-day="${escAttr(iso)}" title="Bấm để mở ngày ${dmShort(iso)} và báo giao ban ngay">📋 ${dmShort(iso)}</button>`
+    ).join('');
+    return `<div class="ibx-miss-box">
+      <div class="ibx-miss-h">
+        <span>🚨 Cảnh báo thiếu báo cáo tháng ${esc(thLbl)}!</span>
+        <button type="button" data-miss-dash="1" style="border:1px solid #dc2626; background:#dc2626; color:#fff; border-radius:7px; padding:3px 9px; font-size:.71rem; font-weight:800; cursor:pointer;">📊 Mở Dashboard</button>
+      </div>
+      ${missingRep.missingAttCount ? `<div style="font-size:.74rem; font-weight:800; color:#991b1b;">✍️ Chưa báo công (${missingRep.missingAttCount} ngày):</div><div class="ibx-miss-chips">${attChips}</div>` : ''}
+      ${missingRep.missingGbCount ? `<div style="font-size:.74rem; font-weight:800; color:#991b1b;">📋 Chưa báo giao ban (${missingRep.missingGbCount} ngày):</div><div class="ibx-miss-chips">${gbChips}</div>` : ''}
+    </div>`;
   }
 
   function renderInbox() {
@@ -24669,11 +24718,12 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     const relayBanner = isRelayIbx
       ? `<div style="padding:7px 10px; border-radius:8px; background:#e0f2fe; border:1px solid #7dd3fc; color:#0369a1; font-size:.75rem; font-weight:700;">👁️ Tài khoản trung gian <b>${esc(loggedUser)}</b>: hiển thị toàn bộ thông báo của Admin, BSTK, ĐDHC và nhân viên trong khoa ở chế độ <b>chỉ xem</b> (không chỉnh sửa).</div>`
       : '';
+    const missHtml = renderMissingBoxHtml();
     if (!items.length) {
-      box.innerHTML = relayBanner + '<div style="padding:28px 12px; text-align:center; color:#64748b; font-size:.82rem;">📭 Chưa có thông báo mới.<br><span style="font-size:.73rem;">Khi đơn nghỉ phép, yêu cầu đổi trực hoặc bàn giao quỹ được xử lý, kết quả sẽ hiện ngay tại đây.</span></div>';
+      box.innerHTML = missHtml + relayBanner + '<div style="padding:24px 12px; text-align:center; color:#64748b; font-size:.82rem;">📭 Chưa có thông báo cá nhân mới.<br><span style="font-size:.73rem;">Khi đơn nghỉ phép, yêu cầu đổi trực hoặc bàn giao quỹ được xử lý, kết quả sẽ hiện ngay tại đây.</span></div>';
       return;
     }
-    box.innerHTML = relayBanner + items.map((x) => `
+    box.innerHTML = missHtml + relayBanner + items.map((x) => `
       <div class="ibx-item${x.read ? '' : ' unread'}" data-ibx-id="${escAttr(x.id)}">
         <div class="ibx-item-h">
           <div class="ibx-title">${esc(x.title)}</div>
@@ -24687,7 +24737,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 
   async function refreshInbox(openRender) {
     if (!isLoggedIn()) {
-      items = []; unread = 0; syncBell();
+      items = []; unread = 0; missingRep = null; syncBell();
       return;
     }
     syncBell();
@@ -24697,6 +24747,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
         isRelayIbx = !!r.isRelay;
         items = Array.isArray(r.items) ? r.items : [];
         unread = Number(r.unreadCount) || 0;
+        missingRep = r.missingReports || null;
         syncBell();
         if (openRender || $('inboxModal')?.style.display === 'flex') renderInbox();
       }
@@ -24719,6 +24770,26 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     if (r && r.success) { items = r.items || []; unread = 0; syncBell(); renderInbox(); }
   });
   $('ibxBody')?.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-miss-dash]')) {
+      $('inboxModal').style.display = 'none';
+      if (typeof window.openDeptDashboard === 'function') window.openDeptDashboard({ afterSave: !hasPerm('dashboard') && !isRelayAccount() });
+      return;
+    }
+    const chip = e.target.closest('[data-miss-day]');
+    if (chip) {
+      const dt = chip.dataset.missDay, kind = chip.dataset.missKind;
+      $('inboxModal').style.display = 'none';
+      if (dt && ngayInput && typeof loadDay === 'function') {
+        ngayInput.value = dt;
+        if (typeof updateDateDisplay === 'function') updateDateDisplay(dt);
+        await loadDay(dt);
+      }
+      if (kind === 'gb') {
+        const p = $('gbPanel');
+        if (p) setTimeout(() => p.scrollIntoView({ behavior: 'smooth', block: 'center' }), 180);
+      }
+      return;
+    }
     const card = e.target.closest('.ibx-item[data-ibx-id]'); if (!card) return;
     const id = card.dataset.ibxId;
     const it = items.find((x) => x.id === id);
@@ -24785,6 +24856,23 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 .dash-li.red { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
 .dash-li.amb { background: #fffbeb; border-color: #fde68a; color: #92400e; }
 .dash-empty { padding: 12px; text-align: center; color: #15803d; background: #f0fdf4; border: 1px dashed #86efac; border-radius: 8px; font-size: .77rem; font-weight: 700; }
+@keyframes dashCardBlink {
+  0%, 100% { border-color: #dc2626; background: #fef2f2; box-shadow: 0 0 0 0 rgba(220,38,38,.45); }
+  50% { border-color: #ef4444; background: #fee2e2; box-shadow: 0 0 0 6px rgba(220,38,38,0); }
+}
+@keyframes dashChipBlink {
+  0%, 100% { background: #dc2626; color: #fff; border-color: #991b1b; }
+  50% { background: #fee2e2; color: #991b1b; border-color: #dc2626; }
+}
+.dash-miss-card { border: 2px solid #dc2626; background: #fef2f2; border-radius: 12px; padding: 11px 13px; display: flex; flex-direction: column; gap: 8px; animation: dashCardBlink 1.3s ease-in-out infinite; }
+.dash-miss-card.ok { border: 1.5px solid #86efac; background: #f0fdf4; animation: none; padding: 8px 12px; }
+.dash-miss-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .88rem; font-weight: 900; color: #b91c1c; }
+.dash-bang-pill { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; background: #dc2626; color: #fff; font-size: .8rem; font-weight: 900; animation: ibxBlinkBang 1s ease-in-out infinite; }
+.dash-miss-row { display: flex; flex-direction: column; gap: 5px; }
+.dash-miss-lbl { font-size: .77rem; font-weight: 800; color: #991b1b; }
+.dash-miss-chip { border: 1.5px solid #dc2626; border-radius: 999px; padding: 3px 9px; font-size: .74rem; font-weight: 900; cursor: pointer; animation: dashChipBlink 1.15s ease-in-out infinite; transition: transform .1s; }
+.dash-miss-chip:hover { transform: scale(1.06); animation: none; background: #b91c1c; color: #fff; }
+.dash-kpi.blink-red { animation: dashCardBlink 1.35s ease-in-out infinite; }
 @media (max-width: 860px) {
   .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dash-grid { grid-template-columns: 1fr; }
@@ -24870,26 +24958,32 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     const bcb = d.bcb;
     const fund = d.fund;
     const min = d.minute;
+    const mr = d.missingReports || null;
+    const dowOfIso = (iso) => {
+      if (!iso || iso.length < 10) return '';
+      const dt = new Date(iso + 'T00:00:00');
+      return ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][dt.getDay()] || '';
+    };
 
     const totalPendingApprovals = (app.pendingLeavesCount || 0) + (app.pendingSwapsCount || 0) + ((fund && fund.pendingHandovers && fund.pendingHandovers.length) || 0);
     const eqIssues = eq ? ((eq.brokenCount || 0) + (eq.openRepairCount || 0) + (eq.vsOverdueCount || 0)) : 0;
 
-    const kpi1Cls = ac.unmarked > 0 ? 'warn' : 'ok';
-    const kpi2Cls = !gb.hasData ? 'warn' : (gb.occupancyPct >= 100 ? 'alert' : 'ok');
+    const kpi1Cls = (mr && mr.missingAttCount > 0) ? 'alert blink-red' : (ac.unmarked > 0 ? 'warn' : 'ok');
+    const kpi2Cls = (mr && mr.missingGbCount > 0) ? 'alert blink-red' : (!gb.hasData ? 'warn' : (gb.occupancyPct >= 100 ? 'alert' : 'ok'));
     const kpi3Cls = totalPendingApprovals > 0 ? 'alert' : 'ok';
     const kpi4Cls = (bcb && bcb.overdue24hCount > 0) || eqIssues > 0 ? 'alert' : 'ok';
 
     const kpisHtml = `<div class="dash-kpis">
       <div class="dash-kpi ${kpi1Cls}" data-dash-jump="att">
-        <div class="dash-kpi-lbl"><span>👥 Quân số báo công</span><span>${ac.unmarked > 0 ? '⚠️' : '✅'}</span></div>
+        <div class="dash-kpi-lbl"><span>👥 Quân số báo công</span><span>${(mr && mr.missingAttCount > 0) ? '<span class="dash-bang-pill">!</span>' : (ac.unmarked > 0 ? '⚠️' : '✅')}</span></div>
         <div class="dash-kpi-val">${ac.marked || 0} / ${ac.total || 0}</div>
-        <div class="dash-kpi-sub">${ac.unmarked > 0 ? `<b style="color:#b45309;">Còn ${ac.unmarked} người chưa báo</b>` : 'Đã chấm đủ 100% quân số'} · Trực: <b>${ac.truc || 0}</b> · QR/CN: <b>${att.qrSelfCount || 0}</b></div>
+        <div class="dash-kpi-sub">${(mr && mr.missingAttCount > 0) ? `<b style="color:#dc2626;">🚨 ${mr.missingAttCount} ngày trong tháng chưa báo công!</b> · ` : ''}${ac.unmarked > 0 ? `<b style="color:#b45309;">Hôm nay còn ${ac.unmarked} người</b>` : 'Đủ 100% quân số ngày này'} · Trực: <b>${ac.truc || 0}</b></div>
       </div>
 
       <div class="dash-kpi ${kpi2Cls}" data-dash-jump="gb">
-        <div class="dash-kpi-lbl"><span>🛏️ Công suất giường</span><span>${gb.hasData ? (gb.occupancyPct + '%') : 'Chưa gửi'}</span></div>
+        <div class="dash-kpi-lbl"><span>🛏️ Công suất giường</span><span>${(mr && mr.missingGbCount > 0) ? '<span class="dash-bang-pill">!</span>' : (gb.hasData ? (gb.occupancyPct + '%') : 'Chưa gửi')}</span></div>
         <div class="dash-kpi-val">${gb.hasData ? `${gb.hien_dien} / ${gb.totalBeds}` : '—'}</div>
-        <div class="dash-kpi-sub">${gb.hasData ? `Vào: <b>+${gb.tong_nhap}</b> · Ra: <b>-${gb.tong_ra}</b> · CS I: <b style="color:#dc2626;">${gb.cs1}</b>` : 'Chưa có báo cáo giao ban ngày này'}</div>
+        <div class="dash-kpi-sub">${(mr && mr.missingGbCount > 0) ? `<b style="color:#dc2626;">🚨 ${mr.missingGbCount} ngày trong tháng chưa báo giao ban!</b>` : (gb.hasData ? `Vào: <b>+${gb.tong_nhap}</b> · Ra: <b>-${gb.tong_ra}</b> · CS I: <b style="color:#dc2626;">${gb.cs1}</b>` : 'Chưa có báo cáo giao ban ngày này')}</div>
       </div>
 
       <div class="dash-kpi ${kpi3Cls}" data-dash-jump="${app.pendingLeavesCount ? 'phep' : (app.pendingSwapsCount ? 'swap' : 'tc')}">
@@ -25013,7 +25107,30 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
       <div class="dash-list">${opsRows.join('') || '<div class="dash-empty">Chưa có mô-đun phụ nào được bật cho tài khoản này.</div>'}</div>
     </div>`;
 
-    body.innerHTML = kpisHtml + `<div class="dash-grid">${attCard}${gbCard}${appCard}${opsCard}</div>`;
+    let missCardHtml = '';
+    if (mr && mr.endDay > 0) {
+      const thLbl = `${mr.thang.slice(5)}/${mr.thang.slice(0, 4)}`;
+      if (mr.hasAlert) {
+        const attChips = (mr.missingAttDays || []).map((iso) =>
+          `<button type="button" class="dash-miss-chip" data-dash-day="${escAttr(iso)}" data-dash-kind="att" title="Bấm để mở ngày ${dmy(iso)} và báo công ngay">✍️ ${dm(iso)} (${dowOfIso(iso)})</button>`
+        ).join('');
+        const gbChips = (mr.missingGbDays || []).map((iso) =>
+          `<button type="button" class="dash-miss-chip" data-dash-day="${escAttr(iso)}" data-dash-kind="gb" title="Bấm để mở ngày ${dmy(iso)} và báo giao ban ngay">📋 ${dm(iso)} (${dowOfIso(iso)})</button>`
+        ).join('');
+        missCardHtml = `<div class="dash-miss-card">
+          <div class="dash-miss-title">
+            <span style="display:inline-flex; align-items:center; gap:6px;"><span class="dash-bang-pill">!</span> 🚨 CẢNH BÁO NGÀY CHƯA BÁO CÔNG / BÁO GIAO BAN TRONG THÁNG ${esc(thLbl)} (từ 01/${mr.thang.slice(5)} đến ${dm(mr.endIso)})</span>
+            <span style="font-size:.73rem; font-weight:700; color:#7f1d1d;">Bấm trực tiếp vào ngày đỏ để điền bổ sung ngay</span>
+          </div>
+          ${mr.missingAttCount ? `<div class="dash-miss-row"><div class="dash-miss-lbl">✍️ Chưa báo công (${mr.missingAttCount} ngày):</div><div class="dash-chips">${attChips}</div></div>` : ''}
+          ${mr.missingGbCount ? `<div class="dash-miss-row"><div class="dash-miss-lbl">📋 Chưa báo giao ban (${mr.missingGbCount} ngày):</div><div class="dash-chips">${gbChips}</div></div>` : ''}
+        </div>`;
+      } else {
+        missCardHtml = `<div class="dash-miss-card ok"><div style="font-size:.79rem; font-weight:800; color:#15803d;">✅ Tháng ${esc(thLbl)} (từ 01/${mr.thang.slice(5)} đến ${dm(mr.endIso)}): đã báo công và báo giao ban đầy đủ tất cả các ngày!</div></div>`;
+      }
+    }
+
+    body.innerHTML = kpisHtml + missCardHtml + `<div class="dash-grid">${attCard}${gbCard}${appCard}${opsCard}</div>`;
   }
 
   let dashAfterSaveMode = false;
@@ -25057,7 +25174,22 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   $('dashboardModal')?.addEventListener('click', (e) => { if (e.target.id === 'dashboardModal') closeDash(); });
   $('dashDate')?.addEventListener('change', () => loadDashboard($('dashDate').value));
   $('dashBtnReload')?.addEventListener('click', () => loadDashboard($('dashDate').value));
-  $('dashBody')?.addEventListener('click', (e) => {
+  $('dashBody')?.addEventListener('click', async (e) => {
+    const dBtn = e.target.closest('[data-dash-day]');
+    if (dBtn) {
+      const dt = dBtn.dataset.dashDay, kind = dBtn.dataset.dashKind;
+      closeDash();
+      if (dt && ngayInput && typeof loadDay === 'function') {
+        ngayInput.value = dt;
+        if (typeof updateDateDisplay === 'function') updateDateDisplay(dt);
+        await loadDay(dt);
+      }
+      if (kind === 'gb') {
+        const p = $('gbPanel');
+        if (p) setTimeout(() => p.scrollIntoView({ behavior: 'smooth', block: 'center' }), 180);
+      }
+      return;
+    }
     const t = e.target.closest('[data-dash-jump]');
     if (t) jumpTo(t.dataset.dashJump);
   });
