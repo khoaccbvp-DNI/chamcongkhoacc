@@ -24639,7 +24639,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 .ibx-miss-box { background: #fef2f2; border: 2px solid #dc2626; border-radius: 10px; padding: 9px 11px; display: flex; flex-direction: column; gap: 6px; animation: dashCardBlink 1.3s ease-in-out infinite; }
 .ibx-miss-h { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: .8rem; font-weight: 900; color: #b91c1c; }
 .ibx-miss-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.ibx-miss-chip { border: 1.5px solid #dc2626; background: #fee2e2; color: #991b1b; border-radius: 999px; padding: 2px 8px; font-size: .72rem; font-weight: 800; cursor: pointer; animation: dashChipBlink 1.15s ease-in-out infinite; }
+.ibx-miss-chip { border: 1.5px solid #dc2626; background: #fee2e2; color: #991b1b; border-radius: 8px; padding: 4px 8px; font-size: .72rem; font-weight: 800; cursor: pointer; text-align: left; line-height: 1.35; animation: dashChipBlink 1.15s ease-in-out infinite; }
 .ibx-miss-chip:hover { background: #dc2626; color: #fff; }
 </style>
 
@@ -24691,12 +24691,23 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   function renderMissingBoxHtml() {
     if (!missingRep || !missingRep.hasAlert) return '';
     const thLbl = missingRep.thang ? `${missingRep.thang.slice(5)}/${missingRep.thang.slice(0, 4)}` : '';
-    const attChips = (missingRep.missingAttDays || []).map((iso) =>
-      `<button type="button" class="ibx-miss-chip" data-miss-kind="att" data-miss-day="${escAttr(iso)}" title="Bấm để mở ngày ${dmShort(iso)} và báo công ngay">✍️ ${dmShort(iso)}</button>`
-    ).join('');
-    const gbChips = (missingRep.missingGbDays || []).map((iso) =>
-      `<button type="button" class="ibx-miss-chip" data-miss-kind="gb" data-miss-day="${escAttr(iso)}" title="Bấm để mở ngày ${dmShort(iso)} và báo giao ban ngay">📋 ${dmShort(iso)}</button>`
-    ).join('');
+    const dowOf = (iso) => {
+      if (!iso || iso.length < 10) return '';
+      const dt = new Date(iso + 'T00:00:00');
+      return ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][dt.getDay()] || '';
+    };
+    const renderChips = (details, days, kind, icon, verb) => {
+      const list = (Array.isArray(details) && details.length)
+        ? details
+        : (days || []).map((iso) => ({ ngay: iso, ownerLabel: '' }));
+      return list.map((it) => {
+        const iso = it.ngay || '';
+        const who = it.ownerLabel ? ` · ${esc(it.ownerLabel)}` : '';
+        return `<button type="button" class="ibx-miss-chip" data-miss-kind="${kind}" data-miss-day="${escAttr(iso)}" title="Bấm để mở ngày ${dmShort(iso)} và ${verb} ngay">${icon} <b>${dmShort(iso)} (${dowOf(iso)})</b>${who}</button>`;
+      }).join('');
+    };
+    const attChips = renderChips(missingRep.missingAttDetails, missingRep.missingAttDays, 'att', '✍️', 'báo công');
+    const gbChips = renderChips(missingRep.missingGbDetails, missingRep.missingGbDays, 'gb', '📋', 'báo giao ban');
     return `<div class="ibx-miss-box">
       <div class="ibx-miss-h">
         <span>🚨 Cảnh báo thiếu báo cáo tháng ${esc(thLbl)}!</span>
@@ -24870,7 +24881,8 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 .dash-bang-pill { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 999px; background: #dc2626; color: #fff; font-size: .8rem; font-weight: 900; animation: ibxBlinkBang 1s ease-in-out infinite; }
 .dash-miss-row { display: flex; flex-direction: column; gap: 5px; }
 .dash-miss-lbl { font-size: .77rem; font-weight: 800; color: #991b1b; }
-.dash-miss-chip { border: 1.5px solid #dc2626; border-radius: 999px; padding: 3px 9px; font-size: .74rem; font-weight: 900; cursor: pointer; animation: dashChipBlink 1.15s ease-in-out infinite; transition: transform .1s; }
+.dash-miss-chip { border: 1.5px solid #dc2626; border-radius: 9px; padding: 4px 10px; font-size: .74rem; font-weight: 800; cursor: pointer; text-align: left; line-height: 1.35; animation: dashChipBlink 1.15s ease-in-out infinite; transition: transform .1s; }
+.dash-miss-chip .dm-who { font-weight: 700; opacity: .95; }
 .dash-miss-chip:hover { transform: scale(1.06); animation: none; background: #b91c1c; color: #fff; }
 .dash-kpi.blink-red { animation: dashCardBlink 1.35s ease-in-out infinite; }
 @media (max-width: 860px) {
@@ -25111,12 +25123,18 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     if (mr && mr.endDay > 0) {
       const thLbl = `${mr.thang.slice(5)}/${mr.thang.slice(0, 4)}`;
       if (mr.hasAlert) {
-        const attChips = (mr.missingAttDays || []).map((iso) =>
-          `<button type="button" class="dash-miss-chip" data-dash-day="${escAttr(iso)}" data-dash-kind="att" title="Bấm để mở ngày ${dmy(iso)} và báo công ngay">✍️ ${dm(iso)} (${dowOfIso(iso)})</button>`
-        ).join('');
-        const gbChips = (mr.missingGbDays || []).map((iso) =>
-          `<button type="button" class="dash-miss-chip" data-dash-day="${escAttr(iso)}" data-dash-kind="gb" title="Bấm để mở ngày ${dmy(iso)} và báo giao ban ngay">📋 ${dm(iso)} (${dowOfIso(iso)})</button>`
-        ).join('');
+        const buildDashMissChips = (details, days, kind, icon, verb) => {
+          const list = (Array.isArray(details) && details.length)
+            ? details
+            : (days || []).map((iso) => ({ ngay: iso, ownerLabel: '' }));
+          return list.map((it) => {
+            const iso = it.ngay || '';
+            const who = it.ownerLabel ? ` · <span class="dm-who">${esc(it.ownerLabel)}</span>` : '';
+            return `<button type="button" class="dash-miss-chip" data-dash-day="${escAttr(iso)}" data-dash-kind="${kind}" title="Bấm để mở ngày ${dmy(iso)} và ${verb} ngay">${icon} <b>${dm(iso)} (${dowOfIso(iso)})</b>${who}</button>`;
+          }).join('');
+        };
+        const attChips = buildDashMissChips(mr.missingAttDetails, mr.missingAttDays, 'att', '✍️', 'báo công');
+        const gbChips = buildDashMissChips(mr.missingGbDetails, mr.missingGbDays, 'gb', '📋', 'báo giao ban');
         missCardHtml = `<div class="dash-miss-card">
           <div class="dash-miss-title">
             <span style="display:inline-flex; align-items:center; gap:6px;"><span class="dash-bang-pill">!</span> 🚨 CẢNH BÁO NGÀY CHƯA BÁO CÔNG / BÁO GIAO BAN TRONG THÁNG ${esc(thLbl)} (từ 01/${mr.thang.slice(5)} đến ${dm(mr.endIso)})</span>
