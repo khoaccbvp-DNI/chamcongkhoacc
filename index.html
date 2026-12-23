@@ -97,7 +97,7 @@
         body.nq-in_bao_cong #btnPrint { display:none !important; }
         body.nq-lich_truc #btnShowLichTruc { display:none !important; }
         body.nq-xem_phan_giuong.nq-phan_giuong #btnShowPhanGiuongNgay, body.nq-xem_phan_giuong.nq-phan_giuong #btnShowPhanGiuongThang { display:none !important; }
-        body.nq-xem_may_moc.nq-may_moc #btnShowThietBi, body.nq-xem_may_moc.nq-may_moc .rm-grp-tb, body.nq-xem_may_moc.nq-may_moc .rm-sep-tb { display:none !important; }
+        body.nq-xem_may_moc.nq-may_moc #btnShowThietBi, body.nq-xem_may_moc.nq-may_moc #btnScanQrDev, body.nq-xem_may_moc.nq-may_moc .rm-grp-tb, body.nq-xem_may_moc.nq-may_moc .rm-sep-tb { display:none !important; }
         body.nq-xuat_truc #btnShowExportTruc { display:none !important; }
         body.nq-xuat_thang #btnShowExportMonth, body.nq-xuat_thang #mvBtnPrint, body.nq-xuat_thang #mvBtnExcel { display:none !important; }
         body.nq-bao_cao #btnShowBaoCao, body.nq-bao_cao #btnShowGbReport, body.nq-bao_cao #btnShowGbReportInline { display:none !important; }
@@ -162,7 +162,7 @@
         body.ft-off-in_bao_cong #btnPrint { display:none !important; }
         body.ft-off-cham_nhanh #bulkBar, body.ft-off-cham_nhanh #btnToggleBulk { display:none !important; }
         body.ft-off-tool_lich_truc #btnShowLichTruc { display:none !important; }
-        body.ft-off-tool_may_moc #btnShowThietBi { display:none !important; }
+        body.ft-off-tool_may_moc #btnShowThietBi, body.ft-off-tool_may_moc #btnScanQrDev { display:none !important; }
         body.ft-off-tool_bc_benh #btnShowBaoCaoBenh { display:none !important; }
         body.ft-off-tool_thu_chi #btnShowThuChi { display:none !important; }
         body.ft-off-tool_bb_hop #btnShowBienBanHop { display:none !important; }
@@ -883,6 +883,7 @@
         <button class="btn-tool tool-bc" id="btnShowGbReport" type="button" style="color:#0369a1; background:#e0f2fe; border-color:#7dd3fc;">📈 BC Giao ban</button>
         <button class="btn-tool" id="btnShowBienBanHop" type="button" style="color:#1e40af; background:#eff6ff; border-color:#93c5fd;" title="Lập, lưu, in A4 &amp; xuất Word Biên bản họp khoa chuẩn Nghị định 30/2020/NĐ-CP">📑 Biên bản họp khoa</button>
         <button class="btn-tool tool-tb" id="btnShowThietBi" type="button" style="color:#0369a1; background:#e0f2fe; border-color:#7dd3fc;">🩺 Máy móc &amp; VS</button>
+        <button class="btn-tool tool-tb" id="btnScanQrDev" type="button" style="color:#0284c7; background:#f0f9ff; border-color:#38bdf8; font-weight:800;" title="Mở camera quét mã QR dán trên thiết bị để xem hồ sơ, check vệ sinh, báo hư hỏng">📷 Quét QR thiết bị</button>
         <button class="btn-tool" id="btnShowBaoCaoBenh" type="button" style="color:#be123c; background:#fff1f2; border-color:#fecdd3;" title="Báo cáo trường hợp bệnh theo Thông tư 54/2015/TT-BYT">🦠 Báo cáo bệnh</button>
         <button class="btn-tool" id="btnShowThuChi" type="button" style="color:#b91c1c; background:#fef2f2; border-color:#fca5a5;" title="Quản lý Thu chi nội bộ khoa, Gửi tiết kiệm &amp; Bàn giao quỹ (Cloudflare D1)">💰 Thu chi nội bộ</button>
         <a class="btn-tool tool-in" id="btnPhep" href="#" style="display:none">🏖️ Phép năm</a>
@@ -2978,6 +2979,7 @@ const PINNABLE_TOOLS = [
     { id: 'btnShowLichTruc',        label: '📅 Lịch trực',        bg: '#fdf4ff', fg: '#a21caf', bd: '#f0abfc', perm: 'lich_truc',    ft: 'tool_lich_truc' },
     { id: 'btnHeaderXepLich',       label: '🗓️ Xếp lịch trực',    bg: '#f5f3ff', fg: '#6d28d9', bd: '#ddd6fe', perm: '__xeplich__',  ft: 'hdr_xep_lich',   auth: true },
     { id: 'btnShowThietBi',         label: '🩺 Máy móc & VS',     bg: '#e0f2fe', fg: '#0369a1', bd: '#7dd3fc', perm: 'may_moc_any',  ft: 'tool_may_moc' },
+    { id: 'btnScanQrDev',           label: '📷 Quét QR máy',      bg: '#f0f9ff', fg: '#0284c7', bd: '#38bdf8', perm: 'may_moc_any',  ft: 'tool_may_moc' },
     { id: 'btnShowBaoCaoBenh',      label: '🦠 Báo cáo bệnh',     bg: '#fff1f2', fg: '#be123c', bd: '#fecdd3', perm: 'bao_cao_benh', ft: 'tool_bc_benh',   auth: true },
     { id: 'btnShowThuChi',          label: '💰 Thu chi nội bộ',   bg: '#fef2f2', fg: '#b91c1c', bd: '#fca5a5', perm: 'thu_chi_any',  ft: 'tool_thu_chi',   auth: true },
     { id: 'btnCcTraCuu',            label: '🔎 Tra cứu',          bg: '#e3f4f2', fg: '#0b7a75', bd: '#99f6e4', perm: 'cong_cu_dd',   ft: 'tool_cc_tracuu' },
@@ -13210,6 +13212,17 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 .eq-vw-status-row input { flex:1 1 180px; min-width:140px; font-weight:600; }
 .eq-vw-status-msg { font-size:.74rem; font-weight:700; margin-top:5px; }
 .eq-own-tag { display:inline-block; font-size:.66rem; font-weight:800; padding:1px 6px; border-radius:999px; background:#dcfce7; color:#15803d; border:1px solid #86efac; margin-left:4px; }
+.eq-qr-stage { position:relative; width:100%; max-width:440px; margin:0 auto 10px; border-radius:12px; overflow:hidden; background:#0f172a; aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; border:2px solid #0284c7; }
+.eq-qr-stage video { width:100%; height:100%; object-fit:cover; display:block; }
+.eq-qr-reticle { position:absolute; width:62%; max-width:220px; aspect-ratio:1/1; border:3px solid rgba(56,189,248,.92); border-radius:14px; box-shadow:0 0 0 9999px rgba(15,23,42,.38); pointer-events:none; }
+.eq-qr-reticle::after { content:''; position:absolute; left:8%; right:8%; top:50%; height:2px; background:#38bdf8; box-shadow:0 0 8px #38bdf8; animation:eqQrLine 2s ease-in-out infinite; }
+@keyframes eqQrLine { 0%,100%{ transform:translateY(-55px); opacity:.5; } 50%{ transform:translateY(55px); opacity:1; } }
+.eq-qr-status { text-align:center; font-size:.8rem; font-weight:700; padding:7px 10px; border-radius:8px; background:#f0f9ff; border:1px solid #bae6fd; color:#0369a1; margin-bottom:9px; line-height:1.4; }
+.eq-qr-status.err { background:#fef2f2; border-color:#fecaca; color:#b91c1c; }
+.eq-qr-status.ok { background:#f0fdf4; border-color:#86efac; color:#15803d; }
+.eq-qr-ctrls { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-bottom:10px; }
+.eq-qr-manual { display:flex; gap:6px; flex-wrap:wrap; padding-top:8px; border-top:1px dashed #cbd5e1; margin-bottom:8px; }
+.eq-qr-manual input { flex:1 1 180px; border:1px solid #cbd5e1; border-radius:7px; padding:6px 9px; font-size:13.5px !important; font-weight:600; color:#0f172a; }
 .eq-auto-tbl-wrap { max-height:240px; overflow:auto; border:1px solid #e2e8f0; border-radius:8px; background:#fff; }
 .eq-auto-tbl { width:100%; border-collapse:collapse; font-size:.74rem; }
 .eq-auto-tbl th { position:sticky; top:0; background:#f1f5f9; color:#334155; font-weight:800; padding:5px 7px; text-align:left; border-bottom:1px solid #cbd5e1; z-index:2; }
@@ -13292,6 +13305,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
       <h3>🩺 Quản lý trang thiết bị · Sửa chữa · Điều chuyển · Nhật ký</h3>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button type="button" id="eqBtnFields" class="btn-ghost-light" style="display:none; padding:5px 10px; font-size:.78rem; border:1px solid #7dd3fc; color:#0369a1; background:#f0f9ff;">⚙️ Tùy chỉnh cột</button>
+        <button type="button" id="eqBtnScanQr" class="btn btn-green" style="background:#0284c7; padding:5px 11px; font-size:.78rem;" title="Mở camera quét mã QR thiết bị / phiếu sửa chữa / điều chuyển">📷 Quét QR</button>
         <button type="button" id="eqBtnReload" class="btn-ghost-light" style="padding:5px 10px; font-size:.78rem;">🔄 Tải lại</button>
         <button type="button" id="eqBtnZalo" class="btn btn-green" style="background:#0068ff; padding:5px 10px; font-size:.78rem;">📸 Chụp lịch VS gửi Zalo</button>
         <button type="button" id="eqBtnPrint" class="btn btn-green" style="background:#334155; padding:5px 10px; font-size:.78rem;" title="In danh sách / sửa chữa / điều chuyển / lịch vệ sinh / nhật ký đúng chuẩn NĐ 30/2020/NĐ-CP">🖨️ In (NĐ 30)</button>
@@ -13561,7 +13575,34 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     <h3 id="eqViewTitle" style="margin-top:0; color:#0369a1;">📋 Hồ sơ thiết bị</h3>
     <div id="eqViewBody" style="font-size:.82rem; line-height:1.55;"></div>
     <div class="print-modal-actions">
+      <button type="button" id="eqViewScanNext" class="btn btn-green" style="background:#0284c7;">📷 Quét QR máy khác</button>
       <button type="button" id="eqViewClose" class="btn-ghost-light">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sub-modal Quét mã QR thiết bị (Camera trực tiếp + Đèn pin + Ảnh QR + Nhập mã) -->
+<div id="eqQrScanModal" class="print-modal-overlay" style="display:none; z-index:398;">
+  <div class="print-modal" style="max-width:520px; width:96vw; max-height:92vh; overflow-y:auto;">
+    <h3 style="margin-top:0; color:#0284c7; display:flex; align-items:center; justify-content:center; gap:7px;">📷 Quét mã QR thiết bị</h3>
+    <div id="eqQrScanStatus" class="eq-qr-status">⏳ Đang khởi động camera...</div>
+    <div class="eq-qr-stage" id="eqQrScanStage">
+      <video id="eqQrScanVideo" playsinline muted autoplay></video>
+      <div class="eq-qr-reticle"></div>
+      <canvas id="eqQrScanCanvas" style="display:none;"></canvas>
+    </div>
+    <div class="eq-qr-ctrls">
+      <button type="button" id="eqQrBtnFlip" class="btn-ghost-light" style="padding:5px 10px; font-size:.76rem; border:1px solid #cbd5e1;">🔄 Đổi camera</button>
+      <button type="button" id="eqQrBtnTorch" class="btn-ghost-light" style="display:none; padding:5px 10px; font-size:.76rem; border:1px solid #fcd34d; background:#fffbeb; color:#b45309;">🔦 Đèn pin</button>
+      <button type="button" id="eqQrBtnImg" class="btn-ghost-light" style="padding:5px 10px; font-size:.76rem; border:1px solid #7dd3fc; background:#f0f9ff; color:#0369a1;">🖼️ Quét từ ảnh</button>
+      <input type="file" id="eqQrFileIn" accept="image/*" style="display:none;">
+    </div>
+    <div class="eq-qr-manual">
+      <input type="text" id="eqQrManualIn" placeholder="Hoặc nhập mã máy / số Serial / dán link QR...">
+      <button type="button" id="eqQrBtnManual" class="btn btn-green" style="background:#0284c7; padding:6px 12px; font-size:.78rem;">🔍 Mở máy</button>
+    </div>
+    <div class="print-modal-actions" style="margin-top:6px;">
+      <button type="button" id="eqQrScanClose" class="btn-ghost-light" style="width:100%;">Đóng camera</button>
     </div>
   </div>
 </div>
@@ -18089,6 +18130,229 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     }
   });
 
+  // ==================== QUÉT MÃ QR THIẾT BỊ NHANH (CAMERA TRỰC TIẾP + ĐÈN PIN + ẢNH QR + NHẬP MÃ) ====================
+  let qrStream = null, qrRaf = 0, qrScanning = false, qrFacing = 'environment', qrDetector = null, qrTorchOn = false, qrLastBad = { txt: '', at: 0 };
+
+  function setQrScanStatus(msg, kind) {
+    const el = $('eqQrScanStatus'); if (!el) return;
+    el.textContent = msg;
+    el.className = 'eq-qr-status' + (kind ? ' ' + kind : '');
+  }
+
+  function stopDevQrCamera() {
+    qrScanning = false;
+    qrTorchOn = false;
+    if (qrRaf) { cancelAnimationFrame(qrRaf); qrRaf = 0; }
+    if (qrStream) {
+      try { qrStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+      qrStream = null;
+    }
+    const v = $('eqQrScanVideo'); if (v) v.srcObject = null;
+    const tb = $('eqQrBtnTorch');
+    if (tb) { tb.style.display = 'none'; tb.textContent = '🔦 Đèn pin'; }
+  }
+
+  function closeDevQrScanner() {
+    stopDevQrCamera();
+    if ($('eqQrScanModal')) $('eqQrScanModal').style.display = 'none';
+  }
+
+  async function resolveAndOpenQrText(rawText) {
+    const raw = String(rawText || '').trim();
+    if (!raw) return false;
+
+    // 1) Kiểm tra nếu là mã QR phiếu sửa chữa hoặc phiếu điều chuyển
+    const mSc = raw.match(/(?:#tb-sc-|[?&]tb_sc=)([^&#\s]+)/i);
+    const mDc = raw.match(/(?:#tb-dc-|[?&]tb_dc=)([^&#\s]+)/i);
+    if (mSc || mDc) {
+      closeDevQrScanner();
+      if (typeof beepKk === 'function') beepKk(true);
+      await tbOpenFromLink({ kind: mSc ? 'sc' : 'dc', val: decodeURIComponent((mSc || mDc)[1]) });
+      return true;
+    }
+
+    // 2) Đảm bảo đã tải danh sách thiết bị từ D1
+    if (!state.list || !state.list.length) {
+      setQrScanStatus('⏳ Đang tải danh sách thiết bị từ Cloudflare D1...');
+      await loadAll();
+    }
+
+    const dev = findDeviceByQrText(raw);
+    if (dev) {
+      closeDevQrScanner();
+      if (typeof beepKk === 'function') beepKk(true);
+      $('eqModal').style.display = 'flex';
+      showTab('list');
+      openViewModal(dev);
+      return true;
+    }
+
+    const now = Date.now();
+    if (qrLastBad.txt !== raw || now - qrLastBad.at > 2200) {
+      qrLastBad = { txt: raw, at: now };
+      if (typeof beepKk === 'function') beepKk(false);
+      setQrScanStatus(`⚠️ Không tìm thấy thiết bị khớp mã "${raw.slice(0, 60)}" — thử đưa lại gần tem QR hoặc nhập mã máy bên dưới.`, 'err');
+    }
+    return false;
+  }
+
+  async function startDevQrCamera() {
+    stopDevQrCamera();
+    if ($('eqQrScanStage')) $('eqQrScanStage').style.display = 'flex';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if ($('eqQrScanStage')) $('eqQrScanStage').style.display = 'none';
+      setQrScanStatus('⚠️ Trình duyệt không hỗ trợ mở camera trực tiếp (cần chạy qua HTTPS). Hãy dùng nút "🖼️ Quét từ ảnh" hoặc nhập mã máy bên dưới.', 'err');
+      return;
+    }
+    setQrScanStatus('⏳ Đang khởi động camera...');
+    try {
+      qrStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: qrFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      const v = $('eqQrScanVideo');
+      v.srcObject = qrStream;
+      await v.play();
+
+      // Hiện nút Đèn pin nếu camera sau hỗ trợ torch
+      try {
+        const track = qrStream.getVideoTracks()[0];
+        const caps = track && typeof track.getCapabilities === 'function' ? track.getCapabilities() : null;
+        if (caps && caps.torch && $('eqQrBtnTorch')) {
+          $('eqQrBtnTorch').style.display = '';
+        }
+      } catch (e) {}
+
+      if ('BarcodeDetector' in window) {
+        try { qrDetector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { qrDetector = null; }
+      }
+      qrScanning = true;
+      setQrScanStatus('📷 Đưa khung vuông vào tem mã QR dán trên thiết bị để mở hồ sơ ngay.', 'ok');
+
+      let lastTick = 0;
+      const tick = async (ts) => {
+        if (!qrScanning) return;
+        if (ts - lastTick >= 200 && v.readyState >= 2 && v.videoWidth > 0) {
+          lastTick = ts;
+          try {
+            let decoded = '';
+            if (qrDetector) {
+              const codes = await qrDetector.detect(v);
+              if (codes && codes.length && codes[0].rawValue) decoded = codes[0].rawValue;
+            } else if (typeof window.jsQR === 'function') {
+              const cv = $('eqQrScanCanvas');
+              const w = Math.min(640, v.videoWidth), h = Math.round((v.videoHeight / v.videoWidth) * w);
+              if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+              const ctx = cv.getContext('2d', { willReadFrequently: true });
+              ctx.drawImage(v, 0, 0, w, h);
+              const imgData = ctx.getImageData(0, 0, w, h);
+              const res = window.jsQR(imgData.data, w, h, { inversionAttempts: 'attemptBoth' });
+              if (res && res.data) decoded = res.data;
+            }
+            if (decoded) {
+              const ok = await resolveAndOpenQrText(decoded);
+              if (ok) return;
+            }
+          } catch (e) {}
+        }
+        if (qrScanning) qrRaf = requestAnimationFrame(tick);
+      };
+      qrRaf = requestAnimationFrame(tick);
+    } catch (e) {
+      stopDevQrCamera();
+      setQrScanStatus('⚠️ Không mở được camera: ' + ((e && e.message) || 'Vui lòng cấp quyền Camera cho trình duyệt, hoặc dùng nút "🖼️ Quét từ ảnh".'), 'err');
+    }
+  }
+
+  async function openDevQrScanner() {
+    if (isLoggedIn() && window.myQuyen && !hasPerm('xem_may_moc') && !hasPerm('may_moc')) {
+      alert('🔒 Tài khoản của bạn chưa được cấp quyền sử dụng mục Máy móc & Thiết bị.');
+      return;
+    }
+    if (typeof stopKkCamera === 'function') stopKkCamera();
+    if ($('eqViewModal')) $('eqViewModal').style.display = 'none';
+    if ($('eqQrManualIn')) $('eqQrManualIn').value = '';
+    $('eqQrScanModal').style.display = 'flex';
+    // Tải sẵn danh sách thiết bị ở nền để nhận diện tức thì ngay khi camera bắt được QR
+    if (!state.list || !state.list.length) loadAll().catch(() => {});
+    startDevQrCamera();
+  }
+
+  window.openDevQrScanner = openDevQrScanner;
+
+  $('btnScanQrDev')?.addEventListener('click', openDevQrScanner);
+  $('eqBtnScanQr')?.addEventListener('click', openDevQrScanner);
+  $('eqViewScanNext')?.addEventListener('click', openDevQrScanner);
+  $('eqQrScanClose')?.addEventListener('click', closeDevQrScanner);
+  $('eqQrScanModal')?.addEventListener('click', (e) => { if (e.target.id === 'eqQrScanModal') closeDevQrScanner(); });
+  $('eqQrBtnFlip')?.addEventListener('click', () => {
+    qrFacing = qrFacing === 'environment' ? 'user' : 'environment';
+    startDevQrCamera();
+  });
+  $('eqQrBtnTorch')?.addEventListener('click', async () => {
+    try {
+      const track = qrStream && qrStream.getVideoTracks()[0];
+      if (!track) return;
+      qrTorchOn = !qrTorchOn;
+      await track.applyConstraints({ advanced: [{ torch: qrTorchOn }] });
+      $('eqQrBtnTorch').textContent = qrTorchOn ? '🔦 Tắt đèn pin' : '🔦 Đèn pin';
+    } catch (e) {
+      setQrScanStatus('ℹ️ Thiết bị này không hỗ trợ bật đèn pin từ trình duyệt.', '');
+    }
+  });
+  $('eqQrBtnImg')?.addEventListener('click', () => { const f = $('eqQrFileIn'); if (f) { f.value = ''; f.click(); } });
+  $('eqQrFileIn')?.addEventListener('change', async function () {
+    const file = this.files && this.files[0]; if (!file) return;
+    setQrScanStatus('⏳ Đang đọc mã QR từ ảnh...');
+    try {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+      let decoded = '';
+      if ('BarcodeDetector' in window) {
+        try {
+          const det = new window.BarcodeDetector({ formats: ['qr_code'] });
+          const codes = await det.detect(img);
+          if (codes && codes.length && codes[0].rawValue) decoded = codes[0].rawValue;
+        } catch (e) {}
+      }
+      if (!decoded && typeof window.jsQR === 'function') {
+        const cv = $('eqQrScanCanvas');
+        const maxSide = 1200;
+        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        const w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+        const h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const res = window.jsQR(imgData.data, w, h, { inversionAttempts: 'attemptBoth' });
+        if (res && res.data) decoded = res.data;
+      }
+      URL.revokeObjectURL(url);
+      if (!decoded) {
+        setQrScanStatus('⚠️ Không đọc được mã QR trong ảnh này. Hãy chụp rõ và thẳng góc với tem QR hơn.', 'err');
+        return;
+      }
+      await resolveAndOpenQrText(decoded);
+    } catch (e) {
+      setQrScanStatus('⚠️ Lỗi đọc ảnh QR: ' + ((e && e.message) || e), 'err');
+    }
+  });
+  $('eqQrBtnManual')?.addEventListener('click', async () => {
+    const v = ($('eqQrManualIn')?.value || '').trim();
+    if (!v) return setQrScanStatus('⚠️ Vui lòng nhập mã máy, số Serial hoặc dán đường dẫn QR.', 'err');
+    await resolveAndOpenQrText(v);
+  });
+  $('eqQrManualIn')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('eqQrBtnManual')?.click(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && qrScanning) stopDevQrCamera(); });
+
+  function checkScanHash() {
+    if (/^#(quetqr|scanqr)\b/i.test(String(location.hash || ''))) openDevQrScanner();
+  }
+  window.addEventListener('hashchange', checkScanHash);
+  setTimeout(checkScanHash, 510);
+
   window.addEventListener('hashchange', tbOpenFromLink);
   setTimeout(tbOpenFromLink, 450);
 })();
@@ -20043,6 +20307,7 @@ window.makeQrImgSrc = function (text, pxSize) {
     buDetailModal: 'btnBuDetClose',
     eqModal: 'eqClose',
     eqViewModal: 'eqViewClose',
+    eqQrScanModal: 'eqQrScanClose',
     eqFormModal: 'eqFCancel',
     eqAssignModal: 'eqAssignCancel',
     eqAutoAssignModal: 'eqAutoCancel',
