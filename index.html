@@ -21510,9 +21510,13 @@ window.makeQrImgSrc = function (text, pxSize) {
           <h4 id="bbhSec1Hdr">Bước 2/6 · 1. Đánh giá kết quả hoạt động tháng …</h4>
           <span class="bbh-step-sub">Điền xong bấm "Tiếp theo" để sang Phương hướng tháng tới</span>
         </div>
-        <label class="bbh-f">- Công tác chuyên môn, cấp cứu, hồi sức và chỉ tiêu giường bệnh:
-          <textarea id="bbhS1ChuyenMon" placeholder="Nhập kết quả chuyên môn, cấp cứu, hồi sức, công suất giường bệnh..."></textarea>
-        </label>
+        <div class="bbh-f">
+          <div class="bbh-so-hdr" style="flex-wrap:wrap; gap:6px;">
+            <span>- Công tác chuyên môn, cấp cứu, hồi sức và chỉ tiêu giường bệnh:</span>
+            <button type="button" id="bbhBtnPullGbMonth" class="btn-ghost-light" style="padding:3px 10px; font-size:.73rem; border:1px solid #93c5fd; color:#1d4ed8; background:#eff6ff; font-weight:800; border-radius:7px;" title="Tự động tổng hợp số liệu giao ban của tháng đang chọn (BN nhập viện, chuyển tới, ra viện, chuyển khoa, chuyển tuyến, tử vong, hiện diện TB &amp; công suất giường bệnh)">📊 Lấy số liệu tháng</button>
+          </div>
+          <textarea id="bbhS1ChuyenMon" style="height:118px;" placeholder="Nhập kết quả chuyên môn, cấp cứu, hồi sức, công suất giường bệnh... (hoặc bấm nút 📊 Lấy số liệu tháng ở trên)"></textarea>
+        </div>
         <label class="bbh-f">- Công tác hồ sơ bệnh án, quy chế chuyên môn và an toàn người bệnh:
           <textarea id="bbhS1HoSo" placeholder="Nhập tình hình ghi chép HSBA, thực hiện quy chế chuyên môn, an toàn người bệnh..."></textarea>
         </label>
@@ -21767,6 +21771,7 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
     const m = +ym.slice(5, 7) || (new Date().getMonth() + 1);
     const nm = nextMonthOf(ym);
     if ($('bbhSec1Hdr')) $('bbhSec1Hdr').textContent = `Bước 2/6 · 1. Đánh giá kết quả hoạt động tháng ${m} năm ${y}`;
+    if ($('bbhBtnPullGbMonth')) $('bbhBtnPullGbMonth').textContent = `📊 Lấy số liệu tháng ${String(m).padStart(2, '0')}/${y}`;
     if ($('bbhSec2Hdr')) $('bbhSec2Hdr').textContent = `Bước 3/6 · 2. Triển khai văn bản và phương hướng nhiệm vụ tháng ${nm.m} năm ${nm.y}`;
     if ($('bbhSec4Hdr')) $('bbhSec4Hdr').textContent = `Bước 5/6 · 4. Bình xét thi đua, đánh giá xếp loại tháng ${m} năm ${y}`;
   }
@@ -22555,6 +22560,107 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
     await fetchAutoSnapshot({ applyAttendance: false, applyRoles: true, forceRoles: false, applyThiDua: true, resetGrades: false });
     say(`✅ Đã lấy dữ liệu từ biên bản gần nhất (${srcLabel}) — nhớ bấm 💾 Lưu D1 sau khi chỉnh sửa.`, false);
   });
+  async function pullGiaoBanMonthToChuyenMon(btnEl) {
+    const ym = $('bbhThang')?.value || todayStr().slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(ym)) return say('⚠️ Tháng đánh giá chưa hợp lệ.', true);
+    const y = +ym.slice(0, 4), m = +ym.slice(5, 7);
+    const dim = new Date(y, m, 0).getDate();
+    if (btnEl) btnEl.disabled = true;
+    say(`⏳ Đang lấy dữ liệu giao ban tháng ${String(m).padStart(2, '0')}/${y} từ Cloudflare D1...`, false);
+    try {
+      const r = await apiFetch('GET', 'get_giao_ban', { thang: ym });
+      if (!r || !r.success || !Array.isArray(r.list)) {
+        return say('⚠️ ' + ((r && r.message) || 'Không tải được dữ liệu giao ban tháng.'), true);
+      }
+      const num = (row, k) => parseInt((row && row[k]) || 0, 10) || 0;
+      const days = r.list.filter((row) => {
+        if (!row) return false;
+        const anyN = ['benh_cu', 'nhap_vien', 'chuyen_toi', 'xuat_vien', 'chuyen_khoa', 'chuyen_tuyen', 'chuyen_dia_phuong', 'xin_ve', 'nang_xin_ve', 'tu_vong', 'tu_vong_ngoai_vien', 'xuat_vien_ngoai_vien', 'cs1', 'cs2', 'cs3', 'hien_dien']
+          .some((k) => num(row, k) > 0);
+        return anyN || !!String(row.nguoi_gui || '').trim();
+      });
+      if (!days.length) {
+        return say(`⚠️ Chưa có dữ liệu báo cáo giao ban nào trong tháng ${String(m).padStart(2, '0')}/${y}.`, true);
+      }
+
+      const sum = {
+        nhap_vien: 0, chuyen_toi: 0,
+        xuat_vien: 0, chuyen_khoa: 0, chuyen_tuyen: 0, chuyen_dp: 0,
+        xin_ve: 0, nang_xin_ve: 0, tu_vong: 0, tv_nv: 0, xv_nv: 0,
+        cs1: 0, cs2: 0, cs3: 0, hd: 0,
+      };
+      days.forEach((row) => {
+        sum.nhap_vien += num(row, 'nhap_vien');
+        sum.chuyen_toi += num(row, 'chuyen_toi');
+        sum.xuat_vien += num(row, 'xuat_vien');
+        sum.chuyen_khoa += num(row, 'chuyen_khoa');
+        sum.chuyen_tuyen += num(row, 'chuyen_tuyen');
+        sum.chuyen_dp += num(row, 'chuyen_dia_phuong');
+        sum.xin_ve += num(row, 'xin_ve');
+        sum.nang_xin_ve += num(row, 'nang_xin_ve');
+        sum.tu_vong += num(row, 'tu_vong');
+        sum.tv_nv += num(row, 'tu_vong_ngoai_vien');
+        sum.xv_nv += num(row, 'xuat_vien_ngoai_vien');
+        sum.cs1 += num(row, 'cs1');
+        sum.cs2 += num(row, 'cs2');
+        sum.cs3 += num(row, 'cs3');
+        sum.hd += num(row, 'hien_dien');
+      });
+
+      const nDays = days.length;
+      const tongNhap = sum.nhap_vien + sum.chuyen_toi;
+      const xinVeAll = sum.xin_ve + sum.nang_xin_ve;
+      const tongRa = sum.xuat_vien + sum.chuyen_khoa + sum.chuyen_tuyen + sum.chuyen_dp + xinVeAll + sum.tu_vong + sum.tv_nv;
+      const fmt1 = (v) => (Math.round(v * 10) / 10).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+      const hdAvg = sum.hd / nDays;
+      const cs1Avg = sum.cs1 / nDays;
+      const cs2Avg = sum.cs2 / nDays;
+      const cs3Avg = sum.cs3 / nDays;
+      const bedsPlan = Math.max(1, parseInt(typeof totalBedsKhoa !== 'undefined' ? totalBedsKhoa : (localStorage.getItem('total_beds') || 20), 10) || 20);
+      const bedPct = (sum.hd / (bedsPlan * nDays)) * 100;
+
+      const nhapParts = [`nhập viện: ${sum.nhap_vien} BN`];
+      if (sum.chuyen_toi > 0) nhapParts.push(`khoa khác chuyển tới: ${sum.chuyen_toi} BN`);
+
+      const raParts = [`ra viện: ${sum.xuat_vien} BN`];
+      if (sum.chuyen_khoa > 0) raParts.push(`chuyển khoa: ${sum.chuyen_khoa} BN`);
+      if (sum.chuyen_tuyen > 0) raParts.push(`chuyển tuyến: ${sum.chuyen_tuyen} BN`);
+      if (sum.chuyen_dp > 0) raParts.push(`chuyển địa phương: ${sum.chuyen_dp} BN`);
+      if (xinVeAll > 0) raParts.push(`xin về: ${xinVeAll} BN` + (sum.nang_xin_ve > 0 ? ` (trong đó nặng xin về: ${sum.nang_xin_ve} BN)` : ''));
+      if (sum.tu_vong > 0) raParts.push(`tử vong tại khoa: ${sum.tu_vong} BN`);
+      if (sum.tv_nv > 0) raParts.push(`tử vong ngoại viện: ${sum.tv_nv} BN`);
+
+      const lines = [
+        `Trong tháng ${m}/${y} (tổng hợp ${nDays}/${dim} ngày có báo cáo giao ban):`,
+        `+ Tổng số BN vào khoa: ${tongNhap} BN (${nhapParts.join('; ')}).`,
+        `+ Tổng số BN ra khoa: ${tongRa} BN (${raParts.join('; ')}).` + (sum.xv_nv > 0 ? ` Xuất viện ngoại viện: ${sum.xv_nv} BN.` : ''),
+        `+ Chỉ tiêu giường bệnh (${bedsPlan} giường kế hoạch): tổng ${sum.hd.toLocaleString('vi-VN')} lượt ngày điều trị, trung bình ${fmt1(hdAvg)} BN/ngày (CS cấp I: ${fmt1(cs1Avg)}; CS cấp II: ${fmt1(cs2Avg)}; CS cấp III: ${fmt1(cs3Avg)} BN/ngày); công suất sử dụng giường bệnh đạt ${fmt1(bedPct)}%.`,
+      ];
+      const summaryText = lines.join('\n');
+
+      const ta = $('bbhS1ChuyenMon');
+      if (ta) {
+        const cur = ta.value.trim();
+        if (!cur) {
+          ta.value = summaryText;
+        } else {
+          const replaceAll = confirm(`Ô "Công tác chuyên môn..." đang có nội dung.\n\n• Bấm [OK] để THAY THẾ bằng số liệu tháng ${m}/${y}.\n• Bấm [Hủy] để CHÈN THÊM số liệu xuống cuối ô.`);
+          ta.value = replaceAll ? summaryText : (cur + '\n' + summaryText);
+        }
+        ta.focus();
+      }
+      say(`✅ Đã lấy dữ liệu tháng ${String(m).padStart(2, '0')}/${y} (${nDays} ngày giao ban · ${tongNhap} BN vào · ${tongRa} BN ra · CS giường ${fmt1(bedPct)}%).`, false);
+    } catch (e) {
+      say('⚠️ Lỗi tải dữ liệu giao ban tháng: ' + ((e && e.message) || e), true);
+    } finally {
+      if (btnEl) btnEl.disabled = false;
+    }
+  }
+
+  $('bbhBtnPullGbMonth')?.addEventListener('click', function () {
+    pullGiaoBanMonthToChuyenMon(this);
+  });
+
   $('bbhBtnRefreshAuto')?.addEventListener('click', async () => {
     say('⏳ Đang cập nhật lại quân số & phép/bệnh từ chấm công...', false);
     await fetchAutoSnapshot({ applyAttendance: true, applyRoles: false, applyThiDua: true, resetGrades: false });
