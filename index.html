@@ -1369,13 +1369,22 @@
                     <input type="checkbox" id="dbExpIncludeLogs" style="cursor:pointer;"> Bao gồm cả bảng <code>api_history</code> &amp; <code>du_cache</code> (file sẽ nặng hơn)
                 </label>
                 <button id="btnDbExportJson" class="btn btn-green" type="button" style="width:100%; padding:7px; background:#0891b2; margin-top:4px;">⬇️ Tải bản sao lưu D1 (.json)</button>
-<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px;">
- <button type="button" id="btnCloudBackupGdrive" class="btn btn-green" style="background:#16a34a;padding:6px;">☁️ Google Drive</button>
- <button type="button" id="btnCloudBackupOnedrive" class="btn btn-green" style="background:#0369a1;padding:6px;">📂 OneDrive</button>
- <button type="button" id="btnCloudBackupWebdav" class="btn btn-green" style="background:#475569;padding:6px;">🗄️ WebDAV / NAS</button>
- <button type="button" id="btnCloudBackupCfg" class="btn-ghost-light" style="border:1px solid #93c5fd;color:#1e3a8a;background:#eff6ff;padding:6px;">⚙️ Cấu hình đám mây</button>
+<div id="cloudBackupBox" style="margin-top:8px;padding:8px 10px;border:1.5px solid #86efac;border-radius:8px;background:#f0fdf4;">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+    <span style="font-weight:800;font-size:0.79rem;color:#166534;">🤖 Sao lưu tự động Đám mây (24/7 trên Cloudflare)</span>
+    <span id="cloudBackupSchedPill" style="font-size:0.69rem;font-weight:800;padding:2px 7px;border-radius:999px;background:#e2e8f0;color:#475569;">Đang tải...</span>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+    <button type="button" id="btnCloudBackupRunAll" class="btn btn-green" style="background:#15803d;padding:6px;grid-column:1 / -1;">🚀 Chạy sao lưu tự động ngay (tất cả đích đang bật)</button>
+    <button type="button" id="btnCloudBackupGdrive" class="btn btn-green" style="background:#16a34a;padding:6px;">☁️ Google Drive</button>
+    <button type="button" id="btnCloudBackupOnedrive" class="btn btn-green" style="background:#0369a1;padding:6px;">📂 OneDrive</button>
+    <button type="button" id="btnCloudBackupWebdav" class="btn btn-green" style="background:#475569;padding:6px;">🗄️ WebDAV / NAS</button>
+    <button type="button" id="btnCloudBackupWebhook" class="btn btn-green" style="background:#7c3aed;padding:6px;">🔗 Webhook / n8n</button>
+    <button type="button" id="btnCloudBackupCfg" class="btn-ghost-light" style="border:1px solid #93c5fd;color:#1e3a8a;background:#eff6ff;padding:6px;grid-column:1 / -1;">⚙️ Cài đặt lịch tự động &amp; tài khoản Đám mây</button>
+  </div>
+  <div id="cloudBackupStatus" class="emp-hint" style="margin-top:6px;color:#0f172a;line-height:1.4;">Chỉ Admin mới cấu hình và chạy sao lưu đám mây.</div>
+  <div id="cloudBackupLastBox" style="display:none;margin-top:5px;padding:6px 8px;border-radius:6px;background:#fff;border:1px solid #cbd5e1;font-size:0.72rem;color:#334155;line-height:1.45;"></div>
 </div>
-<div id="cloudBackupStatus" class="emp-hint" style="margin-top:6px;color:#0f172a;">Chưa cấu hình đích đám mây (Google Drive / OneDrive / WebDAV).</div>
             </div>
             <div class="db-rst-box" id="dbRestoreCard">
                 <div style="font-weight:800; font-size:0.85rem; margin-bottom:6px; color:#9a3412; border-bottom:1px solid #fed7aa; padding-bottom:5px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -3750,7 +3759,7 @@ function showAdminTab(name) {
     document.querySelectorAll('#admTabs .adm-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     document.querySelectorAll('#adminPanelModal .adm-pane').forEach(p => p.style.display = (p.id === 'admPane_' + name) ? 'block' : 'none');
     const m = document.getElementById('adminMsg'); if (m) m.textContent = '';
-    if (name === 'backup') { if (window.loadDbStats) window.loadDbStats(); }
+    if (name === 'backup') { if (window.loadDbStats) window.loadDbStats(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg(); }
     if (name === 'catalog') { if (window.catOpenTab) window.catOpenTab(); }
     if (name === 'leave' && window.admPhepLoad) window.admPhepLoad();
     if (name === 'acc') { loadKeyList(); if (window.accLoad) window.accLoad(); }
@@ -4305,7 +4314,7 @@ function getDeviceId() {
 }
 function logHistory(action, params, out) {
     try {
-        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts', 'tb_list', 'xl_get', 'xl_swap_list', 'inbox', 'qr_bc_info', 'bb_hop_list', 'bb_hop_get', 'bb_hop_auto', 'bb_hop_year_td', 'dept_dashboard', 'ui_order_save']);
+        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts', 'tb_list', 'xl_get', 'xl_swap_list', 'inbox', 'qr_bc_info', 'bb_hop_list', 'bb_hop_get', 'bb_hop_auto', 'bb_hop_year_td', 'dept_dashboard', 'ui_order_save', 'cloud_backup_cfg_get']);
         if (readOnly.has(action) || params.tb || (action === 'pc' && params.op === 'list') || (action === 'phep' && params.op !== 'save')) return;
         const isLoginAct = action === 'login' || action === 'redeem_key';
         const authUser = isLoginAct ? ((out && out.user) || params.user || '') : (isLoggedIn() ? loggedUser : '');
@@ -4357,6 +4366,8 @@ function logHistory(action, params, out) {
         else if (action === 'du_truoc_save') entry.summary = 'Lưu dư tháng trước (' + (params.thang || '') + ')';
         else if (action === 'du_warm') entry.summary = 'Tính đệm số dư tháng cũ';
         else if (action === 'db_restore') entry.summary = params.finalize === '1' ? 'Hoàn tất khôi phục sao lưu D1' : ('Khôi phục bảng ' + (params.table || 'JSON'));
+        else if (action === 'cloud_backup_cfg_save') entry.summary = 'Lưu cấu hình sao lưu đám mây tự động';
+        else if (action === 'cloud_backup_run') entry.summary = 'Chạy sao lưu D1 lên đám mây' + (params.provider ? ' (' + params.provider + ')' : ' (tất cả)');
         else if (action === 'xl_save') entry.summary = 'Lưu lịch trực ' + (params.nhom || '') + ' tháng ' + (params.thang || '');
         else if (action === 'xl_chuyen') entry.summary = 'Chuyển quyền xếp lịch ' + (params.nhom || '') + ' cho ' + (params.nguoi_moi || '');
         else if (action === 'xl_dn_save') entry.summary = 'Lưu lịch dài ngày (' + (params.ma || '') + ') cho ' + (params.ten || '');
@@ -20699,6 +20710,7 @@ window.makeQrImgSrc = function (text, pxSize) {
     qrBcModal: 'qbcBtnClose',
     inboxModal: 'ibxBtnClose',
     dashboardModal: 'dashBtnClose',
+    cloudBackupModal: 'cbBtnCancel',
     nhatKyModal: 'btnNkClose',
     exportMonthModal: 'btnExportMonthCancel',
     tbModal: 'tbClose',
@@ -25287,132 +25299,448 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 </script>
 
 
+<style id="cloudBackupStyle">
+#cloudBackupModal .cb-shell { max-width: 680px; width: 96vw; max-height: 92vh; padding: 0; overflow: hidden; display: flex; flex-direction: column; border-radius: 13px; background: #f8fafc; }
+.cb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 15px; background: linear-gradient(135deg, #166534, #0369a1); color: #fff; flex-shrink: 0; }
+.cb-head h3 { margin: 0; font-size: .96rem; color: #fff; text-align: left; }
+.cb-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.cb-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 9px; padding: 9px 11px; display: flex; flex-direction: column; gap: 6px; }
+.cb-card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-weight: 800; font-size: .83rem; color: #0f172a; }
+.cb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.cb-lbl { display: flex; flex-direction: column; gap: 2px; font-size: .74rem; font-weight: 700; color: #334155; }
+.cb-lbl input, .cb-lbl select { padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px !important; color: #0f172a; background: #fff; }
+.cb-lbl.full { grid-column: 1 / -1; }
+.cb-chk { display: inline-flex; align-items: center; gap: 6px; font-size: .76rem; font-weight: 700; color: #0f172a; cursor: pointer; }
+.cb-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 9px 14px; border-top: 1px solid #cbd5e1; background: #fff; flex-shrink: 0; }
+.cb-note { font-size: .71rem; color: #475569; line-height: 1.4; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 7px; padding: 6px 8px; }
+.cb-pill { display: inline-block; font-size: .69rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; margin: 1px 3px 1px 0; }
+.cb-pill.ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.cb-pill.err { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+@media (max-width: 600px) { .cb-grid { grid-template-columns: 1fr; } }
+</style>
+
 <div id="cloudBackupModal" class="print-modal-overlay" style="display:none;z-index:465;">
- <div class="print-modal" style="max-width:560px;width:95vw;padding:16px 18px;border-radius:12px;background:#fff;">
-  <h3 style="margin:0 0 8px;color:#1e3a8a;">☁️ Cấu hình sao lưu D1 lên Đám mây</h3>
-  <p style="margin:0 0 10px;font-size:.82rem;color:#475569;line-height:1.45;">Tải bản sao lưu JSON từ Cloudflare D1 rồi tự động đẩy lên <b>Google Drive</b> (qua Google Apps Script Web App), <b>OneDrive</b> (Microsoft Graph Access Token) hoặc <b>WebDAV / NAS</b> (như Nextcloud/OwnCloud/NAS). Cấu hình lưu cục bộ trên trình duyệt này.</p>
-  <label style="display:block;font-size:.78rem;font-weight:700;color:#0f172a;margin-bottom:6px;">Google Drive — Apps Script Web App URL
-   <input type="url" id="cbGdriveUrl" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;margin-top:3px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;">
-  </label>
-  <label style="display:block;font-size:.78rem;font-weight:700;color:#0f172a;margin-bottom:6px;">OneDrive — Thư mục đích (tùy chọn) &amp; Access Token
-   <div style="display:flex;gap:6px;margin-top:3px;flex-wrap:wrap;">
-    <input type="text" id="cbOnedriveFolder" placeholder="KhoaCapCuu_Backup" style="flex:1;min-width:140px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;">
-    <input type="password" id="cbOnedriveToken" placeholder="Microsoft Graph Bearer Token" style="flex:2;min-width:200px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;">
-   </div>
-  </label>
-  <label style="display:block;font-size:.78rem;font-weight:700;color:#0f172a;margin-bottom:10px;">WebDAV / NAS — URL thư mục &amp; thông tin xác thực
-   <div style="display:flex;gap:6px;margin-top:3px;flex-wrap:wrap;">
-    <input type="url" id="cbWebdavUrl" placeholder="https://nas.example.com/remote.php/dav/files/user/Backup" style="flex:2;min-width:220px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;">
-    <input type="text" id="cbWebdavUser" placeholder="User" style="flex:1;min-width:90px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;">
-    <input type="password" id="cbWebdavPass" placeholder="App Pass" style="flex:1;min-width:100px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;">
-   </div>
-  </label>
-  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
-   <button type="button" class="btn-ghost-light" id="cbBtnCancel">Hủy</button>
-   <button type="button" class="btn btn-green" id="cbBtnSave" style="background:#1d4ed8;">💾 Lưu cấu hình</button>
+  <div class="print-modal cb-shell">
+    <div class="cb-head">
+      <h3>🤖 Sao lưu D1 tự động lên Đám mây (Cloudflare Cron 24/7)</h3>
+      <button type="button" id="cbBtnTopX" style="border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.22);color:#fff;border-radius:7px;padding:4px 9px;font-weight:800;cursor:pointer;">✖</button>
+    </div>
+    <div class="cb-body">
+      <div class="cb-card" style="border-color:#86efac;background:#f0fdf4;">
+        <div class="cb-card-h">
+          <span>⏰ Lịch sao lưu tự động (chạy ngầm trên máy chủ Cloudflare)</span>
+          <label class="cb-chk" style="color:#166534;"><input type="checkbox" id="cbEnabled"> BẬT tự động</label>
+        </div>
+        <div class="cb-grid">
+          <label class="cb-lbl">Tần suất chạy
+            <select id="cbFreq">
+              <option value="daily">Hàng ngày (1 lần / ngày)</option>
+              <option value="every12h">Mỗi 12 giờ (2 lần / ngày)</option>
+              <option value="every6h">Mỗi 6 giờ (4 lần / ngày)</option>
+              <option value="weekly">Hàng tuần</option>
+              <option value="monthly">Hàng tháng</option>
+            </select>
+          </label>
+          <label class="cb-lbl" id="cbHourWrap">Giờ chạy (giờ Việt Nam UTC+7)
+            <select id="cbHourVN"></select>
+          </label>
+          <label class="cb-lbl" id="cbDowWrap" style="display:none;">Thứ trong tuần
+            <select id="cbDowVN">
+              <option value="0">Chủ nhật</option><option value="1">Thứ 2</option><option value="2">Thứ 3</option>
+              <option value="3">Thứ 4</option><option value="4">Thứ 5</option><option value="5">Thứ 6</option><option value="6">Thứ 7</option>
+            </select>
+          </label>
+          <label class="cb-lbl" id="cbDomWrap" style="display:none;">Ngày trong tháng (1–28)
+            <input type="number" id="cbDomVN" min="1" max="28" value="1">
+          </label>
+          <label class="cb-lbl">Số bản giữ lại trên Google Drive
+            <input type="number" id="cbKeepCount" min="3" max="365" value="30">
+          </label>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:2px;">
+          <label class="cb-chk"><input type="checkbox" id="cbIncludeLogs"> Gồm bảng <code>api_history</code> &amp; <code>du_cache</code></label>
+          <label class="cb-chk"><input type="checkbox" id="cbNotifyFail" checked> Báo 🔔 Inbox Admin khi lỗi</label>
+          <label class="cb-chk"><input type="checkbox" id="cbNotifyOk"> Báo 🔔 Inbox khi thành công</label>
+          <label class="cb-chk" title="Dự phòng: nếu chưa cài Cron trên wrangler.toml, tự chạy 1 lần khi Admin mở web"><input type="checkbox" id="cbBrowserAuto"> Dự phòng tự chạy khi Admin mở web</label>
+        </div>
+        <div class="cb-note">
+          📌 Để chạy tự động <b>24/7 kể cả khi tắt máy</b>, thêm 2 dòng này vào <code>worker/wrangler.toml</code> (hoặc <i>Cloudflare Dashboard → Worker → Settings → Triggers → Cron Triggers</i>):
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;background:#fff;border:1px solid #bfdbfe;border-radius:6px;padding:4px 8px;">
+            <code style="font-size:11.5px;color:#1e3a8a;">[triggers]<br>crons = ["0 * * * *"]</code>
+            <button type="button" id="cbBtnCopyCron" class="btn-ghost-light" style="padding:3px 8px;font-size:.72rem;border:1px solid #93c5fd;color:#1d4ed8;">📋 Chép Cron</button>
+          </div>
+          <span style="font-size:10.5px;color:#64748b;">Cron <code>0 * * * *</code> kiểm tra mỗi giờ và chỉ sao lưu đúng theo tần suất/giờ Việt Nam bạn đặt phía trên.</span>
+        </div>
+      </div>
+
+      <div class="cb-card">
+        <div class="cb-card-h"><span>☁️ Google Drive (qua Apps Script Web App — khuyên dùng, không hết hạn token)</span><label class="cb-chk"><input type="checkbox" id="cbGdriveEnabled"> Bật</label></div>
+        <div class="cb-grid">
+          <label class="cb-lbl full">Google Apps Script Web App URL (<code>.../exec</code>)
+            <input type="url" id="cbGdriveUrl" placeholder="https://script.google.com/macros/s/.../exec">
+          </label>
+          <label class="cb-lbl">Mã bí mật SHARED_SECRET (nếu có)
+            <input type="password" id="cbGdriveSecret" placeholder="Để trống = giữ nguyên mã cũ">
+          </label>
+          <label class="cb-lbl">Folder ID Google Drive (tùy chọn)
+            <input type="text" id="cbGdriveFolderId" placeholder="Trống = tự tạo KhoaCapCuu_Backup">
+          </label>
+        </div>
+        <div id="cbGdriveSecretInfo" style="font-size:.69rem;color:#64748b;"></div>
+      </div>
+
+      <div class="cb-card">
+        <div class="cb-card-h"><span>📂 OneDrive (Microsoft Graph API — tự gia hạn Refresh Token)</span><label class="cb-chk"><input type="checkbox" id="cbOnedriveEnabled"> Bật</label></div>
+        <div class="cb-grid">
+          <label class="cb-lbl">Thư mục lưu trên OneDrive
+            <input type="text" id="cbOnedriveFolder" placeholder="KhoaCapCuu_Backup">
+          </label>
+          <label class="cb-lbl">Tenant (<code>common</code> hoặc Tenant ID)
+            <input type="text" id="cbOnedriveTenant" placeholder="common">
+          </label>
+          <label class="cb-lbl">Azure App Client ID
+            <input type="text" id="cbOnedriveClientId" placeholder="00000000-0000-0000-...">
+          </label>
+          <label class="cb-lbl">Client Secret (tùy chọn với Public App)
+            <input type="password" id="cbOnedriveClientSecret" placeholder="Để trống = giữ nguyên cũ">
+          </label>
+          <label class="cb-lbl full">Refresh Token (tự xoay vòng gia hạn lâu dài — khuyên dùng)
+            <input type="password" id="cbOnedriveRefreshToken" placeholder="Để trống = giữ nguyên cũ">
+          </label>
+          <label class="cb-lbl full">Hoặc Access Token ngắn hạn (dự phòng test nhanh)
+            <input type="password" id="cbOnedriveAccessToken" placeholder="Để trống = dùng Refresh Token">
+          </label>
+        </div>
+        <div id="cbOnedriveSecretInfo" style="font-size:.69rem;color:#64748b;"></div>
+      </div>
+
+      <div class="cb-card">
+        <div class="cb-card-h"><span>🗄️ WebDAV / NAS (Synology DSM, Nextcloud, OwnCloud)</span><label class="cb-chk"><input type="checkbox" id="cbWebdavEnabled"> Bật</label></div>
+        <div class="cb-grid">
+          <label class="cb-lbl full">WebDAV / NAS URL thư mục
+            <input type="url" id="cbWebdavUrl" placeholder="https://nas.example.com/BackupKhoaCapCuu">
+          </label>
+          <label class="cb-lbl">Tài khoản (User)
+            <input type="text" id="cbWebdavUser" placeholder="backup_user">
+          </label>
+          <label class="cb-lbl">Mật khẩu / App Password
+            <input type="password" id="cbWebdavPass" placeholder="Để trống = giữ nguyên cũ">
+          </label>
+        </div>
+        <div id="cbWebdavSecretInfo" style="font-size:.69rem;color:#64748b;"></div>
+      </div>
+
+      <div class="cb-card">
+        <div class="cb-card-h"><span>🔗 Webhook / n8n / Dịch vụ lưu trữ tùy chỉnh</span><label class="cb-chk"><input type="checkbox" id="cbWebhookEnabled"> Bật</label></div>
+        <div class="cb-grid">
+          <label class="cb-lbl full">Webhook URL (nhận HTTP POST JSON)
+            <input type="url" id="cbWebhookUrl" placeholder="https://n8n.example.com/webhook/d1-backup">
+          </label>
+          <label class="cb-lbl full">Secret header (<code>X-Backup-Secret</code> / Bearer)
+            <input type="password" id="cbWebhookSecret" placeholder="Để trống = giữ nguyên cũ">
+          </label>
+        </div>
+        <div id="cbWebhookSecretInfo" style="font-size:.69rem;color:#64748b;"></div>
+      </div>
+
+      <div id="cbModalMsg" style="font-size:.78rem;font-weight:700;min-height:1.1em;"></div>
+    </div>
+    <div class="cb-foot">
+      <button type="button" class="btn-ghost-light" id="cbBtnCancel">Đóng</button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-green" id="cbBtnSaveRun" style="background:#15803d;">💾 Lưu &amp; Chạy thử</button>
+        <button type="button" class="btn btn-green" id="cbBtnSave" style="background:#1d4ed8;">💾 Lưu cấu hình</button>
+      </div>
+    </div>
   </div>
- </div>
 </div>
 
 <script>
-// ================= SAO LƯU D1 LÊN GOOGLE DRIVE / ONEDRIVE / WEBDAV =================
+// ================= SAO LƯU D1 TỰ ĐỘNG & THỦ CÔNG LÊN ĐÁM MÂY (SERVER-SIDE CRON + UI) =================
 (function () {
   const $ = (id) => document.getElementById(id);
-  const KEY = 'd1_cloud_backup_cfg_v1';
-  const say = (t, ok) => { if (typeof bkSay === 'function') bkSay(t, ok); const s = $('cloudBackupStatus'); if (s) { s.textContent = t; s.style.color = ok ? '#15803d' : '#b91c1c'; } };
-  const loadCfg = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
-  const saveCfg = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o || {})); } catch (e) {} };
-
-  function syncStatusLabel() {
-    const c = loadCfg(), parts = [];
-    if (c.gdriveUrl) parts.push('Google Drive');
-    if (c.onedriveToken) parts.push('OneDrive');
-    if (c.webdavUrl) parts.push('WebDAV/NAS');
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const say = (t, ok) => {
+    if (typeof bkSay === 'function') bkSay(t, ok);
     const s = $('cloudBackupStatus');
-    if (s) s.textContent = parts.length ? ('Đã cấu hình: ' + parts.join(' · ')) : 'Chưa cấu hình đích đám mây (Google Drive / OneDrive / WebDAV).';
+    if (s) { s.textContent = t; s.style.color = ok ? '#15803d' : '#b91c1c'; }
+    const m = $('cbModalMsg');
+    if (m) { m.textContent = t; m.style.color = ok ? '#15803d' : '#b91c1c'; }
+  };
+
+  let curCfg = null, curLast = null, browserAutoCheckedFor = '';
+
+  const hourSel = $('cbHourVN');
+  if (hourSel && !hourSel.options.length) {
+    for (let h = 0; h < 24; h++) {
+      const opt = document.createElement('option');
+      opt.value = String(h);
+      opt.textContent = String(h).padStart(2, '0') + ':00 (giờ VN)';
+      hourSel.appendChild(opt);
+    }
   }
 
-  async function fetchD1BackupPayload() {
-    const inc = $('dbExpIncludeLogs') && $('dbExpIncludeLogs').checked ? '1' : '0';
-    const r = await apiFetch('POST', 'db_export', { user: loggedUser, token: loggedToken, include_logs: inc });
-    if (!r || !r.success) throw new Error((r && r.message) || 'Không trích xuất được dữ liệu D1.');
-    const fileName = `chamcong_d1_backup_${todayStr()}.json`;
-    const jsonText = JSON.stringify(r, null, 2);
-    return { r, fileName, jsonText };
+  function syncFreqInputs() {
+    const f = $('cbFreq')?.value || 'daily';
+    if ($('cbHourWrap')) $('cbHourWrap').style.display = (f === 'every6h' || f === 'every12h') ? 'none' : '';
+    if ($('cbDowWrap')) $('cbDowWrap').style.display = f === 'weekly' ? '' : 'none';
+    if ($('cbDomWrap')) $('cbDomWrap').style.display = f === 'monthly' ? '' : 'none';
+  }
+  $('cbFreq')?.addEventListener('change', syncFreqInputs);
+
+  function fmtFreqText(cfg) {
+    if (!cfg) return '';
+    const hh = String(cfg.hourVN ?? 1).padStart(2, '0') + ':00';
+    const dow = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][cfg.dowVN || 0] || 'CN';
+    if (cfg.freq === 'every6h') return 'Mỗi 6 giờ';
+    if (cfg.freq === 'every12h') return 'Mỗi 12 giờ';
+    if (cfg.freq === 'weekly') return `Hàng tuần (${dow} lúc ${hh})`;
+    if (cfg.freq === 'monthly') return `Ngày ${cfg.domVN || 1} hàng tháng (${hh})`;
+    return `Hàng ngày (${hh} VN)`;
   }
 
-  async function pushToProvider(provider, btn) {
-    const cfg = loadCfg();
-    const oldTxt = btn ? btn.textContent : '';
-    if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang tải...'; }
+  function renderPanelStatus() {
+    const box = $('cloudBackupBox');
+    if (box) box.style.display = isAdminActive() ? '' : 'none';
+    if (!isAdminActive()) return;
+
+    const pill = $('cloudBackupSchedPill');
+    const st = $('cloudBackupStatus');
+    const lb = $('cloudBackupLastBox');
+    if (!curCfg) {
+      if (pill) { pill.textContent = 'Chưa tải'; pill.style.background = '#e2e8f0'; pill.style.color = '#475569'; }
+      return;
+    }
+    const cp = curCfg.configuredProviders || {};
+    const activeNames = [];
+    if (cp.gdrive) activeNames.push('Google Drive');
+    if (cp.onedrive) activeNames.push('OneDrive');
+    if (cp.webdav) activeNames.push('WebDAV/NAS');
+    if (cp.webhook) activeNames.push('Webhook/n8n');
+
+    if (pill) {
+      if (curCfg.enabled && activeNames.length) {
+        pill.textContent = '🟢 TỰ ĐỘNG BẬT · ' + fmtFreqText(curCfg);
+        pill.style.background = '#dcfce7'; pill.style.color = '#166534';
+      } else if (curCfg.enabled) {
+        pill.textContent = '🟡 Bật nhưng chưa cấu hình đích';
+        pill.style.background = '#fef3c7'; pill.style.color = '#92400e';
+      } else {
+        pill.textContent = '⚪ Tự động đang TẮT';
+        pill.style.background = '#e2e8f0'; pill.style.color = '#475569';
+      }
+    }
+    if (st) {
+      st.style.color = activeNames.length ? '#0f172a' : '#64748b';
+      st.innerHTML = activeNames.length
+        ? `Đích đang bật: <b>${esc(activeNames.join(' · '))}</b>` + (curCfg.browserAutoBackup ? ' · Dự phòng mở web: Bật' : '')
+        : 'Chưa bật đích sao lưu đám mây nào — bấm <b>⚙️ Cài đặt lịch tự động &amp; tài khoản Đám mây</b> để thiết lập.';
+    }
+    if (lb) {
+      if (!curLast || !curLast.at) {
+        lb.style.display = 'none';
+      } else {
+        const resPills = (curLast.results || []).map((x) =>
+          `<span class="cb-pill ${x.ok ? 'ok' : 'err'}" title="${esc(x.detail || '')}">${x.ok ? '✅' : '❌'} ${esc(x.label)}</span>`
+        ).join('');
+        const trig = curLast.trigger === 'cron' ? 'Lịch tự động' : (curLast.trigger === 'browser_auto' ? 'Tự động khi mở web' : 'Bấm tay');
+        const kb = Math.round((Number(curLast.sizeBytes) || 0) / 1024);
+        const histRows = (curLast.history || []).slice(1, 6).map((h) =>
+          `<div>• ${esc(h.at)} (${h.allOk ? '✅' : '⚠️'} ${h.okCount}/${h.totalCount} · ${esc(h.fileName || '')})</div>`
+        ).join('');
+        lb.style.display = 'block';
+        lb.innerHTML = `<div><b>Lần gần nhất:</b> ${esc(curLast.at)} · <i>${esc(trig)}</i> · <b>${kb} KB</b> (${curLast.tableCount || 0} bảng)</div>`
+          + `<div style="margin-top:2px;">${resPills}</div>`
+          + (histRows ? `<details style="margin-top:4px;"><summary style="cursor:pointer;font-weight:700;color:#0369a1;">Lịch sử gần đây (${(curLast.history || []).length})</summary><div style="margin-top:3px;color:#475569;">${histRows}</div></details>` : '');
+      }
+    }
+  }
+
+  function fillModalFromCfg(c) {
+    if (!c) return;
+    $('cbEnabled').checked = !!c.enabled;
+    $('cbFreq').value = c.freq || 'daily';
+    $('cbHourVN').value = String(c.hourVN ?? 1);
+    $('cbDowVN').value = String(c.dowVN ?? 0);
+    $('cbDomVN').value = String(c.domVN ?? 1);
+    $('cbKeepCount').value = String(c.keepCount ?? 30);
+    $('cbIncludeLogs').checked = !!c.includeLogs;
+    $('cbNotifyFail').checked = c.notifyOnFailure !== false;
+    $('cbNotifyOk').checked = !!c.notifyOnSuccess;
+    $('cbBrowserAuto').checked = !!c.browserAutoBackup;
+
+    $('cbGdriveEnabled').checked = !!c.gdriveEnabled;
+    $('cbGdriveUrl').value = c.gdriveUrl || '';
+    $('cbGdriveFolderId').value = c.gdriveFolderId || '';
+    $('cbGdriveSecret').value = '';
+    $('cbGdriveSecretInfo').textContent = c.hasGdriveSecret ? '🔒 Đã lưu mã bí mật trên D1 (để trống nếu không đổi).' : 'Chưa đặt mã bí mật.';
+
+    $('cbOnedriveEnabled').checked = !!c.onedriveEnabled;
+    $('cbOnedriveFolder').value = c.onedriveFolder || 'KhoaCapCuu_Backup';
+    $('cbOnedriveTenant').value = c.onedriveTenant || 'common';
+    $('cbOnedriveClientId').value = c.onedriveClientId || '';
+    $('cbOnedriveClientSecret').value = '';
+    $('cbOnedriveRefreshToken').value = '';
+    $('cbOnedriveAccessToken').value = '';
+    const odParts = [];
+    if (c.hasOnedriveClientSecret) odParts.push('Client Secret');
+    if (c.hasOnedriveRefreshToken) odParts.push('Refresh Token');
+    if (c.hasOnedriveAccessToken) odParts.push('Access Token');
+    $('cbOnedriveSecretInfo').textContent = odParts.length ? ('🔒 Đã lưu trên D1: ' + odParts.join(', ') + ' (để trống nếu không đổi).') : 'Chưa lưu token OneDrive.';
+
+    $('cbWebdavEnabled').checked = !!c.webdavEnabled;
+    $('cbWebdavUrl').value = c.webdavUrl || '';
+    $('cbWebdavUser').value = c.webdavUser || '';
+    $('cbWebdavPass').value = '';
+    $('cbWebdavSecretInfo').textContent = c.hasWebdavPass ? '🔒 Đã lưu mật khẩu WebDAV trên D1 (để trống nếu không đổi).' : 'Chưa đặt mật khẩu WebDAV.';
+
+    $('cbWebhookEnabled').checked = !!c.webhookEnabled;
+    $('cbWebhookUrl').value = c.webhookUrl || '';
+    $('cbWebhookSecret').value = '';
+    $('cbWebhookSecretInfo').textContent = c.hasWebhookSecret ? '🔒 Đã lưu Secret header trên D1 (để trống nếu không đổi).' : 'Chưa đặt Secret header.';
+
+    syncFreqInputs();
+  }
+
+  function collectModalCfg() {
+    return {
+      enabled: !!$('cbEnabled').checked,
+      freq: $('cbFreq').value,
+      hourVN: Number($('cbHourVN').value || 1),
+      dowVN: Number($('cbDowVN').value || 0),
+      domVN: Number($('cbDomVN').value || 1),
+      keepCount: Number($('cbKeepCount').value || 30),
+      includeLogs: !!$('cbIncludeLogs').checked,
+      notifyOnFailure: !!$('cbNotifyFail').checked,
+      notifyOnSuccess: !!$('cbNotifyOk').checked,
+      browserAutoBackup: !!$('cbBrowserAuto').checked,
+
+      gdriveEnabled: !!$('cbGdriveEnabled').checked,
+      gdriveUrl: $('cbGdriveUrl').value.trim(),
+      gdriveSecret: $('cbGdriveSecret').value.trim(),
+      gdriveFolderId: $('cbGdriveFolderId').value.trim(),
+
+      onedriveEnabled: !!$('cbOnedriveEnabled').checked,
+      onedriveFolder: $('cbOnedriveFolder').value.trim() || 'KhoaCapCuu_Backup',
+      onedriveTenant: $('cbOnedriveTenant').value.trim() || 'common',
+      onedriveClientId: $('cbOnedriveClientId').value.trim(),
+      onedriveClientSecret: $('cbOnedriveClientSecret').value.trim(),
+      onedriveRefreshToken: $('cbOnedriveRefreshToken').value.trim(),
+      onedriveAccessToken: $('cbOnedriveAccessToken').value.trim(),
+
+      webdavEnabled: !!$('cbWebdavEnabled').checked,
+      webdavUrl: $('cbWebdavUrl').value.trim(),
+      webdavUser: $('cbWebdavUser').value.trim(),
+      webdavPass: $('cbWebdavPass').value.trim(),
+
+      webhookEnabled: !!$('cbWebhookEnabled').checked,
+      webhookUrl: $('cbWebhookUrl').value.trim(),
+      webhookSecret: $('cbWebhookSecret').value.trim(),
+    };
+  }
+
+  async function loadCloudBackupCfg() {
+    if (!isAdminActive()) { renderPanelStatus(); return; }
     try {
-      const { r, fileName, jsonText } = await fetchD1BackupPayload();
-      if (provider === 'gdrive') {
-        if (!cfg.gdriveUrl) { openCfg(); say('Nhập Google Apps Script Web App URL để sao lưu Google Drive.', false); return; }
-        const resp = await fetch(cfg.gdriveUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ fileName, mimeType: 'application/json', content: jsonText, tableCount: r.tableCount, totalRows: r.totalRows }),
-        });
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        say(`✅ Đã đẩy ${fileName} lên Google Drive (${r.tableCount} bảng).`, true);
-      } else if (provider === 'onedrive') {
-        if (!cfg.onedriveToken) { openCfg(); say('Nhập OneDrive Access Token để sao lưu OneDrive.', false); return; }
-        const folder = encodeURIComponent((cfg.onedriveFolder || 'KhoaCapCuu_Backup').trim().replace(/^\/+|\/+$/g, ''));
-        const url = `https://graph.microsoft.com/v1.0/me/drive/root:/${folder}/${encodeURIComponent(fileName)}:/content`;
-        const resp = await fetch(url, {
-          method: 'PUT',
-          headers: { Authorization: 'Bearer ' + cfg.onedriveToken.trim(), 'Content-Type': 'application/json' },
-          body: jsonText,
-        });
-        if (!resp.ok) throw new Error('Graph HTTP ' + resp.status);
-        say(`✅ Đã đẩy ${fileName} lên OneDrive (${r.tableCount} bảng).`, true);
-      } else if (provider === 'webdav') {
-        if (!cfg.webdavUrl) { openCfg(); say('Nhập WebDAV / NAS URL để sao lưu.', false); return; }
-        const base = cfg.webdavUrl.trim().replace(/\/+$/, '');
-        const headers = { 'Content-Type': 'application/json;charset=utf-8' };
-        if (cfg.webdavUser) headers.Authorization = 'Basic ' + btoa(`${cfg.webdavUser}:${cfg.webdavPass || ''}`);
-        const resp = await fetch(`${base}/${encodeURIComponent(fileName)}`, { method: 'PUT', headers, body: jsonText });
-        if (!resp.ok) throw new Error('WebDAV HTTP ' + resp.status);
-        say(`✅ Đã đẩy ${fileName} lên WebDAV/NAS (${r.tableCount} bảng).`, true);
+      const r = await apiFetch('POST', 'cloud_backup_cfg_get', { user: loggedUser, token: loggedToken });
+      if (r && r.success) {
+        curCfg = r.cfg;
+        curLast = r.last || null;
+        renderPanelStatus();
+        // Dự phòng: nếu Admin bật "Dự phòng tự chạy khi Admin mở web", gọi chạy ngầm tối đa 1 lần mỗi phiên
+        if (curCfg && curCfg.enabled && curCfg.browserAutoBackup && browserAutoCheckedFor !== loggedUser + '|' + todayStr()) {
+          browserAutoCheckedFor = loggedUser + '|' + todayStr();
+          apiFetch('POST', 'cloud_backup_run', { user: loggedUser, token: loggedToken, trigger: 'browser_auto' }).then((rr) => {
+            if (rr && !rr.skipped && rr.last) { curLast = rr.last; renderPanelStatus(); }
+          }).catch(() => {});
+        }
+      }
+    } catch (e) {}
+  }
+  window.loadCloudBackupCfg = loadCloudBackupCfg;
+
+  async function saveCloudCfg(andRun) {
+    const btn = andRun ? $('cbBtnSaveRun') : $('cbBtnSave');
+    const oldTxt = btn.textContent;
+    btn.disabled = true; btn.textContent = '⏳ Đang lưu...';
+    try {
+      const r = await apiFetch('POST', 'cloud_backup_cfg_save', {
+        user: loggedUser,
+        token: loggedToken,
+        cfg: JSON.stringify(collectModalCfg()),
+      });
+      if (!r || !r.success) { say('⚠️ ' + ((r && r.message) || 'Lưu cấu hình thất bại.'), false); return; }
+      curCfg = r.cfg;
+      curLast = r.last || curLast;
+      fillModalFromCfg(curCfg);
+      renderPanelStatus();
+      say('✅ ' + r.message, true);
+      if (andRun) {
+        await runCloudBackup('', btn);
+      } else {
+        setTimeout(() => { if ($('cloudBackupModal')) $('cloudBackupModal').style.display = 'none'; }, 400);
       }
     } catch (e) {
-      say('❌ Sao lưu đám mây thất bại: ' + (e && e.message ? e.message : e), false);
+      say('❌ Lỗi lưu cấu hình: ' + e.message, false);
+    } finally {
+      btn.disabled = false; btn.textContent = oldTxt;
+    }
+  }
+
+  async function runCloudBackup(provider, btn) {
+    if (!isAdminActive()) return say('Chỉ Admin mới có quyền chạy sao lưu đám mây.', false);
+    const oldTxt = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang sao lưu...'; }
+    say('⏳ Đang trích xuất D1 và đẩy lên ' + (provider || 'tất cả đích đám mây') + '...', true);
+    try {
+      const inc = $('dbExpIncludeLogs') && $('dbExpIncludeLogs').checked ? '1' : '0';
+      const r = await apiFetch('POST', 'cloud_backup_run', {
+        user: loggedUser,
+        token: loggedToken,
+        provider: provider || '',
+        trigger: 'manual',
+        include_logs: inc,
+      });
+      if (r && r.last) curLast = r.last;
+      renderPanelStatus();
+      if (!r || !r.success) {
+        say('⚠️ ' + ((r && r.message) || 'Sao lưu thất bại.'), false);
+      } else {
+        say((r.allOk ? '✅ ' : '⚠️ ') + r.message, !!r.allOk);
+      }
+    } catch (e) {
+      say('❌ Lỗi kết nối khi sao lưu: ' + e.message, false);
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = oldTxt; }
     }
   }
 
-  function openCfg() {
-    const c = loadCfg();
-    if ($('cbGdriveUrl')) $('cbGdriveUrl').value = c.gdriveUrl || '';
-    if ($('cbOnedriveFolder')) $('cbOnedriveFolder').value = c.onedriveFolder || 'KhoaCapCuu_Backup';
-    if ($('cbOnedriveToken')) $('cbOnedriveToken').value = c.onedriveToken || '';
-    if ($('cbWebdavUrl')) $('cbWebdavUrl').value = c.webdavUrl || '';
-    if ($('cbWebdavUser')) $('cbWebdavUser').value = c.webdavUser || '';
-    if ($('cbWebdavPass')) $('cbWebdavPass').value = c.webdavPass || '';
+  async function openCfg() {
+    if (!isAdminActive()) return say('Chỉ Admin mới cấu hình được sao lưu tự động.', false);
+    if ($('cbModalMsg')) $('cbModalMsg').textContent = '';
     if ($('cloudBackupModal')) $('cloudBackupModal').style.display = 'flex';
+    await loadCloudBackupCfg();
+    if (curCfg) fillModalFromCfg(curCfg);
   }
 
   $('btnCloudBackupCfg')?.addEventListener('click', openCfg);
   $('cbBtnCancel')?.addEventListener('click', () => { if ($('cloudBackupModal')) $('cloudBackupModal').style.display = 'none'; });
-  $('cbBtnSave')?.addEventListener('click', () => {
-    saveCfg({
-      gdriveUrl: ($('cbGdriveUrl')?.value || '').trim(),
-      onedriveFolder: ($('cbOnedriveFolder')?.value || 'KhoaCapCuu_Backup').trim(),
-      onedriveToken: ($('cbOnedriveToken')?.value || '').trim(),
-      webdavUrl: ($('cbWebdavUrl')?.value || '').trim(),
-      webdavUser: ($('cbWebdavUser')?.value || '').trim(),
-      webdavPass: ($('cbWebdavPass')?.value || '').trim(),
-    });
-    if ($('cloudBackupModal')) $('cloudBackupModal').style.display = 'none';
-    syncStatusLabel();
-    say('✅ Đã lưu cấu hình sao lưu đám mây.', true);
+  $('cbBtnTopX')?.addEventListener('click', () => { if ($('cloudBackupModal')) $('cloudBackupModal').style.display = 'none'; });
+  $('cloudBackupModal')?.addEventListener('click', (e) => { if (e.target.id === 'cloudBackupModal') $('cloudBackupModal').style.display = 'none'; });
+  $('cbBtnSave')?.addEventListener('click', () => saveCloudCfg(false));
+  $('cbBtnSaveRun')?.addEventListener('click', () => saveCloudCfg(true));
+  $('btnCloudBackupRunAll')?.addEventListener('click', function () { runCloudBackup('', this); });
+  $('btnCloudBackupGdrive')?.addEventListener('click', function () { runCloudBackup('gdrive', this); });
+  $('btnCloudBackupOnedrive')?.addEventListener('click', function () { runCloudBackup('onedrive', this); });
+  $('btnCloudBackupWebdav')?.addEventListener('click', function () { runCloudBackup('webdav', this); });
+  $('btnCloudBackupWebhook')?.addEventListener('click', function () { runCloudBackup('webhook', this); });
+  $('cbBtnCopyCron')?.addEventListener('click', async function () {
+    const txt = '[triggers]\ncrons = ["0 * * * *"]';
+    try { await navigator.clipboard.writeText(txt); this.textContent = '✓ Đã chép'; setTimeout(() => { this.textContent = '📋 Chép Cron'; }, 1500); } catch (e) { prompt('Sao chép đoạn sau vào worker/wrangler.toml:', txt); }
   });
-  $('btnCloudBackupGdrive')?.addEventListener('click', function () { pushToProvider('gdrive', this); });
-  $('btnCloudBackupOnedrive')?.addEventListener('click', function () { pushToProvider('onedrive', this); });
-  $('btnCloudBackupWebdav')?.addEventListener('click', function () { pushToProvider('webdav', this); });
-  syncStatusLabel();
+
+  // Kiểm tra tự động nhẹ nếu Admin mở web & bật browserAutoBackup
+  setTimeout(() => { if (isAdminActive()) loadCloudBackupCfg(); }, 3500);
 })();
 </script>
 
