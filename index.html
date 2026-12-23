@@ -104,6 +104,7 @@
         body.nq-xuat_thang #btnShowExportMonth, body.nq-xuat_thang #mvBtnPrint, body.nq-xuat_thang #mvBtnExcel { display:none !important; }
         body.nq-bao_cao #btnShowBaoCao, body.nq-bao_cao #btnShowGbReport, body.nq-bao_cao #btnShowGbReportInline { display:none !important; }
         body.nq-xem_bb_hop.nq-bb_hop #btnShowBienBanHop, body.guest #btnShowBienBanHop { display:none !important; }
+        body.nq-dashboard #btnShowDashboard, body.guest #btnShowDashboard { display:none !important; }
         body.nq-doi_truc.nq-duyet_doi_truc #btnLtSwap, body.nq-doi_truc.nq-duyet_doi_truc #xlSwapOpenBtn { display:none !important; }
         body.nq-nhat_ky #btnShowNhatKy, body.guest #btnShowNhatKy { display:none !important; }
         body.nq-giay_phep.nq-phep #btnGiayPhep, body.guest #btnGiayPhep { display:none !important; }
@@ -170,6 +171,7 @@
         body.ft-off-tool_bc_benh #btnShowBaoCaoBenh { display:none !important; }
         body.ft-off-tool_thu_chi #btnShowThuChi { display:none !important; }
         body.ft-off-tool_bb_hop #btnShowBienBanHop { display:none !important; }
+        body.ft-off-tool_dashboard #btnShowDashboard { display:none !important; }
         body.ft-off-tool_cong_cu_dd .tool-cc { display:none !important; }
         body.ft-off-tool_cc_tracuu #btnCcTraCuu { display:none !important; }
         body.ft-off-tool_cc_congcu #btnCcCongCu { display:none !important; }
@@ -880,6 +882,7 @@
     <div class="tools-bar collapsed" id="toolsBar" role="menu" aria-label="Menu công cụ">
         <div class="tools-dropup-head"><span>🛠️ Công cụ</span><span class="tools-dropup-acts"><button type="button" class="tools-sort-btn" id="btnSortToolsMenu" title="Kéo thả sắp xếp thứ tự các nút trong menu">⇄ Sắp xếp</button><button type="button" class="tools-dropup-close" id="btnCloseToolsMenu" title="Đóng menu">✕</button></span></div>
         <div class="tools-sort-hint" id="toolsSortHint"><span>⠿ Kéo thả các nút để đổi thứ tự</span><button type="button" id="btnResetToolsOrder" style="border:1px solid #93c5fd; background:#fff; color:#1d4ed8; border-radius:5px; padding:1px 7px; font-size:.68rem; font-weight:800; cursor:pointer;">↺ Mặc định</button></div>
+        <button class="btn-tool" id="btnShowDashboard" type="button" style="color:#1e3a8a; background:#dbeafe; border-color:#60a5fa; font-weight:900;" title="Dashboard tổng quan 1 màn hình trong ngày cho Trưởng khoa &amp; ĐDHC">📊 Dashboard tổng quan</button>
         <button class="btn-tool tool-qk" id="btnToggleBulk" type="button" title="Hiện/ẩn thanh chấm nhanh">⚡ Chấm nhanh</button>
         <button class="btn-tool" id="btnThongBao" type="button" style="display:none; color:#b45309; background:#fffbeb; border-color:#fde68a;" title="Phát thông báo chạy trên màn hình">📢 Thông báo</button>
         <button class="btn-tool tool-lt" id="btnShowLichTruc" type="button">📅 Lịch Trực</button>
@@ -1225,6 +1228,7 @@
                 <div style="border-top:1px dashed #e9d5ff; padding-top:4px; margin-bottom:5px;">
                     <b style="color:#0f766e; display:block; margin-bottom:2px;">Chuyên môn &amp; Quản trị ủy quyền:</b>
                     <div style="display:flex; flex-wrap:wrap; gap:3px 7px;">
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="dashboard"> 📊 Dashboard tổng quan</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="bao_cao_benh"> 🦠 BC Bệnh (TT 54)</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="xem_thu_chi"> 💰 Xem Thu chi</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="thu_chi"> 💰 Sửa Thu chi</label>
@@ -1633,6 +1637,7 @@
             </div>
             <div class="ba-cfg-row ba-cfg-perms" style="border-top:1px dashed #99f6e4; padding-top:4px;">
                 <span style="font-weight:800; color:#0f766e;">Chuyên môn &amp; Quản trị:</span>
+                <label><input type="checkbox" class="ba-q" data-q="dashboard"> 📊 Dashboard tổng quan</label>
                 <label><input type="checkbox" class="ba-q" data-q="bao_cao_benh"> 🦠 BC Bệnh (TT 54)</label>
                 <label><input type="checkbox" class="ba-q" data-q="xem_thu_chi"> 💰 Xem Thu chi</label>
                 <label><input type="checkbox" class="ba-q" data-q="thu_chi"> 💰 Sửa Thu chi</label>
@@ -2962,6 +2967,7 @@ const UI_FEATURE_GROUPS = [
     {
         title: 'Menu 🛠️ Công cụ (dưới cùng)',
         items: [
+            ['tool_dashboard', '📊 Dashboard tổng quan (TK &amp; ĐDHC)'],
             ['tool_bc_canhan', '✍️ Báo công cá nhân (TK được gán)'],
             ['tool_qr_bc',     '📱 QR Báo công hàng ngày'],
             ['tool_lich_truc', '📅 Lịch trực'],
@@ -2989,6 +2995,7 @@ const UI_FEATURE_GROUPS = [
 const ALL_UI_FEATURE_KEYS = UI_FEATURE_GROUPS.flatMap(g => g.items.map(it => it[0]));
 // Các nút gắn với quyền riêng: luôn hiển thị đối với tài khoản được cấp quyền tương ứng (và Admin), kể cả khi tắt công tắc chung
 const UI_FEATURE_PERM = {
+    tool_dashboard:  'dashboard',
     tool_may_moc:    'may_moc',
     tool_bc_benh:    'bao_cao_benh',
     tool_thu_chi:    'thu_chi_any',
@@ -3006,7 +3013,7 @@ const ALL_QUYEN_BASIC_KEYS = [
     'nhat_ky', 'giay_phep', 'cong_cu_dd',
 ];
 const ALL_QUYEN_DELEGATE_KEYS = [
-    'bao_cao_benh', 'xem_thu_chi', 'thu_chi', 'xem_bb_hop', 'bb_hop', 'duyet_doi_truc',
+    'dashboard', 'bao_cao_benh', 'xem_thu_chi', 'thu_chi', 'xem_bb_hop', 'bb_hop', 'duyet_doi_truc',
     'phan_giuong', 'may_moc', 'thong_bao',
     'phep', 'nhan_vien', 'danh_muc', 'cai_dat', 'sao_luu',
 ];
@@ -3023,6 +3030,7 @@ function uiFeatureGranted(k) {
     return !!(window.myQuyen && window.myQuyen[p]);
 }
 const PINNABLE_TOOLS = [
+    { id: 'btnShowDashboard',       label: '📊 Dashboard',        bg: '#dbeafe', fg: '#1e3a8a', bd: '#60a5fa', perm: 'dashboard',    ft: 'tool_dashboard', auth: true },
     { id: 'btnShowLichTruc',        label: '📅 Lịch trực',        bg: '#fdf4ff', fg: '#a21caf', bd: '#f0abfc', perm: 'lich_truc',    ft: 'tool_lich_truc' },
     { id: 'btnHeaderXepLich',       label: '🗓️ Xếp lịch trực',    bg: '#f5f3ff', fg: '#6d28d9', bd: '#ddd6fe', perm: '__xeplich__',  ft: 'hdr_xep_lich',   auth: true },
     { id: 'btnShowThietBi',         label: '🩺 Máy móc & VS',     bg: '#e0f2fe', fg: '#0369a1', bd: '#7dd3fc', perm: 'may_moc_any',  ft: 'tool_may_moc' },
@@ -3072,8 +3080,60 @@ let pinnedToolsKhoa = normalizePinList(loadJsonArr('pinned_tools'));
 let mainToolsKhoa = normalizePinList(loadJsonArr('main_tools'));
 let toolsOrderKhoa = normalizePinList(loadJsonArr('tools_order_d1'));
 
+// ===== LƯU VỊ TRÍ SẮP XẾP NÚT CHỨC NĂNG RIÊNG THEO TỪNG TÀI KHOẢN (ĐỒNG BỘ CLOUDFLARE D1) =====
+function uiOrderStorageKey(u) {
+    const s = String(u || (typeof loggedUser !== 'undefined' ? loggedUser : '') || '').trim().toLowerCase();
+    return s ? ('ui_order_u_' + s) : 'ui_order_guest';
+}
+function loadLocalUiOrder(u) {
+    try {
+        const raw = JSON.parse(localStorage.getItem(uiOrderStorageKey(u)) || '{}');
+        if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+            return {
+                tools: normalizePinList(raw.tools),
+                main: normalizePinList(raw.main),
+                foot: normalizePinList(raw.foot),
+            };
+        }
+    } catch (e) {}
+    return { tools: [], main: [], foot: [] };
+}
+window.myUiOrder = loadLocalUiOrder();
+function setMyUiOrder(obj, u) {
+    const o = (obj && typeof obj === 'object') ? obj : {};
+    window.myUiOrder = {
+        tools: normalizePinList(o.tools),
+        main: normalizePinList(o.main),
+        foot: normalizePinList(o.foot),
+    };
+    try { localStorage.setItem(uiOrderStorageKey(u), JSON.stringify(window.myUiOrder)); } catch (e) {}
+}
+function persistMyUiOrder(kind, ids) {
+    const normIds = normalizePinList(ids);
+    if (!window.myUiOrder || typeof window.myUiOrder !== 'object') window.myUiOrder = { tools: [], main: [], foot: [] };
+    window.myUiOrder[kind] = normIds;
+    try { localStorage.setItem(uiOrderStorageKey(), JSON.stringify(window.myUiOrder)); } catch (e) {}
+    if (isLoggedIn()) {
+        apiFetch('POST', 'ui_order_save', {
+            user: loggedUser,
+            token: loggedToken,
+            kind,
+            order: JSON.stringify(normIds),
+        }).then((r) => {
+            if (r && r.success && r.uiOrder) setMyUiOrder(r.uiOrder, loggedUser);
+        }).catch(() => {});
+    }
+}
+function getMyOrderPref(orderKey) {
+    const o = window.myUiOrder || {};
+    if (orderKey === 'pinned_tools_order_v1' || orderKey === 'foot') return Array.isArray(o.foot) ? o.foot : [];
+    if (orderKey === 'main_tools_order_v1' || orderKey === 'main') return Array.isArray(o.main) ? o.main : [];
+    if (orderKey === 'tools_order_v1' || orderKey === 'tools') return Array.isArray(o.tools) ? o.tools : [];
+    return [];
+}
+
 function applyCustomOrder(ids, orderKey) {
-    const pref = normalizePinList(loadJsonArr(orderKey));
+    const pref = normalizePinList(getMyOrderPref(orderKey));
     if (!pref.length) return ids.slice();
     const pos = new Map();
     pref.forEach((id, i) => pos.set(id, i));
@@ -3234,11 +3294,14 @@ function makeSortableContainer(container, opts) {
 
 // Áp dụng thứ tự cho Menu Công cụ (#toolsBar)
 const DEFAULT_TOOLS_ORDER = [...document.querySelectorAll('#toolsBar > .btn-tool')].map(el => el.id).filter(Boolean);
-function applyToolsBarOrder(orderList) {
+function applyToolsBarOrder(orderList, forceOverride) {
     const bar = document.getElementById('toolsBar'); if (!bar) return;
-    const saved = Array.isArray(orderList) && orderList.length
+    const userPref = normalizePinList(getMyOrderPref('tools'));
+    const saved = (forceOverride && Array.isArray(orderList) && orderList.length)
         ? normalizePinList(orderList)
-        : (loadJsonArr('tools_order_v1').length ? normalizePinList(loadJsonArr('tools_order_v1')) : toolsOrderKhoa);
+        : (userPref.length
+            ? userPref
+            : (Array.isArray(orderList) && orderList.length ? normalizePinList(orderList) : toolsOrderKhoa));
     const ordered = saved.length ? saved : DEFAULT_TOOLS_ORDER;
     const map = {};
     [...bar.querySelectorAll(':scope > .btn-tool')].forEach(el => { if (el.id) map[el.id] = el; });
@@ -3259,24 +3322,18 @@ document.getElementById('mainQuickToolsBar')?.addEventListener('click', handlePi
 makeSortableContainer(document.getElementById('pinnedToolsBar'), {
     itemSelector: '.pinned-tool-btn',
     getId: (el) => el.dataset.pinTarget || '',
-    onReorder: (ids) => {
-        try { localStorage.setItem('pinned_tools_order_v1', JSON.stringify(ids)); } catch (e) {}
-    },
+    onReorder: (ids) => { persistMyUiOrder('foot', ids); },
 });
 makeSortableContainer(document.getElementById('mainQuickToolsBar'), {
     itemSelector: '.pinned-tool-btn',
     getId: (el) => el.dataset.pinTarget || '',
-    onReorder: (ids) => {
-        try { localStorage.setItem('main_tools_order_v1', JSON.stringify(ids)); } catch (e) {}
-    },
+    onReorder: (ids) => { persistMyUiOrder('main', ids); },
 });
 makeSortableContainer(document.getElementById('toolsBar'), {
     itemSelector: '.btn-tool',
     instant: () => !!document.getElementById('toolsBar')?.classList.contains('sorting'),
     getId: (el) => el.id || '',
-    onReorder: (ids) => {
-        try { localStorage.setItem('tools_order_v1', JSON.stringify(ids)); } catch (e) {}
-    },
+    onReorder: (ids) => { persistMyUiOrder('tools', ids); },
 });
 document.getElementById('btnSortToolsMenu')?.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -3289,8 +3346,12 @@ document.getElementById('btnSortToolsMenu')?.addEventListener('click', (e) => {
 });
 document.getElementById('btnResetToolsOrder')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    try { localStorage.removeItem('tools_order_v1'); } catch (ex) {}
-    applyToolsBarOrder(toolsOrderKhoa.length ? toolsOrderKhoa : DEFAULT_TOOLS_ORDER);
+    setMyUiOrder({ tools: [], main: [], foot: [] });
+    if (isLoggedIn()) {
+        apiFetch('POST', 'ui_order_save', { user: loggedUser, token: loggedToken, kind: 'all', reset: '1' }).catch(() => {});
+    }
+    applyToolsBarOrder(toolsOrderKhoa.length ? toolsOrderKhoa : DEFAULT_TOOLS_ORDER, true);
+    renderPinnedToolsBar();
 });
 applyToolsBarOrder();
 
@@ -3457,7 +3518,7 @@ async function applyQuyen() {
     const b = document.body, seq = ++quyenSeq;
     ALL_QUYEN_KEYS.forEach(k => b.classList.remove('nq-' + k));
     b.classList.toggle('nonadmin', isLoggedIn() && !isAdminActive());
-    if (!isLoggedIn()) { window.myQuyen = null; window.myXepLich = ''; window.myNhanVien = ''; localStorage.removeItem('admin_nv'); syncPermButtons(); applyUiFeatures(uiFeaturesKhoa); return; }
+    if (!isLoggedIn()) { window.myQuyen = null; window.myXepLich = ''; window.myNhanVien = ''; localStorage.removeItem('admin_nv'); window.myUiOrder = loadLocalUiOrder(''); syncPermButtons(); applyUiFeatures(uiFeaturesKhoa); applyToolsBarOrder(); renderPinnedToolsBar(); return; }
     let r = null; try { r = await apiFetch('POST', 'my_perms', { user: loggedUser, token: loggedToken }); } catch (e) {}
     if (seq !== quyenSeq || !r || !r.success) return;
     // Phiên đã hết hạn / đổi SECRET / tài khoản bị đổi mật khẩu -> tự đăng xuất gọn, tránh hiện nhầm Admin rồi báo lỗi quyền
@@ -3480,12 +3541,15 @@ async function applyQuyen() {
     window.myXepLich = String(r.xepLich || '').trim();
     window.myNhanVien = String(r.nhanVien || '').trim();
     if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv');
+    if (r.uiOrder && typeof r.uiOrder === 'object') setMyUiOrder(r.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
     b.classList.toggle('nonadmin', loggedRole !== 'admin');
     if (loggedRole !== 'admin') {
         ALL_QUYEN_KEYS.forEach(k => { if (r.quyen && !r.quyen[k]) b.classList.add('nq-' + k); });
     }
     if (roleChanged) checkLoginUI(true); else syncPermButtons();
     applyUiFeatures(uiFeaturesKhoa);
+    applyToolsBarOrder();
+    renderPinnedToolsBar();
 }
 setTimeout(applyQuyen, 0);
 
@@ -3522,7 +3586,7 @@ document.getElementById('btnDoLogin')?.addEventListener('click', async function(
         let res = await apiFetch('POST', 'login', { user: u, pass: p });
         if(res.success) {
             loggedUser = res.user; loggedToken = res.token; loggedRole = (String(res.role || '').toLowerCase() === 'admin') ? 'admin' : 'nhanvien'; window.myQuyen = res.quyen || null; window.myNhanVien = String(res.nhanVien || '').trim();
-            localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv');
+            localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
             checkLoginUI(); document.getElementById('loginModal').style.display = 'none';
             if (ngayInput.value) loadDay(ngayInput.value);
             if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox();
@@ -3553,7 +3617,7 @@ document.getElementById('btnDoKey')?.addEventListener('click', async function() 
         const res = await apiFetch('POST', 'redeem_key', { key: key, user: u, pass: p });
         if (res.success) {
             loggedUser = res.user; loggedToken = res.token; loggedRole = (String(res.role || '').toLowerCase() === 'admin') ? 'admin' : 'nhanvien'; window.myQuyen = res.quyen || null; window.myNhanVien = String(res.nhanVien || '').trim();
-            localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv');
+            localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
             checkLoginUI(); document.getElementById('keyModal').style.display = 'none';
             if (ngayInput.value) loadDay(ngayInput.value);
             if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox();
@@ -4161,7 +4225,7 @@ function getDeviceId() {
 }
 function logHistory(action, params, out) {
     try {
-        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts', 'tb_list', 'xl_get', 'xl_swap_list', 'inbox', 'qr_bc_info', 'bb_hop_list', 'bb_hop_get', 'bb_hop_auto', 'bb_hop_year_td']);
+        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts', 'tb_list', 'xl_get', 'xl_swap_list', 'inbox', 'qr_bc_info', 'bb_hop_list', 'bb_hop_get', 'bb_hop_auto', 'bb_hop_year_td', 'dept_dashboard', 'ui_order_save']);
         if (readOnly.has(action) || params.tb || (action === 'pc' && params.op === 'list') || (action === 'phep' && params.op !== 'save')) return;
         const isLoginAct = action === 'login' || action === 'redeem_key';
         const authUser = isLoginAct ? ((out && out.user) || params.user || '') : (isLoggedIn() ? loggedUser : '');
@@ -12529,7 +12593,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         ['nhat_ky', '📜 Nhật ký'], ['giay_phep', '📝 Giấy phép'], ['cong_cu_dd', '🧮 Tính toán·Tra cứu'],
     ];
     const QUYEN_ADMIN = [
-        ['bao_cao_benh', '🦠 BC Bệnh (TT 54)'], ['xem_thu_chi', '💰 Xem Thu chi'], ['thu_chi', '💰 Sửa Thu chi'],
+        ['dashboard', '📊 Dashboard tổng quan'], ['bao_cao_benh', '🦠 BC Bệnh (TT 54)'], ['xem_thu_chi', '💰 Xem Thu chi'], ['thu_chi', '💰 Sửa Thu chi'],
         ['xem_bb_hop', '📑 Xem BB họp'], ['bb_hop', '📑 Lập/Sửa BB họp'], ['duyet_doi_truc', '✅ Duyệt đổi trực'],
         ['phan_giuong', '🛏️ Sửa P.giường'], ['may_moc', '🩺 QL Máy móc'],
         ['thong_bao', '📢 Thông báo'], ['phep', '🏖️ Phép năm/Duyệt'], ['nhan_vien', '👥 Nhân viên'],
@@ -20533,6 +20597,7 @@ window.makeQrImgSrc = function (text, pxSize) {
     bbhYearTdModal: 'ytdBtnClose',
     qrBcModal: 'qbcBtnClose',
     inboxModal: 'ibxBtnClose',
+    dashboardModal: 'dashBtnClose',
     nhatKyModal: 'btnNkClose',
     exportMonthModal: 'btnExportMonthCancel',
     tbModal: 'tbClose',
@@ -24625,6 +24690,310 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 
   setTimeout(() => refreshInbox(false), 1200);
   setInterval(() => { if (!document.hidden && isLoggedIn()) refreshInbox(false); }, 60000);
+})();
+</script>
+
+
+<style id="dashboardStyle">
+#dashboardModal { padding: 8px; }
+#dashboardModal .dash-shell { max-width: 1120px; width: 97vw; height: 94vh; max-height: 94vh; padding: 0; overflow: hidden; display: flex; flex-direction: column; border-radius: 14px; background: #f1f5f9; }
+.dash-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 14px; background: linear-gradient(135deg, #1e3a8a, #0369a1); color: #fff; flex-shrink: 0; }
+.dash-top h3 { margin: 0; font-size: .98rem; color: #fff; display: flex; align-items: center; gap: 6px; text-align: left; }
+.dash-top-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dash-top input[type="date"] { border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.15); color: #fff; border-radius: 7px; padding: 4px 8px; font-size: 13px !important; font-weight: 800; }
+.dash-top input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); }
+.dash-btn { border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.16); color: #fff; border-radius: 7px; padding: 5px 10px; font-size: .76rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.dash-btn:hover { background: rgba(255,255,255,.28); }
+.dash-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 11px; }
+.dash-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+.dash-kpi { background: #fff; border: 1.5px solid #e2e8f0; border-radius: 11px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; cursor: pointer; transition: all .13s; box-shadow: 0 1px 3px rgba(15,23,42,.05); }
+.dash-kpi:hover { transform: translateY(-1px); border-color: #60a5fa; box-shadow: 0 4px 10px rgba(37,99,235,.12); }
+.dash-kpi.warn { border-color: #fcd34d; background: #fffbeb; }
+.dash-kpi.alert { border-color: #fca5a5; background: #fef2f2; }
+.dash-kpi.ok { border-color: #86efac; background: #f0fdf4; }
+.dash-kpi-lbl { font-size: .73rem; font-weight: 800; color: #475569; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.dash-kpi-val { font-size: 1.38rem; font-weight: 900; color: #0f172a; line-height: 1.15; }
+.dash-kpi-sub { font-size: .71rem; color: #64748b; font-weight: 600; line-height: 1.35; }
+.dash-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.dash-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 11px; padding: 11px 13px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
+.dash-card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; padding-bottom: 7px; }
+.dash-card-h h4 { margin: 0; font-size: .88rem; color: #1e3a8a; font-weight: 900; display: flex; align-items: center; gap: 5px; }
+.dash-jump { border: 1px solid #93c5fd; background: #eff6ff; color: #1d4ed8; border-radius: 7px; padding: 3px 9px; font-size: .72rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.dash-jump:hover { background: #dbeafe; }
+.dash-bar-track { height: 10px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.dash-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2563eb, #0ea5e9); transition: width .3s; }
+.dash-bar-fill.high { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+.dash-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.dash-chip { font-size: .72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; }
+.dash-chip.red { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+.dash-chip.amb { background: #fffbeb; border-color: #fcd34d; color: #b45309; }
+.dash-chip.grn { background: #f0fdf4; border-color: #86efac; color: #15803d; }
+.dash-chip.blu { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+.dash-list { display: flex; flex-direction: column; gap: 5px; max-height: 210px; overflow-y: auto; }
+.dash-li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; border-radius: 7px; background: #f8fafc; border: 1px solid #e2e8f0; font-size: .76rem; color: #1e293b; }
+.dash-li.red { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+.dash-li.amb { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.dash-empty { padding: 12px; text-align: center; color: #15803d; background: #f0fdf4; border: 1px dashed #86efac; border-radius: 8px; font-size: .77rem; font-weight: 700; }
+@media (max-width: 860px) {
+  .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  #dashboardModal { padding: 0; }
+  #dashboardModal .dash-shell { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+}
+</style>
+
+<div id="dashboardModal" class="print-modal-overlay" style="display:none; z-index:359;">
+  <div class="print-modal dash-shell">
+    <div class="dash-top">
+      <h3>📊 Dashboard tổng quan khoa <span id="dashMetaTime" style="font-size:.73rem; font-weight:600; opacity:.9;"></span></h3>
+      <div class="dash-top-acts">
+        <input type="date" id="dashDate" data-native-date="1" title="Chọn ngày xem tổng quan">
+        <button type="button" id="dashBtnReload" class="dash-btn" title="Tải lại toàn bộ chỉ số từ Cloudflare D1">🔄 Làm mới</button>
+        <button type="button" id="dashBtnClose" class="dash-btn" style="background:rgba(0,0,0,.22);">✖ Đóng</button>
+      </div>
+    </div>
+    <div id="dashBody" class="dash-body">
+      <div style="padding:36px; text-align:center; color:#1e40af; font-weight:800;">⏳ Đang tổng hợp chỉ số điều hành khoa từ Cloudflare D1...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================= DASHBOARD TỔNG QUAN 1 MÀN HÌNH (TRƯỞNG KHOA & ĐDHC · CLOUDFLARE D1) =================
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const dmy = (s) => (s && s.length === 10 ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : (s || ''));
+  const dm = (s) => (s && s.length === 10 ? `${s.slice(8, 10)}/${s.slice(5, 7)}` : (s || ''));
+  const money = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
+
+  function closeDash() {
+    if ($('dashboardModal')) $('dashboardModal').style.display = 'none';
+  }
+
+  function jumpTo(action) {
+    closeDash();
+    if (action === 'att') {
+      const dt = $('dashDate')?.value;
+      if (dt && ngayInput && ngayInput.value !== dt && typeof loadDay === 'function') {
+        ngayInput.value = dt;
+        if (typeof updateDateDisplay === 'function') updateDateDisplay(dt);
+        loadDay(dt);
+      }
+      return;
+    }
+    if (action === 'gb') {
+      const p = $('gbPanel');
+      if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      return;
+    }
+    if (action === 'phep') { $('btnGiayPhep')?.click(); return; }
+    if (action === 'swap') { if (typeof window.openXlSwapModal === 'function') window.openXlSwapModal({ tab: 'list' }); return; }
+    if (action === 'bcb') { $('btnShowBaoCaoBenh')?.click(); return; }
+    if (action === 'tb') { $('btnShowThietBi')?.click(); return; }
+    if (action === 'tc') { $('btnShowThuChi')?.click(); return; }
+    if (action === 'bbh') { $('btnShowBienBanHop')?.click(); return; }
+  }
+
+  function renderDashboard(d) {
+    const body = $('dashBody'); if (!body) return;
+    if ($('dashMetaTime')) $('dashMetaTime').textContent = `· ${dmy(d.ngay)} (cập nhật ${d.nowTime})`;
+
+    const att = d.attendance || {};
+    const ac = att.counts || {};
+    const gb = d.giaoban || {};
+    const app = d.approvals || {};
+    const eq = d.equipment;
+    const bcb = d.bcb;
+    const fund = d.fund;
+    const min = d.minute;
+
+    const totalPendingApprovals = (app.pendingLeavesCount || 0) + (app.pendingSwapsCount || 0) + ((fund && fund.pendingHandovers && fund.pendingHandovers.length) || 0);
+    const eqIssues = eq ? ((eq.brokenCount || 0) + (eq.openRepairCount || 0) + (eq.vsOverdueCount || 0)) : 0;
+
+    const kpi1Cls = ac.unmarked > 0 ? 'warn' : 'ok';
+    const kpi2Cls = !gb.hasData ? 'warn' : (gb.occupancyPct >= 100 ? 'alert' : 'ok');
+    const kpi3Cls = totalPendingApprovals > 0 ? 'alert' : 'ok';
+    const kpi4Cls = (bcb && bcb.overdue24hCount > 0) || eqIssues > 0 ? 'alert' : 'ok';
+
+    const kpisHtml = `<div class="dash-kpis">
+      <div class="dash-kpi ${kpi1Cls}" data-dash-jump="att">
+        <div class="dash-kpi-lbl"><span>👥 Quân số báo công</span><span>${ac.unmarked > 0 ? '⚠️' : '✅'}</span></div>
+        <div class="dash-kpi-val">${ac.marked || 0} / ${ac.total || 0}</div>
+        <div class="dash-kpi-sub">${ac.unmarked > 0 ? `<b style="color:#b45309;">Còn ${ac.unmarked} người chưa báo</b>` : 'Đã chấm đủ 100% quân số'} · Trực: <b>${ac.truc || 0}</b> · QR/CN: <b>${att.qrSelfCount || 0}</b></div>
+      </div>
+
+      <div class="dash-kpi ${kpi2Cls}" data-dash-jump="gb">
+        <div class="dash-kpi-lbl"><span>🛏️ Công suất giường</span><span>${gb.hasData ? (gb.occupancyPct + '%') : 'Chưa gửi'}</span></div>
+        <div class="dash-kpi-val">${gb.hasData ? `${gb.hien_dien} / ${gb.totalBeds}` : '—'}</div>
+        <div class="dash-kpi-sub">${gb.hasData ? `Vào: <b>+${gb.tong_nhap}</b> · Ra: <b>-${gb.tong_ra}</b> · CS I: <b style="color:#dc2626;">${gb.cs1}</b>` : 'Chưa có báo cáo giao ban ngày này'}</div>
+      </div>
+
+      <div class="dash-kpi ${kpi3Cls}" data-dash-jump="${app.pendingLeavesCount ? 'phep' : (app.pendingSwapsCount ? 'swap' : 'tc')}">
+        <div class="dash-kpi-lbl"><span>⏳ Chờ duyệt / Xác nhận</span><span>${totalPendingApprovals > 0 ? '🔔' : '✅'}</span></div>
+        <div class="dash-kpi-val">${totalPendingApprovals}</div>
+        <div class="dash-kpi-sub">Phép: <b>${app.pendingLeavesCount || 0}</b> · Đổi trực: <b>${app.pendingSwapsCount || 0}</b>${fund ? ` · Quỹ: <b>${fund.pendingHandovers.length}</b>` : ''}</div>
+      </div>
+
+      <div class="dash-kpi ${kpi4Cls}" data-dash-jump="${bcb && bcb.unsentCount > 0 ? 'bcb' : 'tb'}">
+        <div class="dash-kpi-lbl"><span>🚨 Cảnh báo chuyên môn</span><span>${(bcb && bcb.overdue24hCount > 0) || eqIssues > 0 ? '🚨' : '✅'}</span></div>
+        <div class="dash-kpi-val">${(bcb ? bcb.unsentCount : 0) + eqIssues}</div>
+        <div class="dash-kpi-sub">${bcb ? `TT 54 chưa gửi: <b>${bcb.unsentCount}</b>${bcb.overdue24hCount ? ` (<span style="color:#dc2626;">${bcb.overdue24hCount} quá 24h</span>)` : ''}` : ''}${bcb && eq ? ' · ' : ''}${eq ? `Máy lỗi/quá VS: <b>${eqIssues}</b>` : ''}</div>
+      </div>
+    </div>`;
+
+    const attCard = `<div class="dash-card">
+      <div class="dash-card-h">
+        <h4>👥 Quân số &amp; Báo công ngày ${dmy(d.ngay)}</h4>
+        <button type="button" class="dash-jump" data-dash-jump="att">✍️ Mở bảng công</button>
+      </div>
+      <div class="dash-chips">
+        <span class="dash-chip blu">Đi làm: ${ac.lam || 0}</span>
+        <span class="dash-chip grn">Trực: ${ac.truc || 0}</span>
+        <span class="dash-chip">Nghỉ bù: ${ac.bu || 0}</span>
+        <span class="dash-chip amb">Phép: ${ac.phep || 0}</span>
+        ${ac.benh ? `<span class="dash-chip red">Bệnh: ${ac.benh}</span>` : ''}
+        ${ac.hoc ? `<span class="dash-chip">Đi học: ${ac.hoc}</span>` : ''}
+        ${ac.vang ? `<span class="dash-chip red">Vắng khác: ${ac.vang}</span>` : ''}
+      </div>
+      ${att.unmarkedList && att.unmarkedList.length
+        ? `<div style="font-size:.76rem; font-weight:800; color:#b45309;">⚠️ Chưa báo công (${ac.unmarked} người):</div>
+           <div class="dash-chips">${att.unmarkedList.map((u) => `<span class="dash-chip amb">${esc(u.ten)}${u.cd ? ' (' + esc(u.cd) + ')' : ''}</span>`).join('')}</div>`
+        : '<div class="dash-empty">✅ Toàn bộ quân số hôm nay đã được chấm công đầy đủ!</div>'}
+      ${att.dutyList && att.dutyList.length
+        ? `<div style="font-size:.75rem; color:#334155;"><b>🩺 Tua trực hôm nay (${att.dutyList.length}):</b> ${att.dutyList.map((u) => `${esc(u.ten)} (<b>${esc(u.ma)}</b>)`).join(', ')}</div>`
+        : ''}
+    </div>`;
+
+    const pctClamped = Math.min(100, Math.max(0, gb.occupancyPct || 0));
+    const gbCard = `<div class="dash-card">
+      <div class="dash-card-h">
+        <h4>🛏️ Giao ban bệnh nhân &amp; Giường bệnh</h4>
+        <button type="button" class="dash-jump" data-dash-jump="gb">📋 Xem giao ban</button>
+      </div>
+      ${gb.hasData
+        ? `<div>
+            <div style="display:flex; justify-content:space-between; font-size:.77rem; font-weight:800; margin-bottom:4px;">
+              <span>Hiện diện: <b>${gb.hien_dien}/${gb.totalBeds}</b> giường</span>
+              <span style="color:${gb.occupancyPct >= 100 ? '#dc2626' : '#0369a1'};">Công suất ${gb.occupancyPct}%</span>
+            </div>
+            <div class="dash-bar-track"><div class="dash-bar-fill${gb.occupancyPct >= 95 ? ' high' : ''}" style="width:${pctClamped}%;"></div></div>
+          </div>
+          <div class="dash-chips">
+            <span class="dash-chip">Bệnh cũ: ${gb.benh_cu}</span>
+            <span class="dash-chip grn">Vào khoa: +${gb.tong_nhap} (NV ${gb.nhap_vien} · CT ${gb.chuyen_toi})</span>
+            <span class="dash-chip blu">Ra khoa: -${gb.tong_ra} (XV ${gb.xuat_vien}${gb.chuyen_khoa ? ' · CK ' + gb.chuyen_khoa : ''}${gb.chuyen_tuyen ? ' · CTuyến ' + gb.chuyen_tuyen : ''})</span>
+            ${gb.tu_vong ? `<span class="dash-chip red">Tử vong: ${gb.tu_vong}</span>` : ''}
+            ${gb.nang_xin_ve ? `<span class="dash-chip red">Nặng XV: ${gb.nang_xin_ve}</span>` : ''}
+          </div>
+          <div class="dash-chips">
+            <span class="dash-chip red">CS cấp I: ${gb.cs1}</span>
+            <span class="dash-chip amb">CS cấp II: ${gb.cs2}</span>
+            <span class="dash-chip grn">CS cấp III: ${gb.cs3}</span>
+          </div>
+          <div style="font-size:.72rem; color:#64748b;">Gửi bởi: <b>${esc(gb.nguoi_gui || '—')}</b>${gb.thoi_gian ? ' lúc ' + esc(gb.thoi_gian) : ''}</div>`
+        : '<div class="dash-li amb">⚠️ Chưa gửi báo cáo giao ban ngày ' + dmy(d.ngay) + '.</div>'}
+    </div>`;
+
+    const appCard = `<div class="dash-card">
+      <div class="dash-card-h">
+        <h4>📝 Đơn nghỉ phép &amp; Đổi trực chờ duyệt</h4>
+        <div style="display:flex; gap:5px;">
+          <button type="button" class="dash-jump" data-dash-jump="phep">🏖️ Duyệt phép (${app.pendingLeavesCount || 0})</button>
+          <button type="button" class="dash-jump" data-dash-jump="swap">🔄 Duyệt đổi trực (${app.pendingSwapsCount || 0})</button>
+        </div>
+      </div>
+      <div class="dash-list">
+        ${(app.pendingLeaves || []).map((l) => `<div class="dash-li amb"><span>🏖️ <b>${esc(l.ten)}</b> · ${dm(l.tu)} → ${dm(l.den)} (${esc(l.ma)})</span><span style="font-size:.7rem; font-weight:800;">Chờ duyệt</span></div>`).join('')}
+        ${(app.pendingSwaps || []).map((s) => `<div class="dash-li amb"><span>🔄 <b>${esc(s.from)}</b> (${dm(s.ngay_gui)}) ${s.kieu === 'doi_hai_chieu' && s.ngay_doi ? '↔ <b>' + esc(s.to) + '</b> (' + dm(s.ngay_doi) + ')' : '← <b>' + esc(s.to) + '</b> trực thay'}</span><span style="font-size:.7rem; font-weight:800;">Chờ duyệt</span></div>`).join('')}
+        ${(!app.pendingLeavesCount && !app.pendingSwapsCount) ? '<div class="dash-empty">✅ Không có đơn nghỉ phép hay yêu cầu đổi trực nào tồn đọng!</div>' : ''}
+      </div>
+    </div>`;
+
+    const opsRows = [];
+    if (bcb) {
+      if (bcb.unsentCount > 0) {
+        opsRows.push(`<div class="dash-li ${bcb.overdue24hCount ? 'red' : 'amb'}">
+          <span>🦠 <b>Báo cáo bệnh TT 54:</b> <b>${bcb.unsentCount}</b> ca chưa gửi${bcb.overdue24hCount ? ` (🚨 <b>${bcb.overdue24hCount} ca đã quá 24h!</b>)` : ''}</span>
+          <button type="button" class="dash-jump" data-dash-jump="bcb">Mở TT 54</button>
+        </div>`);
+      } else {
+        opsRows.push(`<div class="dash-li"><span>🦠 <b>Báo cáo bệnh TT 54:</b> Đã gửi đủ tất cả hồ sơ</span><span class="dash-chip grn">Ổn</span></div>`);
+      }
+    }
+    if (eq) {
+      opsRows.push(`<div class="dash-li ${eqIssues ? 'red' : ''}">
+        <span>🩺 <b>Máy móc (${eq.total} máy):</b> Hư hỏng <b>${eq.brokenCount}</b> · Bảo trì <b>${eq.maintCount}</b> · Phiếu sửa mở <b>${eq.openRepairCount}</b> · Quá hạn VS <b>${eq.vsOverdueCount}</b>${eq.vsTodayCount ? ' · Cần VS hôm nay <b>' + eq.vsTodayCount + '</b>' : ''}</span>
+        <button type="button" class="dash-jump" data-dash-jump="tb">Mở máy móc</button>
+      </div>`);
+    }
+    if (fund) {
+      opsRows.push(`<div class="dash-li ${fund.pendingHandovers.length ? 'amb' : ''}">
+        <span>💰 <b>Quỹ nội bộ khoa:</b> Tồn sổ <b>${money(fund.balance)}</b>${fund.pendingHandovers.length ? ` · 🔔 <b>${fund.pendingHandovers.length} bàn giao chờ xác nhận</b>` : ''}</span>
+        <button type="button" class="dash-jump" data-dash-jump="tc">Mở Thu chi</button>
+      </div>`);
+    }
+    if (min) {
+      opsRows.push(`<div class="dash-li ${min.exists ? '' : 'amb'}">
+        <span>📑 <b>Biên bản họp tháng ${d.thang.slice(5)}/${d.thang.slice(0, 4)}:</b> ${min.exists ? `Đã lưu (${dmy(min.ngay_hop)})` : 'Chưa lập biên bản thường kỳ tháng này'}</span>
+        <button type="button" class="dash-jump" data-dash-jump="bbh">Mở BB họp</button>
+      </div>`);
+    }
+
+    const opsCard = `<div class="dash-card">
+      <div class="dash-card-h">
+        <h4>🏥 Chuyên môn · Thiết bị · Hành chính khoa</h4>
+      </div>
+      <div class="dash-list">${opsRows.join('') || '<div class="dash-empty">Chưa có mô-đun phụ nào được bật cho tài khoản này.</div>'}</div>
+    </div>`;
+
+    body.innerHTML = kpisHtml + `<div class="dash-grid">${attCard}${gbCard}${appCard}${opsCard}</div>`;
+  }
+
+  async function loadDashboard(targetDate) {
+    const dt = targetDate || $('dashDate')?.value || loadedDay || ngayInput?.value || todayStr();
+    if ($('dashDate')) $('dashDate').value = dt;
+    if ($('dashBody')) $('dashBody').innerHTML = '<div style="padding:36px; text-align:center; color:#1e40af; font-weight:800;">⏳ Đang tải Dashboard tổng quan ngày ' + dmy(dt) + '...</div>';
+    const r = await apiFetch('POST', 'dept_dashboard', { ngay: dt, user: loggedUser || '', token: loggedToken || '' });
+    if (!r || !r.success) {
+      if ($('dashBody')) $('dashBody').innerHTML = '<div style="padding:28px; text-align:center; color:#dc2626; font-weight:800;">⚠️ ' + esc((r && r.message) || 'Không tải được Dashboard tổng quan.') + '</div>';
+      return;
+    }
+    renderDashboard(r);
+  }
+
+  function openDashboardModal() {
+    if (!isLoggedIn()) {
+      const t = $('loginModalTitle'); if (t) t.textContent = '👤 Đăng nhập để mở Dashboard tổng quan';
+      if ($('loginModal')) $('loginModal').style.display = 'flex';
+      return;
+    }
+    if (!hasPerm('dashboard')) {
+      alert('🔒 Tài khoản của bạn chưa được cấp quyền xem Dashboard tổng quan (dành cho Trưởng khoa, ĐDHC & Admin).');
+      return;
+    }
+    $('dashboardModal').style.display = 'flex';
+    loadDashboard(loadedDay || ngayInput?.value || todayStr());
+  }
+
+  window.openDeptDashboard = openDashboardModal;
+  $('btnShowDashboard')?.addEventListener('click', openDashboardModal);
+  $('dashBtnClose')?.addEventListener('click', closeDash);
+  $('dashboardModal')?.addEventListener('click', (e) => { if (e.target.id === 'dashboardModal') closeDash(); });
+  $('dashDate')?.addEventListener('change', () => loadDashboard($('dashDate').value));
+  $('dashBtnReload')?.addEventListener('click', () => loadDashboard($('dashDate').value));
+  $('dashBody')?.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-dash-jump]');
+    if (t) jumpTo(t.dataset.dashJump);
+  });
+
+  function checkDashHash() {
+    if (/^#dashboard\b/i.test(String(location.hash || ''))) openDashboardModal();
+  }
+  window.addEventListener('hashchange', checkDashHash);
+  setTimeout(checkDashHash, 540);
 })();
 </script>
 
