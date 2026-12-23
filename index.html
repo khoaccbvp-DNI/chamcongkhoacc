@@ -20684,7 +20684,7 @@ window.makeQrImgSrc = function (text, pxSize) {
 .bbh-f.span2 { grid-column: span 2; }
 .bbh-f.span4 { grid-column: 1 / -1; }
 .bbh-f input, .bbh-f select, .bbh-f textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 7px; padding: 7px 9px; font-size: 13.5px !important; font-family: inherit; color: #0f172a; background: #fff; }
-.bbh-f input:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
+.bbh-f input:disabled, .bbh-f textarea:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
 .bbh-f textarea { resize: vertical; height: 96px; min-height: 68px; max-height: 240px; overflow-y: auto; line-height: 1.5; font-weight: 500; scrollbar-width: thin; scrollbar-color: #94a3b8 #f1f5f9; -webkit-overflow-scrolling: touch; }
 .bbh-f input:focus, .bbh-f select:focus, .bbh-f textarea:focus { border-color: #2563eb; outline: none; box-shadow: 0 0 0 2px rgba(37,99,235,.12); }
 
@@ -20955,11 +20955,18 @@ window.makeQrImgSrc = function (text, pxSize) {
         <label class="bbh-f">Nội dung kết luận (mỗi dòng là 1 gạch đầu dòng trong biên bản):
           <textarea id="bbhKetLuan" style="height:110px;"></textarea>
         </label>
-        <label class="bbh-f">Nơi nhận (mỗi dòng là 1 mục):
+        <div class="bbh-f">
+          <div class="bbh-so-hdr">
+            <span>Nơi nhận (mỗi dòng là 1 mục):</span>
+            <label class="bbh-sw-lbl" id="bbhShowNoiNhanLbl" title="Tắt nếu không muốn hiện mục Nơi nhận ở cuối biên bản">
+              <input type="checkbox" id="bbhShowNoiNhan" checked>
+              <span id="bbhShowNoiNhanTxt">Đang bật</span>
+            </label>
+          </div>
           <textarea id="bbhNoiNhan" style="height:84px;">Ban Giám đốc (để báo cáo);
 Phòng Kế hoạch tổng hợp (nếu có);
 Lưu: Khoa CC-HSTC-CĐ.</textarea>
-        </label>
+        </div>
         <div class="bbh-final-box">
           <div style="font-size:.8rem; color:#166534; line-height:1.45;">
             <b>✅ Đã điền đủ các phần của Biên bản họp khoa!</b><br>
@@ -21024,6 +21031,13 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
     if ($('bbhSoBb')) $('bbhSoBb').disabled = !on;
     if ($('bbhShowSoBbTxt')) $('bbhShowSoBbTxt').textContent = on ? 'Đang bật' : 'Đang tắt';
     if ($('bbhShowSoBbLbl')) $('bbhShowSoBbLbl').classList.toggle('off', !on);
+  }
+
+  function syncNoiNhanToggleUi() {
+    const on = !!$('bbhShowNoiNhan')?.checked;
+    if ($('bbhNoiNhan')) $('bbhNoiNhan').disabled = !on;
+    if ($('bbhShowNoiNhanTxt')) $('bbhShowNoiNhanTxt').textContent = on ? 'Đang bật' : 'Đang tắt';
+    if ($('bbhShowNoiNhanLbl')) $('bbhShowNoiNhanLbl').classList.toggle('off', !on);
   }
 
   function syncThiDuaVisibilityUi() {
@@ -21342,7 +21356,11 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
         `Thống nhất đánh giá kết quả hoạt động tháng ${m}/${y} và phương hướng, nhiệm vụ tháng ${nm.m}/${nm.y}.`
       );
     }
-    if (d.noiNhan) $('bbhNoiNhan').value = d.noiNhan;
+    if (typeof d.showNoiNhan === 'boolean') {
+      $('bbhShowNoiNhan').checked = d.showNoiNhan;
+      syncNoiNhanToggleUi();
+    }
+    if (d.noiNhan !== undefined) $('bbhNoiNhan').value = d.noiNhan;
     if (Array.isArray(d.thiDua) && d.thiDua.length) {
       st.thiDua = d.thiDua.map((x) => ({
         ten: x.ten || '',
@@ -21376,6 +21394,8 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
     $('bbhIncThiDua').checked = true;
     syncThiDuaVisibilityUi();
     $('bbhKetLuan').value = defaultConclusion(thang);
+    $('bbhShowNoiNhan').checked = true;
+    syncNoiNhanToggleUi();
     $('bbhNoiNhan').value = 'Ban Giám đốc (để báo cáo);\nPhòng Kế hoạch tổng hợp (nếu có);\nLưu: Khoa CC-HSTC-CĐ.';
     st.opinions = [{ nguoi: '', noiDung: '' }, { nguoi: '', noiDung: '' }];
     st.thiDua = [];
@@ -21452,6 +21472,8 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
     $('bbhIncThiDua').checked = d.incThiDua !== false;
     syncThiDuaVisibilityUi();
     $('bbhKetLuan').value = d.ketLuan || defaultConclusion($('bbhThang').value);
+    $('bbhShowNoiNhan').checked = d.showNoiNhan !== false;
+    syncNoiNhanToggleUi();
     $('bbhNoiNhan').value = d.noiNhan || 'Ban Giám đốc (để báo cáo);\nPhòng Kế hoạch tổng hợp (nếu có);\nLưu: Khoa CC-HSTC-CĐ.';
     st.opinions = Array.isArray(d.opinions) && d.opinions.length ? d.opinions.map((x) => ({ nguoi: x.nguoi || '', noiDung: x.noiDung || '' })) : [{ nguoi: '', noiDung: '' }];
     st.thiDua = Array.isArray(d.thiDua) ? d.thiDua.map((x) => ({ ten: x.ten || '', chucdanh: x.chucdanh || '', xepLoai: x.xepLoai || '', diem: x.diem || '', ghiChu: x.ghiChu || '' })) : [];
@@ -21500,6 +21522,7 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
       incThiDua: $('bbhIncThiDua').checked,
       thiDua: st.thiDua.slice(),
       ketLuan: $('bbhKetLuan').value.trim(),
+      showNoiNhan: !!$('bbhShowNoiNhan')?.checked,
       noiNhan: $('bbhNoiNhan').value.trim(),
     };
   }
@@ -21687,10 +21710,10 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
         </tr>
       </table>
 
-      <div class="noi-nhan">
+      ${d.showNoiNhan !== false && nnHtml ? `<div class="noi-nhan">
         <div class="noi-nhan-h">Nơi nhận:</div>
         ${nnHtml}
-      </div>
+      </div>` : ''}
     </div></body></html>`;
   }
 
@@ -21834,6 +21857,7 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
 
   // Bật / tắt Số biên bản
   $('bbhShowSoBb')?.addEventListener('change', syncSoBbToggleUi);
+  $('bbhShowNoiNhan')?.addEventListener('change', syncNoiNhanToggleUi);
 
   $('bbhBtnNew')?.addEventListener('click', () => { say(''); resetNewMinute($('bbhThang')?.value, $('bbhNgayHop')?.value, false); });
   $('bbhBtnBlank')?.addEventListener('click', () => {
