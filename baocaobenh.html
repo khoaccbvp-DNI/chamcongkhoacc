@@ -623,7 +623,7 @@ function doSaveRecConfirmed(d,forceNew){
 
 let bcbCanEdit=true;
 function applyBcbReadOnly(canEd){bcbCanEdit=canEd!==false;document.body.classList.toggle('bcb-ro',!bcbCanEdit);}
-function saveRec(){if(!bcbCanEdit){msg('👁️ Tài khoản trung gian (khoacc) chỉ có quyền xem, không chỉnh sửa được.',1);return}const bad=[...document.querySelectorAll('.dt')].find(e=>T(e.value)&&!pdEl(e));if(bad){bad.focus();msg(bad.classList.contains('dt-birth')?'Ngày/năm sinh không hợp lệ – hãy nhập dd/mm/yyyy (vd 15/03/1990) hoặc chỉ năm sinh (vd 1990).':'Ngày không hợp lệ – hãy nhập dạng dd/mm/yyyy (hoặc gõ liền 150390).',1);return}
+function saveRec(){if(!bcbCanEdit){msg('👁️ Tài khoản trung gian chỉ có quyền xem, không chỉnh sửa được.',1);return}const bad=[...document.querySelectorAll('.dt')].find(e=>T(e.value)&&!pdEl(e));if(bad){bad.focus();msg(bad.classList.contains('dt-birth')?'Ngày/năm sinh không hợp lệ – hãy nhập dd/mm/yyyy (vd 15/03/1990) hoặc chỉ năm sinh (vd 1990).':'Ngày không hợp lệ – hãy nhập dạng dd/mm/yyyy (hoặc gõ liền 150390).',1);return}
  const d=getData();if(!d.hoten.trim()){msg('Vui lòng nhập họ tên bệnh nhân.',1);return}
  if(!T(d.ma)){const e0=document.querySelector('[name=ma0]');if(e0){e0.scrollIntoView({block:'center'});e0.focus()}msg('Chưa có mã bệnh nhân – hãy nhập mã bệnh nhân rồi mới lưu được.',1);return}
  const matches=findDuplicatePatients(d,cur);

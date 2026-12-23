@@ -1228,6 +1228,7 @@
                 <div style="border-top:1px dashed #e9d5ff; padding-top:4px; margin-bottom:5px;">
                     <b style="color:#0f766e; display:block; margin-bottom:2px;">Chuyên môn &amp; Quản trị ủy quyền:</b>
                     <div style="display:flex; flex-wrap:wrap; gap:3px 7px;">
+                        <label style="cursor:pointer;" title="Tài khoản giám sát trung gian: xem toàn bộ thông báo, Inbox, Dashboard, CME, Thu chi, Thiết bị, BC bệnh, Biên bản nhưng KHÔNG có quyền chỉnh sửa quản trị"><input type="checkbox" class="na-q" data-q="tk_trung_gian"> 👁️ TK trung gian</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="dashboard"> 📊 Dashboard tổng quan</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="bao_cao_benh"> 🦠 BC Bệnh (TT 54)</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="xem_thu_chi"> 💰 Xem Thu chi</label>
@@ -1637,6 +1638,7 @@
             </div>
             <div class="ba-cfg-row ba-cfg-perms" style="border-top:1px dashed #99f6e4; padding-top:4px;">
                 <span style="font-weight:800; color:#0f766e;">Chuyên môn &amp; Quản trị:</span>
+                <label title="Tài khoản trung gian: xem toàn bộ thông báo & quản lý ở chế độ chỉ xem"><input type="checkbox" class="ba-q" data-q="tk_trung_gian"> 👁️ TK trung gian</label>
                 <label><input type="checkbox" class="ba-q" data-q="dashboard"> 📊 Dashboard tổng quan</label>
                 <label><input type="checkbox" class="ba-q" data-q="bao_cao_benh"> 🦠 BC Bệnh (TT 54)</label>
                 <label><input type="checkbox" class="ba-q" data-q="xem_thu_chi"> 💰 Xem Thu chi</label>
@@ -3014,7 +3016,7 @@ const ALL_QUYEN_BASIC_KEYS = [
     'nhat_ky', 'giay_phep', 'cong_cu_dd',
 ];
 const ALL_QUYEN_DELEGATE_KEYS = [
-    'dashboard', 'bao_cao_benh', 'xem_thu_chi', 'thu_chi', 'xem_bb_hop', 'bb_hop', 'duyet_doi_truc',
+    'tk_trung_gian', 'dashboard', 'bao_cao_benh', 'xem_thu_chi', 'thu_chi', 'xem_bb_hop', 'bb_hop', 'duyet_doi_truc',
     'phan_giuong', 'may_moc', 'thong_bao',
     'phep', 'nhan_vien', 'danh_muc', 'cai_dat', 'sao_luu',
 ];
@@ -3471,7 +3473,8 @@ const btnOpenLogin = document.getElementById('btnOpenLogin');
 window.myQuyen = null; window.myXepLich = '';
 function isLoggedIn() { return (loggedUser !== '' && loggedToken !== ''); }
 function isAdminActive() { return isLoggedIn() && String(loggedRole || '').toLowerCase() === 'admin'; }
-function isRelayAccount() { return isLoggedIn() && !isAdminActive() && (window.isRelayAcc === true || String(loggedUser || '').trim().toLowerCase() === 'khoacc'); }
+window.isRelayAcc = localStorage.getItem('admin_relay') === '1';
+function isRelayAccount() { return isLoggedIn() && !isAdminActive() && (window.isRelayAcc === true || hasPerm('tk_trung_gian')); }
 function hasPerm(k) {
     if (!isLoggedIn()) return false;
     if (isAdminActive()) return true;
@@ -3531,13 +3534,13 @@ async function applyQuyen() {
     const b = document.body, seq = ++quyenSeq;
     ALL_QUYEN_KEYS.forEach(k => b.classList.remove('nq-' + k));
     b.classList.toggle('nonadmin', isLoggedIn() && !isAdminActive());
-    if (!isLoggedIn()) { window.myQuyen = null; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false; localStorage.removeItem('admin_nv'); window.myUiOrder = loadLocalUiOrder(''); syncPermButtons(); applyUiFeatures(uiFeaturesKhoa); applyToolsBarOrder(); renderPinnedToolsBar(); return; }
+    if (!isLoggedIn()) { window.myQuyen = null; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false; localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay'); window.myUiOrder = loadLocalUiOrder(''); syncPermButtons(); applyUiFeatures(uiFeaturesKhoa); applyToolsBarOrder(); renderPinnedToolsBar(); return; }
     let r = null; try { r = await apiFetch('POST', 'my_perms', { user: loggedUser, token: loggedToken }); } catch (e) {}
     if (seq !== quyenSeq || !r || !r.success) return;
     // Phiên đã hết hạn / đổi SECRET / tài khoản bị đổi mật khẩu -> tự đăng xuất gọn, tránh hiện nhầm Admin rồi báo lỗi quyền
     if (r.valid === false || !r.role) {
         loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false;
-        window.myNhanVien = ''; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_nv');
+        window.myNhanVien = ''; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay'); localStorage.removeItem('admin_nv');
         checkLoginUI(true);
         const adm = document.getElementById('adminPanelModal'); if (adm) adm.style.display = 'none';
         if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox();
@@ -3553,6 +3556,7 @@ async function applyQuyen() {
     window.myQuyen = r.quyen || {};
     window.myXepLich = String(r.xepLich || '').trim();
     window.isRelayAcc = !!r.isRelay;
+    if (window.isRelayAcc) localStorage.setItem('admin_relay', '1'); else localStorage.removeItem('admin_relay');
     window.myNhanVien = String(r.nhanVien || '').trim();
     if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv');
     if (r.uiOrder && typeof r.uiOrder === 'object') setMyUiOrder(r.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
@@ -3600,7 +3604,7 @@ document.getElementById('btnDoLogin')?.addEventListener('click', async function(
         let res = await apiFetch('POST', 'login', { user: u, pass: p });
         if(res.success) {
             loggedUser = res.user; loggedToken = res.token; loggedRole = (String(res.role || '').toLowerCase() === 'admin') ? 'admin' : 'nhanvien'; window.myQuyen = res.quyen || null; window.myNhanVien = String(res.nhanVien || '').trim();
-            localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
+            localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); window.isRelayAcc = !!res.isRelay; if (window.isRelayAcc) localStorage.setItem('admin_relay', '1'); else localStorage.removeItem('admin_relay'); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
             checkLoginUI(); document.getElementById('loginModal').style.display = 'none';
             if (ngayInput.value) loadDay(ngayInput.value);
             if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox();
@@ -3631,7 +3635,7 @@ document.getElementById('btnDoKey')?.addEventListener('click', async function() 
         const res = await apiFetch('POST', 'redeem_key', { key: key, user: u, pass: p });
         if (res.success) {
             loggedUser = res.user; loggedToken = res.token; loggedRole = (String(res.role || '').toLowerCase() === 'admin') ? 'admin' : 'nhanvien'; window.myQuyen = res.quyen || null; window.myNhanVien = String(res.nhanVien || '').trim();
-            localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
+            localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); window.isRelayAcc = !!res.isRelay; if (window.isRelayAcc) localStorage.setItem('admin_relay', '1'); else localStorage.removeItem('admin_relay'); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
             checkLoginUI(); document.getElementById('keyModal').style.display = 'none';
             if (ngayInput.value) loadDay(ngayInput.value);
             if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox();
@@ -3682,7 +3686,7 @@ document.getElementById('btnCopyKey')?.addEventListener('click', async function(
 });
 
 document.getElementById('btnLogout')?.addEventListener('click', () => {
-    loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv');
+    loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay');
     window.myUiOrder = loadLocalUiOrder(''); applyToolsBarOrder(); renderPinnedToolsBar();
     checkLoginUI(); document.getElementById('adminPanelModal').style.display = 'none';
     if (ngayInput.value) loadDay(ngayInput.value);
@@ -4356,7 +4360,7 @@ async function apiFetch(method, action, params={}) {
             if (out && Array.isArray(out.daiNgay)) dnNormList(out.daiNgay);   // tách dấu duyệt khỏi ghi chú
             if (out && out.authError && isLoggedIn() && action !== 'login' && action !== 'my_perms') {
                 loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = '';
-                window.myNhanVien = ''; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv');
+                window.myNhanVien = ''; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay');
                 window.myUiOrder = loadLocalUiOrder(''); applyToolsBarOrder(); renderPinnedToolsBar();
                 checkLoginUI(true);
             }
@@ -12619,7 +12623,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         ['nhat_ky', '📜 Nhật ký'], ['giay_phep', '📝 Giấy phép'], ['cong_cu_dd', '🧮 Tính toán·Tra cứu'],
     ];
     const QUYEN_ADMIN = [
-        ['dashboard', '📊 Dashboard tổng quan'], ['bao_cao_benh', '🦠 BC Bệnh (TT 54)'], ['xem_thu_chi', '💰 Xem Thu chi'], ['thu_chi', '💰 Sửa Thu chi'],
+        ['tk_trung_gian', '👁️ TK trung gian'], ['dashboard', '📊 Dashboard tổng quan'], ['bao_cao_benh', '🦠 BC Bệnh (TT 54)'], ['xem_thu_chi', '💰 Xem Thu chi'], ['thu_chi', '💰 Sửa Thu chi'],
         ['xem_bb_hop', '📑 Xem BB họp'], ['bb_hop', '📑 Lập/Sửa BB họp'], ['duyet_doi_truc', '✅ Duyệt đổi trực'],
         ['phan_giuong', '🛏️ Sửa P.giường'], ['may_moc', '🩺 QL Máy móc'],
         ['thong_bao', '📢 Thông báo'], ['phep', '🏖️ Phép năm/Duyệt'], ['nhan_vien', '👥 Nhân viên'],
@@ -24663,7 +24667,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
         : '🔔 Hộp thư thông báo cá nhân';
     }
     const relayBanner = isRelayIbx
-      ? '<div style="padding:7px 10px; border-radius:8px; background:#e0f2fe; border:1px solid #7dd3fc; color:#0369a1; font-size:.75rem; font-weight:700;">👁️ Tài khoản trung gian <b>khoacc</b>: hiển thị toàn bộ thông báo của Admin, BSTK, ĐDHC và nhân viên trong khoa ở chế độ <b>chỉ xem</b> (không chỉnh sửa).</div>'
+      ? `<div style="padding:7px 10px; border-radius:8px; background:#e0f2fe; border:1px solid #7dd3fc; color:#0369a1; font-size:.75rem; font-weight:700;">👁️ Tài khoản trung gian <b>${esc(loggedUser)}</b>: hiển thị toàn bộ thông báo của Admin, BSTK, ĐDHC và nhân viên trong khoa ở chế độ <b>chỉ xem</b> (không chỉnh sửa).</div>`
       : '';
     if (!items.length) {
       box.innerHTML = relayBanner + '<div style="padding:28px 12px; text-align:center; color:#64748b; font-size:.82rem;">📭 Chưa có thông báo mới.<br><span style="font-size:.73rem;">Khi đơn nghỉ phép, yêu cầu đổi trực hoặc bàn giao quỹ được xử lý, kết quả sẽ hiện ngay tại đây.</span></div>';

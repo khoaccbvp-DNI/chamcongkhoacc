@@ -3577,7 +3577,7 @@ const API_URL = (function(){
       try { const cs = JSON.parse(sessionStorage.getItem('cme_session') || 'null'); curTok = (cs && cs.token) || ''; } catch(e){}
       if(curTok !== expectedTok){
         const isAdm = String(r).toLowerCase() === 'admin';
-        const isRoAll = u.toLowerCase() === 'khoacc';
+        const isRoAll = localStorage.getItem('admin_relay') === '1';
         sessionStorage.setItem('cme_user', JSON.stringify({ id: u, username: u, fullName: u, role: isAdm ? 'admin' : 'user', canViewAllCME: isAdm || isRoAll, canEditCME: !isRoAll, cmeReadOnly: isRoAll, departmentId: 'dep_kcc', departmentName: 'Khoa Cấp cứu - HSTC - CĐ' }));
         sessionStorage.setItem('cme_session', JSON.stringify({ token: expectedTok, expiresAt: Date.now() + 30 * 86400000 }));
       }
@@ -5931,14 +5931,12 @@ function isCmeAdmin() {
 
 function isCmeViewAll() {
     if (!currentUser) return false;
-    if (currentUser.role === 'admin' || currentUser.canViewAllCME === true) return true;
-    return String(currentUser.username || '').trim().toLowerCase() === 'khoacc';
+    return currentUser.role === 'admin' || currentUser.canViewAllCME === true || currentUser.cmeReadOnly === true;
 }
 
 function canEditCmeRecords() {
     if (!currentUser) return false;
     if (currentUser.canEditCME === false || currentUser.cmeReadOnly === true) return false;
-    if (String(currentUser.username || '').trim().toLowerCase() === 'khoacc') return false;
     return true;
 }
 
