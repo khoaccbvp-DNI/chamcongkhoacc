@@ -149,10 +149,35 @@ dialog{border:1px solid var(--line);border-radius:14px;background:#160a0d;color:
 dialog::backdrop{background:rgba(0,0,0,.65)}
 #printArea{display:none}
 @media print{
- body{background:#fff;color:#000;display:block;height:auto}.app{display:none}
- #printArea{display:block;padding:10mm;font:12px/1.4 system-ui,sans-serif;color:#000}
- #printArea h1{font-size:18px;margin:0 0 4px}#printArea table{width:100%;border-collapse:collapse;margin-top:10px}
- #printArea th,#printArea td{border:1px solid #888;padding:4px 6px;text-align:left}#printArea .n{text-align:right}
+ @page{size:A4 portrait;margin:20mm 15mm 20mm 30mm;@top-center{content:counter(page);font-family:"Times New Roman",Times,serif;font-size:13pt;font-weight:normal;vertical-align:bottom;padding-bottom:6pt}}
+ @page :first{@top-center{content:none}}
+ body{background:#fff;color:#000;display:block;height:auto;margin:0;padding:0}.app{display:none}
+ #printArea{display:block;padding:0;font-family:"Times New Roman",Times,serif;font-size:13pt;line-height:1.35;color:#000}
+ #printArea .tc-nd-hdr{width:100%;border-collapse:collapse;margin:0 0 10pt}
+ #printArea .tc-nd-hdr td{border:none;padding:0;text-align:center;vertical-align:top}
+ #printArea .tc-nd-ctr{margin:0 auto;border-collapse:collapse;width:auto}
+ #printArea .tc-nd-ctr td{border:none;padding:0;text-align:center;vertical-align:top}
+ #printArea .tc-org-p{font-size:12pt;font-weight:normal;text-transform:uppercase;line-height:1.25}
+ #printArea .tc-org-u{font-size:12pt;font-weight:bold;text-transform:uppercase;line-height:1.25;padding:1pt 0 2.5pt;white-space:nowrap}
+ #printArea .tc-sp{height:1pt;font-size:1pt;line-height:1pt}
+ #printArea .tc-line-l{border-top:.75pt solid #000;height:1pt;font-size:1pt;line-height:1pt}
+ #printArea .tc-qh{font-size:12pt;font-weight:bold;text-transform:uppercase;line-height:1.25;white-space:nowrap}
+ #printArea .tc-tn{font-size:13pt;font-weight:bold;line-height:1.25;padding:1pt 0 3pt;white-space:nowrap;border-bottom:1pt solid #000}
+ #printArea .tc-dt{font-size:13pt;font-style:italic;margin-top:4pt}
+ #printArea h1{text-align:center;font-size:14pt;font-weight:bold;text-transform:uppercase;margin:10pt 0 2pt}
+ #printArea .tc-sub{text-align:center;font-size:13pt;font-style:italic;margin:0 0 10pt}
+ #printArea table.tc-tbl{width:100%;border-collapse:collapse;margin:6pt 0 8pt;font-size:11.5pt}
+ #printArea table.tc-tbl th,#printArea table.tc-tbl td{border:.75pt solid #000;padding:4pt 5pt;text-align:left;vertical-align:middle}
+ #printArea table.tc-tbl th{text-align:center;font-weight:bold;background:#f3f4f6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #printArea table.tc-tbl tr{page-break-inside:avoid}
+ #printArea .n{text-align:right;white-space:nowrap}
+ #printArea .c{text-align:center}
+ #printArea .tc-sum{margin:6pt 0 10pt;font-size:13pt;text-indent:1cm}
+ #printArea table.tc-sig{width:100%;border-collapse:collapse;margin-top:16pt;page-break-inside:avoid}
+ #printArea table.tc-sig td{border:none;width:50%;text-align:center;vertical-align:top;padding:0}
+ #printArea .tc-sig-t{font-size:13pt;font-weight:bold;text-transform:uppercase}
+ #printArea .tc-sig-n{font-size:13pt;font-style:italic;margin-top:2pt}
+ #printArea .tc-sig-nm{font-size:13pt;font-weight:bold;margin-top:54pt}
 }
 @media(prefers-reduced-motion:reduce){.core{animation:none}.rip{display:none}button{transition:none}}
 
@@ -1011,10 +1036,24 @@ $('btnXlsx').onclick=async()=>{
   finally{btn.disabled=false;btn.textContent='Tải file Excel (.xlsx)'}};
 $('btnPrint').onclick=()=>{const f=repRows();if(!f.length&&!openBal($('rFrom').value)){alert('Chưa có khoản nào trong khoảng ngày này.');return}
   const i=sumOf(f,'Thu'),o=sumOf(f,'Chi'),a=$('rFrom').value,b=$('rTo').value,op=openBal(a);
-  $('printArea').innerHTML=`<h1>Báo cáo thu chi nội bộ khoa</h1><div>${a||b?'Từ '+(a?dmy(a):'đầu')+' đến '+(b?dmy(b):'nay'):'Toàn bộ thời gian'}</div>
-  <table><thead><tr><th>Ngày</th><th>Loại</th><th>Danh mục</th><th>Lý do</th><th>Số hóa đơn</th><th class="n">Số tiền</th></tr></thead><tbody>
-  ${f.map(r=>`<tr><td>${dmy(r.date)}</td><td>${r.type}</td><td>${esc(r.cat)}</td><td>${esc(r.reason)}</td><td>${esc(r.invoice)}</td><td class="n">${money(r.amount)}</td></tr>`).join('')}
-  </tbody></table><p><b>Tồn đầu kỳ:</b> ${money(op)} &nbsp; <b>Tổng thu:</b> ${money(i)} &nbsp; <b>Tổng chi:</b> ${money(o)} &nbsp; <b>Tồn cuối kỳ:</b> ${money(op+i-o)}</p>`;
+  let orgParent='BỆNH VIỆN PHỔI ĐỒNG NAI',orgUnit='KHOA CẤP CỨU - HSTC - CĐ',place='Đồng Nai';
+  try{const c=JSON.parse(localStorage.getItem('nd30_print_cfg_v1')||'{}');if(c.orgParent)orgParent=c.orgParent;if(c.orgUnit)orgUnit=c.orgUnit;if(c.place)place=c.place}catch(e){}
+  const nw=new Date(),dd=String(nw.getDate()).padStart(2,'0'),mm=String(nw.getMonth()+1).padStart(2,'0'),yy=nw.getFullYear();
+  const maker=(S&&S.user&&S.user.name)||'';
+  $('printArea').innerHTML=`<table class="tc-nd-hdr"><tr>
+    <td style="width:42%;"><div class="tc-org-p">${esc(orgParent)}</div><table class="tc-nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td colspan="3" class="tc-org-u">${esc(orgUnit)}</td></tr><tr><td class="tc-sp" style="width:29%;">&nbsp;</td><td class="tc-line-l" style="width:42%;">&nbsp;</td><td class="tc-sp" style="width:29%;">&nbsp;</td></tr></table></td>
+    <td style="width:58%;"><div class="tc-qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="tc-nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td class="tc-tn">Độc lập - Tự do - Hạnh phúc</td></tr></table><div class="tc-dt">${esc(place)}, ngày ${dd} tháng ${mm} năm ${yy}</div></td>
+  </tr></table>
+  <h1>BÁO CÁO THU CHI NỘI BỘ KHOA</h1>
+  <div class="tc-sub">(${a||b?'Từ ngày '+(a?dmy(a):'đầu')+' đến ngày '+(b?dmy(b):'nay'):'Toàn bộ thời gian'})</div>
+  <table class="tc-tbl"><thead><tr><th style="width:36px;">STT</th><th>Ngày</th><th>Loại</th><th>Danh mục</th><th>Lý do / Nội dung</th><th>Số HĐ</th><th class="n">Số tiền (đ)</th></tr></thead><tbody>
+  ${f.map((r,idx)=>`<tr><td class="c">${idx+1}</td><td class="c">${dmy(r.date)}</td><td class="c">${esc(r.type)}</td><td>${esc(r.cat)}</td><td>${esc(r.reason)}</td><td class="c">${esc(r.invoice)}</td><td class="n">${money(r.amount)}</td></tr>`).join('')}
+  </tbody></table>
+  <div class="tc-sum"><b>Tồn đầu kỳ:</b> ${money(op)} &nbsp;|&nbsp; <b>Tổng thu:</b> ${money(i)} &nbsp;|&nbsp; <b>Tổng chi:</b> ${money(o)} &nbsp;|&nbsp; <b>Tồn cuối kỳ:</b> ${money(op+i-o)}</div>
+  <table class="tc-sig"><tr>
+    <td><div class="tc-sig-t">NGƯỜI LẬP BIỂU</div><div class="tc-sig-n">(Ký, ghi rõ họ tên)</div><div class="tc-sig-nm">${esc(maker)}</div></td>
+    <td><div class="tc-sig-t">PHỤ TRÁCH KHOA</div><div class="tc-sig-n">(Ký, ghi rõ họ tên)</div><div class="tc-sig-nm">&nbsp;</div></td>
+  </tr></table>`;
   window.print()};
 
 document.addEventListener('pointerdown',e=>{

@@ -11788,7 +11788,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         } else {
             tg = `<p class="ln">Thời gian xin nghỉ phép : ${gpNum(pl.total)} ngày, gồm ${pl.ranges.length} đợt:</p>` + pl.ranges.map((r, i) => `<p class="ln ind2">Đợt ${i + 1}: từ ngày ${ds(r.tu)} đến hết ngày ${ds(r.den)} (${gpNum(r.total)} ngày${bt(r.buoi).replace(' (', ', ').replace(')', '')})</p>`).join('');
         }
-        return `<table class="hd"><tr><td class="l"><div style="white-space:nowrap;">SỞ Y TẾ ĐỒNG NAI</div><table class="ctr" align="center"><tr><td colspan="3" class="cq">BỆNH VIỆN PHỔI</td></tr><tr><td class="sp" style="width:29%">&nbsp;</td><td class="sh" style="width:42%">&nbsp;</td><td class="sp" style="width:29%">&nbsp;</td></tr></table></td><td class="r"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="ctr" align="center"><tr><td class="tn">Độc lập - Tự do - Hạnh phúc</td></tr><tr><td class="ul">&nbsp;</td></tr></table></td></tr></table>
+        return `<table class="hd"><tr><td class="l"><div style="white-space:nowrap;">SỞ Y TẾ ĐỒNG NAI</div><table class="ctr" align="center"><tr><td colspan="3" class="cq">BỆNH VIỆN PHỔI</td></tr><tr><td class="sp" style="width:29%">&nbsp;</td><td class="sh" style="width:42%">&nbsp;</td><td class="sp" style="width:29%">&nbsp;</td></tr></table></td><td class="r"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="ctr" align="center" cellspacing="0" cellpadding="0"><tr><td class="tn">Độc lập - Tự do - Hạnh phúc</td></tr></table></td></tr></table>
 <h1>ĐƠN XIN NGHỈ PHÉP</h1>
 <p class="ln">Họ và tên : <b>${esc(st.ten)}</b></p>
 <p class="ln">Chức vụ : ${esc(cv)}</p>
@@ -11812,15 +11812,14 @@ body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-heigh
 .hd .l { width: 42%; font-size: 13pt; } .hd .r { width: 58%; } .u { text-decoration: underline; }
 /* Thể thức theo Nghị định 30/2020/NĐ-CP: quốc hiệu in hoa 13pt đậm; tiêu ngữ 14pt đậm, kẻ ngang dài bằng dòng chữ; tên cơ quan in hoa 13pt, kẻ ngang dài 1/3–1/2 dòng tên */
 .qh { font-size: 13pt; font-weight: bold; white-space: nowrap; }
-.tn { font-size: 14pt; font-weight: bold; white-space: nowrap; padding-bottom: 2.5pt !important; }
+.tn { font-size: 14pt; font-weight: bold; white-space: nowrap; padding-bottom: 2.5pt !important; border-bottom: 1pt solid #000; }
 .ctr { margin: 0 auto; border-collapse: collapse; text-align: center; width: auto; } .ctr td { padding: 0; }
-.ctr .ul { border-top: 1pt solid #000; font-size: 1pt; line-height: 1pt; height: 1pt; }
 .cq { font-size: 13pt; font-weight: bold; white-space: nowrap; padding-bottom: 2.5pt !important; }
 .ctr .sp { font-size: 1pt; line-height: 1pt; height: 1pt; }
 .ctr .sh { border-top: 0.75pt solid #000; font-size: 1pt; line-height: 1pt; height: 1pt; }
 h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 .ln { margin: 0; } .ind { margin-left: 52mm; } .ind2 { margin-left: 8mm; }
-.dt { text-align: right; margin: 4px 0 8px; }
+.dt { text-align: right; font-style: italic; margin: 4px 0 8px; }
 .sg { width: 100%; border-collapse: collapse; text-align: center; font-weight: bold; font-size: 10.5pt; page-break-inside: avoid; }
 .sg td { width: 25%; vertical-align: top; padding: 0; white-space: nowrap; } .sg .sp { height: 17mm; }`;
         const title = `Đơn xin nghỉ phép - ${esc(st.ten)}`, body = gpForm(st, cv, pl, lyDo, daNghi);
@@ -16189,12 +16188,13 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     }).join('');
 
     return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Danh sách phân công thiết bị kèm mã QR (A4)</title><style>
-      @page { size: A4 portrait; margin: 12mm 12mm 12mm 15mm; }
+      @page { size: A4 portrait; margin: 15mm 15mm 15mm 20mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; vertical-align: bottom; padding-bottom: 4pt; } }
+      @page :first { @top-center { content: none; } }
       * { box-sizing: border-box; }
       body { font-family: "Times New Roman", Times, serif; font-size: 11.5pt; color: #000; background: #e2e8f0; margin: 0; padding: 12px; }
       .no-print { max-width: 210mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 12px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: system-ui, sans-serif; font-size: 13px; }
       .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
-      .a4-sheet { width: 210mm; max-width: 100%; margin: 0 auto 14px; background: #fff; padding: 12mm 12mm 12mm 15mm; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+      .a4-sheet { width: 210mm; max-width: 100%; margin: 0 auto 14px; background: #fff; padding: 15mm 15mm 15mm 20mm; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
       .nd-hdr { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
       .nd-hdr td { text-align: center; vertical-align: top; padding: 0; border: none; }
       table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
@@ -18296,10 +18296,10 @@ window.makeQrImgSrc = function (text, pxSize) {
       table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
       table.nd-ctr td { border: none; padding: 0; text-align: center; vertical-align: top; }
       table.nd-ctr td.nd-org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; white-space: nowrap; }
-      table.nd-ctr td.nd-tn { font-size: 13pt; font-weight: bold; line-height: 1.25; padding: 1pt 0 2.5pt; white-space: nowrap; }
+      table.nd-ctr td.nd-tn { font-size: 13pt; font-weight: bold; line-height: 1.25; padding: 1pt 0 3pt; white-space: nowrap; border-bottom: 1pt solid #000; }
       table.nd-ctr td.nd-sp { height: 1pt; font-size: 1pt; line-height: 1pt; }
       table.nd-ctr td.nd-line-l { border-top: 0.75pt solid #000; height: 1pt; font-size: 1pt; line-height: 1pt; }
-      table.nd-ctr td.nd-line-r { border-top: 1pt solid #000; height: 1pt; font-size: 1pt; line-height: 1pt; }
+      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; }
       .nd-so { font-size: 13pt; margin-top: 4pt; }
       .nd-qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; }
       .nd-date { font-size: 13pt; font-style: italic; margin-top: 4pt; }
@@ -18322,14 +18322,15 @@ window.makeQrImgSrc = function (text, pxSize) {
       .nd-note { font-size: 11.5pt; margin: 4pt 0; line-height: 1.35; }
       table.nd-sig { width: 100%; border-collapse: collapse; margin-top: 14pt; page-break-inside: avoid; break-inside: avoid; }
       table.nd-sig td { border: none; text-align: center; vertical-align: top; padding: 0 6pt; }
-      .nd-sig-role { font-size: 12.5pt; font-weight: bold; text-transform: uppercase; }
-      .nd-sig-hint { font-size: 12pt; font-style: italic; margin-top: 2pt; }
+      .nd-sig-role { font-size: 13pt; font-weight: bold; text-transform: uppercase; }
+      .nd-sig-hint { font-size: 13pt; font-style: italic; margin-top: 2pt; }
       .nd-sig-space { height: 22mm; }
       .nd-sig-name { font-size: 13pt; font-weight: bold; }
-      .nd-p { font-size: 13pt; line-height: 1.38; margin: 3pt 0; text-align: justify; }
+      .nd-p { font-size: 13pt; line-height: 1.38; margin: 0 0 6pt 0; text-align: justify; }
       .nd-p-indent { text-indent: 1cm; }
-      .nd-bb-sec { font-size: 13pt; font-weight: bold; margin: 7pt 0 3pt; }
-      .nd-bb-sub { text-align: center; font-size: 13pt; font-weight: bold; margin: 0 0 8pt; }
+      .nd-bb-sec { font-size: 13pt; font-weight: bold; margin: 8pt 0 6pt 0; text-indent: 1cm; }
+      table.nd-ctr td.nd-bb-sub-td { font-size: 13pt; font-weight: bold; line-height: 1.3; padding: 0 0 3.5pt; }
+      .nd-bb-gap { height: 8pt; }
       .nd-sig-wrap { page-break-inside: avoid; break-inside: avoid; }
       .nd-qr-foot { margin-top: 10pt; page-break-inside: avoid; break-inside: avoid; }
       table.nd-qr-tbl { width: 100%; border-collapse: collapse; border: none; }
@@ -18352,16 +18353,17 @@ window.makeQrImgSrc = function (text, pxSize) {
           </td>
           <td style="width:58%;">
             <div class="nd-qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
-            <table class="nd-ctr" align="center">
+            <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
               <tr><td class="nd-tn">Độc lập - Tự do - Hạnh phúc</td></tr>
-              <tr><td class="nd-line-r">&nbsp;</td></tr>
             </table>
             <div class="nd-date">${dateLine}</div>
           </td>
         </tr>
       </table>
       <div class="nd-title">${esc(docTitle)}</div>
-      ${docSub ? `<div class="${curJob && curJob.subBold ? 'nd-bb-sub' : 'nd-sub'}">${curJob && curJob.subNoParen ? esc(docSub) : '(' + esc(docSub) + ')'}</div>` : ''}
+      ${docSub ? (curJob && curJob.subBold
+        ? `<table class="nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td colspan="3" class="nd-bb-sub-td">${curJob.subNoParen ? esc(docSub) : '(' + esc(docSub) + ')'}</td></tr><tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="nd-line-l" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr></table><div class="nd-bb-gap"></div>`
+        : `<div class="nd-sub">${curJob && curJob.subNoParen ? esc(docSub) : '(' + esc(docSub) + ')'}</div>`) : ''}
       ${mainBody}
       ${sigHtml}
       ${(curJob && curJob.qrText && $('ndIncQr') && $('ndIncQr').checked) ? (() => {
@@ -18376,9 +18378,9 @@ window.makeQrImgSrc = function (text, pxSize) {
 
     if (mode === 'doc') {
       const sz = orient === 'portrait' ? '21cm 29.7cm' : '29.7cm 21cm';
-      return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><title>${esc(docTitle)}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>@page Section1 { size: ${sz}; mso-page-orientation: ${orient}; margin: 2cm 1.5cm 2cm 3cm; } div.Section1 { page: Section1; }\n${baseCss}</style></head><body><div class="Section1">${content}</div></body></html>`;
+      return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><title>${esc(docTitle)}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>@page Section1 { size: ${sz}; mso-page-orientation: ${orient}; margin: 2cm 1.5cm 2cm 3cm; mso-header-margin: 1cm; mso-footer-margin: 1cm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; } div.Section1 { page: Section1; }\n${baseCss}</style></head><body><div class="Section1">${content}</div><div style="mso-element:header" id="fh1"><p class="MsoHeader">&nbsp;</p></div><div style="mso-element:header" id="h1"><p class="MsoHeader"><span style="mso-field-code:' PAGE '"></span></p></div></body></html>`;
     }
-    return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(docTitle)}</title><style>@page { size: A4 ${orient}; margin: 20mm 15mm 20mm 30mm; }\n${baseCss}</style></head><body>${content}</body></html>`;
+    return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(docTitle)}</title><style>@page { size: A4 ${orient}; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; vertical-align: bottom; padding-bottom: 6pt; } } @page :first { @top-center { content: none; } }\n${baseCss}</style></head><body>${content}</body></html>`;
   }
 
   function doPrintHtml(html) {
