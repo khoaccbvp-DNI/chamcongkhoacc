@@ -240,7 +240,7 @@ p.sm{margin:4px 0 0}
 .dup-btn-allow{background:#fff;color:#15803d;border:2px solid #16a34a}
 .dup-btn-allow:hover{background:#f0fdf4}
 @media(max-width:600px){.dup-grid{grid-template-columns:1fr}}
-body.bcb-ro button[onclick="saveRec()"],body.bcb-ro button[onclick="newForm()"],body.bcb-ro .bcb-edit-only{display:none!important}
+body.bcb-ro button[onclick="saveRec()"],body.bcb-ro button[onclick="newForm()"],body.bcb-ro button[onclick="cloneRec()"],body.bcb-ro button[onclick="$('imp').click()"],body.bcb-ro button[onclick="$('gsd').showModal()"],body.bcb-ro #bs,body.bcb-ro .bcb-edit-only{display:none!important}
 </style>
 </head>
 <body>
@@ -822,7 +822,7 @@ async function curWord(){
  try{const d=getData();await saveFile(wordName({...d,id:cur||'form'}),await wordBuf(d),WM);msg('Đã xuất file Word (.docx) theo đúng Biểu mẫu 1 (TT 54).')}
  catch(e){msg('Không tạo được file Word: '+(e.message||e),1)}}
 /* ---- Gửi hàng loạt: đánh dấu ĐÃ GỬI cho các hồ sơ đã chọn và đồng bộ Cloudflare D1 ---- */
-async function batchSend(){const L=selRecs();if(!L.length)return;
+async function batchSend(){if(!bcbCanEdit){msg("👁️ Tài khoản trung gian chỉ có quyền xem, không được đánh dấu gửi.",1);return}const L=selRecs();if(!L.length)return;
  const todo=L.filter(r=>!r.gui),skip=L.length-todo.length;
  if(!todo.length){msg('Cả '+L.length+' hồ sơ đã chọn đều đã được đánh dấu ĐÃ GỬI từ trước.',1);return}
  if(!askLoginIfNeeded())return;
@@ -873,7 +873,7 @@ function applyDefaults(){let o={};try{o=JSON.parse(localStorage.getItem(DK)||'{}
 function rememberDefaults(d){const o={};DF.forEach(k=>o[k]=d[k]||'');try{localStorage.setItem(DK,JSON.stringify(o))}catch(e){}}
 function newForm(){F.reset();cur=null;applyDefaults();render();scrollTo(0,0)}
 /* ---- Nhân bản hồ sơ: giữ nội dung, xóa họ tên, mã, ngày sinh, điện thoại ---- */
-function cloneRec(id){const src=id?recs.find(r=>r.id===id):(T(F.elements.hoten.value)?getData():recs[recs.length-1]);
+function cloneRec(id){if(!bcbCanEdit){msg("👁️ Tài khoản trung gian chỉ có quyền xem, không được nhân bản/tạo mới.",1);return}const src=id?recs.find(r=>r.id===id):(T(F.elements.hoten.value)?getData():recs[recs.length-1]);
  if(!src){msg('Chưa có hồ sơ nào để nhân bản.',1);return}
  setData({...src,hoten:'',ma:'',ngaysinh:'',sdt:''});cur=null;render();scrollTo(0,0);F.elements.hoten.focus();
  msg('Đã nhân bản – hãy nhập họ tên, mã và ngày sinh cho bệnh nhân mới.')}
@@ -1125,13 +1125,13 @@ function importWb(wb){const w=[],t={n:0,u:0,skip:0,nomc:0,list:[]};
  wb.SheetNames.filter(x=>x!=='Hướng dẫn').forEach(sn=>{const m=/^(\d{2})-(\d{4})$/.exec(sn);
   ingestTable(XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''}),m?m[2]+'-'+m[1]:nowYM(),w,t)});
  report(t,w);return{t,w}}
-$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+$('imp').onchange=async e=>{if(!bcbCanEdit){e.target.value="";msg("👁️ Tài khoản trung gian chỉ có quyền xem, không được nhập Excel.",1);return}const f=e.target.files[0];e.target.value='';if(!f)return;
  if(typeof XLSX==='undefined'){msg('Chưa tải được thư viện Excel.',1);return}
  try{const r=importWb(XLSX.read(await f.arrayBuffer(),{type:'array'}));await autoImport(r.t,r.w)}
  catch(err){msg('Không đọc được file Excel này.',1)}};
-async function pasteImport(){const tx=$('gpaste').value;if(!T(tx)){msg('Hãy dán dữ liệu đã copy từ Google Sheet vào ô trống.',1);return}
+async function pasteImport(){if(!bcbCanEdit){msg("👁️ Tài khoản trung gian chỉ có quyền xem, không được nhập dữ liệu.",1);return}const tx=$('gpaste').value;if(!T(tx)){msg('Hãy dán dữ liệu đã copy từ Google Sheet vào ô trống.',1);return}
  const rows=parseDSV(tx,'\t'),w=[],t=ingest(rows,nowYM(),w);report(t,w);$('gpaste').value='';$('gsd').close();await autoImport(t,w)}
-async function linkImport(){const u=T($('glink').value),m=u.match(/\/spreadsheets\/d\/([\w-]+)/);
+async function linkImport(){if(!bcbCanEdit){msg("👁️ Tài khoản trung gian chỉ có quyền xem, không được nhập dữ liệu.",1);return}const u=T($('glink').value),m=u.match(/\/spreadsheets\/d\/([\w-]+)/);
  if(!m){msg('Link không đúng dạng https://docs.google.com/spreadsheets/d/…',1);return}
  const g=(u.match(/[#&?]gid=(\d+)/)||[])[1],url=`https://docs.google.com/spreadsheets/d/${m[1]}/gviz/tq?tqx=out:csv`+(g?`&gid=${g}`:'');
  try{const r=await fetch(url);if(!r.ok)throw 0;const tx=await r.text();if(/^\s*<(!DOCTYPE|html)/i.test(tx))throw 0;

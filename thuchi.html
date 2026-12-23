@@ -1035,7 +1035,7 @@ const myU=()=>user?String(user.user).toLowerCase():'';
 const nameOf=u=>((ALL_STAFF.length?ALL_STAFF:STAFF).find(s=>String(s.user).toLowerCase()===String(u).toLowerCase())||{}).name||u;
 function fillStaff(){
   const sel=$('hTo'),cur=sel.value;
-  const pool=(ALL_STAFF&&ALL_STAFF.length?ALL_STAFF:STAFF).filter(u=>u&&String(u.user).toLowerCase()!==myU());
+  const pool=(ALL_STAFF&&ALL_STAFF.length?ALL_STAFF:STAFF).filter(u=>u&&!u.isRelay&&String(u.user).toLowerCase()!==myU());
   sel.innerHTML='<option value="">-- Chọn tài khoản D1 người nhận --</option>'+pool.map(u=>{
     const tag=u.role==='admin'?' · Quản trị':(u.canEdit?' · Sửa Thu chi':(u.canView?' · Chỉ xem':' · Sẽ tự cấp quyền khi nhận'));
     return `<option value="${esc(u.user)}">${esc(u.name)} (@${esc(u.user)})${tag}</option>`;
@@ -1049,7 +1049,7 @@ const HO_ST={pending:['st-locked','Chờ xác nhận'],confirmed:['st-active','�
 const d10=s=>String(s||'').slice(0,10);
 const fundBal=()=>sumOf(rows,'Thu')-sumOf(rows,'Chi');
 // Người nhận bàn giao KHÔNG cần có sẵn quyền Sửa mới thấy nút Xác nhận / Từ chối!
-const hoIsIn=x=>!!user&&x.status==='pending'&&String(x.to).toLowerCase()===myU();
+const hoIsIn=x=>!!user&&!user.isRelay&&x.status==='pending'&&String(x.to).toLowerCase()===myU();
 const hoIsOut=x=>canEdit()&&x.status==='pending'&&String(x.from).toLowerCase()===myU();
 function hoBadge(){
   const n=user?HO.filter(hoIsIn).length:0;

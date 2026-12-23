@@ -3819,6 +3819,8 @@ document
                         localStorage.setItem('admin_user', result.chamcongAuth.user);
                         localStorage.setItem('admin_token', result.chamcongAuth.token);
                         localStorage.setItem('admin_role', result.chamcongAuth.role);
+                        if (result.user && result.user.cmeReadOnly) localStorage.setItem('admin_relay', '1');
+                        else localStorage.removeItem('admin_relay');
                     } catch (e) {}
                 }
             }
@@ -8274,6 +8276,7 @@ async function logout() {
     sessionStorage.removeItem(
         'cme_session'
     );
+    try { localStorage.removeItem('admin_relay'); } catch (e) {}
 try { if (window.parent && window.parent !== window) window.parent.postMessage({ cme: 'logout' }, '*'); } catch (e) {}
 
 
