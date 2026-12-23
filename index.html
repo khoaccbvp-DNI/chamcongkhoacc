@@ -101,7 +101,8 @@
         body.nq-xuat_truc #btnShowExportTruc { display:none !important; }
         body.nq-xuat_thang #btnShowExportMonth, body.nq-xuat_thang #mvBtnPrint, body.nq-xuat_thang #mvBtnExcel { display:none !important; }
         body.nq-bao_cao #btnShowBaoCao, body.nq-bao_cao #btnShowGbReport, body.nq-bao_cao #btnShowGbReportInline { display:none !important; }
-        body.nq-bao_cao.nq-giao_ban #btnShowBienBanHop { display:none !important; }
+        body.nq-xem_bb_hop.nq-bb_hop #btnShowBienBanHop, body.guest #btnShowBienBanHop { display:none !important; }
+        body.nq-doi_truc.nq-duyet_doi_truc #btnLtSwap, body.nq-doi_truc.nq-duyet_doi_truc #xlSwapOpenBtn { display:none !important; }
         body.nq-nhat_ky #btnShowNhatKy, body.guest #btnShowNhatKy { display:none !important; }
         body.nq-giay_phep.nq-phep #btnGiayPhep, body.guest #btnGiayPhep { display:none !important; }
         body.nq-phep #btnPhep, body.guest #btnPhep { display:none !important; }
@@ -1197,6 +1198,7 @@
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="xem_cong_thang" checked> 📅 Xem công tháng</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="in_bao_cong" checked> 🖨️ In báo công</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="lich_truc" checked> 📅 Lịch trực</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="doi_truc" checked> 🔄 Đổi trực</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="xem_phan_giuong" checked> 🛏️ Xem P.giường</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="xem_may_moc" checked> 🩺 Xem/VS Máy</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="xuat_truc" checked> 🏥 Xuất trực</label>
@@ -1213,6 +1215,9 @@
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="bao_cao_benh"> 🦠 BC Bệnh (TT 54)</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="xem_thu_chi"> 💰 Xem Thu chi</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="thu_chi"> 💰 Sửa Thu chi</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="xem_bb_hop"> 📑 Xem BB họp</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="bb_hop"> 📑 Lập/Sửa BB họp</label>
+                        <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="duyet_doi_truc"> ✅ Duyệt đổi trực</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="phan_giuong"> 🛏️ Sửa P.giường</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="may_moc"> 🩺 QL Máy móc</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="thong_bao"> 📢 Thông báo</label>
@@ -1471,6 +1476,7 @@
                 <label><input type="checkbox" class="ba-q" data-q="xem_cong_thang" checked> 📅 Xem công tháng</label>
                 <label><input type="checkbox" class="ba-q" data-q="in_bao_cong" checked> 🖨️ In báo công</label>
                 <label><input type="checkbox" class="ba-q" data-q="lich_truc" checked> 📅 Lịch trực</label>
+                <label><input type="checkbox" class="ba-q" data-q="doi_truc" checked> 🔄 Đổi trực</label>
                 <label><input type="checkbox" class="ba-q" data-q="xem_phan_giuong" checked> 🛏️ Xem P.giường</label>
                 <label><input type="checkbox" class="ba-q" data-q="xem_may_moc" checked> 🩺 Xem/VS Máy</label>
                 <label><input type="checkbox" class="ba-q" data-q="xuat_truc" checked> 🏥 Xuất trực</label>
@@ -1485,6 +1491,9 @@
                 <label><input type="checkbox" class="ba-q" data-q="bao_cao_benh"> 🦠 BC Bệnh (TT 54)</label>
                 <label><input type="checkbox" class="ba-q" data-q="xem_thu_chi"> 💰 Xem Thu chi</label>
                 <label><input type="checkbox" class="ba-q" data-q="thu_chi"> 💰 Sửa Thu chi</label>
+                <label><input type="checkbox" class="ba-q" data-q="xem_bb_hop"> 📑 Xem BB họp</label>
+                <label><input type="checkbox" class="ba-q" data-q="bb_hop"> 📑 Lập/Sửa BB họp</label>
+                <label><input type="checkbox" class="ba-q" data-q="duyet_doi_truc"> ✅ Duyệt đổi trực</label>
                 <label><input type="checkbox" class="ba-q" data-q="phan_giuong"> 🛏️ Sửa P.giường</label>
                 <label><input type="checkbox" class="ba-q" data-q="may_moc"> 🩺 QL Máy móc</label>
                 <label><input type="checkbox" class="ba-q" data-q="thong_bao"> 📢 Thông báo</label>
@@ -2803,6 +2812,7 @@ const UI_FEATURE_PERM = {
     tool_may_moc:    'may_moc',
     tool_bc_benh:    'bao_cao_benh',
     tool_thu_chi:    'thu_chi_any',
+    tool_bb_hop:     'bb_hop_any',
     hdr_xep_lich:    '__xeplich__',
     hdr_thong_bao:   'thong_bao',
     phan_giuong:     'phan_giuong',
@@ -2810,13 +2820,14 @@ const UI_FEATURE_PERM = {
 };
 const ALL_QUYEN_BASIC_KEYS = [
     'cham_cong', 'giao_ban', 'chot_thang',
-    'xem_cong_thang', 'in_bao_cong', 'lich_truc',
+    'xem_cong_thang', 'in_bao_cong', 'lich_truc', 'doi_truc',
     'xem_phan_giuong', 'xem_may_moc',
     'xuat_truc', 'xuat_thang', 'bao_cao',
     'nhat_ky', 'giay_phep', 'cong_cu_dd',
 ];
 const ALL_QUYEN_DELEGATE_KEYS = [
-    'bao_cao_benh', 'xem_thu_chi', 'thu_chi', 'phan_giuong', 'may_moc', 'thong_bao',
+    'bao_cao_benh', 'xem_thu_chi', 'thu_chi', 'xem_bb_hop', 'bb_hop', 'duyet_doi_truc',
+    'phan_giuong', 'may_moc', 'thong_bao',
     'phep', 'nhan_vien', 'danh_muc', 'cai_dat', 'sao_luu',
 ];
 const ALL_QUYEN_KEYS = [...ALL_QUYEN_BASIC_KEYS, ...ALL_QUYEN_DELEGATE_KEYS];
@@ -2828,6 +2839,7 @@ function uiFeatureGranted(k) {
     if (isAdminActive()) return true;
     if (p === '__xeplich__') return !!(window.myXepLich && String(window.myXepLich).trim());
     if (p === 'thu_chi_any') return !!(window.myQuyen && (window.myQuyen.xem_thu_chi || window.myQuyen.thu_chi));
+    if (p === 'bb_hop_any') return !!(window.myQuyen && (window.myQuyen.xem_bb_hop || window.myQuyen.bb_hop));
     return !!(window.myQuyen && window.myQuyen[p]);
 }
 const PINNABLE_TOOLS = [
@@ -2848,7 +2860,7 @@ const PINNABLE_TOOLS = [
     { id: 'btnShowExportMonth',     label: '📅 Xuất tháng',       bg: '#eff6ff', fg: '#1d4ed8', bd: '#bfdbfe', perm: 'xuat_thang',   ft: 'xuat_thang' },
     { id: 'btnShowBaoCao',          label: '📊 Báo cáo công',     bg: '#f5f3ff', fg: '#7c3aed', bd: '#ddd6fe', perm: 'bao_cao',      ft: 'bao_cao' },
     { id: 'btnShowGbReport',        label: '📈 BC Giao ban',      bg: '#e0f2fe', fg: '#0369a1', bd: '#7dd3fc', perm: 'bao_cao',      ft: 'bao_cao' },
-    { id: 'btnShowBienBanHop',      label: '📑 BB Họp khoa',      bg: '#eff6ff', fg: '#1e40af', bd: '#93c5fd', perm: 'bb_hop_any',   ft: 'tool_bb_hop' },
+    { id: 'btnShowBienBanHop',      label: '📑 BB Họp khoa',      bg: '#eff6ff', fg: '#1e40af', bd: '#93c5fd', perm: 'bb_hop_any',   ft: 'tool_bb_hop',    auth: true },
     { id: 'btnShowNhatKy',          label: '📜 Nhật ký',          bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'nhat_ky',      ft: 'nhat_ky',        auth: true },
     { id: 'btnGiayPhep',            label: '📝 Giấy phép nghỉ',   bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'gp_any',       ft: 'nghi_phep',      auth: true },
     { id: 'btnPhep',                label: '🏖️ Phép năm',         bg: '#f1f5f9', fg: '#334155', bd: '#cbd5e1', perm: 'phep',         ft: 'nghi_phep',      auth: true },
@@ -2900,7 +2912,7 @@ function canShowPinnedTool(it) {
     if (it.perm === 'may_moc_any') return hasPerm('xem_may_moc') || hasPerm('may_moc');
     if (it.perm === 'pg_any') return hasPerm('xem_phan_giuong') || hasPerm('phan_giuong');
     if (it.perm === 'thu_chi_any') return hasPerm('xem_thu_chi') || hasPerm('thu_chi');
-    if (it.perm === 'bb_hop_any') return hasPerm('bao_cao') || hasPerm('giao_ban');
+    if (it.perm === 'bb_hop_any') return hasPerm('xem_bb_hop') || hasPerm('bb_hop');
     if (it.perm === 'gp_any') return hasPerm('giay_phep') || hasPerm('phep');
     return hasPerm(it.perm);
 }
@@ -12173,13 +12185,14 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     let list = [], me = '', staff = [], lastBulkCreated = [];
     const QUYEN_BASIC = [
         ['cham_cong', '✍️ Chấm công'], ['giao_ban', '📋 Giao ban'], ['chot_thang', '🔒 Chốt tháng'],
-        ['xem_cong_thang', '📅 Xem công tháng'], ['in_bao_cong', '🖨️ In báo công'], ['lich_truc', '📅 Lịch trực'],
+        ['xem_cong_thang', '📅 Xem công tháng'], ['in_bao_cong', '🖨️ In báo công'], ['lich_truc', '📅 Lịch trực'], ['doi_truc', '🔄 Đổi trực'],
         ['xem_phan_giuong', '🛏️ Xem P.giường'], ['xem_may_moc', '🩺 Xem/VS Máy'],
         ['xuat_truc', '🏥 Xuất trực'], ['xuat_thang', '📅 Xuất tháng'], ['bao_cao', '📊 Báo cáo'],
         ['nhat_ky', '📜 Nhật ký'], ['giay_phep', '📝 Giấy phép'], ['cong_cu_dd', '🧮 Tính toán·Tra cứu'],
     ];
     const QUYEN_ADMIN = [
         ['bao_cao_benh', '🦠 BC Bệnh (TT 54)'], ['xem_thu_chi', '💰 Xem Thu chi'], ['thu_chi', '💰 Sửa Thu chi'],
+        ['xem_bb_hop', '📑 Xem BB họp'], ['bb_hop', '📑 Lập/Sửa BB họp'], ['duyet_doi_truc', '✅ Duyệt đổi trực'],
         ['phan_giuong', '🛏️ Sửa P.giường'], ['may_moc', '🩺 QL Máy móc'],
         ['thong_bao', '📢 Thông báo'], ['phep', '🏖️ Phép năm/Duyệt'], ['nhan_vien', '👥 Nhân viên'],
         ['danh_muc', '🏷️ Danh mục'], ['cai_dat', '⚙️ Cài đặt'], ['sao_luu', '💾 Sao lưu D1'],
@@ -20436,6 +20449,12 @@ window.makeQrImgSrc = function (text, pxSize) {
     state.isAdmin = !!r.isAdmin;
     state.canReviewBs = !!r.canReviewBs;
     state.canReviewDd = !!r.canReviewDd;
+    state.canSubmit = !!r.canSubmit;
+    if (logged && !state.canSubmit) {
+      if ($('xlSwapFormWrap')) $('xlSwapFormWrap').style.opacity = '.45';
+      if ($('swBtnSubmit')) $('swBtnSubmit').disabled = true;
+      setMsg('swNewMsg', '🔒 Tài khoản của bạn chưa được cấp quyền gửi yêu cầu Đổi trực.', true);
+    }
     state.myUser = r.myUser || '';
     state.myName = r.myName || '';
     if (r.options) state.options = r.options;
@@ -21043,9 +21062,12 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
       if (target < 6) {
         nxt.textContent = `Tiếp theo: ${STEP_NAMES[target + 1]} ➡️`;
         nxt.className = 'bbh-nav-btn next';
-      } else {
+      } else if (st.canEdit) {
         nxt.textContent = '💾 Hoàn tất & Lưu D1';
         nxt.className = 'bbh-nav-btn done';
+      } else {
+        nxt.textContent = '🖨️ In A4 (NĐ 30)';
+        nxt.className = 'bbh-nav-btn next';
       }
     }
     if (target === 6) updateFinalSummary();
@@ -21676,8 +21698,10 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
       }).join('');
       if (selectId) sel.value = selectId;
     }
-    if ($('bbhBtnSave')) $('bbhBtnSave').style.display = st.canEdit ? '' : 'none';
-    if ($('bbhBtnSave2')) $('bbhBtnSave2').style.display = st.canEdit ? '' : 'none';
+    ['bbhBtnSave', 'bbhBtnSave2', 'bbhBtnNew', 'bbhBtnCopyLatest', 'bbhBtnBlank', 'bbhBtnRefreshAuto'].forEach((id) => {
+      const el = $(id); if (el) el.style.display = st.canEdit ? '' : 'none';
+    });
+    if (!st.canEdit && $('bbhBtnDel')) $('bbhBtnDel').style.display = 'none';
     return r;
   }
 
@@ -21746,16 +21770,27 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
   }
 
   async function openBienBanHopModal() {
-    if (isLoggedIn() && !hasPerm('bao_cao') && !hasPerm('giao_ban')) {
-      alert('🔒 Tài khoản của bạn chưa được cấp quyền xem/lập Biên bản họp khoa.');
+    if (!isLoggedIn()) {
+      const t = $('loginModalTitle'); if (t) t.textContent = '👤 Đăng nhập để dùng Biên bản họp khoa';
+      if ($('lgMsg')) { $('lgMsg').style.color = '#0369a1'; $('lgMsg').textContent = 'Vui lòng đăng nhập tài khoản được cấp quyền Biên bản họp khoa.'; }
+      if ($('loginModal')) $('loginModal').style.display = 'flex';
+      return;
+    }
+    if (!hasPerm('xem_bb_hop') && !hasPerm('bb_hop')) {
+      alert('🔒 Tài khoản của bạn chưa được cấp quyền Xem / Lập Biên bản họp khoa. Liên hệ Admin để được phân quyền.');
       return;
     }
     say('');
     $('bbHopModal').style.display = 'flex';
     const curNgay = (ngayInput && ngayInput.value) || todayStr();
     const curThang = curNgay.slice(0, 7);
-    await refreshHistoryList('');
-    const existing = st.list.find((x) => x.thang === curThang && x.loai === 'thuong_ky');
+    const hr = await refreshHistoryList('');
+    if (!hr) {
+      $('bbHopModal').style.display = 'none';
+      alert('🔒 Tài khoản của bạn chưa được cấp quyền Xem / Lập Biên bản họp khoa.');
+      return;
+    }
+    const existing = st.list.find((x) => x.thang === curThang && x.loai === 'thuong_ky') || (!st.canEdit && st.list[0]);
     if (existing) {
       $('bbhHistSelect').value = existing.id;
       const g = await apiFetch('POST', 'bb_hop_get', { id: existing.id, user: loggedUser || '', token: loggedToken || '' });
@@ -21783,7 +21818,8 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
   });
   $('bbhStepNext')?.addEventListener('click', function () {
     if (st.step < 6) goStep(st.step + 1);
-    else saveCurrentMinute(this);
+    else if (st.canEdit) saveCurrentMinute(this);
+    else printCurrentMinute();
   });
 
   // Bật / tắt Số biên bản
