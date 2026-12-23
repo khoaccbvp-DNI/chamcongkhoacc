@@ -12245,7 +12245,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         return true;
     }
     async function gpDuyetPend(rec, say) {   // Admin duyệt: đơn chờ -> ghi vào Lịch dài ngày + chấm công + xếp trực
-        if (!gpIsAdm()) return say('⚠️ Chỉ Admin mới duyệt được phép.', false);
+        if (!gpIsAdm()) return say('⚠️ Chỉ Admin hoặc người có quyền Phép năm / Duyệt phép mới duyệt được.', false);
         if (!rec.pending) return say('Đợt phép này đã vào lịch rồi.', true);
         if (gpBusy) return; gpBusy = true; say('⏳ Đang duyệt và đưa vào chấm công / xếp trực…', true);
         let r = null; try { r = await apiFetch('POST', 'pc', { op: 'duyet', grp: rec.grp, user: loggedUser || '', token: loggedToken || '' }); } catch (ex) { r = { success: false, message: ex.message }; }
@@ -12262,7 +12262,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         else say('⚠️ ' + ((r && r.message) || 'Không duyệt được.'), false);
     }
     async function gpTuChoi(rec, say) {   // Admin từ chối: đơn giữ lại kèm lý do, KHÔNG vào lịch
-        if (!gpIsAdm()) return say('⚠️ Chỉ Admin mới từ chối được phép.', false);
+        if (!gpIsAdm()) return say('⚠️ Chỉ Admin hoặc người có quyền Phép năm / Duyệt phép mới từ chối được.', false);
         if (!rec.pending) return say('⚠️ Đợt phép này đã vào lịch; muốn bỏ thì xóa đợt phép.', false);
         const lyDo = prompt(`Từ chối phép của ${rec.ten} (${xlDmy(rec.tu)} → ${xlDmy(rec.den)}).\nLý do từ chối (có thể bỏ trống):`, rec.lyDoTC || '');
         if (lyDo === null) return;

@@ -898,14 +898,18 @@ function render(){$('cnt').textContent=recs.length;$('cnt2').textContent=recs.le
 /* ---- Excel ---- */
 const split=v=>T(v).split(/[;\n]+/).flatMap(t=>/^[\d\s,]+$/.test(t)?t.split(','):[t]).map(T).filter(Boolean);
 const pick=(v,o)=>{const t=T(v).toLowerCase();return o.find(x=>x.toLowerCase()===t)||''};
-function toISO(v){if(v===''||v==null)return'';let y,m,d,a;
+function toISO(v,allowYearOnly){if(v===''||v==null)return'';let y,m,d,a;
+ if(allowYearOnly){
+  if(typeof v==='number'&&Number.isInteger(v)&&v>=1900&&v<=2100)return String(v);
+  const ts=T(v);if(/^(19|20)\d{2}$/.test(ts))return ts;
+ }
  if(typeof v==='number'){const p=XLSX.SSF.parse_date_code(v);if(!p)return null;y=p.y;m=p.m;d=p.d}
  else{const t=T(v);if(a=t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/)){d=+a[1];m=+a[2];y=+a[3]}else if(a=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)){y=+a[1];m=+a[2];d=+a[3]}else return null}
  return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
 function fromRow(r,w){const g=k=>r[COLS.findIndex(c=>c[1]===k)],o={};
  ['hoten','nghe','sonha','duong','to','phuong','tinh','sdt','noilam','dichte','nguoibc','sdtbc','donvi','email','solan'].forEach(k=>o[k]=T(g(k)));
  o.hoten=o.hoten.toUpperCase();o.ma=T(g('ma')).replace(/\D/g,'').slice(0,10);
- ['ngaysinh','ngaykp','ngaynv','ngayrv'].forEach(k=>{const t=toISO(g(k));if(t===null){w.push(k);o[k]=''}else o[k]=t});
+ ['ngaysinh','ngaykp','ngaynv','ngayrv'].forEach(k=>{const t=toISO(g(k),k==='ngaysinh');if(t===null){w.push(k);o[k]=''}else o[k]=t});
  o.gioitinh=pick(g('gioitinh'),['Nam','Nữ']);
  const dt=T(g('dantoc'));o.dantoc=!dt?'':dt.toLowerCase()==='kinh'?'Kinh':'Khác';o.dantockhac=o.dantoc==='Khác'?dt:'';
  o.tiem=pick(g('tiem'),['Có','Không','Không rõ']);
@@ -977,7 +981,7 @@ async function wordBuf(list){list=[].concat(list);const D=docx,W=8676,G=723,FT='
  mk=(kids,span)=>new D.TableCell({columnSpan:span,width:{size:span*G,type:DX},margins:{top:60,bottom:60,left:100,right:100},children:kids}),
  row=(cells,h)=>new D.TableRow({cantSplit:true,...(h?{height:{value:h,rule:D.HeightRule.ATLEAST}}:{}),children:cells}),
  BD={style:D.BorderStyle.SINGLE,size:4,color:'000000'},tbl=rows=>new D.Table({width:{size:W,type:DX},columnWidths:Array(12).fill(G),layout:D.TableLayoutType.FIXED,borders:{top:BD,bottom:BD,left:BD,right:BD,insideHorizontal:BD,insideVertical:BD},rows}),
- boxes=(str,n,bw)=>{const ch=String(str||'').replace(/\D/g,'').slice(0,n).padEnd(n,' ').split('');
+ boxes=(str,n,bw,alignRight)=>{const dg=String(str||'').replace(/\D/g,'').slice(0,n);const ch=(alignRight?dg.padStart(n,' '):dg.padEnd(n,' ')).split('');
   return new D.Table({width:{size:n*bw,type:DX},columnWidths:Array(n).fill(bw),layout:D.TableLayoutType.FIXED,rows:[new D.TableRow({height:{value:340,rule:D.HeightRule.EXACT},children:ch.map(c=>new D.TableCell({width:{size:bw,type:DX},verticalAlign:D.VerticalAlign.CENTER,margins:{top:0,bottom:0,left:0,right:0},children:[para(V(c),{al:CT,ln:240,sa:0})]}))})]})},
  dateCell=(lab,v,span,bw,first)=>[para(L(lab),{sb:first?0:120}),boxes(dmy(v),8,bw),tiny()],
  one=(d,i)=>{const has=n=>(d.benh||[]).includes(ALL[n-1]),
@@ -985,7 +989,7 @@ async function wordBuf(list){list=[].concat(list);const D=docx,W=8676,G=723,FT='
   xn=x=>(d.xn||[]).includes(x),
   p1=[row([mk([para(run('THÔNG TIN BỆNH NHÂN',{b:1}))],12)]),
    row([mk([para(L('Họ và tên bệnh nhân (CHỮ IN):')),para(V((d.hoten||'').toUpperCase()))],7),mk([para(L('Mã bệnh nhân:')),boxes(d.ma,10,330),tiny()],5)]),
-   row([mk([para(L('Ngày, tháng, năm sinh:')),boxes(dmy(d.ngaysinh),8,230),tiny()],3),
+   row([mk([para(L('Ngày, tháng, năm sinh:')),boxes(dmy(d.ngaysinh),8,230,/^(19|20)\d{2}$/.test(String(d.ngaysinh||'').trim())),tiny()],3),
     mk([para(L('Giới tính:')),para(cb(d.gioitinh==='Nam','Nam')),para(cb(d.gioitinh==='Nữ','Nữ'))],2),
     mk([para(L('Dân tộc:')),para(cb(d.dantoc==='Kinh','Kinh')),para([...cb(d.dantoc==='Khác','Khác:'),V(d.dantockhac||'')])],3),
     mk([para(L('Nghề nghiệp:')),para(V(d.nghe))],4)]),

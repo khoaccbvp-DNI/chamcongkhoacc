@@ -1253,27 +1253,12 @@ $('btnXlsx').onclick=async()=>{
     $('rMsg').className='msg ok';$('rMsg').textContent='Đã tạo file Excel.'}
   catch(e){csvExport(f);$('rMsg').textContent='Chưa tạo được file .xlsx (cần kết nối mạng để tải thư viện). Đã tải file .csv thay thế.'}
   finally{btn.disabled=false;btn.textContent='Tải file Excel (.xlsx)'}};
-$('btnPrint').onclick=()=>{const f=repRows();if(!f.length&&!openBal($('rFrom').value)){alert('Chưa có khoản nào trong khoảng ngày này.');return}
-  const i=sumOf(f,'Thu'),o=sumOf(f,'Chi'),a=$('rFrom').value,b=$('rTo').value,op=openBal(a);
-  let orgParent='BỆNH VIỆN PHỔI ĐỒNG NAI',orgUnit='KHOA CẤP CỨU - HSTC - CĐ',place='Đồng Nai';
-  try{const c=JSON.parse(localStorage.getItem('nd30_print_cfg_v1')||'{}');if(c.orgParent)orgParent=c.orgParent;if(c.orgUnit)orgUnit=c.orgUnit;if(c.place)place=c.place}catch(e){}
-  const nw=new Date(),dd=String(nw.getDate()).padStart(2,'0'),mm=String(nw.getMonth()+1).padStart(2,'0'),yy=nw.getFullYear();
-  const maker=(user&&user.name)||'';
-  $('printArea').innerHTML=`<table class="tc-nd-hdr"><tr>
-    <td style="width:42%;"><div class="tc-org-p">${esc(orgParent)}</div><table class="tc-nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td colspan="3" class="tc-org-u">${esc(orgUnit)}</td></tr><tr><td class="tc-sp" style="width:29%;">&nbsp;</td><td class="tc-line-l" style="width:42%;">&nbsp;</td><td class="tc-sp" style="width:29%;">&nbsp;</td></tr></table></td>
-    <td style="width:58%;"><div class="tc-qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="tc-nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td class="tc-tn">Độc lập - Tự do - Hạnh phúc</td></tr></table><div class="tc-dt">${esc(place)}, ngày ${dd} tháng ${mm} năm ${yy}</div></td>
-  </tr></table>
-  <h1>BÁO CÁO THU CHI NỘI BỘ KHOA</h1>
-  <div class="tc-sub">(${a||b?'Từ ngày '+(a?dmy(a):'đầu')+' đến ngày '+(b?dmy(b):'nay'):'Toàn bộ thời gian'})</div>
-  <table class="tc-tbl"><thead><tr><th style="width:36px;">STT</th><th>Ngày</th><th>Loại</th><th>Danh mục</th><th>Lý do / Nội dung</th><th>Số HĐ</th><th class="n">Số tiền (đ)</th></tr></thead><tbody>
-  ${f.map((r,idx)=>`<tr><td class="c">${idx+1}</td><td class="c">${dmy(r.date)}</td><td class="c">${esc(r.type)}</td><td>${esc(r.cat)}</td><td>${esc(r.reason)}</td><td class="c">${esc(r.invoice)}</td><td class="n">${money(r.amount)}</td></tr>`).join('')}
-  </tbody></table>
-  <div class="tc-sum"><b>Tồn đầu kỳ:</b> ${money(op)} &nbsp;|&nbsp; <b>Tổng thu:</b> ${money(i)} &nbsp;|&nbsp; <b>Tổng chi:</b> ${money(o)} &nbsp;|&nbsp; <b>Tồn cuối kỳ:</b> ${money(op+i-o)}</div>
-  <table class="tc-sig"><tr>
-    <td><div class="tc-sig-t">NGƯỜI LẬP BIỂU</div><div class="tc-sig-n">(Ký, ghi rõ họ tên)</div><div class="tc-sig-nm">${esc(maker)}</div></td>
-    <td><div class="tc-sig-t">PHỤ TRÁCH KHOA</div><div class="tc-sig-n">(Ký, ghi rõ họ tên)</div><div class="tc-sig-nm">&nbsp;</div></td>
-  </tr></table>`;
-  window.print()};
+$('btnPrint').onclick=()=>{
+  const f=repRows(),a=$('rFrom').value,b=$('rTo').value,op=openBal(a);
+  if(!f.length&&!op){alert('Chưa có khoản nào trong khoảng ngày này.');return}
+  const i=sumOf(f,'Thu'),o=sumOf(f,'Chi');
+  openPrintDoc(wrapNd30DocHtml('Báo cáo thu chi nội bộ khoa',buildTcReportBodyHtml(f,a,b,op,i,o),false));
+};
 
 function docTienVN(so){
   const n=Math.round(Math.abs(Number(so)||0));
