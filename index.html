@@ -12853,7 +12853,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         if (!isAdminActive()) return;
         bpEnsurePermCheckboxes();
         bpSay('');
-        if (!list.length) await load();
+        await load();
         bpSelected.clear();
         if ($('bpSearch')) $('bpSearch').value = '';
         const setRadio = document.querySelector('#bpModeBar input[value="set"]');
@@ -12977,9 +12977,12 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
             bpSay('✅ ' + r.message, true);
             say('✅ ' + r.message, true);
             await load();
+            bpPopulateCopyFrom();
             bpRenderStaffList();
         } else {
-            bpSay('⚠️ ' + ((r && r.message) || 'Phân quyền hàng loạt thất bại.'));
+            const errMsg = (r && r.message) || 'Phân quyền hàng loạt thất bại.';
+            const hint = /không tìm thấy hành động/i.test(errMsg) ? ' (Worker Cloudflare chưa được cập nhật — hãy tải đè worker/src/auth.js & worker/src/index.js rồi push lên main)' : '';
+            bpSay('⚠️ ' + errMsg + hint);
         }
     });
 
