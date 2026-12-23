@@ -2888,7 +2888,33 @@ window.APPS_SCRIPT_URL = APPS_SCRIPT_URL;
 
 const THU = ['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'];
 let trucSched = { day: '', map: null, list: [], xlSo: null, adjDuty: null }, autoFilled = {}, trucSeq = 0;
-let KY_HIEU = {}; let currentData = []; let holidaysData = {}; let isLocked = false; 
+let KY_HIEU = {}; let currentData = []; let holidaysData = {}; let holidaysMeta = {}; let isLocked = false;
+function isTetNameClient(ten) {
+    const n = String(ten || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
+    if (!n || /nghi bu|lam bu|duong lich|trung thu|doan ngo|han thuc|thieu nhi/.test(n)) return false;
+    return /tet nguyen dan|tet am|tet co truyen|ngay tet|giao thua|\bm[uo]ng\s*[1-5]\b|\b(?:29|30)\s*tet\b|(?:^|[^a-z])tet(?:[^a-z]|$)/.test(n);
+}
+function setHolidaysFromList(list) {
+    holidaysData = {}; holidaysMeta = {};
+    (Array.isArray(list) ? list : []).forEach(h => {
+        if (!h || !h.date) return;
+        const type = h.type || 'le';
+        const isTet = type === 'le' && (typeof h.isTet === 'boolean' ? h.isTet : isTetNameClient(h.ten));
+        const holidayCode = type === 'le' ? (h.holidayCode || (isTet ? 'TT' : 'TL')) : '';
+        holidaysData[h.date] = type;
+        holidaysMeta[h.date] = { date: h.date, ten: h.ten || '', type, isTet, holidayCode };
+    });
+}
+function getHolidayDutyCode(iso) {
+    const m = holidaysMeta[iso];
+    if (!m || m.type !== 'le') return '';
+    const want = m.isTet ? 'TT' : 'TL';
+    const keys = Object.keys(KY_HIEU);
+    const hit = keys.find(k => k.toUpperCase() === want);
+    if (hit) return hit;
+    if (m.isTet) { const fb = keys.find(k => k.toUpperCase() === 'TL'); if (fb) return fb; }
+    return '';
+} 
 let isLocked24hStatus = false;
 let monthLockedNow = false, monthLockInfoNow = null;   // tháng đang xem đã được chốt (Apps Script từ chối mọi lần lưu)
 const lockInfoOf = res => ({ locked: !!(res && res.monthLocked), by: (res && res.monthLockBy) || '', at: (res && res.monthLockAt) || '' });
@@ -4270,7 +4296,7 @@ async function apiFetch(method, action, params={}) {
         try {
             const cachedKyHieu = localStorage.getItem('kyhieu'); const cachedHolidays = localStorage.getItem('holidays');
             if (cachedKyHieu) { KY_HIEU = {}; JSON.parse(cachedKyHieu).forEach(i => KY_HIEU[i.ma] = i); }
-            if (cachedHolidays) { holidaysData = {}; JSON.parse(cachedHolidays).forEach(h => holidaysData[h.date] = h.type); }
+            if (cachedHolidays) { setHolidaysFromList(JSON.parse(cachedHolidays)); }
         } catch(err) {}
 
         const [res, kh] = await Promise.all([apiFetch('GET', 'init', { ngay: today }), apiFetch('GET', 'kyhieu', { fresh: 1, _: Date.now() })]);
@@ -4281,7 +4307,7 @@ async function apiFetch(method, action, params={}) {
             if(loadingScreen) { loadingScreen.style.opacity = '0'; setTimeout(()=> loadingScreen.style.display = 'none', 300); }
             
             KY_HIEU = {}; res.kyhieu.forEach(i => KY_HIEU[i.ma] = i); localStorage.setItem('kyhieu', JSON.stringify(res.kyhieu));
-            holidaysData = {}; res.holidays.forEach(h => holidaysData[h.date] = h.type); localStorage.setItem('holidays', JSON.stringify(res.holidays));
+            setHolidaysFromList(res.holidays); localStorage.setItem('holidays', JSON.stringify(res.holidays));
             
             totalBedsKhoa = parseInt(res.totalBeds) || 20; localStorage.setItem('total_beds', totalBedsKhoa);
             receivingBedsKhoa = (res.receivingBeds !== undefined && res.receivingBeds !== null) ? String(res.receivingBeds) : '6'; localStorage.setItem('receiving_beds', receivingBedsKhoa);
@@ -4386,8 +4412,9 @@ function updateDateDisplay(s) {
     if (!s) { dateDisplay.textContent = ''; dateDisplay.title = ''; return; }
     const d = parseNgay(s);
     let text = `${THU[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
-    let type = holidaysData[s];
-    if (type === 'le') { text += ' 🌟 (NGÀY LỄ)'; dateDisplay.style.color = '#fef08a'; }
+    let type = holidaysData[s], meta = holidaysMeta[s];
+    if (type === 'le' && meta && meta.isTet) { text += ' 🧧 (NGÀY TẾT · TT)'; dateDisplay.style.color = '#fde047'; }
+    else if (type === 'le') { text += ' 🌟 (NGÀY LỄ · TL)'; dateDisplay.style.color = '#fef08a'; }
     else if (type === 'nghi_bu') { text += ' 🛋️ (NGHỈ BÙ LỄ)'; dateDisplay.style.color = '#fca5a5'; }
     else if (type === 'lam_bu') { text += ' 💼 (LÀM BÙ)'; dateDisplay.style.color = '#86efac'; }
     else { dateDisplay.style.color = '#fde68a'; }
@@ -6297,7 +6324,13 @@ async function applyTrucSchedule(day) {
         return;
     }
     if (Array.isArray(res.trucRiengNames)) setTrucRiengFromServer(res.trucRiengNames, res.trucRiengNotes || {});
-    const map = {}; res.list.forEach(x => { map[trucNorm(x.ten)] = x.ma; });
+    const holDutyCode = (res.holidayCode && trucCodeOf(res.holidayCode)) || getHolidayDutyCode(day);
+    const map = {};
+    res.list.forEach(x => {
+        let m = String(x.ma || '').trim();
+        if (holDutyCode && m.toUpperCase() === 'T') m = holDutyCode;
+        map[trucNorm(x.ten)] = m;
+    });
     trucSched = { day, map, list: res.list, baseHtml: '', xlSo: res.xlSo || null, adjDuty: res.adjDuty || null };
     const selects = [...gridCC.querySelectorAll('.nv-select')];
     const names = new Set(selects.map(s => trucNorm(s.dataset.ten))); currentData.forEach(r => { if (r.ck) names.add(trucNorm(r.ten)); });
@@ -6344,7 +6377,7 @@ async function applyTrucSchedule(day) {
     const otherCodes = Object.keys(otherByCode);
     if (canFill && (nT || otherCodes.length)) {
         const parts = [];
-        if (nT) parts.push(`<b>${nT}</b> người trực`);
+        if (nT) parts.push(`<b>${nT}</b> người trực${holDutyCode ? ' (<b>' + esc(holDutyCode) + '</b>)' : ''}`);
         otherCodes.forEach(k => parts.push(`<b>${otherByCode[k]}</b> người <b>${esc(k)}</b>${KY_HIEU[k]?.label ? ' (' + esc(KY_HIEU[k].label) + ')' : ''}`));
         html += `📅 Đã tự điền theo lịch: ${parts.join(', ')}. Có thể sửa trước khi gửi — chỗ nào khác lịch sẽ báo <b>🔄 Đổi trực / Khác lịch</b>.`;
     }
@@ -6376,7 +6409,9 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 function fillBulkKyHieu() {
     const sel = document.getElementById('bulkKyHieu'); const cur = sel.value;
     sel.innerHTML = Object.values(KY_HIEU).map(i => `<option value="${escAttr(i.ma)}">${esc(i.ma)} · ${esc(i.label)}</option>`).join('') + `<option value="">— Xóa (chưa chấm) —</option>`;
-    if (cur && KY_HIEU[cur]) sel.value = cur;
+    const holCode = getHolidayDutyCode(loadedDay || ngayInput.value || todayStr());
+    if (holCode && KY_HIEU[holCode]) sel.value = holCode;
+    else if (cur && KY_HIEU[cur]) sel.value = cur;
 }
 function pickedSelects() { return [...gridCC.querySelectorAll('.nv-card')].filter(c => c.querySelector('.nv-pick')?.checked).map(c => c.querySelector('.nv-select')); }
 function updatePickCount() {
@@ -6482,7 +6517,15 @@ document.getElementById('btnCopyPrevDay')?.addEventListener('click', async funct
         const res = await apiFetch('GET', 'day', { ngay: formatNgayInput(d) });
         if (ngayInput.value !== day) return;
         if (!res.success) return setMsg(saveMessage, '⚠️ ' + res.message, 'msg-error');
-        const prev = {}; (res.data || []).forEach(r => { if (KY_HIEU[r.kyhieu]) prev[r.ten] = r.kyhieu; });
+        const holCode = getHolidayDutyCode(day);
+        const tCode = trucCodeOf('T');
+        const mapCopied = (ma) => {
+            const u = String(ma || '').trim().toUpperCase();
+            if (holCode && (u === 'T' || u === 'TL' || u === 'TT')) return holCode;
+            if (!holCode && tCode && (u === 'TL' || u === 'TT')) return tCode;
+            return ma;
+        };
+        const prev = {}; (res.data || []).forEach(r => { if (KY_HIEU[r.kyhieu]) prev[r.ten] = mapCopied(r.kyhieu); });
         let n = 0;
         gridCC.querySelectorAll('.nv-select').forEach(s => { if (!s.value && prev[s.dataset.ten]) { setSelectValue(s, prev[s.dataset.ten]); n++; } });
         setMsg(saveMessage, n ? `✅ Đã chép ${n} người từ ${pad(d.getDate())}/${pad(d.getMonth()+1)}. Nhớ bấm "Gửi báo công".` : 'ℹ️ Không có gì để chép (hôm qua trống hoặc mọi người đã được chấm).', n ? 'msg-success' : 'msg-loading');
@@ -19198,7 +19241,7 @@ window.makeQrImgSrc = function (text, pxSize) {
       try {
         const [kh, hl] = await Promise.all([apiFetch('GET', 'kyhieu', { fresh: 1 }), apiFetch('GET', 'holidays')]);
         if (kh && kh.success && Array.isArray(kh.list)) { KY_HIEU = {}; kh.list.forEach((i) => { KY_HIEU[i.ma] = i; }); localStorage.setItem('kyhieu', JSON.stringify(kh.list)); }
-        if (hl && hl.success && Array.isArray(hl.holidays)) { holidaysData = {}; hl.holidays.forEach((h) => { holidaysData[h.date] = h.type; }); localStorage.setItem('holidays', JSON.stringify(hl.holidays)); }
+        if (hl && hl.success && Array.isArray(hl.holidays)) { setHolidaysFromList(hl.holidays); localStorage.setItem('holidays', JSON.stringify(hl.holidays)); }
       } catch (e) {}
       if (typeof loadDay === 'function' && ngayInput && ngayInput.value) loadDay(ngayInput.value);
       if (typeof checkReminders === 'function') setTimeout(() => checkReminders(true), 600);
@@ -19525,7 +19568,8 @@ window.makeQrImgSrc = function (text, pxSize) {
       <tr class="cat-hl-row" data-i="${i}" style="border-bottom:1px solid #fef3c7;">
         <td style="padding:4px;"><input type="date" class="chl-ngay" value="${escAttr(x.ngay)}" style="width:100%; border:1px solid #cbd5e1; border-radius:5px; padding:3px 5px; font-size:13px !important;"></td>
         <td style="padding:4px;"><select class="chl-type" style="width:100%; border:1px solid #cbd5e1; border-radius:5px; padding:3px 4px; font-size:13px !important; background:#fff; color:#0f172a;">
-          <option value="le"${x.type === 'le' ? ' selected' : ''}>🌟 Ngày lễ</option>
+          <option value="le"${x.type === 'le' ? ' selected' : ''}>🌟 Ngày lễ (TL)</option>
+          <option value="tet"${x.type === 'tet' ? ' selected' : ''}>🧧 Ngày Tết (TT)</option>
           <option value="nghi_bu"${x.type === 'nghi_bu' ? ' selected' : ''}>🛋️ Nghỉ bù lễ</option>
           <option value="lam_bu"${x.type === 'lam_bu' ? ' selected' : ''}>💼 Làm bù</option>
         </select></td>
@@ -19548,6 +19592,9 @@ window.makeQrImgSrc = function (text, pxSize) {
       if (!low.includes('nghỉ bù') && !low.includes('nghi bu')) clean = clean ? 'Nghỉ bù - ' + clean : 'Nghỉ bù lễ';
     } else if (type === 'lam_bu') {
       if (!low.includes('làm bù') && !low.includes('lam bu')) clean = clean ? 'Làm bù - ' + clean : 'Làm bù';
+    } else if (type === 'tet') {
+      clean = clean.replace(/^(nghỉ bù|nghi bu|làm bù|lam bu)\s*[-–:]?\s*/i, '').trim();
+      if (!isTetNameClient(clean)) clean = clean ? 'Tết Nguyên đán - ' + clean : 'Tết Nguyên đán';
     } else {
       clean = clean.replace(/^(nghỉ bù|nghi bu|làm bù|lam bu)\s*[-–:]?\s*/i, '').trim() || 'Ngày lễ';
     }
@@ -19573,15 +19620,29 @@ window.makeQrImgSrc = function (text, pxSize) {
   $('btnCatHlQuick')?.addEventListener('click', () => {
     syncHlDom();
     const defY = ($('catHlYear') && $('catHlYear').value) || String(new Date().getFullYear() + 1);
-    const yStr = prompt('Nhập năm dương lịch muốn thêm sẵn các ngày lễ cố định (01/01, 30/04, 01/05, 02/09):', defY);
+    const yStr = prompt('Nhập năm dương lịch muốn thêm sẵn Ngày lễ (TL) & Tết Nguyên đán (TT) theo lịch Dương + Âm:', defY);
     if (!yStr || !/^\d{4}$/.test(yStr.trim())) return;
-    const y = yStr.trim();
+    const y = yStr.trim(), yn = parseInt(y, 10);
     const preset = [
       { ngay: y + '-01-01', type: 'le', ten: 'Tết Dương lịch' },
       { ngay: y + '-04-30', type: 'le', ten: 'Ngày Giải phóng miền Nam 30/4' },
       { ngay: y + '-05-01', type: 'le', ten: 'Ngày Quốc tế Lao động 1/5' },
       { ngay: y + '-09-02', type: 'le', ten: 'Ngày Quốc khánh 2/9' },
     ];
+    if (typeof solarToLunarVN === 'function') {
+      const dt = new Date(yn, 0, 1);
+      while (dt.getFullYear() === yn) {
+        const dd = dt.getDate(), mm = dt.getMonth() + 1;
+        const al = solarToLunarVN(dd, mm, yn);
+        const iso = `${y}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+        if (!al.leap && al.month === 1 && al.day >= 1 && al.day <= 5) {
+          preset.push({ ngay: iso, type: 'tet', ten: `Tết Nguyên đán (Mùng ${al.day} Tết)` });
+        } else if (!al.leap && al.month === 3 && al.day === 10) {
+          preset.push({ ngay: iso, type: 'le', ten: 'Giỗ Tổ Hùng Vương (10/3 ÂL)' });
+        }
+        dt.setDate(dt.getDate() + 1);
+      }
+    }
     const have = new Set(hlRows.map((r) => r.ngay));
     let added = 0;
     preset.forEach((it) => { if (!have.has(it.ngay)) { hlRows.push(it); added++; } });
@@ -19589,7 +19650,7 @@ window.makeQrImgSrc = function (text, pxSize) {
     fillHlYearOptions();
     if ($('catHlYear')) $('catHlYear').value = y;
     renderHl();
-    say(added ? `✅ Đã thêm ${added} ngày lễ cố định năm ${y} (nhớ thêm Tết Âm lịch & Giỗ Tổ Hùng Vương rồi bấm Lưu).` : `ℹ️ Các ngày lễ cố định năm ${y} đã có sẵn.`, true);
+    say(added ? `✅ Đã thêm ${added} ngày lễ (TL) & Tết Nguyên đán Mùng 1–5 (TT) năm ${y}. Kiểm tra lại rồi bấm 💾 Lưu ngày lễ.` : `ℹ️ Các ngày lễ & Tết năm ${y} đã có sẵn.`, true);
   });
   $('catHlWrap')?.addEventListener('click', (e) => {
     const tr = e.target.closest('tr.cat-hl-row'); if (!tr) return;
@@ -19616,7 +19677,7 @@ window.makeQrImgSrc = function (text, pxSize) {
       if (r && r.success) {
         const hlRes = await apiFetch('GET', 'holidays');
         if (hlRes && hlRes.success && Array.isArray(hlRes.holidays)) {
-          holidaysData = {}; hlRes.holidays.forEach((h) => { holidaysData[h.date] = h.type; });
+          setHolidaysFromList(hlRes.holidays);
           localStorage.setItem('holidays', JSON.stringify(hlRes.holidays));
           if (ngayInput && ngayInput.value) updateDateDisplay(ngayInput.value);
         }
@@ -23974,7 +24035,10 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
       const schHtml = d.schedCode
         ? `<span>📅 Lịch trực xếp: <b style="color:#7c3aed;">${esc(d.schedCode)}</b></span>`
         : '';
-      $('qbcCurrentInfo').innerHTML = curHtml + schHtml;
+      const holHtml = d.holidayCode
+        ? `<span style="background:${d.isTet ? '#fef2f2' : '#fffbeb'}; color:${d.isTet ? '#b91c1c' : '#b45309'}; border:1px solid ${d.isTet ? '#fca5a5' : '#fcd34d'}; padding:1px 7px; border-radius:999px; font-weight:800; font-size:.74rem;">${d.isTet ? '🧧 Ngày Tết' : '🌟 Ngày lễ'}${d.holidayName ? ' (' + esc(d.holidayName) + ')' : ''} → <b>${esc(d.holidayCode)}</b></span>`
+        : '';
+      $('qbcCurrentInfo').innerHTML = curHtml + schHtml + holHtml;
     }
 
     const khList = Array.isArray(d.kyhieu) ? d.kyhieu : [];
@@ -23997,7 +24061,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
       }).join('');
     }
 
-    const initCode = d.currentCode || d.schedCode || (khList.find((k) => k.ma === '+')?.ma) || (khList[0]?.ma) || '';
+    const initCode = d.currentCode || d.schedCode || d.holidayCode || (khList.find((k) => k.ma === '+')?.ma) || (khList[0]?.ma) || '';
     selectCode(initCode);
 
     const subBtn = $('qbcBtnSubmit');
