@@ -1385,6 +1385,33 @@
   <div id="cloudBackupStatus" class="emp-hint" style="margin-top:6px;color:#0f172a;line-height:1.4;">Chỉ Admin mới cấu hình và chạy sao lưu đám mây.</div>
   <div id="cloudBackupLastBox" style="display:none;margin-top:5px;padding:6px 8px;border-radius:6px;background:#fff;border:1px solid #cbd5e1;font-size:0.72rem;color:#334155;line-height:1.45;"></div>
 </div>
+<div id="localLanBackupBox" style="margin-top:8px;padding:8px 10px;border:1.5px solid #93c5fd;border-radius:8px;background:#eff6ff;">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+    <span style="font-weight:800;font-size:0.79rem;color:#1e3a8a;">💻 Sao lưu tự động vào Thư mục máy / Mạng LAN</span>
+    <span id="lbSchedPill" style="font-size:0.69rem;font-weight:800;padding:2px 7px;border-radius:999px;background:#e2e8f0;color:#475569;">Chưa chọn thư mục</span>
+  </div>
+  <div style="font-size:0.72rem;color:#334155;line-height:1.4;margin-bottom:6px;">
+    Ghi thẳng file <code>.json</code> vào thư mục trên máy (<code>D:\Backup_KhoaCC</code>) hoặc ổ mạng LAN đã Map (<code>Z:\Backup</code>). Nếu cần chạy ngầm 24/7 vào đường dẫn <code>\\192.168.x.x\Share</code> kể cả khi tắt trình duyệt, dùng nút <b>⚡ Tạo Script LAN/Windows</b>.
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+    <button type="button" id="btnLbPickDir" class="btn btn-green" style="background:#0284c7;padding:6px;">📂 Chọn thư mục máy / ổ LAN</button>
+    <button type="button" id="btnLbRunNow" class="btn btn-green" style="background:#0f766e;padding:6px;" disabled>💾 Lưu vào thư mục ngay</button>
+    <button type="button" id="btnLbResumeDir" class="btn-ghost-light" style="display:none;grid-column:1 / -1;border:1px solid #f59e0b;color:#92400e;background:#fffbeb;padding:6px;font-weight:800;">🔓 Cấp lại quyền ghi cho thư mục đã chọn</button>
+    <button type="button" id="btnLbOpenLanScript" class="btn-ghost-light" style="grid-column:1 / -1;border:1px solid #6366f1;color:#3730a3;background:#eef2ff;padding:6px;font-weight:800;">⚡ Tạo Script chạy ngầm 24/7 cho Windows / \\IP\Share / Linux NAS</button>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:0.74rem;color:#0f172a;">
+    <label style="display:inline-flex;align-items:center;gap:4px;font-weight:700;cursor:pointer;"><input type="checkbox" id="lbAutoOn"> Tự lưu định kỳ khi mở web:</label>
+    <select id="lbFreq" style="border:1px solid #93c5fd;border-radius:6px;padding:3px 6px;font-size:12.5px !important;background:#fff;color:#0f172a;">
+      <option value="24">1 lần / ngày</option>
+      <option value="12">Mỗi 12 giờ</option>
+      <option value="6">Mỗi 6 giờ</option>
+      <option value="1">Mỗi 1 giờ</option>
+    </select>
+    <label style="display:inline-flex;align-items:center;gap:4px;font-weight:700;">Giữ <input type="number" id="lbKeep" min="3" max="365" value="30" style="width:52px;border:1px solid #93c5fd;border-radius:6px;padding:2px 5px;text-align:center;font-size:12.5px !important;"> bản</label>
+    <button type="button" id="btnLbClearDir" class="btn-ghost-light" style="display:none;padding:2px 8px;font-size:0.71rem;color:#b91c1c;border:1px solid #fca5a5;">✖ Bỏ thư mục</button>
+  </div>
+  <div id="lbStatusTxt" class="emp-hint" style="margin-top:5px;color:#334155;">Chưa kết nối thư mục cục bộ / ổ LAN (hỗ trợ Chrome &amp; Edge trên máy tính).</div>
+</div>
             </div>
             <div class="db-rst-box" id="dbRestoreCard">
                 <div style="font-weight:800; font-size:0.85rem; margin-bottom:6px; color:#9a3412; border-bottom:1px solid #fed7aa; padding-bottom:5px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -20711,6 +20738,7 @@ window.makeQrImgSrc = function (text, pxSize) {
     inboxModal: 'ibxBtnClose',
     dashboardModal: 'dashBtnClose',
     cloudBackupModal: 'cbBtnCancel',
+    lanScriptModal: 'lsBtnClose',
     nhatKyModal: 'btnNkClose',
     exportMonthModal: 'btnExportMonthCancel',
     tbModal: 'tbClose',
@@ -25741,6 +25769,409 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 
   // Kiểm tra tự động nhẹ nếu Admin mở web & bật browserAutoBackup
   setTimeout(() => { if (isAdminActive()) loadCloudBackupCfg(); }, 3500);
+})();
+</script>
+
+
+<div id="lanScriptModal" class="print-modal-overlay" style="display:none;z-index:466;">
+  <div class="print-modal" style="max-width:640px;width:96vw;max-height:92vh;padding:0;overflow:hidden;display:flex;flex-direction:column;border-radius:13px;background:#f8fafc;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 15px;background:linear-gradient(135deg,#3730a3,#0369a1);color:#fff;flex-shrink:0;">
+      <h3 style="margin:0;font-size:.95rem;color:#fff;text-align:left;">⚡ Tạo Script sao lưu tự động 24/7 vào Máy tính / Đường dẫn LAN</h3>
+      <button type="button" id="lsBtnTopX" style="border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.22);color:#fff;border-radius:7px;padding:4px 9px;font-weight:800;cursor:pointer;">✖</button>
+    </div>
+    <div style="flex:1 1 auto;min-height:0;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:9px;">
+      <div style="font-size:.76rem;color:#334155;line-height:1.45;background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:8px 10px;">
+        ✅ <b>Chạy ngầm 24/7 không cần mở trình duyệt, không cần mở cổng mạng ra ngoài:</b> Máy tính trong khoa (hoặc NAS) tự gọi API Cloudflare D1 theo lịch rồi ghi file <code>.json</code> thẳng vào thư mục máy hoặc đường dẫn mạng LAN (<code>\\192.168.x.x\Share</code>). Mật khẩu bạn điền ở đây <b>chỉ tạo file tải trực tiếp trên trình duyệt này, không gửi đi đâu</b>.
+      </div>
+      <div class="cb-grid">
+        <label class="cb-lbl full">Đường dẫn lưu trên máy hoặc đường dẫn LAN (UNC / Linux)
+          <input type="text" id="lsTargetDir" placeholder="VD: D:\Backup_KhoaCC  hoặc  \\192.168.1.50\BackupKhoaCC  hoặc  /volume1/Backup/KhoaCC" value="D:\Backup_KhoaCC">
+        </label>
+        <label class="cb-lbl">Tài khoản đăng nhập hệ thống (nên dùng Admin)
+          <input type="text" id="lsAccUser" placeholder="admin">
+        </label>
+        <label class="cb-lbl">Mật khẩu tài khoản trên (để điền sẵn vào script)
+          <input type="password" id="lsAccPass" placeholder="Để trống = tự sửa tay sau khi tải">
+        </label>
+        <label class="cb-lbl">Tài khoản truy cập Share LAN (nếu LAN có mật khẩu)
+          <input type="text" id="lsLanUser" placeholder="Để trống nếu không cần">
+        </label>
+        <label class="cb-lbl">Mật khẩu Share LAN (tùy chọn)
+          <input type="password" id="lsLanPass" placeholder="Để trống nếu không cần">
+        </label>
+        <label class="cb-lbl">Giờ tự chạy hàng ngày (Windows Task Scheduler)
+          <input type="time" id="lsRunTime" value="01:00">
+        </label>
+        <label class="cb-lbl">Số bản sao lưu giữ lại (tự xóa bản cũ hơn)
+          <input type="number" id="lsKeepCount" min="3" max="365" value="30">
+        </label>
+      </div>
+      <label class="cb-chk"><input type="checkbox" id="lsIncludeLogs"> Bao gồm cả bảng <code>api_history</code> &amp; <code>du_cache</code></label>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:7px;">
+        <button type="button" id="lsBtnDlPs1" class="btn btn-green" style="background:#1d4ed8;padding:7px;">⬇️ 1. Tải auto_backup_lan.ps1</button>
+        <button type="button" id="lsBtnDlBat" class="btn btn-green" style="background:#0f766e;padding:7px;">⬇️ 2. Tải cai_dat_lich_windows.bat</button>
+        <button type="button" id="lsBtnDlSh" class="btn btn-green" style="background:#475569;padding:7px;">🐧 Tải auto_backup_lan.sh (Linux/NAS)</button>
+      </div>
+      <div style="font-size:.73rem;color:#475569;line-height:1.45;background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;">
+        <b>Cách cài trên Windows (mất 30 giây):</b><br>
+        1. Tải cả 2 file <code>auto_backup_lan.ps1</code> và <code>cai_dat_lich_windows.bat</code> đặt chung vào 1 thư mục cố định (vd: <code>C:\KhoaCC_BackupScript\</code>).<br>
+        2. Bấm chuột phải vào <code>cai_dat_lich_windows.bat</code> → chọn <b>Run as administrator</b> → nhấn Enter để cài lịch tự động chạy hàng ngày vào Windows Task Scheduler và chạy thử ngay.<br>
+        <b>Cách cài trên Linux / NAS Synology:</b> Tải <code>auto_backup_lan.sh</code>, chạy <code>chmod +x auto_backup_lan.sh</code> rồi gắn vào <i>Control Panel → Task Scheduler</i> (Synology) hoặc <code>crontab -e</code>.
+      </div>
+      <div id="lsMsg" style="font-size:.77rem;font-weight:700;min-height:1.1em;"></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;padding:9px 14px;border-top:1px solid #cbd5e1;background:#fff;flex-shrink:0;">
+      <button type="button" class="btn-ghost-light" id="lsBtnClose">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================= SAO LƯU TỰ ĐỘNG VÀO THƯ MỤC MÁY / Ổ LAN (FILE SYSTEM ACCESS API + SCRIPT GENERATOR) =================
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const CFG_KEY = 'd1_local_lan_backup_cfg_v1';
+  const IDB_NAME = 'd1_local_backup_v1', IDB_STORE = 'handles';
+  let dirHandle = null, dirPermGranted = false, autoTimer = null, busy = false;
+
+  const loadCfg = () => {
+    try {
+      const o = JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {};
+      return {
+        autoOn: !!o.autoOn,
+        freqHours: Math.max(1, Number(o.freqHours) || 24),
+        keepCount: Math.max(3, Math.min(365, Number(o.keepCount) || 30)),
+        lastAt: String(o.lastAt || ''),
+        lastMs: Number(o.lastMs) || 0,
+        lastFile: String(o.lastFile || ''),
+        lastDirName: String(o.lastDirName || ''),
+      };
+    } catch (e) {
+      return { autoOn: false, freqHours: 24, keepCount: 30, lastAt: '', lastMs: 0, lastFile: '', lastDirName: '' };
+    }
+  };
+  const saveCfg = (patch) => {
+    const next = Object.assign(loadCfg(), patch || {});
+    try { localStorage.setItem(CFG_KEY, JSON.stringify(next)); } catch (e) {}
+    return next;
+  };
+  const say = (t, ok) => {
+    if (typeof bkSay === 'function') bkSay(t, ok);
+    const el = $('lbStatusTxt');
+    if (el) { el.textContent = t; el.style.color = ok ? '#15803d' : '#b91c1c'; }
+  };
+
+  function idbOpen() {
+    return new Promise((res, rej) => {
+      if (!window.indexedDB) return rej(new Error('No IndexedDB'));
+      const rq = indexedDB.open(IDB_NAME, 1);
+      rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains(IDB_STORE)) rq.result.createObjectStore(IDB_STORE); };
+      rq.onsuccess = () => res(rq.result);
+      rq.onerror = () => rej(rq.error);
+    });
+  }
+  async function saveHandle(h) {
+    try { const db = await idbOpen(); const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).put(h, 'dir'); } catch (e) {}
+  }
+  async function loadHandle() {
+    try {
+      const db = await idbOpen();
+      return await new Promise((res, rej) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const rq = tx.objectStore(IDB_STORE).get('dir');
+        rq.onsuccess = () => res(rq.result || null);
+        rq.onerror = () => rej(rq.error);
+      });
+    } catch (e) { return null; }
+  }
+  async function clearHandle() {
+    try { const db = await idbOpen(); const tx = db.transaction(IDB_STORE, 'readwrite'); tx.objectStore(IDB_STORE).delete('dir'); } catch (e) {}
+  }
+
+  function renderLocalUi() {
+    const cfg = loadCfg();
+    if ($('lbAutoOn')) $('lbAutoOn').checked = !!cfg.autoOn;
+    if ($('lbFreq')) $('lbFreq').value = String(cfg.freqHours || 24);
+    if ($('lbKeep')) $('lbKeep').value = String(cfg.keepCount || 30);
+
+    const pill = $('lbSchedPill'), runBtn = $('btnLbRunNow'), resBtn = $('btnLbResumeDir'), clrBtn = $('btnLbClearDir'), st = $('lbStatusTxt');
+    const hasDir = !!dirHandle;
+    if (runBtn) runBtn.disabled = !(hasDir && dirPermGranted);
+    if (resBtn) {
+      resBtn.style.display = (hasDir && !dirPermGranted) ? '' : 'none';
+      if (hasDir) resBtn.textContent = `🔓 Bấm 1 lần để bật lại quyền ghi thư mục "${dirHandle.name}"`;
+    }
+    if (clrBtn) clrBtn.style.display = hasDir ? '' : 'none';
+
+    if (pill) {
+      if (hasDir && dirPermGranted && cfg.autoOn) {
+        pill.textContent = `🟢 Tự lưu mỗi ${cfg.freqHours}h · ${dirHandle.name}`;
+        pill.style.background = '#dcfce7'; pill.style.color = '#166534';
+      } else if (hasDir && dirPermGranted) {
+        pill.textContent = `📂 Đã chọn: ${dirHandle.name}`;
+        pill.style.background = '#dbeafe'; pill.style.color = '#1e40af';
+      } else if (hasDir) {
+        pill.textContent = `🔒 Chờ cấp lại quyền · ${dirHandle.name}`;
+        pill.style.background = '#fef3c7'; pill.style.color = '#92400e';
+      } else {
+        pill.textContent = 'Chưa chọn thư mục';
+        pill.style.background = '#e2e8f0'; pill.style.color = '#475569';
+      }
+    }
+    if (st) {
+      st.style.color = '#334155';
+      if (typeof window.showDirectoryPicker !== 'function') {
+        st.textContent = 'Trình duyệt này chưa hỗ trợ ghi trực tiếp thư mục — hãy dùng nút "⚡ Tạo Script chạy ngầm 24/7" bên trên.';
+      } else if (hasDir && dirPermGranted) {
+        st.innerHTML = `📂 Đang kết nối thư mục <b>${esc(dirHandle.name)}</b>` + (cfg.lastAt ? ` · Lần gần nhất: <b>${esc(cfg.lastAt)}</b> (${esc(cfg.lastFile)})` : ' · Sẵn sàng lưu.');
+      } else if (hasDir) {
+        st.innerHTML = `Đã nhớ thư mục <b>${esc(dirHandle.name)}</b> — bấm nút vàng <b>🔓 Cấp lại quyền ghi</b> để kích hoạt tự lưu trong phiên này.`;
+      } else {
+        st.textContent = 'Chưa kết nối thư mục máy / ổ LAN (hỗ trợ Chrome & Edge trên máy tính).';
+      }
+    }
+  }
+
+  async function pruneLocalOldFiles(handle, keepCount) {
+    let removed = 0;
+    try {
+      const list = [];
+      for await (const [name, entry] of handle.entries()) {
+        if (entry.kind !== 'file') continue;
+        if (!/^chamcong_d1_backup_.*\.json$/i.test(name)) continue;
+        const f = await entry.getFile();
+        list.push({ name, ts: f.lastModified || 0 });
+      }
+      list.sort((a, b) => b.ts - a.ts);
+      for (let i = keepCount; i < list.length; i++) {
+        try { await handle.removeEntry(list[i].name); removed++; } catch (e) {}
+      }
+    } catch (e) {}
+    return removed;
+  }
+
+  async function writeBackupToLocalDir(trigger) {
+    if (busy || !dirHandle || !dirPermGranted || !isLoggedIn() || !hasPerm('sao_luu')) return;
+    const cfg = loadCfg();
+    if (trigger === 'auto') {
+      if (!cfg.autoOn) return;
+      const intervalMs = Math.max(1, cfg.freqHours) * 3600 * 1000;
+      if (cfg.lastMs && (Date.now() - cfg.lastMs) < intervalMs) return;
+    }
+    busy = true;
+    const btn = $('btnLbRunNow'), oldTxt = btn ? btn.textContent : '';
+    if (trigger === 'manual' && btn) { btn.disabled = true; btn.textContent = '⏳ Đang ghi file...'; }
+    try {
+      const inc = $('dbExpIncludeLogs') && $('dbExpIncludeLogs').checked ? '1' : '0';
+      const r = await apiFetch('POST', 'db_export', { user: loggedUser, token: loggedToken, include_logs: inc });
+      if (!r || !r.success) throw new Error((r && r.message) || 'Không tải được dữ liệu D1.');
+      const now = new Date();
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const stamp = `${todayStr()}_${pad2(now.getHours())}${pad2(now.getMinutes())}`;
+      const fileName = `chamcong_d1_backup_${stamp}.json`;
+      const jsonText = JSON.stringify(r, null, 2);
+
+      const fh = await dirHandle.getFileHandle(fileName, { create: true });
+      const wr = await fh.createWritable();
+      await wr.write(jsonText);
+      await wr.close();
+
+      const removed = await pruneLocalOldFiles(dirHandle, cfg.keepCount || 30);
+      const kb = Math.round(new Blob([jsonText]).size / 1024);
+      const atStr = `${pad2(now.getHours())}:${pad2(now.getMinutes())} ${pad2(now.getDate())}/${pad2(now.getMonth() + 1)}/${now.getFullYear()}`;
+      saveCfg({ lastAt: atStr, lastMs: Date.now(), lastFile: fileName, lastDirName: dirHandle.name });
+      renderLocalUi();
+      say(`✅ Đã lưu ${fileName} (${kb} KB, ${r.tableCount} bảng) vào thư mục "${dirHandle.name}"${removed ? ` · xóa ${removed} bản cũ` : ''}.`, true);
+    } catch (e) {
+      if (trigger === 'manual') say('❌ Không ghi được vào thư mục: ' + (e && e.message ? e.message : e), false);
+    } finally {
+      busy = false;
+      if (btn) { btn.disabled = !(dirHandle && dirPermGranted); btn.textContent = oldTxt || '💾 Lưu vào thư mục ngay'; }
+    }
+  }
+
+  function ensureLocalTimer() {
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    const cfg = loadCfg();
+    if (dirHandle && dirPermGranted && cfg.autoOn) {
+      autoTimer = setInterval(() => writeBackupToLocalDir('auto'), 15 * 60 * 1000);
+      setTimeout(() => writeBackupToLocalDir('auto'), 2500);
+    }
+  }
+
+  async function initSavedDir() {
+    if (typeof window.showDirectoryPicker !== 'function') { renderLocalUi(); return; }
+    const h = await loadHandle();
+    if (h) {
+      dirHandle = h;
+      try {
+        const perm = await h.queryPermission({ mode: 'readwrite' });
+        dirPermGranted = perm === 'granted';
+      } catch (e) { dirPermGranted = false; }
+    }
+    renderLocalUi();
+    ensureLocalTimer();
+  }
+
+  $('btnLbPickDir')?.addEventListener('click', async () => {
+    if (typeof window.showDirectoryPicker !== 'function') {
+      say('⚠️ Trình duyệt này không hỗ trợ chọn thư mục — hãy dùng Chrome/Edge máy tính hoặc bấm nút "⚡ Tạo Script chạy ngầm 24/7".', false);
+      return;
+    }
+    try {
+      const h = await window.showDirectoryPicker({ mode: 'readwrite' });
+      dirHandle = h;
+      dirPermGranted = true;
+      await saveHandle(h);
+      saveCfg({ lastDirName: h.name, autoOn: true });
+      renderLocalUi();
+      ensureLocalTimer();
+      say(`✅ Đã chọn thư mục "${h.name}". Bấm "💾 Lưu vào thư mục ngay" để thử hoặc chờ tự động lưu.`, true);
+    } catch (e) {
+      if (e && e.name !== 'AbortError') say('⚠️ Không chọn được thư mục: ' + (e.message || e), false);
+    }
+  });
+
+  $('btnLbResumeDir')?.addEventListener('click', async () => {
+    if (!dirHandle) return;
+    try {
+      const p = await dirHandle.requestPermission({ mode: 'readwrite' });
+      dirPermGranted = p === 'granted';
+      renderLocalUi();
+      ensureLocalTimer();
+      if (dirPermGranted) say(`✅ Đã bật lại quyền ghi cho thư mục "${dirHandle.name}".`, true);
+    } catch (e) { say('⚠️ Chưa cấp lại được quyền thư mục: ' + (e.message || e), false); }
+  });
+
+  $('btnLbRunNow')?.addEventListener('click', () => writeBackupToLocalDir('manual'));
+  $('btnLbClearDir')?.addEventListener('click', async () => {
+    dirHandle = null; dirPermGranted = false;
+    await clearHandle();
+    saveCfg({ autoOn: false, lastDirName: '' });
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    renderLocalUi();
+  });
+  $('lbAutoOn')?.addEventListener('change', () => { saveCfg({ autoOn: !!$('lbAutoOn').checked }); renderLocalUi(); ensureLocalTimer(); });
+  $('lbFreq')?.addEventListener('change', () => { saveCfg({ freqHours: Number($('lbFreq').value) || 24 }); renderLocalUi(); ensureLocalTimer(); });
+  $('lbKeep')?.addEventListener('change', () => { saveCfg({ keepCount: Math.max(3, Math.min(365, Number($('lbKeep').value) || 30)) }); renderLocalUi(); });
+
+  // ---- Trình tạo & tải bộ Script chạy ngầm 24/7 cho Windows / \\IP\Share / Linux NAS ----
+  function downloadTextFile(filename, content) {
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const u = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 3000);
+  }
+  const psEsc = (s) => String(s || '').replace(/`/g, '``').replace(/"/g, '`"').replace(/\$/g, '`$');
+  const shEsc = (s) => String(s || '').replace(/'/g, `'\"'\"'`);
+
+  function getScriptInputs() {
+    return {
+      apiUrl: (typeof APPS_SCRIPT_URL === 'string' && /^https?:\/\//.test(APPS_SCRIPT_URL)) ? APPS_SCRIPT_URL : 'https://chamcong.khoaccbvp.workers.dev/api',
+      targetDir: ($('lsTargetDir')?.value || '').trim() || 'D:\\Backup_KhoaCC',
+      user: ($('lsAccUser')?.value || '').trim() || loggedUser || 'admin',
+      pass: ($('lsAccPass')?.value || '').trim() || 'NHAP_MAT_KHAU_VAO_DAY',
+      lanUser: ($('lsLanUser')?.value || '').trim(),
+      lanPass: ($('lsLanPass')?.value || '').trim(),
+      runTime: ($('lsRunTime')?.value || '01:00').trim(),
+      keepCount: Math.max(3, Math.min(365, Number($('lsKeepCount')?.value) || 30)),
+      incLogs: !!$('lsIncludeLogs')?.checked,
+    };
+  }
+
+  function buildPs1(o) {
+    return `# Tu dong sao luu Cloudflare D1 (Khoa Cap cuu) -> Thu muc may / Mang LAN
+param(
+  [string]$ApiUrl    = "${psEsc(o.apiUrl)}",
+  [string]$User      = "${psEsc(o.user)}",
+  [string]$Pass      = "${psEsc(o.pass)}",
+  [string]$TargetDir = "${psEsc(o.targetDir)}",
+  [string]$LanUser   = "${psEsc(o.lanUser)}",
+  [string]$LanPass   = "${psEsc(o.lanPass)}",
+  [int]$KeepCount    = ${o.keepCount},
+  [bool]$IncludeLogs = $${o.incLogs ? 'true' : 'false'}
+)
+$ErrorActionPreference = "Stop"
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+function Write-Log([string]$m) {
+  $line = "[$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss'))] $m"
+  Write-Host $line
+  try { Add-Content -Path (Join-Path $TargetDir "backup_log.txt") -Value $line -Encoding UTF8 -ErrorAction SilentlyContinue } catch {}
+}
+$mapped = $false
+try {
+  if ($TargetDir -like "\\\\*" -and $LanUser -ne "") {
+    $p = $TargetDir.TrimEnd('\\') -split '\\\\'
+    if ($p.Count -ge 4) { & net use "\\\\$($p[2])\\$($p[3])" /user:$LanUser $LanPass /persistent:no 2>&1 | Out-Null; $mapped = $true }
+  }
+  if (-not (Test-Path -LiteralPath $TargetDir)) { New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null }
+  $lb = @{ action = "login"; user = $User; pass = $Pass } | ConvertTo-Json -Compress
+  $lr = Invoke-RestMethod -Uri $ApiUrl -Method Post -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($lb)) -TimeoutSec 60
+  if (-not $lr.success -or -not $lr.token) { throw "Dang nhap that bai: $($lr.message)" }
+  $eb = @{ action = "db_export"; user = $lr.user; token = $lr.token; include_logs = $(if ($IncludeLogs) { "1" } else { "0" }) } | ConvertTo-Json -Compress
+  $rr = Invoke-WebRequest -Uri $ApiUrl -Method Post -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($eb)) -TimeoutSec 180 -UseBasicParsing
+  $jt = $rr.Content
+  $d = $jt | ConvertFrom-Json
+  if (-not $d.success -or -not $d.tables -or [int]$d.tableCount -le 0) { throw "Du lieu D1 khong hop le: $($d.message)" }
+  $fn = "chamcong_d1_backup_$((Get-Date).ToString('yyyy-MM-dd_HHmm')).json"
+  $fp = Join-Path $TargetDir $fn
+  [IO.File]::WriteAllText("$fp.tmp", $jt, (New-Object Text.UTF8Encoding($false)))
+  Move-Item -LiteralPath "$fp.tmp" -Destination $fp -Force
+  $kb = [Math]::Round((Get-Item -LiteralPath $fp).Length / 1024, 1)
+  $rm = 0
+  if ($KeepCount -ge 3) {
+    $old = Get-ChildItem -LiteralPath $TargetDir -Filter "chamcong_d1_backup_*.json" -File | Sort-Object LastWriteTime -Descending | Select-Object -Skip $KeepCount
+    foreach ($f in $old) { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue; $rm++ }
+  }
+  Write-Log "OK: $fn ($kb KB, $($d.tableCount) bang, $($d.totalRows) dong)" + $(if ($rm -gt 0) { " | Xoa $rm ban cu" } else { "" })
+  exit 0
+} catch {
+  Write-Log "LOI: $($_.Exception.Message)"
+  exit 1
+} finally {
+  if ($mapped -and $TargetDir -like "\\\\*") {
+    try { $p = $TargetDir.TrimEnd('\\') -split '\\\\'; if ($p.Count -ge 4) { & net use "\\\\$($p[2])\\$($p[3])" /delete /y 2>&1 | Out-Null } } catch {}
+  }
+}
+`;
+  }
+
+  function buildBat(o) {
+    return `@echo off\r\nchcp 65001 >nul\r\nset "PS1_FILE=%~dp0auto_backup_lan.ps1"\r\nif not exist "%PS1_FILE%" (\r\n  echo [LOI] Dat file cai_dat_lich_windows.bat cung thu muc voi auto_backup_lan.ps1!\r\n  pause\r\n  exit /b 1\r\n)\r\nschtasks /create /tn "KhoaCapCuu_AutoBackup_D1" /tr "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \\"%PS1_FILE%\\"" /sc DAILY /st ${o.runTime || '01:00'} /f\r\nif %errorlevel% neq 0 (\r\n  echo [LOI] Hay bam chuot phai chon Run as administrator!\r\n  pause\r\n  exit /b 1\r\n)\r\necho [OK] Da cai lich tu dong luc ${o.runTime || '01:00'} hang ngay! Dang chay thu lan dau...\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PS1_FILE%"\r\npause\r\n`;
+  }
+
+  function buildSh(o) {
+    const dir = o.targetDir.startsWith('/') ? o.targetDir : '/volume1/Backup/KhoaCapCuu';
+    return `#!/usr/bin/env bash\nset -euo pipefail\nAPI_URL='${shEsc(o.apiUrl)}'\nUSER_NAME='${shEsc(o.user)}'\nUSER_PASS='${shEsc(o.pass)}'\nTARGET_DIR='${shEsc(dir)}'\nKEEP_COUNT=${o.keepCount}\nINCLUDE_LOGS=${o.incLogs ? 1 : 0}\nmkdir -p "$TARGET_DIR"\nLOG="$TARGET_DIR/backup_log.txt"\nlog() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "$LOG"; }\nLJ=$(curl -fsS -X POST "$API_URL" -H 'Content-Type: application/json; charset=utf-8' --data "{\\"action\\":\\"login\\",\\"user\\":\\"$USER_NAME\\",\\"pass\\":\\"$USER_PASS\\"}")\nTK=$(printf '%s' "$LJ" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d.get("token","") if d.get("success") else "")')\nRU=$(printf '%s' "$LJ" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d.get("user","") if d.get("success") else "")')\n[ -n "$TK" ] || { log "LOI: Dang nhap that bai"; exit 1; }\nFN="chamcong_d1_backup_$(date '+%Y-%m-%d_%H%M').json"\nFP="$TARGET_DIR/$FN"\ncurl -fsS -X POST "$API_URL" -H 'Content-Type: application/json; charset=utf-8' --data "{\\"action\\":\\"db_export\\",\\"user\\":\\"$RU\\",\\"token\\":\\"$TK\\",\\"include_logs\\":\\"$INCLUDE_LOGS\\"}" -o "$FP.tmp"\nCHK=$(python3 - "$FP.tmp" -c 'import sys,json;d=json.load(open(sys.argv[1],encoding="utf-8"));assert d.get("success") and int(d.get("tableCount") or 0)>0;print(d.get("tableCount"),"bang,",d.get("totalRows"),"dong")')\nmv -f "$FP.tmp" "$FP"\nls -1t "$TARGET_DIR"/chamcong_d1_backup_*.json 2>/dev/null | tail -n +"$((KEEP_COUNT + 1))" | xargs -r rm -f --\nlog "OK: $FN ($CHK)"\n`;
+  }
+
+  $('btnLbOpenLanScript')?.addEventListener('click', () => {
+    if ($('lsAccUser') && !$('lsAccUser').value) $('lsAccUser').value = loggedUser || 'admin';
+    if ($('lsMsg')) $('lsMsg').textContent = '';
+    if ($('lanScriptModal')) $('lanScriptModal').style.display = 'flex';
+  });
+  $('lsBtnClose')?.addEventListener('click', () => { if ($('lanScriptModal')) $('lanScriptModal').style.display = 'none'; });
+  $('lsBtnTopX')?.addEventListener('click', () => { if ($('lanScriptModal')) $('lanScriptModal').style.display = 'none'; });
+  $('lanScriptModal')?.addEventListener('click', (e) => { if (e.target.id === 'lanScriptModal') $('lanScriptModal').style.display = 'none'; });
+
+  $('lsBtnDlPs1')?.addEventListener('click', () => {
+    const o = getScriptInputs();
+    downloadTextFile('auto_backup_lan.ps1', buildPs1(o));
+    if ($('lsMsg')) { $('lsMsg').style.color = '#15803d'; $('lsMsg').textContent = '✅ Đã tải auto_backup_lan.ps1 (đích: ' + o.targetDir + '). Tiếp tục tải file số 2 (.bat)!'; }
+  });
+  $('lsBtnDlBat')?.addEventListener('click', () => {
+    const o = getScriptInputs();
+    downloadTextFile('cai_dat_lich_windows.bat', buildBat(o));
+    if ($('lsMsg')) { $('lsMsg').style.color = '#15803d'; $('lsMsg').textContent = '✅ Đã tải cai_dat_lich_windows.bat (lịch ' + o.runTime + ' hàng ngày). Đặt chung thư mục với .ps1 rồi chạy Run as administrator.'; }
+  });
+  $('lsBtnDlSh')?.addEventListener('click', () => {
+    const o = getScriptInputs();
+    downloadTextFile('auto_backup_lan.sh', buildSh(o));
+    if ($('lsMsg')) { $('lsMsg').style.color = '#15803d'; $('lsMsg').textContent = '✅ Đã tải auto_backup_lan.sh cho Linux / NAS Synology.'; }
+  });
+
+  setTimeout(initSavedDir, 1800);
 })();
 </script>
 
