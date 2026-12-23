@@ -283,7 +283,10 @@ body.embed #btnOut{display:none!important}
     </div>
     <div class="msg" id="rMsg" role="alert"></div>
     <button class="pri" id="btnXlsx">Tải file Excel (.xlsx)</button>
-    <button class="pri" id="btnPrint" style="background:transparent;border:1px solid var(--line)">In hoặc lưu PDF</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="pri" id="btnPrint" style="flex:1;background:transparent;border:1px solid var(--line)">🖨️ In hoặc lưu PDF (NĐ 30)</button>
+      <button class="pri" id="btnWord" style="flex:1;background:#0284c7">📝 Xuất Word (.doc · NĐ 30)</button>
+    </div>
     <div class="status">File Excel gồm 2 trang tính: "Báo cáo" (tồn quỹ, các khoản thu, các khoản chi) và "Sổ quỹ" (thu chi theo ngày kèm tồn quỹ sau mỗi khoản). Lần đầu xuất cần có mạng để tải thư viện tạo file.</div>
   </section>
 
@@ -344,7 +347,7 @@ body.embed #btnOut{display:none!important}
       </div>
       <div id="hForm">
         <h3>Bàn giao quỹ cho người khác</h3>
-        <label for="hTo">Người nhận (tài khoản D1 có quyền Sửa Thu chi)</label><select id="hTo"></select><div class="status" id="hToHint" style="margin-top:4px"></div>
+        <label for="hTo">Người nhận (chọn từ tất cả tài khoản D1)</label><select id="hTo"></select><div class="status" id="hToHint" style="margin-top:4px"></div>
         <div class="two">
           <div><label for="hDate">Ngày bàn giao</label><input type="date" id="hDate"></div>
           <div><label for="hAmt">Số tiền bàn giao (đồng)</label><input id="hAmt" type="number" min="0" step="1000" inputmode="numeric"></div>
@@ -353,7 +356,7 @@ body.embed #btnOut{display:none!important}
         <label for="hNote">Ghi chú</label><textarea id="hNote" rows="2"></textarea>
         <div class="msg" id="hfMsg" role="alert"></div>
         <button class="pri" id="btnHo">Bàn giao quỹ</button>
-        <div class="status">Việc bàn giao chỉ hoàn tất khi người nhận đăng nhập và xác nhận đã nhận đủ tiền. Trong lúc chờ, bạn vẫn là người giữ quỹ và có thể hủy.</div>
+        <div class="status">Khi người nhận bấm <b>Xác nhận đã nhận</b>, tài khoản người nhận sẽ <b>tự động được cấp quyền Sửa Thu chi</b> và tài khoản bàn giao sẽ <b>tự chuyển sang Chỉ xem</b> (trừ Admin).</div>
       </div>
     </div>
   </section>
@@ -1029,19 +1032,24 @@ $('dOk').onclick=async()=>{const d=$('dDate').value;
 
 let hoAct=null;
 const myU=()=>user?String(user.user).toLowerCase():'';
-const nameOf=u=>(STAFF.find(s=>String(s.user).toLowerCase()===String(u).toLowerCase())||{}).name||u;
+const nameOf=u=>((ALL_STAFF.length?ALL_STAFF:STAFF).find(s=>String(s.user).toLowerCase()===String(u).toLowerCase())||{}).name||u;
 function fillStaff(){
-  const sel=$('hTo'),cur=sel.value,l=STAFF.filter(u=>String(u.user).toLowerCase()!==myU());
-  sel.innerHTML='<option value="">-- Chọn tài khoản D1 người nhận --</option>'+l.map(u=>`<option value="${esc(u.user)}">${esc(u.name)} (@${esc(u.user)})${u.role==='admin'?' · Quản trị':''}</option>`).join('');
-  if(l.some(u=>u.user===cur))sel.value=cur;
-  $('hToHint').textContent=l.length
-    ?'Danh sách lấy trực tiếp từ bảng tài khoản D1 có quyền Quản trị hoặc Sửa Thu chi.'
-    :'Chưa có tài khoản D1 khác được cấp quyền Sửa Thu chi. Admin hãy cấp quyền tại Admin → 🔑 Tài khoản của trang Chấm công.';
+  const sel=$('hTo'),cur=sel.value;
+  const pool=(ALL_STAFF&&ALL_STAFF.length?ALL_STAFF:STAFF).filter(u=>u&&String(u.user).toLowerCase()!==myU());
+  sel.innerHTML='<option value="">-- Chọn tài khoản D1 người nhận --</option>'+pool.map(u=>{
+    const tag=u.role==='admin'?' · Quản trị':(u.canEdit?' · Sửa Thu chi':(u.canView?' · Chỉ xem':' · Sẽ tự cấp quyền khi nhận'));
+    return `<option value="${esc(u.user)}">${esc(u.name)} (@${esc(u.user)})${tag}</option>`;
+  }).join('');
+  if(pool.some(u=>u.user===cur))sel.value=cur;
+  $('hToHint').textContent=pool.length
+    ?`Hiển thị ${pool.length} tài khoản D1 đang hoạt động. Khi người nhận xác nhận, quyền Sửa Thu chi sẽ tự động chuyển sang họ và tài khoản giao chuyển về Chỉ xem.`
+    :'Chưa có tài khoản D1 nào khác đang hoạt động.';
 }
 const HO_ST={pending:['st-locked','Chờ xác nhận'],confirmed:['st-active','Đã bàn giao'],rejected:['st-over','Bị từ chối'],cancelled:['st-hidden','Đã hủy']};
 const d10=s=>String(s||'').slice(0,10);
 const fundBal=()=>sumOf(rows,'Thu')-sumOf(rows,'Chi');
-const hoIsIn=x=>canEdit()&&x.status==='pending'&&String(x.to).toLowerCase()===myU();
+// Người nhận bàn giao KHÔNG cần có sẵn quyền Sửa mới thấy nút Xác nhận / Từ chối!
+const hoIsIn=x=>!!user&&x.status==='pending'&&String(x.to).toLowerCase()===myU();
 const hoIsOut=x=>canEdit()&&x.status==='pending'&&String(x.from).toLowerCase()===myU();
 function hoBadge(){
   const n=user?HO.filter(hoIsIn).length:0;
@@ -1059,7 +1067,14 @@ async function hoDo(op,body,msg){
   try{
     const j=await postApi(op,body);
     if(!j.ok){els.forEach(e=>e.textContent=j.error||'Chưa thực hiện được.');return false}
-    await loadHandovers();renderHo();$('hMsg').className='msg ok';$('hMsg').textContent=msg;return true;
+    if(j.rows){ applyServerSnapshot(j); }
+    else { await loadHandovers(); }
+    renderHo();
+    if(j.permsChanged){
+      try{ window.parent.postMessage({ type:'tc_perms_changed' },'*'); }catch(e){}
+    }
+    $('hMsg').className='msg ok';$('hMsg').textContent=j.message||msg;
+    return true;
   }catch(e){if(e.message!=='auth')els.forEach(x=>x.textContent='Chưa thực hiện được.');return false}
 }
 function renderHo(){
@@ -1069,13 +1084,16 @@ function renderHo(){
   const list=[...HO].sort((a,b)=>(hoIsIn(b)-hoIsIn(a))||String(b.at||b.date).localeCompare(String(a.at||a.date)));
   $('hList').innerHTML=list.length?list.map(x=>{
     const s=HO_ST[x.status]||['st-hidden',esc(x.status)],id=esc(x.id),inc=hoIsIn(x),book=x.book===''||x.book==null?null:Number(x.book),amt=Number(x.amount);
-    const acts=(inc?`<button data-a="recv" data-id="${id}">Xác nhận đã nhận</button><button data-a="rej" data-id="${id}">Từ chối</button>`:'')+(hoIsOut(x)?`<button data-a="cancel" data-id="${id}">Hủy bàn giao</button>`:'');
+    const acts=(inc?`<button data-a="recv" data-id="${id}" style="background:#16a34a;color:#fff;border-color:#16a34a">✅ Xác nhận đã nhận</button><button data-a="rej" data-id="${id}">Từ chối</button>`:'')
+      +(hoIsOut(x)?`<button data-a="cancel" data-id="${id}">Hủy bàn giao</button>`:'')
+      +`<button data-a="print_bb" data-id="${id}" title="In Biên bản bàn giao quỹ chuẩn NĐ 30">🖨️ In BB</button>`
+      +`<button data-a="word_bb" data-id="${id}" style="color:#7dd3fc;border-color:#0284c7" title="Xuất file Word (.doc) chuẩn Nghị định 30">📝 Word NĐ 30</button>`;
     return `<div class="cr sv"><div class="nm"><b>${esc(x.fromName)}</b> <span class="tc-u-tag ok">@${esc(x.from)}</span> → <b>${esc(x.toName)}</b> <span class="tc-u-tag ok">@${esc(x.to)}</span><small>Ngày bàn giao ${dmy(d10(x.date))}</small>
       <span class="tag ${s[0]}">${inc?'Chờ bạn xác nhận':s[1]}</span>
       ${book!==null&&book!==amt?`<small>Tồn quỹ theo sổ lúc giao ${money(book)} · chênh lệch ${money(amt-book)}</small>`:''}
       ${x.status==='confirmed'||x.status==='rejected'||x.status==='cancelled'?`<small>${x.status==='confirmed'?'Đã nhận':x.status==='rejected'?'Bị từ chối':'Đã hủy'} ngày ${dmy(d10(x.doneAt))}</small>`:''}
       ${x.note?`<small>${esc(x.note)}</small>`:''}</div>
-      <div class="a">${money(amt)}</div>${acts?`<div class="acts">${acts}</div>`:''}</div>`}).join('')
+      <div class="a">${money(amt)}</div><div class="acts">${acts}</div></div>`}).join('')
     :'<div class="empty">Chưa có lần bàn giao nào.</div>';
 }
 function calcHo(){const a=Number($('hAmt').value),b=fundBal(),has=$('hAmt').value!=='';
@@ -1091,17 +1109,19 @@ $('btnHo').onclick=()=>{
   if(HO.some(hoIsOut)){m.textContent='Bạn đang có một lần bàn giao chờ xác nhận. Hủy lần đó trước khi tạo lần mới.';return}
   if(amount!==book&&!note){m.textContent='Số tiền khác tồn quỹ theo sổ. Nhập lý do chênh lệch ở ghi chú.';return}
   openHoDialog({kind:'create',body:{to,amount,date,note}},'Xác nhận bàn giao quỹ',
-    'Bàn giao '+money(amount)+' cho "'+nameOf(to)+'" ngày '+dmy(date)+'. Tồn quỹ theo sổ hiện tại là '+money(book)+'. Việc bàn giao hoàn tất khi người nhận xác nhận.',
+    'Bàn giao '+money(amount)+' cho "'+nameOf(to)+'" (@'+to+') ngày '+dmy(date)+'. Tồn quỹ theo sổ hiện tại là '+money(book)+'. Khi người nhận xác nhận, quyền Sửa Thu chi sẽ tự động chuyển sang họ và tài khoản bạn chuyển về Chỉ xem.',
     'Tôi đã kiểm đếm số tiền trên và đồng ý bàn giao');
 };
 $('hList').onclick=async e=>{
-  if(!canEdit())return;
   const b=e.target.closest('button[data-a]');if(!b)return;const x=HO.find(z=>String(z.id)===b.dataset.id);if(!x)return;
+  if(b.dataset.a==='print_bb'){ printHandoverNd30(x); return; }
+  if(b.dataset.a==='word_bb'){ exportHandoverWordNd30(x); return; }
   $('hMsg').className='msg';$('hMsg').textContent='';
-  if(b.dataset.a==='recv')openHoDialog({kind:'recv',id:x.id},'Xác nhận đã nhận quỹ',
-    x.fromName+' bàn giao quỹ cho bạn: '+money(Number(x.amount))+' (ngày '+dmy(d10(x.date))+').'+(x.note?' Ghi chú: '+x.note:''),'Tôi đã kiểm đếm và nhận đủ số tiền trên');
-  else if(b.dataset.a==='rej'){if(confirm('Từ chối nhận bàn giao '+money(Number(x.amount))+' từ '+x.fromName+'?'))hoDo('rejectHandover',{id:x.id},'Đã từ chối nhận bàn giao.')}
-  else if(b.dataset.a==='cancel'){if(confirm('Hủy lần bàn giao '+money(Number(x.amount))+' cho '+x.toName+'?'))hoDo('cancelHandover',{id:x.id},'Đã hủy lần bàn giao.')}};
+  if(b.dataset.a==='recv'&&hoIsIn(x)) openHoDialog({kind:'recv',id:x.id},'Xác nhận đã nhận quỹ',
+    x.fromName+' bàn giao quỹ cho bạn: '+money(Number(x.amount))+' (ngày '+dmy(d10(x.date))+').'+(x.note?' Ghi chú: '+x.note:'')+' Sau khi xác nhận, tài khoản bạn sẽ tự động có quyền Sửa Thu chi.',
+    'Tôi đã kiểm đếm và nhận đủ số tiền trên');
+  else if(b.dataset.a==='rej'&&hoIsIn(x)){if(confirm('Từ chối nhận bàn giao '+money(Number(x.amount))+' từ '+x.fromName+'?'))hoDo('rejectHandover',{id:x.id},'Đã từ chối nhận bàn giao.')}
+  else if(b.dataset.a==='cancel'&&hoIsOut(x)){if(confirm('Hủy lần bàn giao '+money(Number(x.amount))+' cho '+x.toName+'?'))hoDo('cancelHandover',{id:x.id},'Đã hủy lần bàn giao.')}};
 $('hoCancel').onclick=()=>$('dHo').close();
 $('hoOk').onclick=async()=>{
   if(!$('hoChk').checked){$('hoMsg').textContent='Tích ô xác nhận trước khi tiếp tục.';return}
@@ -1254,6 +1274,182 @@ $('btnPrint').onclick=()=>{const f=repRows();if(!f.length&&!openBal($('rFrom').v
     <td><div class="tc-sig-t">PHỤ TRÁCH KHOA</div><div class="tc-sig-n">(Ký, ghi rõ họ tên)</div><div class="tc-sig-nm">&nbsp;</div></td>
   </tr></table>`;
   window.print()};
+
+function docTienVN(so){
+  const n=Math.round(Math.abs(Number(so)||0));
+  if(n===0)return 'Không đồng';
+  const dv=['không','một','hai','ba','bốn','năm','sáu','bảy','tám','chín'];
+  const doc3=(x,full)=>{
+    const tr=Math.floor(x/100),ch=Math.floor((x%100)/10),d=x%10;
+    let s='';
+    if(tr>0||full)s+=dv[tr]+' trăm ';
+    if(ch>1){s+=dv[ch]+' mươi ';if(d===1)s+='mốt';else if(d===4)s+='tư';else if(d===5)s+='lăm';else if(d>0)s+=dv[d];}
+    else if(ch===1){s+='mười ';if(d===5)s+='lăm';else if(d>0)s+=dv[d];}
+    else if(d>0){if(tr>0||full)s+='lẻ ';s+=dv[d];}
+    return s.trim();
+  };
+  const units=['','nghìn','triệu','tỷ','nghìn tỷ'];
+  let tmp=n,parts=[],u=0;
+  while(tmp>0){parts.push({v:tmp%1000,u});tmp=Math.floor(tmp/1000);u++;}
+  const out=[];
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i];if(!p.v)continue;
+    out.push(doc3(p.v,i<parts.length-1)+(units[p.u]?' '+units[p.u]:''));
+  }
+  const res=out.join(' ').replace(/\s+/g,' ').trim();
+  return (Number(so)<0?'Âm ':'')+res.charAt(0).toUpperCase()+res.slice(1)+' đồng';
+}
+
+function getNd30OrgCfg(){
+  let orgParent='BỆNH VIỆN PHỔI ĐỒNG NAI',orgUnit='KHOA CẤP CỨU - HSTC - CĐ',place='Đồng Nai';
+  try{const c=JSON.parse(localStorage.getItem('nd30_print_cfg_v1')||'{}');if(c.orgParent)orgParent=c.orgParent;if(c.orgUnit)orgUnit=c.orgUnit;if(c.place)place=c.place}catch(e){}
+  return {orgParent,orgUnit,place};
+}
+
+function wrapNd30DocHtml(title,bodyHtml,forWord){
+  const wordHead=forWord?'<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">':'<html lang="vi">';
+  return `<!DOCTYPE html>${wordHead}<head><meta charset="UTF-8"><title>${esc(title)}</title>
+  ${forWord?'<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->':''}
+  <style>
+    @page WordSection1{size:210mm 297mm;margin:20mm 15mm 20mm 30mm;mso-header-margin:10mm;mso-footer-margin:10mm;mso-title-page:yes;mso-header:h1;mso-first-header:fh1}
+    @page{size:A4 portrait;margin:20mm 15mm 20mm 30mm;@top-center{content:counter(page);font-family:"Times New Roman",Times,serif;font-size:13pt;font-weight:normal;vertical-align:bottom;padding-bottom:6pt}}
+    @page :first{@top-center{content:none}}
+    div.WordSection1{page:WordSection1}
+    p.MsoHeader,div.MsoHeader{margin:0;text-align:center;font-family:"Times New Roman",Times,serif;font-size:13pt;font-weight:normal}
+    *{box-sizing:border-box}
+    body{font-family:"Times New Roman",Times,serif;font-size:13pt;line-height:1.35;color:#000;background:${forWord?'#fff':'#e2e8f0'};margin:0;padding:${forWord?'0':'14px'}}
+    .no-print{max-width:210mm;margin:0 auto 10px;background:#1e3a8a;color:#fff;padding:8px 14px;border-radius:8px;display:flex;align-items:center;justify-content:space-between;font-family:system-ui,sans-serif;font-size:13px}
+    .no-print button{border:none;background:#fff;color:#1e3a8a;font-weight:800;padding:6px 14px;border-radius:6px;cursor:pointer}
+    .page{width:${forWord?'100%':'210mm'};max-width:100%;margin:0 auto;background:#fff;padding:${forWord?'0':'20mm 15mm 20mm 30mm'};${forWord?'':'box-shadow:0 2px 12px rgba(0,0,0,.16)'}}
+    table.hdr{width:100%;border-collapse:collapse;margin-bottom:10pt}
+    table.hdr>tbody>tr>td,table.hdr>tr>td{vertical-align:top;text-align:center;padding:0;border:none}
+    table.nd-ctr{margin:0 auto;border-collapse:collapse;width:auto}
+    table.nd-ctr td{border:none;padding:0;text-align:center;vertical-align:top}
+    .org-p{font-size:12pt;font-weight:normal;text-transform:uppercase;line-height:1.25}
+    table.nd-ctr td.org-u{font-size:12pt;font-weight:bold;text-transform:uppercase;line-height:1.25;padding:1pt 0 2.5pt;white-space:nowrap}
+    table.nd-ctr td.nd-sp{height:1pt;font-size:1pt;line-height:1pt}
+    table.nd-ctr td.org-rule{border-top:.75pt solid #000;height:1pt;font-size:1pt;line-height:1pt}
+    .qh{font-size:12pt;font-weight:bold;text-transform:uppercase;line-height:1.25;white-space:nowrap}
+    table.nd-ctr td.dl{font-size:13pt;font-weight:bold;line-height:1.25;padding:1pt 0 3pt;white-space:nowrap;border-bottom:1pt solid #000}
+    .dt{font-size:13pt;font-style:italic;margin-top:4pt}
+    .title-main{text-align:center;font-size:14pt;font-weight:bold;text-transform:uppercase;margin:12pt 0 2pt}
+    .title-sub{text-align:center;font-size:13pt;font-style:italic;margin:0 0 10pt}
+    table.nd-ctr td.title-sub-b{font-size:13pt;font-weight:bold;line-height:1.3;padding:0 0 4pt}
+    .title-gap{height:10pt}
+    p.p{margin:0 0 6pt 0;text-align:justify;text-indent:1cm}
+    p.sec{margin:8pt 0 6pt 0;font-weight:bold;text-align:justify;text-indent:1cm}
+    table.tbl{width:100%;border-collapse:collapse;margin:4pt 0 8pt;font-size:11.5pt}
+    table.tbl th,table.tbl td{border:.75pt solid #000;padding:4pt 5pt;vertical-align:middle}
+    table.tbl th{text-align:center;font-weight:bold;background:#f3f4f6}
+    table.tbl tr{page-break-inside:avoid}
+    .c{text-align:center}.r{text-align:right;white-space:nowrap}
+    table.sign{width:100%;border-collapse:collapse;margin-top:16pt;page-break-inside:avoid}
+    table.sign td{border:none;text-align:center;vertical-align:top;padding:0 4pt}
+    .sign-t{font-weight:bold;font-size:12.5pt;text-transform:uppercase}
+    .sign-n{font-style:italic;font-size:12.5pt;margin-top:2pt}
+    .sign-nm{font-weight:bold;font-size:13pt;margin-top:54pt}
+    @media print{body{background:#fff;padding:0}.no-print{display:none!important}.page{width:auto;margin:0;padding:0;box-shadow:none}}
+  </style></head><body>
+  ${forWord?'':`<div class="no-print"><span>📄 ${esc(title)} (Chuẩn Nghị định 30/2020/NĐ-CP)</span><button type="button" onclick="window.print()">🖨️ In A4 / Lưu PDF</button></div>`}
+  <div class="WordSection1 page">${bodyHtml}</div>
+  ${forWord?`<div style="mso-element:header" id="fh1"><p class="MsoHeader">&nbsp;</p></div><div style="mso-element:header" id="h1"><p class="MsoHeader"><span style="mso-field-code:' PAGE '"></span></p></div>`:''}
+  </body></html>`;
+}
+
+function downloadWordDoc(html,filename){
+  const blob=new Blob(['\ufeff'+html],{type:'application/msword;charset=utf-8'});
+  const u=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),60000);
+}
+
+function openPrintDoc(html){
+  const win=window.open('','_blank','width=1000,height=760');
+  if(win&&!win.closed){
+    win.document.open();win.document.write(html.replace('</body>','<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>'));win.document.close();return;
+  }
+  const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';document.body.appendChild(f);
+  f.contentDocument.open();f.contentDocument.write(html);f.contentDocument.close();
+  setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>{try{f.remove()}catch(e){}},60000)},300);
+}
+
+function buildTcReportBodyHtml(f,a,b,op,i,o){
+  const {orgParent,orgUnit,place}=getNd30OrgCfg();
+  const nw=new Date(),dd=String(nw.getDate()).padStart(2,'0'),mm=String(nw.getMonth()+1).padStart(2,'0'),yy=nw.getFullYear();
+  const maker=(user&&user.name)||'';
+  const closeBal=op+i-o;
+  return `<table class="hdr"><tr>
+      <td style="width:42%;"><div class="org-p">${esc(orgParent)}</div><table class="nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr><tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr></table></td>
+      <td style="width:58%;"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr></table><div class="dt">${esc(place)}, ngày ${dd} tháng ${mm} năm ${yy}</div></td>
+    </tr></table>
+    <div class="title-main">BÁO CÁO THU CHI NỘI BỘ KHOA</div>
+    <div class="title-sub">(${a||b?'Từ ngày '+(a?dmy(a):'đầu')+' đến ngày '+(b?dmy(b):'nay'):'Toàn bộ thời gian'})</div>
+    <table class="tbl"><thead><tr><th style="width:6%;">STT</th><th style="width:12%;">Ngày</th><th style="width:7%;">Loại</th><th style="width:16%;">Danh mục</th><th>Nội dung / Lý do</th><th style="width:14%;">Người TH</th><th style="width:15%;">Số tiền (đ)</th></tr></thead><tbody>
+    ${f.map((r,idx)=>`<tr><td class="c">${idx+1}</td><td class="c">${dmy(r.date)}</td><td class="c">${esc(r.type)}</td><td>${esc(r.cat)}</td><td>${esc(r.reason)}${r.note?'<br><i>('+esc(r.note)+')</i>':''}</td><td>${esc(r.by)}</td><td class="r">${money(r.amount)}</td></tr>`).join('')}
+    </tbody></table>
+    <p class="p"><b>Tồn đầu kỳ:</b> ${money(op)} &nbsp;|&nbsp; <b>Tổng thu:</b> ${money(i)} &nbsp;|&nbsp; <b>Tổng chi:</b> ${money(o)} &nbsp;|&nbsp; <b>Tồn cuối kỳ:</b> ${money(closeBal)}.</p>
+    <p class="p"><i>(Tồn cuối kỳ bằng chữ: ${esc(docTienVN(closeBal))}.)</i></p>
+    <table class="sign"><tr>
+      <td style="width:50%;"><div class="sign-t">NGƯỜI LẬP BIỂU</div><div class="sign-n">(Ký, ghi rõ họ tên)</div><div class="sign-nm">${esc(maker)}</div></td>
+      <td style="width:50%;"><div class="sign-t">PHỤ TRÁCH KHOA</div><div class="sign-n">(Ký, ghi rõ họ tên)</div><div class="sign-nm">&nbsp;</div></td>
+    </tr></table>`;
+}
+
+$('btnWord').onclick=()=>{
+  const f=repRows(),a=$('rFrom').value,b=$('rTo').value,op=openBal(a);
+  if(!f.length&&!op){$('rMsg').className='msg';$('rMsg').textContent='Chưa có khoản nào trong khoảng ngày này.';return}
+  const i=sumOf(f,'Thu'),o=sumOf(f,'Chi');
+  const html=wrapNd30DocHtml('Báo cáo thu chi nội bộ khoa',buildTcReportBodyHtml(f,a,b,op,i,o),true);
+  const k=x=>x?x.replace(/-/g,''):'';
+  downloadWordDoc(html,'BaoCao_ThuChi'+(a||b?'_'+(k(a)||'dau')+'_'+(k(b)||'nay'):'')+'_ChuanND30.doc');
+  $('rMsg').className='msg ok';$('rMsg').textContent='✅ Đã xuất file Word (.doc) chuẩn Nghị định 30!';
+};
+
+function buildHandoverBodyHtml(x){
+  const {orgParent,orgUnit,place}=getNd30OrgCfg();
+  const dStr=d10(x.date)||isoD(new Date()),p=dStr.split('-');
+  const dd=p[2]||'…',mm=p[1]||'…',yy=p[0]||'2026';
+  const amt=Number(x.amount||0),book=x.book===''||x.book==null?amt:Number(x.book),diff=amt-book;
+  const stTxt={pending:'Đang chờ người nhận xác nhận',confirmed:'Đã xác nhận bàn giao hoàn tất ngày '+dmy(d10(x.doneAt)),rejected:'Đã từ chối ngày '+dmy(d10(x.doneAt)),cancelled:'Đã hủy ngày '+dmy(d10(x.doneAt))}[x.status]||x.status;
+  return `<table class="hdr"><tr>
+      <td style="width:42%;"><div class="org-p">${esc(orgParent)}</div><table class="nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr><tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr></table></td>
+      <td style="width:58%;"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr></table><div class="dt">${esc(place)}, ngày ${dd} tháng ${mm} năm ${yy}</div></td>
+    </tr></table>
+    <div class="title-main">BIÊN BẢN</div>
+    <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+      <tr><td colspan="3" class="title-sub-b">Bàn giao quỹ nội bộ khoa</td></tr>
+      <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
+    </table>
+    <div class="title-gap"></div>
+    <p class="p">Hôm nay, ngày ${dd} tháng ${mm} năm ${yy}, tại ${esc(orgUnit)}, ${esc(orgParent)}, chúng tôi tiến hành bàn giao tiền quỹ nội bộ khoa gồm các thành phần sau:</p>
+    <p class="sec">1. Thành phần bàn giao:</p>
+    <p class="p">- <b>Bên giao quỹ:</b> Ông/Bà <b>${esc(x.fromName)}</b> (Tài khoản: @${esc(x.from)}).</p>
+    <p class="p">- <b>Bên nhận quỹ:</b> Ông/Bà <b>${esc(x.toName)}</b> (Tài khoản: @${esc(x.to)}).</p>
+    <p class="sec">2. Nội dung và số liệu bàn giao:</p>
+    <table class="tbl"><thead><tr><th style="width:8%;">STT</th><th>Nội dung bàn giao</th><th style="width:28%;">Số tiền (VNĐ)</th></tr></thead><tbody>
+      <tr><td class="c">1</td><td>Tồn quỹ theo sổ sách thu chi tại thời điểm bàn giao</td><td class="r"><b>${money(book)}</b></td></tr>
+      <tr><td class="c">2</td><td>Số tiền thực tế bàn giao giữa hai bên</td><td class="r"><b>${money(amt)}</b></td></tr>
+      ${diff!==0?`<tr><td class="c">3</td><td>Chênh lệch giữa thực tế và sổ sách</td><td class="r"><b>${money(diff)}</b></td></tr>`:''}
+    </tbody></table>
+    <p class="p">- Số tiền thực tế bàn giao bằng chữ: <i><b>${esc(docTienVN(amt))}.</b></i></p>
+    <p class="p">- Trạng thái xác nhận trên hệ thống: ${esc(stTxt)}.</p>
+    ${x.note?`<p class="p">- Ghi chú / Lý do chênh lệch: ${esc(x.note)}.</p>`:''}
+    <p class="p">Sau khi đối chiếu sổ sách và kiểm đếm tiền mặt, Bên nhận đã nhận đủ số tiền nêu trên và tiếp nhận trách nhiệm quản lý quỹ nội bộ khoa kể từ ngày ký biên bản này.</p>
+    <p class="p">Biên bản được lập thành 02 bản có giá trị như nhau, mỗi bên giữ 01 bản./.</p>
+    <table class="sign"><tr>
+      <td style="width:33%;"><div class="sign-t">BÊN GIAO QUỸ</div><div class="sign-n">(Ký, ghi rõ họ tên)</div><div class="sign-nm">${esc(x.fromName)}</div></td>
+      <td style="width:33%;"><div class="sign-t">BÊN NHẬN QUỸ</div><div class="sign-n">(Ký, ghi rõ họ tên)</div><div class="sign-nm">${esc(x.toName)}</div></td>
+      <td style="width:34%;"><div class="sign-t">PHỤ TRÁCH KHOA</div><div class="sign-n">(Ký, ghi rõ họ tên)</div><div class="sign-nm">&nbsp;</div></td>
+    </tr></table>`;
+}
+
+function printHandoverNd30(x){
+  openPrintDoc(wrapNd30DocHtml('Biên bản bàn giao quỹ nội bộ khoa',buildHandoverBodyHtml(x),false));
+}
+function exportHandoverWordNd30(x){
+  downloadWordDoc(wrapNd30DocHtml('Biên bản bàn giao quỹ nội bộ khoa',buildHandoverBodyHtml(x),true),`BienBan_BanGiaoQuy_${d10(x.date)||'quy'}_ChuanND30.doc`);
+  $('hMsg').className='msg ok';$('hMsg').textContent='✅ Đã xuất Word Biên bản bàn giao quỹ chuẩn NĐ 30!';
+}
 
 document.addEventListener('pointerdown',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
