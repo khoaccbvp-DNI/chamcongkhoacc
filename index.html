@@ -792,7 +792,7 @@
 
 <header class="app-header">
     <div class="tb-bar" id="tbBar" style="display:none;" role="status"><span class="tb-ic">📢</span><div class="tb-view"><div class="tb-track" id="tbTrack"></div></div></div>
-    <h1>Khoa Cấp cứu</h1>
+    <h1 id="appHeaderTitle">Khoa Cấp cứu</h1>
     <div class="header-right">
         <div class="hdr-date-row">
             <span class="date-display" id="dateDisplay"></span>
@@ -976,6 +976,23 @@
         <div class="adm-pane" id="admPane_settings">
         <div style="background:#f0fdf4; padding:10px; border-radius:8px; margin-bottom:10px; border:1px solid #bbf7d0;">
             <div style="font-weight:700; font-size:0.85rem; margin-bottom:8px; color:#166534; border-bottom:1px solid #bbf7d0; padding-bottom:5px;">⚙️ Cài đặt Khoa & Chức danh</div>
+            <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:8px 10px; margin-bottom:10px;">
+                <div style="font-weight:800; font-size:0.8rem; color:#1e3a8a; margin-bottom:6px;">🏷️ Tên hiển thị trên Web &amp; Đầu khoa (đồng bộ D1 cho tất cả thiết bị &amp; mẫu in NĐ 30)</div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:8px;">
+                    <label style="display:flex; flex-direction:column; gap:3px; font-size:0.75rem; font-weight:700; color:#0f172a;">Tên hiển thị trên Web (thanh tiêu đề &amp; tab)
+                        <input type="text" id="adminSiteTitle" maxlength="120" placeholder="Khoa Cấp cứu" style="width:100%; border:1px solid #93c5fd; border-radius:6px; padding:5px 8px; font-weight:700; color:#0f172a; background:#fff;">
+                    </label>
+                    <label style="display:flex; flex-direction:column; gap:3px; font-size:0.75rem; font-weight:700; color:#0f172a;">Tên đầu khoa (in trên văn bản, bảng công, Word, Excel, QR)
+                        <input type="text" id="adminOrgUnit" maxlength="160" placeholder="KHOA CẤP CỨU - HSTC - CĐ" style="width:100%; border:1px solid #93c5fd; border-radius:6px; padding:5px 8px; font-weight:700; color:#0f172a; background:#fff;">
+                    </label>
+                    <label style="display:flex; flex-direction:column; gap:3px; font-size:0.75rem; font-weight:700; color:#0f172a;">Đơn vị chủ quản (dòng trên của đầu trang)
+                        <input type="text" id="adminOrgParent" maxlength="160" placeholder="BỆNH VIỆN PHỔI ĐỒNG NAI" style="width:100%; border:1px solid #93c5fd; border-radius:6px; padding:5px 8px; font-weight:600; color:#0f172a; background:#fff;">
+                    </label>
+                    <label style="display:flex; flex-direction:column; gap:3px; font-size:0.75rem; font-weight:700; color:#0f172a;">Địa danh ghi ngày tháng (chuẩn NĐ 30)
+                        <input type="text" id="adminOrgPlace" maxlength="80" placeholder="Đồng Nai" style="width:100%; border:1px solid #93c5fd; border-radius:6px; padding:5px 8px; font-weight:600; color:#0f172a; background:#fff;">
+                    </label>
+                </div>
+            </div>
             <div class="adm-3col"><div>
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
                 <span style="font-size:0.8rem; font-weight:600; color:#0f172a;">Tổng số giường:</span>
@@ -2937,6 +2954,30 @@ const lockInfoOf = res => ({ locked: !!(res && res.monthLocked), by: (res && res
 function lockedMessage() { return monthLockedNow ? '🔒 Tháng này đã được chốt, không sửa được. Admin mở khóa trong mục "📅 Xuất Tháng".' : '⚠️ Bấm "✏️ Bấm để sửa" trước.'; }
 let loadedDay = '';
 
+let siteTitleKhoa = localStorage.getItem('site_title') || 'Khoa Cấp cứu';
+let orgParentKhoa = localStorage.getItem('org_parent') || 'BỆNH VIỆN PHỔI ĐỒNG NAI';
+let orgUnitKhoa = localStorage.getItem('org_unit') || 'KHOA CẤP CỨU - HSTC - CĐ';
+let orgPlaceKhoa = localStorage.getItem('org_place') || 'Đồng Nai';
+function applyBrandSettings(syncNd) {
+    const title = String(siteTitleKhoa || '').trim() || 'Khoa Cấp cứu';
+    const orgP = String(orgParentKhoa || '').trim() || 'BỆNH VIỆN PHỔI ĐỒNG NAI';
+    const orgU = String(orgUnitKhoa || '').trim() || 'KHOA CẤP CỨU - HSTC - CĐ';
+    const orgPl = String(orgPlaceKhoa || '').trim() || 'Đồng Nai';
+    document.title = title;
+    const h1 = document.getElementById('appHeaderTitle');
+    if (h1) h1.textContent = title;
+    if (syncNd !== false) {
+        try {
+            const cur = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}') || {};
+            cur.orgParent = orgP;
+            cur.orgUnit = orgU;
+            cur.place = orgPl;
+            localStorage.setItem('nd30_print_cfg_v1', JSON.stringify(cur));
+        } catch (e) {}
+    }
+    if (typeof window.syncTbBarLayout === 'function') requestAnimationFrame(() => window.syncTbBarLayout());
+}
+applyBrandSettings(false);
 let totalBedsKhoa = localStorage.getItem('total_beds') || 20;
 let receivingBedsKhoa = localStorage.getItem('receiving_beds') || '6';
 let bedsPhoiKhoa = localStorage.getItem('beds_phoi') || '1-9';
@@ -3576,6 +3617,10 @@ btnOpenLogin?.addEventListener('click', () => {
         setupAdminTabs(); 
         document.getElementById('adminPanelModal').style.display = 'flex'; 
         document.getElementById('adminMsg').textContent = ''; 
+        if (document.getElementById('adminSiteTitle')) document.getElementById('adminSiteTitle').value = siteTitleKhoa;
+        if (document.getElementById('adminOrgUnit')) document.getElementById('adminOrgUnit').value = orgUnitKhoa;
+        if (document.getElementById('adminOrgParent')) document.getElementById('adminOrgParent').value = orgParentKhoa;
+        if (document.getElementById('adminOrgPlace')) document.getElementById('adminOrgPlace').value = orgPlaceKhoa;
         document.getElementById('adminTotalBeds').value = totalBedsKhoa; 
         document.getElementById('adminReceivingBeds').value = receivingBedsKhoa;
         if (document.getElementById('adminBedsPhoi')) document.getElementById('adminBedsPhoi').value = bedsPhoiKhoa;
@@ -3868,6 +3913,10 @@ document.getElementById('adminBsNoCchnList')?.addEventListener('change', e => {
 });
 
 document.getElementById('btnSaveSettings')?.addEventListener('click', async function() {
+    const stTitle = (document.getElementById('adminSiteTitle')?.value || '').trim() || 'Khoa Cấp cứu';
+    const stOrgU = (document.getElementById('adminOrgUnit')?.value || '').trim() || 'KHOA CẤP CỨU - HSTC - CĐ';
+    const stOrgP = (document.getElementById('adminOrgParent')?.value || '').trim() || 'BỆNH VIỆN PHỔI ĐỒNG NAI';
+    const stOrgPl = (document.getElementById('adminOrgPlace')?.value || '').trim() || 'Đồng Nai';
     let tb = document.getElementById('adminTotalBeds').value; 
     let rb = document.getElementById('adminReceivingBeds').value;
     let bp = (document.getElementById('adminBedsPhoi')?.value || '1-9').trim();
@@ -3885,6 +3934,7 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
     if(!tb) return;
     this.disabled = true; this.textContent = '...';
     let res = await apiFetch('POST', 'save_settings', { 
+        siteTitle: stTitle, orgParent: stOrgP, orgUnit: stOrgU, orgPlace: stOrgPl,
         totalBeds: tb, receivingBeds: rb, bedsPhoi: bp, bedsLao: bl,
         rolesBsKb: bskb, rolesBsTk: bstk, rolesBsNoCchn: bsNoCchn, bsNoCchnNames: JSON.stringify(bsNoCchnList),
         ...(serverCoCchnLao ? { bsNoLaoNames: JSON.stringify(bsNoLaoList) } : {}),
@@ -3900,6 +3950,10 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
     });
     
     if(res.success) { 
+        siteTitleKhoa = stTitle; orgParentKhoa = stOrgP; orgUnitKhoa = stOrgU; orgPlaceKhoa = stOrgPl;
+        localStorage.setItem('site_title', siteTitleKhoa); localStorage.setItem('org_parent', orgParentKhoa);
+        localStorage.setItem('org_unit', orgUnitKhoa); localStorage.setItem('org_place', orgPlaceKhoa);
+        applyBrandSettings(true);
         totalBedsKhoa = parseInt(tb); receivingBedsKhoa = rb; bedsPhoiKhoa = bp; bedsLaoKhoa = bl;
         rolesBsKbKhoa = bskb; rolesBsTkKhoa = bstk; rolesBsNoCchnKhoa = bsNoCchn; bsNoCchnNamesKhoa = bsNoCchnList;
         if (serverCoCchnLao) bsNoLaoNamesKhoa = bsNoLaoList;
@@ -4419,6 +4473,11 @@ async function apiFetch(method, action, params={}) {
             KY_HIEU = {}; res.kyhieu.forEach(i => KY_HIEU[i.ma] = i); localStorage.setItem('kyhieu', JSON.stringify(res.kyhieu));
             setHolidaysFromList(res.holidays); localStorage.setItem('holidays', JSON.stringify(res.holidays));
             
+            if (res.siteTitle) { siteTitleKhoa = String(res.siteTitle).trim(); localStorage.setItem('site_title', siteTitleKhoa); }
+            if (res.orgParent) { orgParentKhoa = String(res.orgParent).trim(); localStorage.setItem('org_parent', orgParentKhoa); }
+            if (res.orgUnit) { orgUnitKhoa = String(res.orgUnit).trim(); localStorage.setItem('org_unit', orgUnitKhoa); }
+            if (res.orgPlace) { orgPlaceKhoa = String(res.orgPlace).trim(); localStorage.setItem('org_place', orgPlaceKhoa); }
+            applyBrandSettings(true);
             totalBedsKhoa = parseInt(res.totalBeds) || 20; localStorage.setItem('total_beds', totalBedsKhoa);
             receivingBedsKhoa = (res.receivingBeds !== undefined && res.receivingBeds !== null) ? String(res.receivingBeds) : '6'; localStorage.setItem('receiving_beds', receivingBedsKhoa);
             bedsPhoiKhoa = res.bedsPhoi || '1-9'; localStorage.setItem('beds_phoi', bedsPhoiKhoa);
@@ -8545,7 +8604,7 @@ function buildChamCongSheet(year, month, daysInMonth, employeesList) {
     const dayCol = d => 1 + d;                                          // ngày 1 -> cột C (index 2)
 
     // ---- Tiêu đề ----
-    box(0, 0, 0, 2, 'BỆNH VIỆN PHỔI ĐỒNG NAI\nKHOA HSCC', { sz: 10, b: true, v: 'top', border: false });
+    box(0, 0, 0, 2, `${orgParentKhoa.toUpperCase()}\n${orgUnitKhoa.toUpperCase()}`, { sz: 10, b: true, v: 'top', border: false });
     box(1, 4, 1, 9, 'BẢNG CHẤM CÔNG', { sz: 16, b: true, border: false });
     box(2, 4, 2, 5, 'Tháng', { b: true, border: false }); put(2, 6, month, { b: true, border: false });
     put(2, 7, 'Năm', { b: true, border: false }); put(2, 8, year, { b: true, border: false });
@@ -9033,7 +9092,7 @@ async function bcLoadGiaoBan(rg, months) {
 function bcGiaoBanSheet(label) {
     const head = ['Ngày', ...GB_TONG.map(x => x[0]), 'Hiện diện'];
     const rows = bcGbLast.days.map(r => [r.ngay.split('-').reverse().join('/'), ...GB_TONG.map(x => x[1](r)), gbN(r, 'hien_dien')]);
-    const aoa = [['BÁO CÁO GIAO BAN - BỆNH NHÂN - KHOA CẤP CỨU'], [label], [], head, ...rows, ['Tổng cộng', ...bcGbLast.total, '']];
+    const aoa = [[`BÁO CÁO GIAO BAN - BỆNH NHÂN - ${orgUnitKhoa.toUpperCase()}`], [label], [], head, ...rows, ['Tổng cộng', ...bcGbLast.total, '']];
     const ws = XLSX.utils.aoa_to_sheet(aoa), thin = { style: 'thin', color: { rgb: '000000' } };
     for (let r = 3; r < aoa.length; r++) for (let c = 0; c < head.length; c++) {
         const cell = ws[XLSX.utils.encode_cell({ r, c })]; if (!cell) continue;
@@ -9111,7 +9170,7 @@ function exportBaoCaoExcel() {
     const thin = { style: 'thin', color: { rgb: '000000' } }; const B = { top: thin, bottom: thin, left: thin, right: thin };
     const ws = {}; const ncol = 7 + NX + syms.length;
     const put = (r, c, v, o = {}) => { ws[XLSX.utils.encode_cell({ r, c })] = { v, t: typeof v === 'number' ? 'n' : 's', s: { font: { name: 'Times New Roman', sz: o.sz || 12, bold: !!o.b }, alignment: { horizontal: o.h || 'center', vertical: 'center', wrapText: true }, ...(o.nb ? {} : { border: B }), ...(o.fill ? { fill: { patternType: 'solid', fgColor: { rgb: o.fill } } } : {}) } }; };
-    put(0, 0, 'BÁO CÁO TỔNG HỢP CHẤM CÔNG - KHOA CẤP CỨU', { b: true, sz: 14, nb: true });
+    put(0, 0, `BÁO CÁO TỔNG HỢP CHẤM CÔNG - ${orgUnitKhoa.toUpperCase()}`, { b: true, sz: 14, nb: true });
     put(1, 0, `${rg.label} · ${groupLabel}`, { nb: true });
     const hdr = ['STT', 'Họ và tên', 'Chức danh', ...syms.map(k => KY_HIEU[k] ? `${k}\n${KY_HIEU[k].label}` : k), 'Tổng', 'Trực lễ', `Nghỉ bù lễ (×${HE_SO_BU_LE})`, 'Nghỉ bù được hưởng', ...EXC.map(x => x.t)];
     hdr.forEach((h, c) => put(3, c, h, { b: true, fill: 'E2E8F0' }));
@@ -9443,7 +9502,7 @@ document.getElementById('btnBcClose')?.addEventListener('click', () => document.
                 b.st.n ? Math.round(b.st.hdAvg * 10) / 10 : 0,
             ]);
             const aoa1 = [
-                ['BÁO CÁO TỔNG HỢP GIAO BAN – BỆNH NHÂN (KHOA CẤP CỨU)'],
+                [`BÁO CÁO TỔNG HỢP GIAO BAN – BỆNH NHÂN (${orgUnitKhoa.toUpperCase()})`],
                 [`${rg.label} · ${st.n} ngày có số liệu`],
                 [],
                 head1,
@@ -9469,7 +9528,7 @@ document.getElementById('btnBcClose')?.addEventListener('click', () => document.
             r.khoa_chuyen_toi || '', r.nguoi_gui || ''
         ]);
         const aoa2 = [
-            ['BÁO CÁO CHI TIẾT GIAO BAN – BỆNH NHÂN (KHOA CẤP CỨU)'],
+            [`BÁO CÁO CHI TIẾT GIAO BAN – BỆNH NHÂN (${orgUnitKhoa.toUpperCase()})`],
             [`${rg.label} · ${st.n} ngày có số liệu`],
             [],
             head2,
@@ -9621,7 +9680,7 @@ function buildChamTrucSheet(year, month, daysInMonth, employeesList) {
     for (let d = 1; d <= daysInMonth; d++) leDay[d] = type[d] === 'le' || list.some(nv => isLeSym((nv.days || nv.chamcong || {})[d]));
 
     // ---- Tiêu đề ----
-    box(0, 0, 0, cEnd, 'BỆNH VIỆN PHỔI ĐỒNG NAI\nKHOA BỆNH CẤP CỨU', { b: true, h: 'left', border: false });
+    box(0, 0, 0, cEnd, `${orgParentKhoa.toUpperCase()}\n${orgUnitKhoa.toUpperCase()}`, { b: true, h: 'left', border: false });
     box(1, 0, 1, cEnd, 'BẢNG CHẤM TRỰC', { sz: 16, b: true, border: false });
     box(2, 0, 2, cEnd, `Tháng ${month} Năm ${year}`, { b: true, i: true, border: false });
 
