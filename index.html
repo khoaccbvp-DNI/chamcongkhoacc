@@ -2490,7 +2490,6 @@
   .xl-bar-top #xlNhom { flex:1 1 130px; min-width:0; padding:5px 6px; font-size:14px !important; order:1; }
   .xl-so-wrap { flex-shrink:0; font-size:0.76rem; gap:4px; order:2; }
   .xl-so-full { display:inline; }
-  .xl-so-short { display:none; }
   .xl-so-wrap select { padding:4px 6px; font-size:14px !important; }
   .xl-view-tabs { flex:1 0 100%; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); order:3; }
   .xl-vt { padding:6px 4px; font-size:0.74rem; text-align:center; }
@@ -3632,9 +3631,9 @@ async function applyQuyen() {
     // Phiên đã hết hạn / đổi SECRET / tài khoản bị đổi mật khẩu -> tự đăng xuất gọn, tránh hiện nhầm Admin rồi báo lỗi quyền
     if (r.valid === false || !r.role) {
         loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false;
-        window.myNhanVien = ''; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay'); localStorage.removeItem('admin_nv');
+        localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay');
         checkLoginUI(true);
-        const adm = document.getElementById('adminPanelModal'); if (adm) adm.style.display = 'none';
+        ['adminPanelModal', 'vanBanModal'].forEach((mid) => { const el = document.getElementById(mid); if (el) el.style.display = 'none'; });
         if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg();
         setMsg(loadMessage, '⚠️ Phiên đăng nhập trước đã hết hạn. Vui lòng bấm "👤 Đăng nhập" để đăng nhập lại.', 'msg-error');
         return;
@@ -3798,7 +3797,7 @@ document.getElementById('btnCopyKey')?.addEventListener('click', async function(
 document.getElementById('btnLogout')?.addEventListener('click', () => {
     loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay');
     window.myUiOrder = loadLocalUiOrder(''); applyToolsBarOrder(); renderPinnedToolsBar();
-    checkLoginUI(); document.getElementById('adminPanelModal').style.display = 'none';
+    checkLoginUI(); ['adminPanelModal', 'vanBanModal'].forEach((mid) => { const el = document.getElementById(mid); if (el) el.style.display = 'none'; });
     if (ngayInput.value) loadDay(ngayInput.value);
     if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg();
 });
@@ -27284,7 +27283,21 @@ try {
     $('vbDocKinhGui').value = interpolate(activeTpl.kinh_gui || '', varValues, ngay);
     $('vbDocNoiDung').value = interpolate(activeTpl.noi_dung || '', varValues, ngay);
     $('vbDocNoiNhan').value = interpolate(activeTpl.noi_nhan || '', varValues, ngay);
-    if (activeTpl.nguoi_ky) $('vbDocNguoiKy').value = interpolate(activeTpl.nguoi_ky, varValues, ngay);
+    if (activeTpl.nguoi_ky) {
+      const resolvedNk = interpolate(activeTpl.nguoi_ky, varValues, ngay).replace(/\.{3,}/g, '').trim();
+      $('vbDocNguoiKy').value = resolvedNk;
+      if (/\{\{/.test(activeTpl.nguoi_ky) && window.ND30Sig && typeof window.ND30Sig.setState === 'function') {
+        const curSig = cloneCurrentVbSigCfg();
+        if (curSig && Array.isArray(curSig.slots) && curSig.slots.length) {
+          const targetSlot = curSig.slots.slice().reverse().find((s) => s.on) || curSig.slots[curSig.slots.length - 1];
+          if (targetSlot && (targetSlot.source === 'manual' || targetSlot.source === 'blank')) {
+            targetSlot.source = resolvedNk ? 'manual' : 'blank';
+            targetSlot.name = resolvedNk;
+            window.ND30Sig.setState('vanban', curSig, true);
+          }
+        }
+      }
+    }
     renderPreviewA4();
   }
 
@@ -27949,9 +27962,13 @@ try {
     renderVarsForm(null); renderPreviewA4();
   });
 
-  ['vbDocNhom', 'vbDocTheThuc', 'vbDocNgay', 'vbDocSo', 'vbDocTieuDe', 'vbDocTrichYeu', 'vbDocKinhGui', 'vbDocNoiDung', 'vbDocNoiNhan', 'vbDocChucDanhKy', 'vbDocNguoiKy'].forEach((id) => {
+  ['vbDocNhom', 'vbDocTheThuc', 'vbDocSo', 'vbDocTieuDe', 'vbDocTrichYeu', 'vbDocKinhGui', 'vbDocNoiDung', 'vbDocNoiNhan'].forEach((id) => {
     $(id)?.addEventListener('input', renderPreviewA4);
     $(id)?.addEventListener('change', renderPreviewA4);
+  });
+  $('vbDocNgay')?.addEventListener('change', () => {
+    if (activeTpl && $('vbAutoSyncVars')?.checked) applyVarsToComposeFields();
+    else renderPreviewA4();
   });
 
   $('vbBtnPrintDoc')?.addEventListener('click', () => printDoc(collectComposeDoc()));
