@@ -1100,12 +1100,12 @@
                         </label>
                         <label style="display:flex; flex-direction:column; gap:2px; font-weight:700;">Model Gemini (chọn hoặc gõ trực tiếp)
                             <div style="display:flex; gap:4px; align-items:center;">
-                                <input type="text" id="admAiModel" list="admAiModelList" value="gemini-2.5-flash" placeholder="VD: gemini-2.5-flash" style="flex:1; min-width:0; border:1px solid #a5b4fc; border-radius:6px; padding:5px 7px; font-size:13px !important; background:#fff;">
+                                <input type="text" id="admAiModel" list="admAiModelList" value="gemini-3.5-flash-lite" placeholder="VD: gemini-3.5-flash-lite" style="flex:1; min-width:0; border:1px solid #a5b4fc; border-radius:6px; padding:5px 7px; font-size:13px !important; background:#fff;">
                                 <datalist id="admAiModelList">
-                                    <option value="gemini-2.5-flash"></option>
-                                    <option value="gemini-2.5-flash-lite"></option>
-                                    <option value="gemini-3.8-flash"></option>
-                                    <option value="gemini-2.0-flash"></option>
+                                    <option value="gemini-3.5-flash-lite" label="⭐ gemini-3.5-flash-lite (Nhanh · Miễn phí · Khuyên dùng)"></option>
+                                    <option value="gemini-helium" label="gemini-helium (Gemini thế hệ mới)"></option>
+                                    <option value="gemini-3.8-flash" label="gemini-3.8-flash (Phân tích sâu)"></option>
+                                    <option value="gemini-2.5-flash-lite" label="gemini-2.5-flash-lite (Dự phòng nhẹ)"></option>
                                 </datalist>
                                 <button type="button" id="btnAdmAiFetchModels" class="btn-ghost-light" style="border:1px solid #818cf8; color:#3730a3; background:#fff; padding:5px 8px; font-size:0.72rem; font-weight:800; white-space:nowrap;" title="Tự động tải danh sách Model Gemini mới nhất từ Google API">🔄 Lấy mới nhất</button>
                             </div>
@@ -31016,7 +31016,7 @@ try {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const SESS_KEY = 'kcc_ai_chat_hist_v1';
 
-  let aiStatus = { enabled: false, adminOnly: false, configured: false, model: 'gemini-2.5-flash', allowDocs: true, allowSearch: true };
+  let aiStatus = { enabled: false, adminOnly: false, configured: false, model: 'gemini-3.5-flash-lite', allowDocs: true, allowSearch: true };
   let aiMode = 'auto';
   let aiHistory = [];
   let aiBusy = false;
@@ -31079,7 +31079,7 @@ try {
   function populateAdmAiModels(modelsList, selectedId) {
     const inp = $('admAiModel'), dl = $('admAiModelList');
     if (!inp) return;
-    const cur = selectedId || inp.value || aiStatus.model || 'gemini-2.5-flash';
+    const cur = selectedId || inp.value || aiStatus.model || 'gemini-3.5-flash-lite';
     if (dl && Array.isArray(modelsList) && modelsList.length) {
       dl.innerHTML = modelsList.map((m, i) => {
         const id = typeof m === 'string' ? m : m.id;
@@ -31121,7 +31121,7 @@ try {
     if ($('admAiAdminOnly')) $('admAiAdminOnly').checked = !!cfg.adminOnly;
     if ($('admAiAllowSearch')) $('admAiAllowSearch').checked = cfg.allowSearch !== false;
     if ($('admAiAllowDocs')) $('admAiAllowDocs').checked = cfg.allowDocs !== false;
-    populateAdmAiModels(null, cfg.model || 'gemini-2.5-flash');
+    populateAdmAiModels(null, cfg.model || 'gemini-3.5-flash-lite');
     if ($('admAiBaseUrl')) $('admAiBaseUrl').value = cfg.baseUrl || '';
     if ($('admAiApiKey')) {
       $('admAiApiKey').value = '';
@@ -31146,7 +31146,7 @@ try {
     }
     setAiPublicStatus({
       enabled: !!cfg.enabled, adminOnly: !!cfg.adminOnly, configured: !!cfg.hasApiKey,
-      model: cfg.model || 'gemini-2.5-flash', allowDocs: cfg.allowDocs !== false, allowSearch: cfg.allowSearch !== false,
+      model: cfg.model || 'gemini-3.5-flash-lite', allowDocs: cfg.allowDocs !== false, allowSearch: cfg.allowSearch !== false,
     });
   }
 
@@ -31173,7 +31173,7 @@ try {
       const payload = {
         enabled: !!$('admAiEnabled')?.checked,
         adminOnly: !!$('admAiAdminOnly')?.checked,
-        model: ($('admAiModel')?.value || 'gemini-2.5-flash').trim(),
+        model: ($('admAiModel')?.value || 'gemini-3.5-flash-lite').trim(),
         apiKey: clearKey ? '' : ($('admAiApiKey')?.value || '').trim(),
         baseUrl: ($('admAiBaseUrl')?.value || '').trim(),
         clearApiKey: !!clearKey,
@@ -31206,7 +31206,7 @@ try {
       const r = await apiFetch('POST', 'ai_test', {
         user: loggedUser, token: loggedToken,
         apiKey: ($('admAiApiKey')?.value || '').trim(),
-        model: ($('admAiModel')?.value || 'gemini-2.5-flash').trim(),
+        model: ($('admAiModel')?.value || 'gemini-3.5-flash-lite').trim(),
         baseUrl: ($('admAiBaseUrl')?.value || '').trim(),
       });
       if (r && r.success) {
