@@ -305,6 +305,8 @@
         .ck-row button { margin-left:auto; border:1px solid #fca5a5; background:#fff; color:#b91c1c; border-radius:6px; padding:1px 7px; font-size:.68rem; font-weight:700; cursor:pointer; }
         .nv-dt { font-size:.68rem; font-weight:800; color:#b45309; background:#fef3c7; border:1px solid #fcd34d; border-radius:6px; padding:1px 6px; line-height:1.35; }
         .nv-tr { font-size:.67rem; font-weight:800; color:#0f766e; background:#f0fdfa; border:1px solid #99f6e4; border-radius:6px; padding:1px 6px; line-height:1.35; }
+        .nv-sw { font-size:.68rem; font-weight:800; color:#1d4ed8; background:#eff6ff; border:1px solid #93c5fd; border-radius:6px; padding:1px 6px; line-height:1.35; }
+        .nv-card.sw-approved { outline:2px dashed #3b82f6; outline-offset:-2px; }
         .nv-card.dt-changed { outline:2px dashed #f59e0b; outline-offset:-2px; }
         #doiTrucBar { margin:3px 0 5px; padding:4px 8px; border-radius:7px; font-size:.73rem; line-height:1.35; display:none; }
         #doiTrucBar.info { display:block; background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; }
@@ -2968,7 +2970,7 @@ window.APPS_SCRIPT_URL = APPS_SCRIPT_URL;
 // ===============================================================
 
 const THU = ['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'];
-let trucSched = { day: '', map: null, list: [], xlSo: null, adjDuty: null }, autoFilled = {}, trucSeq = 0;
+let trucSched = { day: '', map: null, list: [], swaps: [], xlSo: null, adjDuty: null }, autoFilled = {}, trucSeq = 0;
 let KY_HIEU = {}; let currentData = []; let holidaysData = {}; let holidaysMeta = {}; let isLocked = false;
 function isTetNameClient(ten) {
     const n = String(ten || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -4692,7 +4694,7 @@ ngayInput?.addEventListener('change', async () => {
 async function loadDay(ngay) {
     loadedDay = ngay;
     gridCC.innerHTML = ''; document.getElementById('saveFooter').classList.remove('visible'); document.getElementById('bulkBar').classList.remove('visible');
-    sheetInfo.innerHTML = ''; setMsg(loadMessage, '⏳ Đang tải...', 'msg-loading'); autoFilled = {}; trucSched = { day: '', map: null, list: [], xlSo: null, adjDuty: null }; trucBar('', ''); dutyWarnBar('');
+    sheetInfo.innerHTML = ''; setMsg(loadMessage, '⏳ Đang tải...', 'msg-loading'); autoFilled = {}; trucSched = { day: '', map: null, list: [], swaps: [], xlSo: null, adjDuty: null }; trucBar('', ''); dutyWarnBar('');
     const [res] = await Promise.all([apiFetch('GET', 'day', { ngay }), refreshKyHieu()]);   // đọc lại sheet KyHieu để thấy ký hiệu mới thêm
     if (!res.success) { setMsg(loadMessage, '⚠️ ' + res.message, 'msg-error'); return; }
     processDayData(res.data, res.sheetName, res.sheetGid, res.isLocked24h, lockInfoOf(res));
@@ -6502,7 +6504,6 @@ function refreshDoiTruc() {
     });
 
     // Bước 2: Ghép cặp đổi trực với người đã có lịch trong cùng nhóm (BS ↔ BS, ĐD ↔ ĐD, HL ↔ HL)
-    const barParts = [];
     const allGrps = [...new Set([...Object.keys(outsByGrp), ...Object.keys(insByGrp)])];
     allGrps.forEach(g => {
         const outs = outsByGrp[g] || [], ins = insByGrp[g] || [];
@@ -6512,58 +6513,88 @@ function refreshDoiTruc() {
             const outShort = outs.map(x => trucShort(x.ten)).join(', ');
             outs.forEach(o => { o.loai = `Đổi trực với ${inShort}`; o.lbl = `🔄 Đổi trực với ${inShort}`; });
             ins.forEach(i => { i.loai = `Đổi trực với ${outShort} (trực thay)`; i.lbl = `🔄 Đổi trực với ${outShort} (trực thay)`; });
-            barParts.push(`${outShort} ↔ ${inShort} (lịch ${outs.map(o => o.S).join('/')} → ${outs.map(o => o.F).join('/')}, trực thay ${ins.map(i => i.F).join('/')})`);
         } else if (outs.length) {
             outs.forEach(o => {
                 o.loai = 'Nghỉ trực / đổi trực (chưa có người trực thay)';
                 o.lbl = '🔄 Nghỉ trực / đổi trực';
-                barParts.push(`${trucShort(o.ten)} (lịch ${o.S} → ${o.F}, chưa có người thay)`);
             });
         } else if (ins.length && tabHasSched) {
             ins.forEach(i => {
                 i.loai = 'Trực ngoài lịch';
                 i.lbl = '🔄 Trực ngoài lịch';
-                barParts.push(`${trucShort(i.ten)} (lịch — → ${i.F})`);
             });
         }
     });
-    rowMeta.filter(x => x.loai === 'Khác lịch xếp').forEach(x => {
-        barParts.push(`${trucShort(x.ten)} (lịch ${x.S} → ${x.F})`);
+
+    // Gom các đơn đổi trực đã duyệt hôm nay để gắn trực tiếp lên đúng vị trí thẻ của 2 người đổi
+    const swapByNorm = {};
+    const fD = (s) => (s && s.length === 10 ? s.slice(8, 10) + '/' + s.slice(5, 7) : s || '');
+    (trucSched.swaps || []).forEach(sw => {
+        if (!sw) return;
+        const gNorm = trucNorm(sw.nguoi_gui_ten), dNorm = trucNorm(sw.nguoi_doi_ten);
+        const gShort = trucShort(sw.nguoi_gui_ten), dShort = trucShort(sw.nguoi_doi_ten);
+        const note = sw.ly_do ? ` · ${sw.ly_do}` : '';
+        if (sw.kieu === 'doi_hai_chieu' && sw.ngay_doi) {
+            const pairDates = `${fD(sw.ngay_gui)} ↔ ${fD(sw.ngay_doi)}`;
+            if (gNorm) (swapByNorm[gNorm] = swapByNorm[gNorm] || []).push(`🔄 Đổi trực với ${dShort} (${pairDates})${note}`);
+            if (dNorm) (swapByNorm[dNorm] = swapByNorm[dNorm] || []).push(`🔄 Đổi trực với ${gShort} (${pairDates})${note}`);
+        } else {
+            if (gNorm) (swapByNorm[gNorm] = swapByNorm[gNorm] || []).push(`🔄 ${dShort} trực thay (${fD(sw.ngay_gui)})${note}`);
+            if (dNorm) (swapByNorm[dNorm] = swapByNorm[dNorm] || []).push(`🔄 Trực thay ${gShort} (${fD(sw.ngay_gui)})${note}`);
+        }
     });
 
-    // Bước 3: Cập nhật nhãn trên từng thẻ nhân viên
-    const riengNames = [];
+    // Bước 3: Gắn nhãn trực tiếp lên thẻ nhân viên (đổi trực hiện ở vị trí 2 người đổi; chỉ hiện ghi chú như "Trực lãnh đạo")
     rowMeta.forEach(m => {
         const { card, ten, S, F, rieng, loai, lbl } = m;
+        const swLines = swapByNorm[trucNorm(ten)] || [];
         let tag = card.querySelector('.nv-dt');
         let trTag = card.querySelector('.nv-tr');
+        let swTag = card.querySelector('.nv-sw');
+        const selWrap = card.querySelector('.select-wrap');
+
         if (loai) {
             if (trTag) trTag.remove();
-            if (!tag) { tag = document.createElement('div'); tag.className = 'nv-dt'; card.insertBefore(tag, card.querySelector('.select-wrap')); }
-            tag.textContent = `${lbl} · lịch: ${S || 'không có'} → ${F}`;
+            if (!tag) { tag = document.createElement('div'); tag.className = 'nv-dt'; card.insertBefore(tag, selWrap); }
+            if (loai === 'Trực ngoài lịch' && hasPerm('cai_dat')) {
+                tag.innerHTML = `${esc(lbl)} · lịch: ${esc(S || 'không có')} → ${esc(F)} <button type="button" onclick="openTrucRiengSettings()" style="margin-left:3px;padding:0 5px;border:1px solid #0f766e;background:#f0fdfa;color:#0f766e;border-radius:5px;font-size:.64rem;font-weight:800;cursor:pointer;" title="Cấu hình trực lãnh đạo / trực riêng">⚙️</button>`;
+            } else {
+                tag.textContent = `${lbl} · lịch: ${S || 'không có'} → ${F}`;
+            }
             tag.title = loai;
             card.classList.add('dt-changed');
         } else {
             if (tag) tag.remove();
             card.classList.remove('dt-changed');
             if (rieng) {
-                const nt = trucRiengNoteOf(ten);
-                if (!trTag) { trTag = document.createElement('div'); trTag.className = 'nv-tr'; card.insertBefore(trTag, card.querySelector('.select-wrap')); }
-                trTag.textContent = nt ? `🏥 Lịch trực riêng · ${nt}` : '🏥 Lịch trực riêng';
-                trTag.title = 'Nhân sự trực theo lịch riêng (không tính là đổi trực khoa)';
-                riengNames.push(trucShort(ten) + (nt ? ` (${nt})` : ''));
-            } else if (trTag) trTag.remove();
+                const nt = String(trucRiengNoteOf(ten) || '').trim();
+                if (nt) {
+                    if (!trTag) { trTag = document.createElement('div'); trTag.className = 'nv-tr'; card.insertBefore(trTag, selWrap); }
+                    trTag.textContent = `🏥 ${nt}`;
+                    trTag.title = nt;
+                } else if (trTag) {
+                    trTag.remove();
+                }
+            } else if (trTag) {
+                trTag.remove();
+            }
+        }
+
+        if (swLines.length && !loai) {
+            if (!swTag) { swTag = document.createElement('div'); swTag.className = 'nv-sw'; card.insertBefore(swTag, selWrap); }
+            swTag.textContent = swLines.join(' ; ');
+            swTag.title = swLines.join('\n');
+            card.classList.add('sw-approved');
+        } else {
+            if (swTag) swTag.remove();
+            card.classList.remove('sw-approved');
         }
     });
 
+    // Chỉ hiện thanh thông báo phía trên khi có cảnh báo thực sự hoặc nút Điền theo lịch trực
     const base = trucSched.baseHtml || '';
-    const riengHtml = riengNames.length ? `<div style="margin-top:2px; color:#0f766e; font-weight:700;">🏥 Trực theo lịch riêng (${riengNames.length}): ${esc(riengNames.join(', '))}</div>` : '';
-    const hasOutOfSched = rowMeta.some(m => m.loai === 'Trực ngoài lịch');
-    const cfgLink = (hasOutOfSched && hasPerm('cai_dat')) ? ` <button type="button" onclick="openTrucRiengSettings()" style="margin-left:4px; padding:1px 7px; border:1px solid #0f766e; background:#f0fdfa; color:#0f766e; border-radius:6px; font-size:.7rem; font-weight:800; cursor:pointer;">⚙️ Đặt lịch trực riêng</button>` : '';
-    if (barParts.length) {
-        trucBar(`${base}${riengHtml}<div style="margin-top:3px; color:#92400e; font-weight:800;">🔄 Đổi trực so với lịch (${barParts.length}): ${esc(barParts.join('; '))}${cfgLink}</div>`, 'warn');
-    } else if (base || riengHtml) {
-        trucBar(`${base}${riengHtml}`, 'info');
+    if (base) {
+        trucBar(base, trucSched.baseCls || 'warn');
     } else {
         trucBar('', '');
     }
@@ -6589,10 +6620,10 @@ async function applyTrucSchedule(day, forceFill) {
         if (holDutyCode && m.toUpperCase() === 'T') m = holDutyCode;
         map[trucNorm(x.ten)] = m;
     });
-    trucSched = { day, map, list: res.list, baseHtml: '', xlSo: res.xlSo || null, adjDuty: res.adjDuty || null };
+    trucSched = { day, map, list: res.list, swaps: Array.isArray(res.swaps) ? res.swaps : [], baseHtml: '', baseCls: 'info', xlSo: res.xlSo || null, adjDuty: res.adjDuty || null };
     const selects = [...gridCC.querySelectorAll('.nv-select')];
     const names = new Set(selects.map(s => trucNorm(s.dataset.ten))); currentData.forEach(r => { if (r.ck) names.add(trucNorm(r.ten)); });
-    let nT = 0; const otherByCode = {}; const badSyms = [];
+    const badSyms = [];
 
     const canEditCC = isLoggedIn() && !monthLockedNow && hasPerm('cham_cong');
     const preMarked = currentData.filter(r => r && !r.ck && String(r.kyhieu || '').trim() !== '');
@@ -6630,9 +6661,6 @@ async function applyTrucSchedule(day, forceFill) {
             if (!code) { badSyms.push(`${rawMa} (${trucShort(s.dataset.ten)})`); return; }
             if (s.value) return;   // tuyệt đối không ghi đè ô đã có sẵn (phép duyệt / QR / sửa tay)
             autoFilled[s.dataset.ten] = code; setSelectValue(s, code);
-            const cu = code.toUpperCase();
-            if (cu === 'T' || isDutySym(code)) nT++;
-            else otherByCode[code] = (otherByCode[code] || 0) + 1;
         });
     }
 
@@ -6655,33 +6683,16 @@ async function applyTrucSchedule(day, forceFill) {
         if (res.dpApply.hl) dpGrps.push('Hộ lý');
     }
     if (dpGrps.length) {
-        html += `<div style="margin-bottom:3px; color:#92400e; font-weight:800;">🛡️ Đang áp <b>Lịch dự phòng</b> vào chấm công cho: <b>${esc(dpGrps.join(', '))}</b></div>`;
+        html += `<div style="color:#92400e; font-weight:800;">🛡️ Đang áp <b>Lịch dự phòng</b> vào chấm công cho: <b>${esc(dpGrps.join(', '))}</b></div>`;
     }
-    if (Array.isArray(res.swaps) && res.swaps.length) {
-        const fD = (s) => (s && s.length === 10 ? s.slice(8, 10) + '/' + s.slice(5, 7) : s);
-        const swLines = res.swaps.map(sw => sw.kieu === 'doi_hai_chieu' && sw.ngay_doi
-            ? `${esc(trucShort(sw.nguoi_gui_ten))} (${fD(sw.ngay_gui)}) ↔ ${esc(trucShort(sw.nguoi_doi_ten))} (${fD(sw.ngay_doi)})${sw.ly_do ? ' · ' + esc(sw.ly_do) : ''}`
-            : `${esc(trucShort(sw.nguoi_doi_ten))} trực thay ${esc(trucShort(sw.nguoi_gui_ten))} (${fD(sw.ngay_gui)})${sw.ly_do ? ' · ' + esc(sw.ly_do) : ''}`);
-        html += `<div style="margin-bottom:3px; color:#1d4ed8; font-weight:700;">🔄 Đổi trực đã duyệt hôm nay: ${swLines.join(' ; ')}</div>`;
+    if (canEditCC && remainingEmptySched > 0) {
+        html += `<div><button type="button" id="btnTrucFillNow" onclick="applyTrucSchedule('${escAttr(day)}', true)" style="padding:2px 9px; border:1px solid #0284c7; background:#0284c7; color:#fff; border-radius:6px; font-size:.73rem; font-weight:800; cursor:pointer;">📅 Điền theo lịch trực (${remainingEmptySched})</button></div>`;
     }
-    const otherCodes = Object.keys(otherByCode);
-    const fillBtnHtml = (canEditCC && remainingEmptySched > 0)
-        ? ` <button type="button" id="btnTrucFillNow" onclick="applyTrucSchedule('${escAttr(day)}', true)" style="margin-left:6px; padding:2px 9px; border:1px solid #0284c7; background:#0284c7; color:#fff; border-radius:6px; font-size:.73rem; font-weight:800; cursor:pointer;">📅 Điền theo lịch trực (${remainingEmptySched})</button>`
-        : '';
-    if (shouldAutoFill && (nT || otherCodes.length)) {
-        const parts = [];
-        if (nT) parts.push(`<b>${nT}</b> người trực${holDutyCode ? ' (<b>' + esc(holDutyCode) + '</b>)' : ''}`);
-        otherCodes.forEach(k => parts.push(`<b>${otherByCode[k]}</b> người <b>${esc(k)}</b>${KY_HIEU[k]?.label ? ' (' + esc(KY_HIEU[k].label) + ')' : ''}`));
-        const keptNote = preMarked.length ? ` (giữ nguyên ${preMarked.length} ô đã chấm trước)` : '';
-        html += `📅 Đã tự điền theo lịch: ${parts.join(', ')}${keptNote}. Có thể sửa trước khi gửi — chỗ nào khác lịch sẽ báo <b>🔄 Đổi trực / Khác lịch</b>.${fillBtnHtml}`;
-    } else if (res.list.length) {
-        html += `📅 So với lịch trực: ${res.list.length} người có tên trong lịch ngày này.${fillBtnHtml}`;
-    }
-    if (res.nghi) html += `<div style="margin-top:2px;">ℹ️ ${esc(res.lyDo)}: chỉ tự điền người trực, không điền ký hiệu nào khác.</div>`;
     if (badSyms.length) html += `<div style="color:#b45309; margin-top:2px;">⚠️ Mã chưa có trong danh mục Ký hiệu nên không tự điền được: ${esc(badSyms.join(', '))} — hãy thêm mã này trong Admin → Danh mục.</div>`;
     if (miss.length) html += `<div style="color:#b45309; margin-top:2px;">⚠️ ${miss.length} người trong lịch chưa khớp tên với bảng công: ${esc(miss.map(x => x.ten).join(', '))}</div>`;
     if (res.warning) html += `<div style="color:#b45309; margin-top:2px;">ℹ️ ${esc(res.warning)}</div>`;
     trucSched.baseHtml = html;
+    trucSched.baseCls = (dpGrps.length || badSyms.length || miss.length || res.warning) ? 'warn' : 'info';
     updateCount(); refreshDoiTruc();
 }
 
