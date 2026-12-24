@@ -598,7 +598,7 @@ function lockView(msg,pend,u0){
   if(u0)$("lu").value=u0;
   $("lr").checked=REM;$("lr").onchange=function(){REM=this.checked};
   var login=function(){var u=$("lu").value.trim(),p=$("lp").value;
-    if(!u||!p)return lockView("Vui lòng nhập tên đăng nhập và mật khẩu tài khoản Chấm công.",null,u);
+    if(!u||!p)return lockView("Vui lòng nhập tên đăng nhập và mật khẩu tài khoản Khoa Cấp cứu.",null,u);
     $("lg").disabled=true;$("lg").textContent="Đang kiểm tra…";
     fetch(getCcApiUrl(),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"cc_cme",op:"login",username:u,password:p})}).then(function(r){return r.json()}).then(function(j){
       if(!j||!j.success||!j.user)return lockView((j&&j.message)||"Sai tên đăng nhập hoặc mật khẩu.",null,u);

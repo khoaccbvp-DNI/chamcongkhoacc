@@ -692,7 +692,7 @@
         .pm-tbl th.pm-red { color: #e11d1d; }
         .pm-count { display: flex; margin-top: 0.6mm; }
         .pm-count span { text-align: center; font-size: 8pt; flex: 0 0 auto; }
-        .pm-sign { display: flex; margin-top: 3mm; font-size: 8.5pt; }
+        .pm-sign { display: flex; margin-top: 3mm; font-size: 8.5pt; page-break-inside: avoid; break-inside: avoid; }
         .pm-sign > div { text-align: center; }
         .pm-sign b { display: block; font-size: 9pt; }
         .pm-sign i { display: block; margin-top: 0.5mm; }
@@ -710,7 +710,6 @@
         table.pm-ctr td.pm-sp { height: 0.5pt; font-size: 0.5pt; line-height: 0.5pt; }
         table.pm-ctr td.org-line { border-top: 0.75pt solid #000 !important; height: 0.5pt; font-size: 0.5pt; line-height: 0.5pt; }
         table.pm-ctr td.tn-line { border-top: 0.85pt solid #000 !important; height: 0.5pt; font-size: 0.5pt; line-height: 0.5pt; }
-        .pm-sign { page-break-inside: avoid; break-inside: avoid; }
         .pm-legend { margin-top: 1.8mm; page-break-inside: avoid; break-inside: avoid; }
         .pm-legend-title { font-size: 7.5pt; font-weight: bold; margin: 0 0 0.8mm; }
         .pm-legend-grid { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 0.2mm solid #000; border-left: 0.2mm solid #000; }
@@ -9074,6 +9073,8 @@ document.getElementById('btnShowExportMonth')?.addEventListener('click', () => {
     document.getElementById('thangExportFrom').value = `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
     document.getElementById('thangExportTo').value = `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
     window.ND30Sig.mount('chamcong', 'emSigHost');
+    const lockEl = document.getElementById('thangLockInput');
+    if (lockEl) { lockEl.value = document.getElementById('thangExportFrom').value; refreshMonthLockUi(); }
 });
 document.getElementById('btnExportMonthCancel')?.addEventListener('click', () => document.getElementById('exportMonthModal').style.display = 'none');
 document.getElementById('btnExportMonthConfirm')?.addEventListener('click', async function() {
@@ -9130,10 +9131,6 @@ async function doLockMonth(lock) {
 document.getElementById('thangLockInput')?.addEventListener('change', refreshMonthLockUi);
 document.getElementById('btnLockMonth')?.addEventListener('click', () => doLockMonth(true));
 document.getElementById('btnUnlockMonth')?.addEventListener('click', () => doLockMonth(false));
-document.getElementById('btnShowExportMonth')?.addEventListener('click', () => {   // chạy sau handler mở hộp thoại ở trên
-    const el = document.getElementById('thangLockInput'); if (!el) return;
-    el.value = document.getElementById('thangExportFrom').value; refreshMonthLockUi();
-});
 
 // ================= NHẬT KÝ SỬA ĐỔI CÔNG (đọc từ sheet ẩn NhatKy trong Google Sheet) =================
 function nkFmtNgay(v) { const m = String(v || '').match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/); return m ? (m[3] ? `${m[3]}/${m[2]}/${m[1]}` : `${m[2]}/${m[1]}`) : esc(v); }
@@ -17047,6 +17044,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   // Tab 1 table actions
   $('eqListWrap')?.addEventListener('change', (e) => { if (e.target.classList.contains('eq-list-chk')) syncListSelBtn(); });
   $('eqListWrap')?.addEventListener('click', async (e) => {
+    const bQr = e.target.closest('[data-qr]'); if (bQr) { const d = state.list.find((x) => x.id === bQr.dataset.qr); if (d) openQrForDevices([d]); return; }
     const bOnly = e.target.closest('[data-only-mgr]'); if (bOnly) { $('eqFilterMgr').value = bOnly.dataset.onlyMgr; renderList(); return; }
     const bSelMgr = e.target.closest('[data-sel-mgr]');
     if (bSelMgr) {
@@ -17075,6 +17073,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 
   // Quick actions inside Hồ sơ thiết bị
   $('eqViewBody')?.addEventListener('click', (e) => {
+    const bQr = e.target.closest('[data-vw-qr]'); if (bQr) { const d = state.list.find((x) => x.id === bQr.dataset.vwQr); if (d) openQrForDevices([d]); return; }
     const bLg = e.target.closest('[data-vw-login]');
     if (bLg) { pendingViewDevId = bLg.dataset.vwLogin; openQrLoginPrompt('📱 Đăng nhập tài khoản để Check vệ sinh, Báo hư hỏng hoặc Điều chuyển thiết bị này.'); return; }
     const bCl = e.target.closest('[data-vw-clean]'); if (bCl) { $('eqViewModal').style.display = 'none'; openLogForm([bCl.dataset.vwClean], 'Vệ sinh'); return; }
@@ -17124,6 +17123,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     openPrintRepairMinutes(recs);
   });
   $('eqRepairWrap')?.addEventListener('click', async (e) => {
+    const bQr = e.target.closest('[data-sc-qr]'); if (bQr) { const r = (state.repairs || []).find((x) => x.id === bQr.dataset.scQr); if (r) openQrForRepair(r); return; }
     const bPr = e.target.closest('[data-sc-print]'); if (bPr) { const rec = (state.repairs || []).find((x) => x.id === bPr.dataset.scPrint); if (rec) openPrintRepairMinutes([rec]); return; }
     const bEd = e.target.closest('[data-sc-edit]'); if (bEd) { const rec = (state.repairs || []).find((x) => x.id === bEd.dataset.scEdit); if (rec) openRepairModal(rec, [rec.tb_id], false); return; }
     const bDn = e.target.closest('[data-sc-done]'); if (bDn) { const rec = (state.repairs || []).find((x) => x.id === bDn.dataset.scDone); if (rec) openRepairModal(rec, [rec.tb_id], true); return; }
@@ -17186,6 +17186,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 
   // Tab 3 Transfer actions & form save + print
   $('eqTransferWrap')?.addEventListener('click', async (e) => {
+    const bQr = e.target.closest('[data-dc-qr]'); if (bQr) { const t = (state.transfers || []).find((x) => x.id === bQr.dataset.dcQr); if (t) openQrForTransfer(t); return; }
     const bPr = e.target.closest('[data-dc-print]'); if (bPr) { const t = (state.transfers || []).find((x) => x.id === bPr.dataset.dcPrint); if (t) openPrintTransferMinutes(t); return; }
     const bRetPr = e.target.closest('[data-dc-ret-print]'); if (bRetPr) { const t = (state.transfers || []).find((x) => x.id === bRetPr.dataset.dcRetPrint); if (t) openPrintReturnMinutes(t); return; }
     const bEd = e.target.closest('[data-dc-edit]'); if (bEd) { const t = (state.transfers || []).find((x) => x.id === bEd.dataset.dcEdit); if (t) openTransferModal(t, []); return; }
@@ -17519,22 +17520,6 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     const ids = getCheckedListIds();
     const devs = ids.length ? ids.map((id) => state.list.find((x) => x.id === id)).filter(Boolean) : getFilteredList();
     openQrForDevices(devs);
-  });
-  $('eqListWrap')?.addEventListener('click', (e) => {
-    const bQr = e.target.closest('[data-qr]');
-    if (bQr) { const d = state.list.find((x) => x.id === bQr.dataset.qr); if (d) openQrForDevices([d]); }
-  });
-  $('eqViewBody')?.addEventListener('click', (e) => {
-    const bQr = e.target.closest('[data-vw-qr]');
-    if (bQr) { const d = state.list.find((x) => x.id === bQr.dataset.vwQr); if (d) openQrForDevices([d]); }
-  });
-  $('eqRepairWrap')?.addEventListener('click', (e) => {
-    const bQr = e.target.closest('[data-sc-qr]');
-    if (bQr) { const r = (state.repairs || []).find((x) => x.id === bQr.dataset.scQr); if (r) openQrForRepair(r); }
-  });
-  $('eqTransferWrap')?.addEventListener('click', (e) => {
-    const bQr = e.target.closest('[data-dc-qr]');
-    if (bQr) { const t = (state.transfers || []).find((x) => x.id === bQr.dataset.dcQr); if (t) openQrForTransfer(t); }
   });
 
   $('eqQrCopyLink')?.addEventListener('click', async () => {
@@ -27456,7 +27441,7 @@ try {
 
     // Quốc hiệu 01 dòng duy nhất (white-space:nowrap, 12pt) & gạch dưới Tiêu ngữ dài đúng 100% chữ theo Phụ lục I NĐ 30/2020/NĐ-CP
     const qhHtml = `<div style="font-weight:bold;font-size:12pt;line-height:1.25;white-space:nowrap;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
-      <div style="text-align:center;margin-top:2px;"><span style="display:inline-block;font-weight:bold;font-size:13pt;line-height:1.3;border-bottom:1px solid #000;padding-bottom:2px;white-space:nowrap;">Độc lập - Tự do - Hạnh phúc</span></div>`;
+      <table align="center" cellspacing="0" cellpadding="0" style="margin:2px auto 0;border-collapse:collapse;width:auto;"><tr><td style="font-weight:bold;font-size:13pt;line-height:1.3;white-space:nowrap;border-bottom:1px solid #000;padding:0 0 2px 0;text-align:center;">Độc lập - Tự do - Hạnh phúc</td></tr></table>`;
 
     let headerHtml = '';
     if (showQH) {
@@ -28234,10 +28219,11 @@ try {
             throw new Error('Trình duyệt quá cũ không hỗ trợ giải nén .docx — hãy cập nhật Chrome/Edge/Safari mới hơn.');
           }
           const ds = new DecompressionStream('deflate-raw');
+          const outPromise = new Response(ds.readable).arrayBuffer();
           const writer = ds.writable.getWriter();
-          writer.write(compData);
-          writer.close();
-          const outBuf = await new Response(ds.readable).arrayBuffer();
+          writer.write(compData).catch(() => {});
+          writer.close().catch(() => {});
+          const outBuf = await outPromise;
           return dec.decode(outBuf);
         }
         throw new Error('Phương thức nén ZIP (' + method + ') chưa được hỗ trợ.');

@@ -98,7 +98,7 @@ function login(msg){
    try{
     const r=await fetch(SHEET_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"cc_cme",op:"login",username:u,password:p})});
     const j=await r.json();
-    if(!j||!j.success||!j.user)return login((j&&j.message)||"Sai tên đăng nhập hoặc mật khẩu tài khoản Chấm công.");
+    if(!j||!j.success||!j.user)return login((j&&j.message)||"Sai tên đăng nhập hoặc mật khẩu tài khoản Khoa Cấp cứu.");
     const tok=(j.chamcongAuth&&j.chamcongAuth.token)||"";
     if(j.chamcongAuth){try{localStorage.setItem("admin_user",j.chamcongAuth.user);localStorage.setItem("admin_token",j.chamcongAuth.token);localStorage.setItem("admin_role",j.chamcongAuth.role)}catch(ex){}}
     a={u:j.user.username,name:j.user.fullName||j.user.username,admin:j.user.role==="admin",token:tok,must:false};
@@ -137,7 +137,7 @@ function chpw(msg,ok){
  document.getElementById("bk").onclick=f?()=>{S.user=null;login()}:start;
  const sv=document.getElementById("sv"),g=id=>document.getElementById(id).value;
  const go=async()=>{const o=f?"":g("o"),n=g("n1"),n2=g("n2");
-  if(!SHEET_URL||!S.user||!S.user.token)return chpw("Cần đăng nhập tài khoản Chấm công để đổi mật khẩu.");
+  if(!SHEET_URL||!S.user||!S.user.token)return chpw("Cần đăng nhập tài khoản Khoa Cấp cứu để đổi mật khẩu.");
   if(!f&&!o)return chpw("Vui lòng nhập mật khẩu hiện tại.");
   if(n.length<4)return chpw("Mật khẩu mới phải có ít nhất 4 ký tự.");
   if(n!==n2)return chpw("Hai lần nhập mật khẩu mới chưa trùng nhau.");

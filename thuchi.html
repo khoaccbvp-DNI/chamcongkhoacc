@@ -494,12 +494,12 @@ function handleAuthNeeded(expired) {
   document.body.classList.add('ro');
   if (IS_EMBED) {
     try { window.parent.postMessage({ type: expired ? 'tc_auth_expired' : 'tc_need_login' }, '*'); } catch (e) {}
-    $('denyTitle').textContent = expired ? '🔒 Phiên đăng nhập đã hết hạn' : '🔒 Cần đăng nhập tài khoản Chấm công';
+    $('denyTitle').textContent = expired ? '🔒 Phiên đăng nhập đã hết hạn' : '🔒 Cần đăng nhập tài khoản Khoa Cấp cứu';
     $('denyMsg').textContent = 'Vui lòng đăng nhập tài khoản trên trang Chấm công (có quyền Xem Thu chi hoặc Sửa Thu chi) để sử dụng.';
     $('btnDenyLogin').style.display = 'none';
     show('deny');
   } else {
-    $('lMsg').textContent = expired ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' : 'Đăng nhập bằng tài khoản Chấm công để xem/sửa Thu chi.';
+    $('lMsg').textContent = expired ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' : 'Đăng nhập bằng tài khoản Khoa Cấp cứu để xem/sửa Thu chi.';
     show('acc');
   }
 }
@@ -596,7 +596,7 @@ function refreshAuthUI(){
 
 $('btnLogin').onclick=async()=>{
   const u=$('lUser').value.trim(),p=$('lPass').value;
-  if(!u||!p){$('lMsg').textContent='Nhập tên đăng nhập và mật khẩu tài khoản Chấm công.';return}
+  if(!u||!p){$('lMsg').textContent='Nhập tên đăng nhập và mật khẩu tài khoản Khoa Cấp cứu.';return}
   $('btnLogin').disabled=true;$('btnLogin').textContent='Đang đăng nhập...';$('lMsg').textContent='';
   try{
     const r=await fetch(getApiUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',user:u,pass:p})});
