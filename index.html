@@ -26441,6 +26441,25 @@ try {
   .vb-prev-col { min-height: 62vh; }
   .vb-grid2, .vb-grid3 { grid-template-columns: 1fr; }
 }
+
+.vb-head-sub { font-size: .72rem; opacity: .9; font-weight: 600; margin-top: 2px; }
+.vb-kpi-strip { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.vb-kpi-chip { background: #fff; border: 1px solid #99f6e4; color: #0f766e; border-radius: 999px; padding: 2px 9px; font-size: .71rem; font-weight: 800; }
+.vb-sec-group { border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; overflow: hidden; }
+.vb-sec-group > summary { list-style: none; cursor: pointer; padding: 7px 11px; background: #f8fafc; font-size: .79rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid #e2e8f0; user-select: none; }
+.vb-sec-group > summary::-webkit-details-marker { display: none; }
+.vb-sec-group > summary::after { content: '▾'; font-size: .78rem; color: #64748b; }
+.vb-sec-group:not([open]) > summary { border-bottom: none; }
+.vb-sec-group:not([open]) > summary::after { content: '▸'; }
+.vb-sec-group-body { padding: 8px 10px; display: flex; flex-direction: column; gap: 7px; }
+.vb-tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 7px; }
+.vb-tpl-item .vb-tpl-meta { font-size: .69rem; color: #64748b; display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.vb-arch-toolbar { display: flex; flex-direction: column; gap: 6px; background: #fff; border: 1px solid #cbd5e1; border-radius: 9px; padding: 8px 10px; flex-shrink: 0; }
+.vb-arch-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.vb-arch-badge-fmt { display: inline-block; font-size: .65rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; margin-top: 2px; }
+.vb-arch-badge-fmt.xl { background: #dcfce7; color: #166534; }
+.vb-arch-badge-fmt.doc { background: #e0e7ff; color: #3730a3; }
+.vb-sticky-foot { position: sticky; bottom: 0; z-index: 2; background: rgba(248,250,252,.96); border-top: 1px solid #cbd5e1; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 </style>
 
 <div id="vanBanModal" class="print-modal-overlay" style="display:none;">
@@ -26597,7 +26616,7 @@ try {
           <div class="vb-col-scroll">
             <div class="vb-card" style="padding:8px;gap:6px;">
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <input type="text" id="vbTplSearch" placeholder="🔍 Tìm nhanh theo tên, tiêu đề, ký hiệu..." style="flex:1;min-width:120px;border:1px solid #cbd5e1;border-radius:6px;padding:5px 8px;font-size:13px !important;">
+                <input type="text" id="vbTplSearch" placeholder="🔍 Tìm nhanh theo tên, tiêu đề, ký hiệu..." style="flex:1;min-width:120px;border:1px solid #cbd5e1;border-radius:6px;padding:5px 8px;font-size:13px !important;"><button type="button" id="vbBtnClearTplFilter" class="vb-sbtn" title="Xóa bộ lọc tìm kiếm">↺</button>
                 <select id="vbTplFilterNhom" style="border:1px solid #cbd5e1;border-radius:6px;padding:5px 7px;font-size:12.5px !important;background:#fff;">
                   <option value="">Tất cả nhóm</option>
                 </select>
@@ -26699,7 +26718,7 @@ try {
       <div class="vb-pane" id="vbPaneArchive">
         <div class="vb-arch-wrap">
           <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
-            <input type="text" id="vbArchSearch" placeholder="🔍 Tìm theo số văn bản, tiêu đề, trích yếu, người soạn..." style="flex:1;min-width:200px;border:1px solid #cbd5e1;border-radius:7px;padding:6px 9px;font-size:13px !important;">
+            <input type="text" id="vbArchSearch" placeholder="🔍 Tìm theo số văn bản, tiêu đề, trích yếu, người soạn..." style="flex:1;min-width:200px;border:1px solid #cbd5e1;border-radius:7px;padding:6px 9px;font-size:13px !important;"><button type="button" id="vbBtnClearArchFilter" class="vb-sbtn" title="Xóa bộ lọc">↺</button>
             <select id="vbArchFilterNhom" style="border:1px solid #cbd5e1;border-radius:7px;padding:6px 8px;font-size:13px !important;background:#fff;">
               <option value="">Tất cả nhóm</option>
             </select>
@@ -28837,6 +28856,8 @@ try {
   $('vbArchConvertExcel')?.addEventListener('click', () => { const d = savedDocs[0]; if (!d) return say('Chưa có văn bản.', true); exportExcelDoc(docRecordToObj(d)); });
   // Tab 3: Văn bản đã soạn
   $('vbArchSearch')?.addEventListener('input', renderArchiveList);
+  $('vbBtnClearArchFilter')?.addEventListener('click', () => { if ($('vbArchSearch')) $('vbArchSearch').value = ''; if ($('vbArchFilterNhom')) $('vbArchFilterNhom').value = ''; renderArchiveList(); });
+  $('vbBtnClearTplFilter')?.addEventListener('click', () => { if ($('vbTplSearch')) $('vbTplSearch').value = ''; if ($('vbTplFilterNhom')) $('vbTplFilterNhom').value = ''; renderTplCatPills(); renderTemplateManagerList(); });
   $('vbArchFilterNhom')?.addEventListener('change', renderArchiveList);
   $('vbBtnArchReload')?.addEventListener('click', () => refreshAllVbData(true));
   $('vbArchBody')?.addEventListener('click', async (e) => {
