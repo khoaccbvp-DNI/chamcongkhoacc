@@ -4363,7 +4363,7 @@ function getDeviceId() {
 }
 function logHistory(action, params, out) {
     try {
-        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts', 'tb_list', 'xl_get', 'xl_swap_list', 'inbox', 'qr_bc_info', 'bb_hop_list', 'bb_hop_get', 'bb_hop_auto', 'bb_hop_year_td', 'dept_dashboard', 'ui_order_save', 'cloud_backup_cfg_get', 'vb_mau_list', 'vb_soan_list']);
+        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts', 'tb_list', 'xl_get', 'xl_swap_list', 'inbox', 'qr_bc_info', 'bb_hop_list', 'bb_hop_get', 'bb_hop_auto', 'bb_hop_year_td', 'dept_dashboard', 'ui_order_save', 'cloud_backup_cfg_get', 'vb_mau_list', 'vb_soan_list', 'vb_soan_file_get']);
         if (readOnly.has(action) || params.tb || (action === 'pc' && params.op === 'list') || (action === 'phep' && params.op !== 'save')) return;
         const isLoginAct = action === 'login' || action === 'redeem_key';
         const authUser = isLoginAct ? ((out && out.user) || params.user || '') : (isLoggedIn() ? loggedUser : '');
@@ -4421,6 +4421,7 @@ function logHistory(action, params, out) {
         else if (action === 'vb_mau_del') entry.summary = 'Xóa mẫu văn bản';
         else if (action === 'vb_soan_save') entry.summary = 'Lưu văn bản đã soạn';
         else if (action === 'vb_soan_del') entry.summary = 'Xóa văn bản đã soạn';
+        else if (action === 'vb_soan_move_group') entry.summary = 'Chuyển nhóm văn bản';
         else if (action === 'xl_save') entry.summary = 'Lưu lịch trực ' + (params.nhom || '') + ' tháng ' + (params.thang || '');
         else if (action === 'xl_chuyen') entry.summary = 'Chuyển quyền xếp lịch ' + (params.nhom || '') + ' cho ' + (params.nguoi_moi || '');
         else if (action === 'xl_dn_save') entry.summary = 'Lưu lịch dài ngày (' + (params.ma || '') + ') cho ' + (params.ten || '');
@@ -20882,6 +20883,7 @@ window.makeQrImgSrc = function (text, pxSize) {
     xlSwapModal: 'xlSwapClose',
     bbHopModal: 'bbhBtnClose',
     vanBanModal: 'vbBtnClose',
+    vbViewerModal: 'vbvBtnClose',
     bbhYearTdModal: 'ytdBtnClose',
     qrBcModal: 'qbcBtnClose',
     inboxModal: 'ibxBtnClose',
@@ -26460,6 +26462,52 @@ try {
 .vb-arch-badge-fmt.xl { background: #dcfce7; color: #166534; }
 .vb-arch-badge-fmt.doc { background: #e0e7ff; color: #3730a3; }
 .vb-sticky-foot { position: sticky; bottom: 0; z-index: 2; background: rgba(248,250,252,.96); border-top: 1px solid #cbd5e1; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vb-grp-acc { border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; margin-bottom: 9px; overflow: hidden; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
+.vb-grp-acc > summary { list-style: none; cursor: pointer; padding: 8px 12px; background: linear-gradient(90deg, #f0fdfa, #f8fafc); border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .83rem; font-weight: 800; color: #0f172a; user-select: none; }
+.vb-grp-acc > summary::-webkit-details-marker { display: none; }
+.vb-grp-acc > summary .vb-acc-chev { font-size: .8rem; color: #0f766e; transition: transform .15s; display: inline-block; width: 14px; text-align: center; }
+.vb-grp-acc:not([open]) > summary { border-bottom: none; }
+.vb-grp-acc:not([open]) > summary .vb-acc-chev { transform: rotate(-90deg); }
+.vb-grp-cnt { background: #0f766e; color: #fff; border-radius: 999px; padding: 1px 8px; font-size: .69rem; font-weight: 800; }
+.vb-grp-sub { font-size: .7rem; color: #64748b; font-weight: 700; margin-left: auto; }
+.vb-upload-strip { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; padding: 8px 10px; background: #f0fdfa; border: 1.5px dashed #0d9488; border-radius: 9px; }
+.vb-upload-strip.over { background: #ccfbf1; border-color: #0f766e; }
+.vb-flt-bar { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: #fff; border: 1px solid #cbd5e1; border-radius: 9px; flex-shrink: 0; }
+.vb-flt-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.vb-flt-row input, .vb-flt-row select { border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 8px; font-size: 12.5px !important; color: #0f172a; background: #fff; }
+.vb-row-grp { border: 1px solid #cbd5e1; border-radius: 6px; padding: 2px 5px; font-size: 11.5px !important; background: #f8fafc; color: #0f172a; font-weight: 700; max-width: 130px; }
+.vb-nd-tag { display: inline-block; font-size: .64rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: #dbeafe; color: #1d4ed8; margin-left: 3px; }
+.vb-orig-tag { display: inline-block; font-size: .64rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: #fef3c7; color: #92400e; margin-left: 3px; }
+.vb-doc-link { color: #0f172a; font-weight: 800; cursor: pointer; text-decoration: none; }
+.vb-doc-link:hover { color: #0f766e; text-decoration: underline; }
+
+#vbViewerModal { z-index: 470; padding: 6px; }
+#vbViewerModal .vbv-shell { max-width: 1620px; width: 99vw; height: 96vh; max-height: 96vh; padding: 0; overflow: hidden; display: flex; flex-direction: column; border-radius: 12px; background: #f8fafc; }
+.vbv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 9px 14px; background: linear-gradient(135deg, #1e3a8a, #0f766e); color: #fff; flex-shrink: 0; }
+.vbv-head h3 { margin: 0; font-size: .95rem; color: #fff; text-align: left; }
+.vbv-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 7px 12px; background: #f1f5f9; border-bottom: 1px solid #cbd5e1; flex-shrink: 0; }
+.vbv-mode-grp { display: inline-flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.vbv-mbtn { border: 1.5px solid #94a3b8; background: #fff; color: #1e293b; border-radius: 8px; padding: 5px 12px; font-size: .78rem; font-weight: 800; cursor: pointer; }
+.vbv-mbtn.on { background: #0f766e; border-color: #0f766e; color: #fff; }
+.vbv-mbtn.nd30.on { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.vbv-nd30-banner { display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 6px 12px; background: #eff6ff; border-bottom: 1px solid #93c5fd; font-size: .76rem; color: #1e3a8a; font-weight: 700; flex-shrink: 0; }
+.vbv-body { flex: 1 1 auto; min-height: 0; overflow: auto; background: #cbd5e1; padding: 12px; display: flex; flex-direction: column; align-items: center; }
+.vbv-xl-wrap { width: 100%; height: 100%; display: flex; flex-direction: column; background: #fff; border: 1px solid #94a3b8; border-radius: 8px; overflow: hidden; box-shadow: 0 3px 14px rgba(15,23,42,.16); }
+.vbv-xl-tabs { display: flex; gap: 4px; padding: 6px 10px; background: #ecfdf5; border-bottom: 1px solid #86efac; overflow-x: auto; flex-shrink: 0; }
+.vbv-xl-tab { border: 1px solid #86efac; background: #fff; color: #065f46; border-radius: 6px; padding: 4px 11px; font-size: .76rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.vbv-xl-tab.on { background: #059669; border-color: #059669; color: #fff; }
+.vbv-xl-grid-wrap { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.vbv-xl-tbl { border-collapse: collapse; font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; font-size: 13px; background: #fff; }
+.vbv-xl-tbl th { background: #f1f5f9; color: #475569; font-weight: 700; border: 1px solid #cbd5e1; padding: 4px 7px; text-align: center; position: sticky; top: 0; z-index: 2; min-width: 44px; }
+.vbv-xl-tbl th.rn { position: sticky; left: 0; z-index: 3; width: 38px; min-width: 38px; background: #e2e8f0; }
+.vbv-xl-tbl td { border: 1px solid #cbd5e1; padding: 4px 8px; color: #0f172a; vertical-align: middle; white-space: pre-wrap; max-width: 420px; }
+.vbv-xl-tbl tr:first-child td { font-weight: 700; }
+.vbv-xl-tbl td.rn { background: #f1f5f9; color: #64748b; text-align: center; font-size: 11.5px; font-weight: 700; position: sticky; left: 0; z-index: 1; }
+.vbv-frame { width: 100%; max-width: 980px; height: 100%; min-height: 75vh; border: 1px solid #94a3b8; border-radius: 6px; background: #fff; box-shadow: 0 4px 18px rgba(15,23,42,.2); }
+.vbv-docx-page { width: 794px; max-width: 100%; min-height: 1000px; background: #fff; color: #000; font-family: 'Times New Roman', Times, serif; font-size: 13.5pt; line-height: 1.45; padding: 56px 52px 56px 76px; box-shadow: 0 4px 18px rgba(15,23,42,.22); border-radius: 3px; box-sizing: border-box; }
+.vbv-docx-page table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.vbv-docx-page td, .vbv-docx-page th { border: 1px solid #334155; padding: 4px 7px; vertical-align: top; }
+
 </style>
 
 <div id="vanBanModal" class="print-modal-overlay" style="display:none;">
@@ -26714,35 +26762,104 @@ try {
         </div>
       </div>
 
-      <!-- TAB 3: VĂN BẢN ĐÃ SOẠN -->
+      <!-- TAB 3: VĂN BẢN ĐÃ SOẠN & FILE ĐƯA LÊN -->
       <div class="vb-pane" id="vbPaneArchive">
         <div class="vb-arch-wrap">
-          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
-            <input type="text" id="vbArchSearch" placeholder="🔍 Tìm theo số văn bản, tiêu đề, trích yếu, người soạn..." style="flex:1;min-width:200px;border:1px solid #cbd5e1;border-radius:7px;padding:6px 9px;font-size:13px !important;"><button type="button" id="vbBtnClearArchFilter" class="vb-sbtn" title="Xóa bộ lọc">↺</button>
-            <select id="vbArchFilterNhom" style="border:1px solid #cbd5e1;border-radius:7px;padding:6px 8px;font-size:13px !important;background:#fff;">
-              <option value="">Tất cả nhóm</option>
-            </select>
-            <input type="file" id="vbArchImportFile" accept=".docx,.doc,.xlsx,.xls,.csv,.txt,.md,.html,.htm" multiple hidden><button type="button" id="vbBtnArchImport" class="vb-sbtn pri" title="Đưa 1 hoặc nhiều file văn bản đã soạn sẵn từ máy (Word / Excel / CSV / TXT / HTML) thẳng vào mục Văn bản đã soạn (KHÔNG đưa vào mẫu)">📥 Thêm văn bản từ file (Word/Excel)</button><button type="button" id="vbBtnArchReload" class="vb-sbtn">🔄 Tải lại</button>
+          <div class="vb-upload-strip" id="vbArchDropZone">
+            <input type="file" id="vbArchImportFile" accept=".xlsx,.xls,.csv,.docx,.doc,.pdf,.txt,.md,.html,.htm" multiple hidden>
+            <button type="button" id="vbBtnArchImport" class="vb-sbtn pri" style="padding:6px 12px;font-size:.78rem;" title="Đưa 1 hoặc nhiều file Excel (.xlsx/.xls/.csv), Word (.docx/.doc), PDF lên lưu và xem đúng định dạng gốc">📥 Đưa file lên (Excel / Word / PDF)</button>
+            <label style="font-size:.73rem;font-weight:800;color:#0f766e;display:inline-flex;align-items:center;gap:4px;">Xếp vào nhóm:
+              <select id="vbArchUploadNhom" style="border:1px solid #5eead4;border-radius:6px;padding:4px 7px;font-size:12.5px !important;background:#fff;color:#0f172a;font-weight:700;">
+                <option value="">✨ Tự nhận diện nhóm</option>
+              </select>
+            </label>
+            <label style="font-size:.73rem;font-weight:800;color:#0f766e;display:inline-flex;align-items:center;gap:4px;">Ngày VB:
+              <input type="date" id="vbArchUploadNgay" style="border:1px solid #5eead4;border-radius:6px;padding:3px 6px;font-size:12.5px !important;background:#fff;color:#0f172a;">
+            </label>
+            <label style="font-size:.72rem;font-weight:800;color:#1e3a8a;display:inline-flex;align-items:center;gap:4px;cursor:pointer;" title="Lưu giữ nguyên file gốc để xem đúng file đó, đồng thời tự chuẩn hóa sẵn bản NĐ 30 khi bấm nút Chuẩn hóa NĐ 30">
+              <input type="checkbox" id="vbArchAutoNd30" checked> ⚖️ Chuẩn hóa NĐ 30 sẵn cho bản soạn
+            </label>
+            <span style="font-size:.69rem;color:#475569;margin-left:auto;">💡 Kéo thả file Excel/Word/PDF vào khung này · Luôn lưu nguyên file gốc để mở xem đúng định dạng</span>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:.73rem;color:#334155;background:#f0fdf4;border:1px solid #86efac;border-radius:7px;padding:5px 9px;"><label style="display:inline-flex;align-items:center;gap:5px;font-weight:800;color:#065f46;cursor:pointer;"><input type="checkbox" id="vbArchPrintExact" checked> 🖨️ In đúng định dạng gốc (Excel → Excel, Word → Word)</label><span style="color:#64748b;">|</span><label style="display:inline-flex;align-items:center;gap:5px;font-weight:800;color:#1e3a8a;cursor:pointer;"><input type="checkbox" id="vbArchAutoNd30" checked> ⚖️ Tự chỉnh chuẩn NĐ 30 khi đưa file lên</label><span style="color:#64748b;">|</span><span>Chuyển đổi:</span><button type="button" class="vb-sbtn" id="vbArchConvertWord">⇄ Sang Word (.doc)</button><button type="button" class="vb-sbtn" id="vbArchConvertExcel">⇄ Sang Excel (.xlsx)</button></div>
-          <div style="flex:1;min-height:0;overflow:auto;border:1px solid #cbd5e1;border-radius:8px;background:#fff;">
-            <table class="vb-arch-tbl">
-              <thead>
-                <tr>
-                  <th style="width:92px;">Ngày VB</th>
-                  <th style="width:118px;">Số / Ký hiệu</th>
-                  <th style="width:115px;">Nhóm</th>
-                  <th>Tiêu đề &amp; Trích yếu</th>
-                  <th style="width:145px;">Người soạn</th>
-                  <th style="width:205px;">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody id="vbArchBody"></tbody>
-            </table>
+
+          <div class="vb-flt-bar">
+            <div class="vb-flt-row">
+              <input type="text" id="vbArchSearch" placeholder="🔍 Tìm tên file, số văn bản, tiêu đề, trích yếu, người lưu..." style="flex:1.4;min-width:190px;">
+              <select id="vbArchFilterNhom" title="Lọc theo Nhóm văn bản" style="min-width:130px;">
+                <option value="">Tất cả nhóm</option>
+              </select>
+              <select id="vbArchFilterFmt" title="Lọc theo định dạng file" style="min-width:125px;">
+                <option value="">Tất cả định dạng</option>
+                <option value="excel">📊 Excel (.xlsx/.xls/.csv)</option>
+                <option value="word">📄 Word (.docx/.doc)</option>
+                <option value="pdf">📕 PDF</option>
+                <option value="other">📝 Khác / Soạn web</option>
+              </select>
+              <label style="font-size:.72rem;font-weight:800;color:#334155;display:inline-flex;align-items:center;gap:4px;">Tháng:
+                <input type="month" id="vbArchFilterMonth" title="Lọc nhanh theo tháng">
+              </label>
+              <label style="font-size:.72rem;font-weight:800;color:#334155;display:inline-flex;align-items:center;gap:4px;">Từ:
+                <input type="date" id="vbArchDateFrom" title="Từ ngày">
+              </label>
+              <label style="font-size:.72rem;font-weight:800;color:#334155;display:inline-flex;align-items:center;gap:4px;">Đến:
+                <input type="date" id="vbArchDateTo" title="Đến ngày">
+              </label>
+              <button type="button" id="vbBtnClearArchFilter" class="vb-sbtn" title="Xóa toàn bộ bộ lọc">↺ Xóa lọc</button>
+              <button type="button" id="vbBtnArchReload" class="vb-sbtn" title="Tải lại từ Cloudflare D1">🔄</button>
+            </div>
+            <div class="vb-flt-row" style="justify-content:space-between;">
+              <div class="vb-cat-pills" id="vbArchCatPills" style="margin-top:0;"></div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                <label style="display:inline-flex;align-items:center;gap:4px;font-size:.71rem;font-weight:800;color:#065f46;cursor:pointer;">
+                  <input type="checkbox" id="vbArchPrintExact" checked> 🖨️ In đúng định dạng file
+                </label>
+                <button type="button" id="vbArchExpandAll" class="vb-sbtn" title="Xổ tất cả các nhóm">📂 Xổ hết</button>
+                <button type="button" id="vbArchCollapseAll" class="vb-sbtn" title="Thu gọn tất cả các nhóm">📁 Thu gọn</button>
+                <button type="button" id="vbArchToggleView" class="vb-sbtn blu" title="Chuyển giữa chế độ xếp theo Nhóm (xổ ra) và bảng phẳng">🗂️ Theo nhóm</button>
+              </div>
+            </div>
           </div>
+
+          <div id="vbArchListContainer" style="flex:1;min-height:0;overflow:auto;padding-right:2px;"></div>
         </div>
       </div>
     </div>
+  </div>
+</div>
+
+<div id="vbViewerModal" class="print-modal-overlay" style="display:none;">
+  <div class="print-modal vbv-shell">
+    <div class="vbv-head">
+      <div>
+        <h3 id="vbvTitle">👁️ Xem tài liệu</h3>
+        <div id="vbvMetaSub" style="font-size:.72rem;opacity:.9;margin-top:2px;"></div>
+      </div>
+      <div class="vb-head-acts">
+        <button type="button" id="vbvBtnDownloadOrig" class="vb-tbtn" style="background:#059669;display:none;">⬇️ Tải file gốc</button>
+        <button type="button" id="vbvBtnPrint" class="vb-tbtn" style="background:#0284c7;">🖨️ In bản đang xem</button>
+        <button type="button" id="vbvBtnWord" class="vb-tbtn" style="background:#1d4ed8;">📝 Xuất Word</button>
+        <button type="button" id="vbvBtnExcel" class="vb-tbtn" style="background:#15803d;">📊 Xuất Excel</button>
+        <button type="button" id="vbvBtnEditCompose" class="vb-tbtn" style="background:#d97706;">✏️ Sửa nội dung</button>
+        <button type="button" id="vbvBtnClose" class="vb-tbtn" style="background:rgba(0,0,0,.25);">✖ Đóng</button>
+      </div>
+    </div>
+    <div class="vbv-bar">
+      <div class="vbv-mode-grp">
+        <button type="button" id="vbvModeOrig" class="vbv-mbtn on">👁️ Xem đúng file gốc</button>
+        <button type="button" id="vbvModeNd30" class="vbv-mbtn nd30">⚖️ Chuẩn hóa theo Nghị định 30</button>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <span id="vbvStatus" style="font-size:.75rem;font-weight:800;color:#0f766e;"></span>
+      </div>
+    </div>
+    <div id="vbvNd30Banner" class="vbv-nd30-banner">
+      <span>⚖️ Đang hiển thị bản đã chuẩn hóa theo <b>Nghị định 30/2020/NĐ-CP</b> (Times New Roman · A4 20/20/30/15mm · Quốc hiệu 1 dòng · Đường kẻ chuẩn · Chữ ký NĐ 30). File gốc vẫn được giữ nguyên.</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" id="vbvBtnSaveNd30" class="vb-sbtn pri">💾 Lưu bản chuẩn NĐ 30 lên D1</button>
+        <button type="button" id="vbvBtnOpenNd30Compose" class="vb-sbtn blu">✍️ Mở khung soạn NĐ 30 chi tiết</button>
+      </div>
+    </div>
+    <div id="vbvBody" class="vbv-body"></div>
   </div>
 </div>
 
@@ -27163,10 +27280,11 @@ try {
       s.innerHTML = list.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
       if (cur && list.includes(cur)) s.value = cur;
     });
-    ['vbPickGroup', 'vbTplFilterNhom', 'vbArchFilterNhom'].forEach((id) => {
+    ['vbPickGroup', 'vbTplFilterNhom', 'vbArchFilterNhom', 'vbArchUploadNhom'].forEach((id) => {
       const s = $(id); if (!s) return;
       const cur = s.value;
-      s.innerHTML = '<option value="">Tất cả nhóm</option>' + list.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+      const firstLbl = id === 'vbArchUploadNhom' ? '✨ Tự nhận diện nhóm' : 'Tất cả nhóm';
+      s.innerHTML = `<option value="">${firstLbl}</option>` + list.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
       if (cur) s.value = cur;
     });
   }
@@ -27794,24 +27912,37 @@ try {
     if ($('vbTplCount')) $('vbTplCount').textContent = String(templates.length);
     if (typeof renderTplCatPills === 'function') renderTplCatPills();
     if (!list.length) {
-      box.innerHTML = '<div style="text-align:center;padding:18px;color:#64748b;font-size:.8rem;">Chưa có mẫu văn bản phù hợp. Bấm <b>➕ Mẫu mới</b> để tạo!</div>';
+      box.innerHTML = '<div style="text-align:center;padding:18px;color:#64748b;font-size:.8rem;">Chưa có mẫu văn bản phù hợp. Bấm <b>➕ Tạo mẫu mới</b> để tạo!</div>';
       return;
     }
-    box.innerHTML = list.map((t) => {
-      const canModify = canEditVb && (isAdminVb || (t.boi_user && t.boi_user.toLowerCase() === myUserVb.toLowerCase()));
-      return `<div class="vb-tpl-item${t.id === editingId ? ' active' : ''}" data-tpl-id="${esc(t.id)}">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
-          <b style="font-size:.81rem;color:#0f172a;">${esc(t.ten)}</b>
-          <span class="vb-tpl-badge">${esc(t.nhom)}</span>
-        </div>
-        <div style="font-size:.71rem;color:#475569;">${esc(t.tieu_de)}${t.so_mau ? ' · ' + esc(t.so_mau) : ''} · ${esc(t.boi || '')}</div>
-        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:3px;">
-          <button type="button" class="vb-sbtn pri" data-act="use" data-id="${esc(t.id)}">📝 Dùng soạn</button>
-          ${canEditVb ? `<button type="button" class="vb-sbtn" data-act="dup" data-id="${esc(t.id)}">📋 Nhân bản</button>` : ''}
-          ${canModify ? `<button type="button" class="vb-sbtn blu" data-act="edit" data-id="${esc(t.id)}">✏️ Sửa</button>` : ''}
-          ${canModify ? `<button type="button" class="vb-sbtn del" data-act="del" data-id="${esc(t.id)}">🗑️ Xóa</button>` : ''}
-        </div>
-      </div>`;
+    const byGrp = new Map();
+    list.forEach((t) => {
+      const g = t.nhom || 'Khác';
+      if (!byGrp.has(g)) byGrp.set(g, []);
+      byGrp.get(g).push(t);
+    });
+    const order = [...GROUPS_DEF.filter((g) => byGrp.has(g)), ...[...byGrp.keys()].filter((g) => !GROUPS_DEF.includes(g))];
+    box.innerHTML = order.map((g) => {
+      const items = byGrp.get(g) || [];
+      const inner = items.map((t) => {
+        const canModify = canEditVb && (isAdminVb || (t.boi_user && t.boi_user.toLowerCase() === myUserVb.toLowerCase()));
+        return `<div class="vb-tpl-item${t.id === editingId ? ' active' : ''}" data-tpl-id="${esc(t.id)}">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+            <b style="font-size:.8rem;color:#0f172a;">${esc(t.ten)}</b>
+          </div>
+          <div style="font-size:.7rem;color:#475569;">${esc(t.tieu_de)}${t.so_mau ? ' · ' + esc(t.so_mau) : ''}</div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:3px;">
+            <button type="button" class="vb-sbtn pri" data-act="use" data-id="${esc(t.id)}">📝 Dùng soạn</button>
+            ${canEditVb ? `<button type="button" class="vb-sbtn" data-act="dup" data-id="${esc(t.id)}">📋 Nhân bản</button>` : ''}
+            ${canModify ? `<button type="button" class="vb-sbtn blu" data-act="edit" data-id="${esc(t.id)}">✏️ Sửa</button>` : ''}
+            ${canModify ? `<button type="button" class="vb-sbtn del" data-act="del" data-id="${esc(t.id)}">🗑️</button>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+      return `<details class="vb-grp-acc" open style="margin-bottom:6px;">
+        <summary style="padding:6px 9px;font-size:.77rem;"><span class="vb-acc-chev">▾</span><span>📁 ${esc(g)}</span><span class="vb-grp-cnt">${items.length}</span></summary>
+        <div style="padding:6px;display:flex;flex-direction:column;gap:6px;background:#f8fafc;">${inner}</div>
+      </details>`;
     }).join('');
   }
 
@@ -27847,39 +27978,140 @@ try {
     el.setSelectionRange(pos, pos);
   }
 
-  // ---- Render văn bản đã soạn (Tab 3) ----
+  // ---- Render văn bản đã soạn (Tab 3: Xếp theo Nhóm xổ ra + Lọc ngày/tháng/nhóm/định dạng) ----
+  let vbArchGrouped = true;
+  const vbArchOpenState = {};
+
+  function getDocFmtKey(d) {
+    const dt = (d && d.data) || {};
+    const f = String(dt.source_format || 'word').toLowerCase();
+    const ext = String(dt.orig_ext || '').toLowerCase();
+    if (f === 'excel' || ['xlsx', 'xls', 'csv'].includes(ext)) return 'excel';
+    if (f === 'pdf' || ext === 'pdf') return 'pdf';
+    if (f === 'word' || f === 'doc' || ['docx', 'doc'].includes(ext)) return 'word';
+    return 'other';
+  }
+
+  function fmtBadgeHtml(d) {
+    const dt = (d && d.data) || {};
+    const fk = getDocFmtKey(d);
+    const extUp = (dt.orig_ext || (fk === 'excel' ? 'XLSX' : (fk === 'pdf' ? 'PDF' : 'DOC'))).toUpperCase();
+    if (fk === 'excel') return `<span class="vb-arch-badge-fmt xl">📊 ${esc(extUp)}</span>`;
+    if (fk === 'pdf') return `<span class="vb-arch-badge-fmt" style="background:#fee2e2;color:#b91c1c;">📕 PDF</span>`;
+    if (fk === 'word') return `<span class="vb-arch-badge-fmt doc">📄 ${esc(extUp)}</span>`;
+    return `<span class="vb-arch-badge-fmt" style="background:#f1f5f9;color:#334155;">📝 ${esc(extUp)}</span>`;
+  }
+
+  function renderArchCatPills(baseList) {
+    const box = $('vbArchCatPills'); if (!box) return;
+    const cur = $('vbArchFilterNhom')?.value || '';
+    const counts = {};
+    (baseList || savedDocs).forEach((d) => { const g = d.nhom || 'Khác'; counts[g] = (counts[g] || 0) + 1; });
+    const allGroups = [...GROUPS_DEF.filter((g) => counts[g] > 0), ...Object.keys(counts).filter((g) => !GROUPS_DEF.includes(g))];
+    box.innerHTML = `<button type="button" class="vb-cat-pill${!cur ? ' on' : ''}" data-acat="">Tất cả (${(baseList || savedDocs).length})</button>`
+      + allGroups.map((g) => `<button type="button" class="vb-cat-pill${cur === g ? ' on' : ''}" data-acat="${esc(g)}">${esc(g)} (${counts[g]})</button>`).join('');
+  }
+
   function renderArchiveList() {
-    const body = $('vbArchBody'); if (!body) return;
+    const wrap = $('vbArchListContainer'); if (!wrap) return;
     if ($('vbArchCount')) $('vbArchCount').textContent = String(savedDocs.length);
     const q = ($('vbArchSearch')?.value || '').trim().toLowerCase();
     const grp = $('vbArchFilterNhom')?.value || '';
-    const list = savedDocs.filter((d) => {
-      if (grp && d.nhom !== grp) return false;
-      if (q && !(`${d.so_vb} ${d.tieu_de} ${d.trich_yeu} ${d.boi} ${d.nhom}`.toLowerCase().includes(q))) return false;
+    const fmt = $('vbArchFilterFmt')?.value || '';
+    const mo = ($('vbArchFilterMonth')?.value || '').trim();
+    const dFrom = ($('vbArchDateFrom')?.value || '').trim();
+    const dTo = ($('vbArchDateTo')?.value || '').trim();
+
+    const baseFiltered = savedDocs.filter((d) => {
+      const dt = (d && d.data) || {};
+      const ngay = String(d.ngay_vb || '').slice(0, 10);
+      if (mo && !ngay.startsWith(mo)) return false;
+      if (dFrom && ngay && ngay < dFrom) return false;
+      if (dTo && ngay && ngay > dTo) return false;
+      if (fmt && getDocFmtKey(d) !== fmt) return false;
+      if (q && !(`${d.so_vb} ${d.tieu_de} ${d.trich_yeu} ${d.boi} ${d.nhom} ${dt.orig_name || ''}`.toLowerCase().includes(q))) return false;
       return true;
     });
+    renderArchCatPills(baseFiltered);
+
+    const list = grp ? baseFiltered.filter((d) => (d.nhom || 'Khác') === grp) : baseFiltered;
     if (!list.length) {
-      body.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:18px;color:#64748b;">Chưa có văn bản nào được lưu trên Cloudflare D1.</td></tr>';
+      wrap.innerHTML = '<div style="text-align:center;padding:28px 16px;color:#64748b;background:#fff;border:1px solid #cbd5e1;border-radius:9px;font-size:.83rem;">📂 Không có văn bản nào khớp bộ lọc hiện tại.<br><span style="font-size:.74rem;">Bấm <b>📥 Đưa file lên (Excel / Word / PDF)</b> ở phía trên hoặc <b>↺ Xóa lọc</b> để xem tất cả.</span></div>';
       return;
     }
+
     const fmtD = (s) => (s && s.length === 10 ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : s || '');
-    body.innerHTML = list.map((d) => {
+    const allGroupOpts = [...new Set([...GROUPS_DEF, ...savedDocs.map((x) => x.nhom || 'Khác')])];
+    const renderRow = (d) => {
+      const dt = (d && d.data) || {};
       const canModify = canEditVb && (isAdminVb || !d.boi_user || d.boi_user.toLowerCase() === myUserVb.toLowerCase());
+      const origBadge = dt.has_orig_file ? `<span class="vb-orig-tag" title="Lưu nguyên tệp gốc: ${escAttr(dt.orig_name || '')}">📎 File gốc</span>` : '';
+      const ndBadge = dt.is_nd30_normalized ? `<span class="vb-nd-tag">⚖️ NĐ 30</span>` : '';
+      const grpCell = canModify
+        ? `<select class="vb-row-grp" data-move-id="${esc(d.id)}" title="Đổi nhóm văn bản này">${allGroupOpts.map((g) => `<option value="${esc(g)}"${g === (d.nhom || 'Khác') ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>`
+        : `<span class="vb-tpl-badge">${esc(d.nhom || 'Khác')}</span>`;
       return `<tr>
         <td style="white-space:nowrap;font-weight:700;">${esc(fmtD(d.ngay_vb))}</td>
-        <td><code>${esc(d.so_vb || '—')}</code><div style="margin-top:2px;"><span class="vb-tpl-badge" style="background:${(d.data && d.data.source_format === 'excel') ? '#dcfce7' : '#e0e7ff'};color:${(d.data && d.data.source_format === 'excel') ? '#166534' : '#3730a3'};">${(d.data && d.data.source_format === 'excel') ? '📊 Excel' : '📄 Word'}</span></div></td>
-        <td><span class="vb-tpl-badge">${esc(d.nhom)}</span></td>
-        <td><b>${esc(d.tieu_de)}</b>${d.trich_yeu ? `<div style="font-size:.73rem;color:#475569;margin-top:2px;">${esc(d.trich_yeu)}</div>` : ''}</td>
-        <td style="font-size:.72rem;color:#475569;">${esc(d.boi || '')}<br><span>${esc(d.cap_nhat || '')}</span></td>
+        <td style="white-space:nowrap;">${fmtBadgeHtml(d)}${origBadge}${ndBadge}${d.so_vb ? `<div style="margin-top:2px;"><code>${esc(d.so_vb)}</code></div>` : ''}</td>
+        <td>
+          <a href="#" class="vb-doc-link" data-dact="view" data-id="${esc(d.id)}">${esc(d.tieu_de)}</a>
+          ${dt.orig_name ? `<div style="font-size:.69rem;color:#0f766e;margin-top:1px;">📄 ${esc(dt.orig_name)}${dt.orig_size ? ' (' + Math.max(1, Math.round(dt.orig_size / 1024)) + ' KB)' : ''}</div>` : ''}
+          ${d.trich_yeu ? `<div style="font-size:.72rem;color:#475569;margin-top:1px;">${esc(d.trich_yeu)}</div>` : ''}
+        </td>
+        <td>${grpCell}</td>
+        <td style="font-size:.71rem;color:#475569;">${esc(d.boi || '')}<br><span>${esc(d.cap_nhat || '')}</span></td>
         <td style="white-space:nowrap;">
-          <button type="button" class="vb-sbtn pri" data-dact="open" data-id="${esc(d.id)}" title="Mở lên khung soạn">✏️ Mở</button>
-          ${canEditVb ? `<button type="button" class="vb-sbtn" data-dact="dup" data-id="${esc(d.id)}" title="Nhân bản thành văn bản mới">📋</button>` : ''}
-          <button type="button" class="vb-sbtn" data-dact="print" data-id="${esc(d.id)}" title="In A4">🖨️</button>
-          <button type="button" class="vb-sbtn blu" data-dact="word" data-id="${esc(d.id)}" title="Xuất Word">📝</button>
-          <button type="button" class="vb-sbtn" data-dact="excel" data-id="${esc(d.id)}" title="Xuất Excel (.xlsx)" style="color:#15803d;border-color:#86efac;">📊</button>
+          <button type="button" class="vb-sbtn pri" data-dact="view" data-id="${esc(d.id)}" title="Mở xem đúng định dạng file gốc (Excel/Word/PDF) + Nút chuẩn hóa NĐ 30">👁️ Xem file</button>
+          <button type="button" class="vb-sbtn blu" data-dact="nd30" data-id="${esc(d.id)}" title="Xem &amp; chuẩn hóa theo Nghị định 30/2020/NĐ-CP">⚖️ NĐ 30</button>
+          <button type="button" class="vb-sbtn" data-dact="open" data-id="${esc(d.id)}" title="Mở lên khung soạn thảo">✏️</button>
+          <button type="button" class="vb-sbtn" data-dact="download" data-id="${esc(d.id)}" title="Tải đúng file gốc (hoặc xuất Word/Excel)">⬇️</button>
+          <button type="button" class="vb-sbtn" data-dact="print" data-id="${esc(d.id)}" title="In văn bản">🖨️</button>
           ${canModify ? `<button type="button" class="vb-sbtn del" data-dact="del" data-id="${esc(d.id)}" title="Xóa">🗑️</button>` : ''}
         </td>
       </tr>`;
+    };
+
+    const tblHead = `<thead><tr>
+      <th style="width:86px;">Ngày VB</th>
+      <th style="width:138px;">Loại file / Số</th>
+      <th>Tiêu đề &amp; Tệp gốc</th>
+      <th style="width:138px;">Xếp nhóm</th>
+      <th style="width:130px;">Người lưu</th>
+      <th style="width:248px;">Thao tác</th>
+    </tr></thead>`;
+
+    if (!vbArchGrouped) {
+      wrap.innerHTML = `<div style="border:1px solid #cbd5e1;border-radius:9px;background:#fff;overflow:auto;"><table class="vb-arch-tbl">${tblHead}<tbody>${list.map(renderRow).join('')}</tbody></table></div>`;
+      return;
+    }
+
+    const byGrp = new Map();
+    list.forEach((d) => {
+      const g = d.nhom || 'Khác';
+      if (!byGrp.has(g)) byGrp.set(g, []);
+      byGrp.get(g).push(d);
+    });
+    const order = [...GROUPS_DEF.filter((g) => byGrp.has(g)), ...[...byGrp.keys()].filter((g) => !GROUPS_DEF.includes(g))];
+
+    wrap.innerHTML = order.map((g) => {
+      const items = byGrp.get(g) || [];
+      const xlCnt = items.filter((x) => getDocFmtKey(x) === 'excel').length;
+      const wdCnt = items.filter((x) => getDocFmtKey(x) === 'word').length;
+      const pdfCnt = items.filter((x) => getDocFmtKey(x) === 'pdf').length;
+      const subParts = [];
+      if (xlCnt) subParts.push(`📊 ${xlCnt} Excel`);
+      if (wdCnt) subParts.push(`📄 ${wdCnt} Word`);
+      if (pdfCnt) subParts.push(`📕 ${pdfCnt} PDF`);
+      const isOpen = vbArchOpenState[g] !== false;
+      return `<details class="vb-grp-acc" data-grp="${escAttr(g)}"${isOpen ? ' open' : ''}>
+        <summary>
+          <span class="vb-acc-chev">▾</span>
+          <span>📁 ${esc(g)}</span>
+          <span class="vb-grp-cnt">${items.length} văn bản</span>
+          <span class="vb-grp-sub">${subParts.join(' · ')}</span>
+        </summary>
+        <div style="overflow-x:auto;"><table class="vb-arch-tbl">${tblHead}<tbody>${items.map(renderRow).join('')}</tbody></table></div>
+      </details>`;
     }).join('');
   }
 
@@ -27906,6 +28138,12 @@ try {
       part_toggles: (dt.part_toggles && typeof dt.part_toggles === 'object') ? dt.part_toggles : { hiddenMeta: {}, hiddenSecs: {}, autoRenumber: true },
       sig_cfg: (dt.sig_cfg && typeof dt.sig_cfg === 'object') ? dt.sig_cfg : null,
       source_format: dt.source_format || 'word',
+      orig_name: dt.orig_name || '',
+      orig_ext: dt.orig_ext || '',
+      orig_mime: dt.orig_mime || '',
+      orig_size: dt.orig_size || 0,
+      has_orig_file: !!dt.has_orig_file,
+      is_nd30_normalized: !!dt.is_nd30_normalized,
       ten_mau: dt.ten_mau || '',
     };
   }
@@ -28782,38 +29020,241 @@ try {
     else ta.value = (ta.value.trim() ? ta.value.trim() + '\n\n' : '') + md;
     renderPreviewA4(); say('✅ Đã áp bảng vào văn bản.', false);
   });
-    async function handleImportArchiveFiles(fileList) {
+    // ---- Đọc & giữ nguyên định dạng gốc của file Excel (.xlsx/.xls/.csv), Word (.docx/.doc), PDF, HTML, TXT ----
+  function arrayBufToBase64(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    const step = 8192;
+    for (let i = 0; i < bytes.length; i += step) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    }
+    return btoa(bin);
+  }
+  function base64ToBlob(b64, mime) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: mime || 'application/octet-stream' });
+  }
+  function colIndexToLetter(c) {
+    let s = '', n = c + 1;
+    while (n > 0) { const rem = (n - 1) % 26; s = String.fromCharCode(65 + rem) + s; n = Math.floor((n - 1) / 26); }
+    return s;
+  }
+
+  function extractExcelRichSheets(arrayBuf) {
+    if (typeof XLSX === 'undefined') return [];
+    const wb = XLSX.read(arrayBuf, { type: 'array' });
+    return (wb.SheetNames || []).map((name) => {
+      const ws = wb.Sheets[name];
+      const ref = ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']) : { s: { r: 0, c: 0 }, e: { r: 0, c: 0 } };
+      const maxR = Math.min(ref.e.r, ref.s.r + 300);
+      const maxC = Math.min(ref.e.c, ref.s.c + 40);
+      const rows = [];
+      for (let r = ref.s.r; r <= maxR; r++) {
+        const row = [];
+        for (let c = ref.s.c; c <= maxC; c++) {
+          const cell = ws[XLSX.utils.encode_cell({ r, c })];
+          row.push(cell ? (cell.w !== undefined ? String(cell.w) : String(cell.v ?? '')) : '');
+        }
+        rows.push(row);
+      }
+      while (rows.length > 1 && rows[rows.length - 1].every((v) => !String(v).trim())) rows.pop();
+      const merges = (ws['!merges'] || []).map((m) => ({
+        sr: m.s.r - ref.s.r, sc: m.s.c - ref.s.c,
+        er: m.e.r - ref.s.r, ec: m.e.c - ref.s.c,
+      })).filter((m) => m.sr >= 0 && m.sc >= 0 && m.er < rows.length && m.ec <= (maxC - ref.s.c));
+      return { name, rows, merges };
+    });
+  }
+
+  async function extractDocxRichHtml(arrayBuf) {
+    const xmlStr = await extractZipEntryUtf8(arrayBuf, 'word/document.xml');
+    const xml = new DOMParser().parseFromString(xmlStr, 'application/xml');
+    if (xml.querySelector('parsererror')) return '';
+    const body = xml.getElementsByTagNameNS('*', 'body')[0] || xml.documentElement;
+    const lnOf = (n) => (n && (n.localName || String(n.nodeName || '').replace(/^.*:/, ''))) || '';
+    const getAttr = (el, key) => {
+      if (!el || !el.attributes) return '';
+      for (const a of el.attributes) {
+        if ((a.localName || a.name.replace(/^.*:/, '')) === key) return a.value || '';
+      }
+      return '';
+    };
+    const renderRun = (rNode) => {
+      let b = false, it = false, u = false, sz = 0, txt = '';
+      for (const ch of rNode.childNodes) {
+        if (ch.nodeType !== 1) continue;
+        const ln = lnOf(ch);
+        if (ln === 'rPr') {
+          for (const pr of ch.childNodes) {
+            if (pr.nodeType !== 1) continue;
+            const pl = lnOf(pr);
+            if (pl === 'b' && getAttr(pr, 'val') !== '0' && getAttr(pr, 'val') !== 'false') b = true;
+            if (pl === 'i' && getAttr(pr, 'val') !== '0' && getAttr(pr, 'val') !== 'false') it = true;
+            if (pl === 'u' && getAttr(pr, 'val') !== 'none') u = true;
+            if (pl === 'sz') { const v = parseInt(getAttr(pr, 'val'), 10); if (v > 0) sz = v / 2; }
+          }
+        } else if (ln === 't' || ln === 'delText') txt += esc(ch.textContent || '');
+        else if (ln === 'tab') txt += '&nbsp;&nbsp;&nbsp;&nbsp;';
+        else if (ln === 'br' || ln === 'cr') txt += '<br>';
+      }
+      if (!txt) return '';
+      let st = '';
+      if (b) st += 'font-weight:bold;';
+      if (it) st += 'font-style:italic;';
+      if (u) st += 'text-decoration:underline;';
+      if (sz && sz >= 8 && sz <= 36) st += `font-size:${sz}pt;`;
+      return st ? `<span style="${st}">${txt}</span>` : txt;
+    };
+    const renderPara = (pNode) => {
+      let align = '', indent = '', inner = '';
+      for (const ch of pNode.childNodes) {
+        if (ch.nodeType !== 1) continue;
+        const ln = lnOf(ch);
+        if (ln === 'pPr') {
+          for (const pr of ch.childNodes) {
+            if (pr.nodeType !== 1) continue;
+            const pl = lnOf(pr);
+            if (pl === 'jc') {
+              const v = getAttr(pr, 'val');
+              if (v === 'center') align = 'center';
+              else if (v === 'right') align = 'right';
+              else if (v === 'both' || v === 'distribute') align = 'justify';
+            }
+            if (pl === 'ind') {
+              const fl = parseInt(getAttr(pr, 'firstLine'), 10);
+              if (fl > 200) indent = `text-indent:${Math.min(2.5, (fl / 567)).toFixed(2)}cm;`;
+            }
+          }
+        } else if (ln === 'r') inner += renderRun(ch);
+        else if (ln === 'hyperlink') {
+          for (const hr of ch.childNodes) if (hr.nodeType === 1 && lnOf(hr) === 'r') inner += renderRun(hr);
+        }
+      }
+      if (!inner.trim()) return '<p style="margin:4px 0;">&nbsp;</p>';
+      return `<p style="margin:4px 0;${align ? 'text-align:' + align + ';' : ''}${indent}">${inner}</p>`;
+    };
+    const renderTbl = (tblNode) => {
+      const trs = [...tblNode.childNodes].filter((n) => n.nodeType === 1 && lnOf(n) === 'tr');
+      let h = '<table><tbody>';
+      trs.forEach((tr) => {
+        h += '<tr>';
+        const tcs = [...tr.childNodes].filter((n) => n.nodeType === 1 && lnOf(n) === 'tc');
+        tcs.forEach((tc) => {
+          let colspan = 1;
+          let cellInner = '';
+          for (const ch of tc.childNodes) {
+            if (ch.nodeType !== 1) continue;
+            const ln = lnOf(ch);
+            if (ln === 'tcPr') {
+              for (const pr of ch.childNodes) {
+                if (pr.nodeType === 1 && lnOf(pr) === 'gridSpan') {
+                  const v = parseInt(getAttr(pr, 'val'), 10);
+                  if (v > 1) colspan = v;
+                }
+              }
+            } else if (ln === 'p') cellInner += renderPara(ch);
+          }
+          h += `<td${colspan > 1 ? ' colspan="' + colspan + '"' : ''}>${cellInner || '&nbsp;'}</td>`;
+        });
+        h += '</tr>';
+      });
+      return h + '</tbody></table>';
+    };
+    let out = '';
+    for (const ch of body.childNodes) {
+      if (ch.nodeType !== 1) continue;
+      const ln = lnOf(ch);
+      if (ln === 'p') out += renderPara(ch);
+      else if (ln === 'tbl') out += renderTbl(ch);
+    }
+    return out;
+  }
+
+  function sanitizePreviewHtml(rawHtml) {
+    return String(rawHtml || '')
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+      .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  }
+
+  async function buildOriginalFileBundle(file) {
+    const name = String(file.name || 'file');
+    const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
+    const buf = await file.arrayBuffer();
+    const u8 = new Uint8Array(buf);
+    const mime = file.type || (ext === 'pdf' ? 'application/pdf' : (ext === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : (ext === 'docx' ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/octet-stream')));
+    const b64 = buf.byteLength <= 3200000 ? arrayBufToBase64(buf) : '';
+    const isZip = u8.length >= 4 && u8[0] === 0x50 && u8[1] === 0x4b;
+    const isOle2 = u8.length >= 8 && u8[0] === 0xd0 && u8[1] === 0xcf && u8[2] === 0x11 && u8[3] === 0xe0;
+
+    if (['xlsx', 'xls', 'csv'].includes(ext)) {
+      const sheets = extractExcelRichSheets(buf);
+      const parsed = parseExcelToTemplate(buf, name);
+      return { sourceFmt: 'excel', ext, mime, size: buf.byteLength, parsed, filePayload: { kind: 'excel', name, ext, mime, b64, sheets } };
+    }
+    if (ext === 'pdf') {
+      const base = name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
+      const parsed = { ten: base, nhom: guessVbGroup(base, name), so_mau: '', tieu_de: base.toUpperCase(), trich_yeu: '', kinh_gui: '', noi_dung: '', noi_nhan: '', chuc_danh_ky: '', nguoi_ky: '', the_thuc: 'nd30' };
+      return { sourceFmt: 'pdf', ext, mime: 'application/pdf', size: buf.byteLength, parsed, filePayload: { kind: 'pdf', name, ext, mime: 'application/pdf', b64 } };
+    }
+    if (ext === 'docx' || (ext === 'doc' && isZip)) {
+      const parsed = await parseDocxToTemplate(buf, name);
+      let richHtml = '';
+      try { richHtml = await extractDocxRichHtml(buf); } catch (e) {}
+      return { sourceFmt: 'word', ext: 'docx', mime, size: buf.byteLength, parsed, filePayload: { kind: 'docx', name, ext: 'docx', mime, b64, preview_html: richHtml } };
+    }
+    if (ext === 'doc') {
+      if (isOle2) {
+        const base = name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
+        const parsed = { ten: base, nhom: guessVbGroup(base, name), so_mau: '', tieu_de: base.toUpperCase(), trich_yeu: '', kinh_gui: '', noi_dung: '(Tệp Word nhị phân .doc 97-2003 — bấm "⬇️ Tải file gốc" để mở bằng Microsoft Word, hoặc lưu thành .docx để xem trực tiếp và chuẩn hóa NĐ 30.)', noi_nhan: '', chuc_danh_ky: 'PHỤ TRÁCH KHOA', nguoi_ky: '', the_thuc: 'nd30' };
+        return { sourceFmt: 'doc', ext: 'doc', mime: 'application/msword', size: buf.byteLength, parsed, filePayload: { kind: 'doc_bin', name, ext: 'doc', mime: 'application/msword', b64 } };
+      }
+      const txt = new TextDecoder('utf-8').decode(u8);
+      const isHtml = /<html|<!doctype|<table|<body|<p\b/i.test(txt);
+      const parsed = isHtml ? parseHtmlToTemplate(txt, name) : extractVietnameseDocStructure(txt.split(/\r?\n/).filter((x) => x.trim()).map((t) => ({ type: 'p', text: t })), name);
+      return { sourceFmt: 'doc', ext: 'doc', mime: 'application/msword', size: buf.byteLength, parsed, filePayload: { kind: isHtml ? 'html' : 'text', name, ext: 'doc', mime: 'application/msword', b64, preview_html: isHtml ? sanitizePreviewHtml(txt) : '', raw_text: isHtml ? '' : txt } };
+    }
+    const txt = new TextDecoder('utf-8').decode(u8);
+    if (ext === 'html' || ext === 'htm') {
+      const parsed = parseHtmlToTemplate(txt, name);
+      return { sourceFmt: 'html', ext, mime: 'text/html', size: buf.byteLength, parsed, filePayload: { kind: 'html', name, ext, mime: 'text/html', b64, preview_html: sanitizePreviewHtml(txt) } };
+    }
+    const parsed = extractVietnameseDocStructure(txt.split(/\r?\n/).filter((x) => x.trim()).map((t) => ({ type: 'p', text: t })), name);
+    return { sourceFmt: 'text', ext: ext || 'txt', mime: 'text/plain', size: buf.byteLength, parsed, filePayload: { kind: 'text', name, ext: ext || 'txt', mime: 'text/plain', b64, raw_text: txt } };
+  }
+
+  async function handleImportArchiveFiles(fileList) {
     if (!canEditVb) return say('👁️ Tài khoản chỉ xem không được thêm văn bản.', true);
     const arr = [...(fileList || [])].filter(Boolean);
     if (!arr.length) return;
     const autoNd30 = !!$('vbArchAutoNd30')?.checked;
-    let okCnt = 0; const errs = [];
+    const chosenGroup = ($('vbArchUploadNhom')?.value || '').trim();
+    const chosenDate = ($('vbArchUploadNgay')?.value || '').trim() || todayStr();
+    let okCnt = 0, lastId = ''; const errs = [];
     for (let i = 0; i < arr.length; i++) {
       const f = arr[i];
-      say(`⏳ Đang đọc & lưu văn bản ${i + 1}/${arr.length}: "${f.name}"...`, false);
+      say(`⏳ Đang đọc & lưu nguyên file gốc (${i + 1}/${arr.length}): "${f.name}"...`, false);
       try {
-        const parsed = await parseUploadedTemplateFile(f);
-        const ext = String(f.name || '').split('.').pop().toLowerCase();
-        const sourceFmt = ['xlsx', 'xls', 'csv'].includes(ext) ? 'excel' : (ext === 'doc' ? 'doc' : 'word');
+        const b = await buildOriginalFileBundle(f);
+        const parsed = b.parsed || {};
         const org = getOrgMeta();
         let tieuDe = parsed.tieu_de || f.name.replace(/\.[^.]+$/, '').toUpperCase();
         let chucDanhKy = parsed.chuc_danh_ky || (parsed.the_thuc === 'don_gian' ? 'NGƯỜI LÀM ĐƠN' : 'PHỤ TRÁCH KHOA');
         let noiDung = parsed.noi_dung || '';
         let noiNhan = parsed.noi_nhan || '';
-        if (autoNd30) {
+        if (autoNd30 && b.sourceFmt !== 'pdf') {
           tieuDe = tieuDe.toLocaleUpperCase('vi-VN');
           chucDanhKy = chucDanhKy.toLocaleUpperCase('vi-VN');
           noiDung = normalizeTextNd30(noiDung);
           noiNhan = normalizeTextNd30(noiNhan);
         }
         const docPayload = {
-          id: '',
-          mau_id: '',
-          ten_mau: '',
-          nhom: parsed.nhom || 'Khác',
+          id: '', mau_id: '', ten_mau: '',
+          nhom: chosenGroup || parsed.nhom || (b.sourceFmt === 'excel' ? 'Đề nghị / Dự trù' : 'Khác'),
           the_thuc: parsed.the_thuc === 'don_gian' ? 'don_gian' : 'nd30',
           so_vb: parsed.so_mau || '',
-          ngay_vb: todayStr(),
+          ngay_vb: chosenDate,
           tieu_de: tieuDe,
           trich_yeu: parsed.trich_yeu || '',
           kinh_gui: parsed.kinh_gui || '',
@@ -28823,14 +29264,24 @@ try {
           nguoi_ky: parsed.nguoi_ky || '',
           vars: {},
           part_toggles: { hiddenMeta: {}, hiddenSecs: {}, autoRenumber: true },
-          sig_cfg: buildSigCfgFromTemplate(Object.assign({}, parsed, { chuc_danh_ky: chucDanhKy }), todayStr()),
-          source_format: sourceFmt,
+          sig_cfg: buildSigCfgFromTemplate(Object.assign({}, parsed, { chuc_danh_ky: chucDanhKy }), chosenDate),
+          source_format: b.sourceFmt,
+          orig_name: f.name,
+          orig_ext: b.ext,
+          orig_mime: b.mime,
+          orig_size: b.size,
+          has_orig_file: true,
+          is_nd30_normalized: autoNd30 && b.sourceFmt !== 'pdf',
           org_parent: org.orgParent,
           org_unit: org.orgUnit,
           org_place: org.orgPlace,
         };
-        const r = await apiFetch('POST', 'vb_soan_save', { user: loggedUser, token: loggedToken, data: JSON.stringify(docPayload) });
-        if (r && r.success) okCnt++;
+        const r = await apiFetch('POST', 'vb_soan_save', {
+          user: loggedUser, token: loggedToken,
+          data: JSON.stringify(docPayload),
+          file_payload: JSON.stringify(b.filePayload),
+        });
+        if (r && r.success) { okCnt++; lastId = r.id || lastId; }
         else errs.push(`${f.name}: ${(r && r.message) || 'lỗi lưu D1'}`);
       } catch (e) {
         errs.push(`${f.name}: ${e && e.message ? e.message : 'không đọc được'}`);
@@ -28838,11 +29289,202 @@ try {
     }
     await refreshAllVbData(true);
     if (errs.length) {
-      say(`⚠️ Đã lưu ${okCnt}/${arr.length} văn bản. Lỗi (${errs.length}): ${errs[0]}`, true);
+      say(`⚠️ Đã lưu ${okCnt}/${arr.length} file. Lỗi (${errs.length}): ${errs[0]}`, true);
     } else {
-      say(`✅ Đã thêm ${okCnt} văn bản từ bên ngoài vào mục Văn bản đã soạn (không đưa vào mẫu)!`, false);
+      say(`✅ Đã đưa ${okCnt} file lên mục Văn bản đã soạn (giữ nguyên file gốc để mở xem đúng định dạng)!`, false);
+      if (okCnt === 1 && lastId) {
+        const rec = savedDocs.find((x) => x.id === lastId);
+        if (rec) openVbViewer(rec, 'orig');
+      }
     }
   }
+
+  // ---- Cửa sổ Xem đúng file gốc (Excel / Word / PDF) + Nút Chuẩn hóa theo Nghị định 30 ----
+  let viewerState = { rec: null, doc: null, file: null, mode: 'orig', activeSheet: 0, blobUrl: '' };
+
+  function clearViewerBlobUrl() {
+    if (viewerState.blobUrl) { try { URL.revokeObjectURL(viewerState.blobUrl); } catch (e) {} viewerState.blobUrl = ''; }
+  }
+
+  function renderExcelSheetHtml(sheet) {
+    if (!sheet || !Array.isArray(sheet.rows) || !sheet.rows.length) {
+      return '<div style="padding:20px;color:#64748b;text-align:center;">Sheet trống.</div>';
+    }
+    const rows = sheet.rows;
+    const maxC = rows.reduce((m, r) => Math.max(m, r.length), 1);
+    const skip = new Set();
+    const spanMap = {};
+    (sheet.merges || []).forEach((m) => {
+      const rs = m.er - m.sr + 1, cs = m.ec - m.sc + 1;
+      if (rs > 1 || cs > 1) {
+        spanMap[`${m.sr}:${m.sc}`] = { rs, cs };
+        for (let r = m.sr; r <= m.er; r++) {
+          for (let c = m.sc; c <= m.ec; c++) {
+            if (r !== m.sr || c !== m.sc) skip.add(`${r}:${c}`);
+          }
+        }
+      }
+    });
+    let h = '<table class="vbv-xl-tbl"><thead><tr><th class="rn">#</th>';
+    for (let c = 0; c < maxC; c++) h += `<th>${colIndexToLetter(c)}</th>`;
+    h += '</tr></thead><tbody>';
+    for (let r = 0; r < rows.length; r++) {
+      h += `<tr><td class="rn">${r + 1}</td>`;
+      for (let c = 0; c < maxC; c++) {
+        const k = `${r}:${c}`;
+        if (skip.has(k)) continue;
+        const sp = spanMap[k];
+        const attrs = (sp && sp.rs > 1 ? ` rowspan="${sp.rs}"` : '') + (sp && sp.cs > 1 ? ` colspan="${sp.cs}"` : '');
+        const v = rows[r][c] != null ? String(rows[r][c]) : '';
+        h += `<td${attrs}>${esc(v)}</td>`;
+      }
+      h += '</tr>';
+    }
+    return h + '</tbody></table>';
+  }
+
+  function renderViewerBody() {
+    const body = $('vbvBody'), banner = $('vbvNd30Banner');
+    if (!body || !viewerState.doc) return;
+    clearViewerBlobUrl();
+    const isNd30 = viewerState.mode === 'nd30';
+    if ($('vbvModeOrig')) $('vbvModeOrig').classList.toggle('on', !isNd30);
+    if ($('vbvModeNd30')) $('vbvModeNd30').classList.toggle('on', isNd30);
+    if (banner) banner.style.display = isNd30 ? 'flex' : 'none';
+
+    if (isNd30) {
+      const ndDoc = Object.assign({}, viewerState.doc, {
+        the_thuc: viewerState.doc.the_thuc === 'don_gian' ? 'don_gian' : 'nd30',
+        tieu_de: String(viewerState.doc.tieu_de || '').toLocaleUpperCase('vi-VN'),
+        chuc_danh_ky: String(viewerState.doc.chuc_danh_ky || 'PHỤ TRÁCH KHOA').toLocaleUpperCase('vi-VN'),
+        noi_dung: normalizeTextNd30(viewerState.doc.noi_dung || ''),
+        noi_nhan: normalizeTextNd30(viewerState.doc.noi_nhan || '- Như trên;\n- Lưu: Khoa Cấp cứu.'),
+      });
+      body.innerHTML = `<div class="vb-a4-sheet" style="width:794px;max-width:100%;min-height:1050px;padding:64px 52px 64px 96px;">${buildDocInnerHtml(ndDoc)}</div>`;
+      return;
+    }
+
+    const f = viewerState.file;
+    if (!f) {
+      body.innerHTML = `<div class="vb-a4-sheet" style="width:794px;max-width:100%;min-height:1050px;padding:64px 52px 64px 96px;">${buildDocInnerHtml(viewerState.doc)}</div>`;
+      return;
+    }
+    if (f.kind === 'excel' && Array.isArray(f.sheets) && f.sheets.length) {
+      const idx = Math.max(0, Math.min(viewerState.activeSheet, f.sheets.length - 1));
+      const tabsHtml = f.sheets.map((s, i) => `<button type="button" class="vbv-xl-tab${i === idx ? ' on' : ''}" data-sh="${i}">📊 ${esc(s.name)}</button>`).join('');
+      body.innerHTML = `<div class="vbv-xl-wrap"><div class="vbv-xl-tabs">${tabsHtml}</div><div class="vbv-xl-grid-wrap">${renderExcelSheetHtml(f.sheets[idx])}</div></div>`;
+      return;
+    }
+    if (f.kind === 'pdf' && f.b64) {
+      const blob = base64ToBlob(f.b64, 'application/pdf');
+      viewerState.blobUrl = URL.createObjectURL(blob);
+      body.innerHTML = `<iframe class="vbv-frame" src="${viewerState.blobUrl}"></iframe>`;
+      return;
+    }
+    if (f.kind === 'html' && f.preview_html) {
+      const iframe = document.createElement('iframe');
+      iframe.className = 'vbv-frame';
+      iframe.setAttribute('sandbox', 'allow-same-origin allow-modals');
+      iframe.srcdoc = f.preview_html;
+      body.innerHTML = '';
+      body.appendChild(iframe);
+      return;
+    }
+    if (f.kind === 'docx' && f.preview_html) {
+      body.innerHTML = `<div class="vbv-docx-page">${f.preview_html}</div>`;
+      return;
+    }
+    if (f.kind === 'text' && f.raw_text) {
+      body.innerHTML = `<div class="vbv-docx-page" style="white-space:pre-wrap;font-family:'Times New Roman',serif;">${esc(f.raw_text)}</div>`;
+      return;
+    }
+    body.innerHTML = `<div style="background:#fff;padding:28px;border-radius:10px;max-width:620px;text-align:center;box-shadow:0 3px 14px rgba(15,23,42,.15);">
+      <div style="font-size:2rem;margin-bottom:8px;">📄</div>
+      <div style="font-weight:800;font-size:.95rem;color:#0f172a;">${esc(f.name || viewerState.doc.tieu_de)}</div>
+      <p style="font-size:.82rem;color:#475569;margin:8px 0 14px;">Định dạng tệp nhị phân này trình duyệt không vẽ trực tiếp — bấm <b>⬇️ Tải file gốc</b> để mở đúng bằng ứng dụng trên máy hoặc bấm <b>⚖️ Chuẩn hóa theo Nghị định 30</b> để xem trên web.</p>
+    </div>`;
+  }
+
+  async function openVbViewer(rec, initialMode) {
+    const doc = docRecordToObj(rec);
+    viewerState = { rec, doc, file: null, mode: initialMode || 'orig', activeSheet: 0, blobUrl: '' };
+    const fmtD = (s) => (s && s.length === 10 ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : s || '');
+    if ($('vbvTitle')) $('vbvTitle').textContent = `👁️ ${doc.tieu_de}`;
+    if ($('vbvMetaSub')) $('vbvMetaSub').textContent = `Nhóm: ${doc.nhom} · Ngày: ${fmtD(doc.ngay_vb)}${doc.orig_name ? ' · Tệp gốc: ' + doc.orig_name : ''}`;
+    if ($('vbvBtnDownloadOrig')) $('vbvBtnDownloadOrig').style.display = doc.has_orig_file ? '' : 'none';
+    if ($('vbvBtnSaveNd30')) $('vbvBtnSaveNd30').style.display = canEditVb ? '' : 'none';
+    if ($('vbvStatus')) $('vbvStatus').textContent = doc.has_orig_file ? '⏳ Đang tải tệp gốc từ D1...' : 'Văn bản soạn trên web';
+    if ($('vbvBody')) $('vbvBody').innerHTML = '<div style="padding:30px;font-weight:700;color:#334155;">⏳ Đang tải nội dung tài liệu...</div>';
+    if ($('vbViewerModal')) $('vbViewerModal').style.display = 'flex';
+
+    if (doc.has_orig_file) {
+      const r = await apiFetch('POST', 'vb_soan_file_get', { user: loggedUser, token: loggedToken, id: doc.id });
+      if (r && r.success && r.file) {
+        viewerState.file = r.file;
+        if ($('vbvStatus')) $('vbvStatus').textContent = `✅ Đang mở tệp gốc: ${r.file.name || doc.orig_name}`;
+        if ($('vbvBtnDownloadOrig')) $('vbvBtnDownloadOrig').style.display = r.file.b64 ? '' : 'none';
+      } else {
+        if ($('vbvStatus')) $('vbvStatus').textContent = 'Hiển thị từ nội dung đã lưu trên D1';
+      }
+    }
+    renderViewerBody();
+  }
+
+  function downloadOrigFromViewerOrRec(fileObj, docObj) {
+    if (fileObj && fileObj.b64) {
+      const blob = base64ToBlob(fileObj.b64, fileObj.mime);
+      const u = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = u; a.download = fileObj.name || docObj.orig_name || 'TaiLieu';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 4000);
+      return;
+    }
+    if (docObj && docObj.source_format === 'excel') exportExcelDoc(docObj);
+    else if (docObj) exportWordDoc(docObj);
+  }
+
+  function printViewerActive() {
+    if (!viewerState.doc) return;
+    if (viewerState.mode === 'nd30' || !viewerState.file) {
+      const ndDoc = Object.assign({}, viewerState.doc, {
+        tieu_de: String(viewerState.doc.tieu_de || '').toLocaleUpperCase('vi-VN'),
+        chuc_danh_ky: String(viewerState.doc.chuc_danh_ky || 'PHỤ TRÁCH KHOA').toLocaleUpperCase('vi-VN'),
+        noi_dung: normalizeTextNd30(viewerState.doc.noi_dung || ''),
+        noi_nhan: normalizeTextNd30(viewerState.doc.noi_nhan || ''),
+      });
+      printDoc(viewerState.mode === 'nd30' ? ndDoc : viewerState.doc);
+      return;
+    }
+    const f = viewerState.file;
+    if (f.kind === 'excel' && Array.isArray(f.sheets) && f.sheets.length) {
+      const sh = f.sheets[Math.max(0, Math.min(viewerState.activeSheet, f.sheets.length - 1))];
+      const prHtml = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(f.name || sh.name)}</title><style>@page{size:A4 landscape;margin:10mm;}body{font-family:Arial,sans-serif;font-size:11px;margin:0;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #334155;padding:3px 5px;vertical-align:middle;}th{background:#f1f5f9;font-weight:700;text-align:center;}th.rn,td.rn{display:none;}</style></head><body><h3 style="margin:0 0 6px;">${esc(f.name || '')} — ${esc(sh.name)}</h3>${renderExcelSheetHtml(sh)}</body></html>`;
+      const fr = document.createElement('iframe');
+      fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+      document.body.appendChild(fr);
+      fr.contentDocument.open(); fr.contentDocument.write(prHtml); fr.contentDocument.close();
+      setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {} setTimeout(() => { try { fr.remove(); } catch (e) {} }, 60000); }, 250);
+      return;
+    }
+    if (f.kind === 'pdf' && viewerState.blobUrl) {
+      window.open(viewerState.blobUrl, '_blank');
+      return;
+    }
+    if ((f.kind === 'docx' || f.kind === 'html') && f.preview_html) {
+      const prHtml = f.kind === 'html' ? f.preview_html : `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(f.name || '')}</title><style>@page{size:A4;margin:20mm 15mm 20mm 30mm;}body{font-family:'Times New Roman',serif;font-size:13.5pt;line-height:1.45;color:#000;}table{width:100%;border-collapse:collapse;margin:6pt 0;}td,th{border:1px solid #000;padding:4pt 6pt;}</style></head><body>${f.preview_html}</body></html>`;
+      const fr = document.createElement('iframe');
+      fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+      document.body.appendChild(fr);
+      fr.contentDocument.open(); fr.contentDocument.write(prHtml); fr.contentDocument.close();
+      setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {} setTimeout(() => { try { fr.remove(); } catch (e) {} }, 60000); }, 250);
+      return;
+    }
+    printDoc(viewerState.doc);
+  }
+
+  // ---- Gắn sự kiện Tab 3 (Upload, Drag-Drop, Bộ lọc ngày/tháng/nhóm/định dạng, Đổi nhóm nhanh, Viewer) ----
+  if ($('vbArchUploadNgay') && !$('vbArchUploadNgay').value) $('vbArchUploadNgay').value = todayStr();
+
   $('vbBtnArchImport')?.addEventListener('click', () => {
     if (!canEditVb) return say('👁️ Tài khoản chỉ xem không được thêm văn bản.', true);
     $('vbArchImportFile')?.click();
@@ -28852,26 +29494,109 @@ try {
     if (fl && fl.length) handleImportArchiveFiles(fl);
     this.value = '';
   });
-  $('vbArchConvertWord')?.addEventListener('click', () => { const d = savedDocs[0]; if (!d) return say('Chưa có văn bản.', true); exportWordDoc(docRecordToObj(d)); });
-  $('vbArchConvertExcel')?.addEventListener('click', () => { const d = savedDocs[0]; if (!d) return say('Chưa có văn bản.', true); exportExcelDoc(docRecordToObj(d)); });
-  // Tab 3: Văn bản đã soạn
+  const archDrop = $('vbArchDropZone');
+  if (archDrop) {
+    ['dragenter', 'dragover'].forEach((ev) => archDrop.addEventListener(ev, (e) => { e.preventDefault(); archDrop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach((ev) => archDrop.addEventListener(ev, (e) => { e.preventDefault(); archDrop.classList.remove('over'); }));
+    archDrop.addEventListener('drop', (e) => {
+      const fl = e.dataTransfer && e.dataTransfer.files;
+      if (fl && fl.length) handleImportArchiveFiles(fl);
+    });
+  }
+
   $('vbArchSearch')?.addEventListener('input', renderArchiveList);
-  $('vbBtnClearArchFilter')?.addEventListener('click', () => { if ($('vbArchSearch')) $('vbArchSearch').value = ''; if ($('vbArchFilterNhom')) $('vbArchFilterNhom').value = ''; renderArchiveList(); });
-  $('vbBtnClearTplFilter')?.addEventListener('click', () => { if ($('vbTplSearch')) $('vbTplSearch').value = ''; if ($('vbTplFilterNhom')) $('vbTplFilterNhom').value = ''; renderTplCatPills(); renderTemplateManagerList(); });
   $('vbArchFilterNhom')?.addEventListener('change', renderArchiveList);
+  $('vbArchFilterFmt')?.addEventListener('change', renderArchiveList);
+  $('vbArchFilterMonth')?.addEventListener('change', function () {
+    if (this.value) { if ($('vbArchDateFrom')) $('vbArchDateFrom').value = ''; if ($('vbArchDateTo')) $('vbArchDateTo').value = ''; }
+    renderArchiveList();
+  });
+  $('vbArchDateFrom')?.addEventListener('change', () => { if ($('vbArchFilterMonth')) $('vbArchFilterMonth').value = ''; renderArchiveList(); });
+  $('vbArchDateTo')?.addEventListener('change', () => { if ($('vbArchFilterMonth')) $('vbArchFilterMonth').value = ''; renderArchiveList(); });
+  $('vbBtnClearArchFilter')?.addEventListener('click', () => {
+    ['vbArchSearch', 'vbArchFilterNhom', 'vbArchFilterFmt', 'vbArchFilterMonth', 'vbArchDateFrom', 'vbArchDateTo'].forEach((id) => { if ($(id)) $(id).value = ''; });
+    renderArchiveList();
+  });
+  $('vbBtnClearTplFilter')?.addEventListener('click', () => {
+    if ($('vbTplSearch')) $('vbTplSearch').value = '';
+    if ($('vbTplFilterNhom')) $('vbTplFilterNhom').value = '';
+    renderTplCatPills(); renderTemplateManagerList();
+  });
   $('vbBtnArchReload')?.addEventListener('click', () => refreshAllVbData(true));
-  $('vbArchBody')?.addEventListener('click', async (e) => {
-    const btn = e.target.closest('button[data-dact]');
+  $('vbArchCatPills')?.addEventListener('click', (e) => {
+    const b = e.target.closest('.vb-cat-pill'); if (!b) return;
+    if ($('vbArchFilterNhom')) $('vbArchFilterNhom').value = b.dataset.acat || '';
+    renderArchiveList();
+  });
+  $('vbArchExpandAll')?.addEventListener('click', () => {
+    document.querySelectorAll('#vbArchListContainer details.vb-grp-acc').forEach((d) => { d.open = true; if (d.dataset.grp) vbArchOpenState[d.dataset.grp] = true; });
+  });
+  $('vbArchCollapseAll')?.addEventListener('click', () => {
+    document.querySelectorAll('#vbArchListContainer details.vb-grp-acc').forEach((d) => { d.open = false; if (d.dataset.grp) vbArchOpenState[d.dataset.grp] = false; });
+  });
+  $('vbArchToggleView')?.addEventListener('click', function () {
+    vbArchGrouped = !vbArchGrouped;
+    this.textContent = vbArchGrouped ? '🗂️ Theo nhóm' : '📋 Bảng phẳng';
+    renderArchiveList();
+  });
+
+  $('vbArchListContainer')?.addEventListener('toggle', (e) => {
+    const det = e.target;
+    if (det && det.tagName === 'DETAILS' && det.dataset.grp) vbArchOpenState[det.dataset.grp] = !!det.open;
+  }, true);
+
+  $('vbArchListContainer')?.addEventListener('change', async (e) => {
+    const sel = e.target.closest('select.vb-row-grp');
+    if (!sel) return;
+    const id = sel.dataset.moveId, newGrp = sel.value;
+    const r = await apiFetch('POST', 'vb_soan_move_group', { user: loggedUser, token: loggedToken, id, nhom: newGrp });
+    if (r && r.success) {
+      const rec = savedDocs.find((x) => x.id === id);
+      if (rec) rec.nhom = newGrp;
+      renderArchiveList();
+      say('✅ ' + r.message, false);
+    } else {
+      say('⚠️ ' + ((r && r.message) || 'Không đổi được nhóm.'), true);
+      renderArchiveList();
+    }
+  });
+
+  $('vbArchListContainer')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-dact]');
     if (!btn) return;
+    e.preventDefault();
     const id = btn.dataset.id, act = btn.dataset.dact;
     const rec = savedDocs.find((x) => x.id === id);
     if (!rec) return;
-    if (act === 'open') openSavedDocInCompose(rec, false);
-    else if (act === 'dup') openSavedDocInCompose(rec, true);
-    else if (act === 'print') { const obj = docRecordToObj(rec); if ($('vbArchPrintExact')?.checked && obj.source_format === 'excel') exportExcelDoc(obj); else printDoc(obj); }
-    else if (act === 'word') exportWordDoc(docRecordToObj(rec));
-    else if (act === 'excel') exportExcelDoc(docRecordToObj(rec));
-    else if (act === 'del') {
+    if (act === 'view') { openVbViewer(rec, 'orig'); return; }
+    if (act === 'nd30') { openVbViewer(rec, 'nd30'); return; }
+    if (act === 'open') { openSavedDocInCompose(rec, false); return; }
+    if (act === 'dup') { openSavedDocInCompose(rec, true); return; }
+    if (act === 'download') {
+      const obj = docRecordToObj(rec);
+      if (obj.has_orig_file) {
+        say('⏳ Đang tải tệp gốc...', false);
+        const r = await apiFetch('POST', 'vb_soan_file_get', { user: loggedUser, token: loggedToken, id: obj.id });
+        downloadOrigFromViewerOrRec(r && r.file, obj);
+        say('✅ Đã tải tệp gốc.', false);
+      } else {
+        downloadOrigFromViewerOrRec(null, obj);
+      }
+      return;
+    }
+    if (act === 'print') {
+      const obj = docRecordToObj(rec);
+      if ($('vbArchPrintExact')?.checked && obj.has_orig_file) {
+        await openVbViewer(rec, 'orig');
+        setTimeout(printViewerActive, 320);
+      } else if ($('vbArchPrintExact')?.checked && obj.source_format === 'excel') {
+        exportExcelDoc(obj);
+      } else {
+        printDoc(obj);
+      }
+      return;
+    }
+    if (act === 'del') {
       if (!confirm(`Xóa văn bản "${rec.tieu_de}" khỏi Cloudflare D1?`)) return;
       const r = await apiFetch('POST', 'vb_soan_del', { user: loggedUser, token: loggedToken, id: rec.id });
       if (r && r.success) {
@@ -28880,6 +29605,65 @@ try {
         say('✅ ' + r.message, false);
       } else say('⚠️ ' + ((r && r.message) || 'Không xóa được văn bản.'), true);
     }
+  });
+
+  // Sự kiện cửa sổ Viewer (#vbViewerModal)
+  const closeVbViewer = () => { clearViewerBlobUrl(); if ($('vbViewerModal')) $('vbViewerModal').style.display = 'none'; };
+  $('vbvBtnClose')?.addEventListener('click', closeVbViewer);
+  $('vbViewerModal')?.addEventListener('click', (e) => { if (e.target.id === 'vbViewerModal') closeVbViewer(); });
+  $('vbvModeOrig')?.addEventListener('click', () => { viewerState.mode = 'orig'; renderViewerBody(); });
+  $('vbvModeNd30')?.addEventListener('click', () => { viewerState.mode = 'nd30'; renderViewerBody(); });
+  $('vbvBody')?.addEventListener('click', (e) => {
+    const t = e.target.closest('.vbv-xl-tab[data-sh]');
+    if (!t) return;
+    viewerState.activeSheet = parseInt(t.dataset.sh, 10) || 0;
+    renderViewerBody();
+  });
+  $('vbvBtnDownloadOrig')?.addEventListener('click', () => downloadOrigFromViewerOrRec(viewerState.file, viewerState.doc));
+  $('vbvBtnPrint')?.addEventListener('click', printViewerActive);
+  $('vbvBtnWord')?.addEventListener('click', () => {
+    if (!viewerState.doc) return;
+    const d = viewerState.mode === 'nd30'
+      ? Object.assign({}, viewerState.doc, { tieu_de: String(viewerState.doc.tieu_de || '').toLocaleUpperCase('vi-VN'), noi_dung: normalizeTextNd30(viewerState.doc.noi_dung || ''), noi_nhan: normalizeTextNd30(viewerState.doc.noi_nhan || '') })
+      : viewerState.doc;
+    exportWordDoc(d);
+  });
+  $('vbvBtnExcel')?.addEventListener('click', () => { if (viewerState.doc) exportExcelDoc(viewerState.doc); });
+  $('vbvBtnEditCompose')?.addEventListener('click', () => {
+    if (!viewerState.rec) return;
+    closeVbViewer();
+    openSavedDocInCompose(viewerState.rec, false);
+  });
+  $('vbvBtnOpenNd30Compose')?.addEventListener('click', () => {
+    if (!viewerState.rec) return;
+    closeVbViewer();
+    openSavedDocInCompose(viewerState.rec, false);
+    if ($('vbDocTieuDe')) $('vbDocTieuDe').value = String($('vbDocTieuDe').value || '').toLocaleUpperCase('vi-VN');
+    if ($('vbDocNoiDung')) $('vbDocNoiDung').value = normalizeTextNd30($('vbDocNoiDung').value);
+    if ($('vbDocNoiNhan')) $('vbDocNoiNhan').value = normalizeTextNd30($('vbDocNoiNhan').value);
+    renderPreviewA4();
+    say('⚖️ Đã chuyển sang khung soạn chuẩn Nghị định 30 để chỉnh sửa chi tiết.', false);
+  });
+  $('vbvBtnSaveNd30')?.addEventListener('click', async function () {
+    if (!canEditVb || !viewerState.doc) return;
+    const ndDoc = Object.assign({}, viewerState.doc, {
+      the_thuc: viewerState.doc.the_thuc === 'don_gian' ? 'don_gian' : 'nd30',
+      tieu_de: String(viewerState.doc.tieu_de || '').toLocaleUpperCase('vi-VN'),
+      chuc_danh_ky: String(viewerState.doc.chuc_danh_ky || 'PHỤ TRÁCH KHOA').toLocaleUpperCase('vi-VN'),
+      noi_dung: normalizeTextNd30(viewerState.doc.noi_dung || ''),
+      noi_nhan: normalizeTextNd30(viewerState.doc.noi_nhan || '- Như trên;\n- Lưu: Khoa Cấp cứu.'),
+      is_nd30_normalized: true,
+    });
+    const old = this.textContent; this.disabled = true; this.textContent = '⏳ Đang lưu...';
+    try {
+      const r = await apiFetch('POST', 'vb_soan_save', { user: loggedUser, token: loggedToken, data: JSON.stringify(ndDoc) });
+      if (!r || !r.success) { if ($('vbvStatus')) $('vbvStatus').textContent = '⚠️ ' + ((r && r.message) || 'Lưu thất bại.'); return; }
+      viewerState.doc = ndDoc;
+      await refreshAllVbData(true);
+      const updatedRec = savedDocs.find((x) => x.id === ndDoc.id);
+      if (updatedRec) viewerState.rec = updatedRec;
+      if ($('vbvStatus')) $('vbvStatus').textContent = '✅ Đã lưu bản chuẩn NĐ 30 (vẫn giữ nguyên tệp gốc)!';
+    } finally { this.disabled = false; this.textContent = old; }
   });
 })();
 </script>
