@@ -26326,6 +26326,26 @@ try {
 
 .vb-drop { border: 2px dashed #0d9488; background: #f0fdfa; border-radius: 9px; padding: 9px 11px; text-align: center; cursor: pointer; font-size: .77rem; font-weight: 700; color: #0f766e; transition: background .15s, border-color .15s; }
 .vb-drop:hover, .vb-drop.over { background: #ccfbf1; border-color: #0f766e; }
+.vb-tog-card { background: #fff; border: 1.5px solid #a5f3fc; border-radius: 9px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.vb-tog-h { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; }
+.vb-tog-meta { display: flex; flex-wrap: wrap; gap: 4px; }
+.vb-mpill { border: 1px solid #86efac; background: #dcfce7; color: #166534; border-radius: 999px; padding: 2px 8px; font-size: .7rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: all .12s; }
+.vb-mpill.off { border-color: #cbd5e1; background: #f1f5f9; color: #64748b; text-decoration: line-through; opacity: .75; }
+.vb-sec-list { display: flex; flex-direction: column; gap: 4px; max-height: 215px; overflow-y: auto; padding-right: 2px; }
+.vb-sec-row { display: flex; align-items: center; gap: 6px; padding: 4px 7px; border: 1px solid #e2e8f0; border-radius: 7px; background: #f8fafc; font-size: .74rem; transition: all .12s; }
+.vb-sec-row.off { background: #fef2f2; border-color: #fecaca; opacity: .68; }
+.vb-sec-row.off .vb-sec-txt { text-decoration: line-through; color: #991b1b; }
+.vb-sec-row.parent-off { background: #f1f5f9; border-style: dashed; opacity: .52; }
+.vb-sec-row.lvl-2 { margin-left: 16px; }
+.vb-sec-row.lvl-3 { margin-left: 30px; }
+.vb-sec-row.lvl-4 { margin-left: 42px; }
+.vb-sw-btn { border: none; border-radius: 999px; padding: 2px 8px; font-size: .66rem; font-weight: 900; cursor: pointer; flex-shrink: 0; min-width: 44px; text-align: center; }
+.vb-sw-btn.on { background: #16a34a; color: #fff; }
+.vb-sw-btn.off { background: #dc2626; color: #fff; }
+.vb-sw-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+.vb-renum-tag { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: .66rem; font-weight: 800; background: #dbeafe; color: #1d4ed8; white-space: nowrap; flex-shrink: 0; }
+.vb-sec-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: #0f172a; }
+.vb-tpl-sec-prev { font-size: .71rem; color: #0f766e; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 7px; padding: 5px 8px; line-height: 1.45; }
 @media (max-width: 900px) {
   .vb-compose-wrap, .vb-tpl-wrap { grid-template-columns: 1fr; overflow-y: auto; }
   .vb-col-scroll, .vb-prev-col { overflow-y: visible; }
@@ -26389,6 +26409,21 @@ try {
                 </div>
               </div>
               <div id="vbVarsGrid" class="vb-grid2"></div>
+            </div>
+
+            <div class="vb-tog-card" id="vbTogglePartsCard">
+              <div class="vb-tog-h">
+                <span style="font-weight:800;font-size:.79rem;color:#0f766e;">🎛️ Tắt / Bật các phần &amp; Tự động nhảy số <span id="vbTogSummary" style="font-weight:700;font-size:.7rem;color:#0369a1;margin-left:4px;"></span></span>
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  <label style="font-size:.71rem;font-weight:800;color:#1d4ed8;display:inline-flex;align-items:center;gap:4px;cursor:pointer;" title="Khi tắt 1 phần có số (I., II., 1., 2., 1.1., Điều 1., a)...), các phần còn lại tự động đánh số liên tiếp"><input type="checkbox" id="vbAutoRenumber" checked> 🔢 Tự nhảy số liên tiếp</label>
+                  <button type="button" id="vbBtnEnableAllParts" class="vb-sbtn" title="Bật lại toàn bộ các phần đã tắt">☑ Bật tất cả</button>
+                  <button type="button" id="vbBtnBakeToggles" class="vb-sbtn blu" title="Áp hẳn nội dung đã tắt/bật và đánh số mới vào ô soạn thảo bên dưới">✍️ Áp số mới vào ô soạn</button>
+                </div>
+              </div>
+              <div style="font-size:.69rem;font-weight:800;color:#475569;">Phần thể thức đầu &amp; cuối trang (bấm để tắt/bật):</div>
+              <div class="vb-tog-meta" id="vbMetaToggles"></div>
+              <div style="font-size:.69rem;font-weight:800;color:#475569;margin-top:2px;">Các phần trong nội dung văn bản (tắt phần nào sẽ ẩn phần đó &amp; tự nhảy số phần kế tiếp):</div>
+              <div class="vb-sec-list" id="vbSecToggles"></div>
             </div>
 
             <div class="vb-card">
@@ -26529,6 +26564,7 @@ try {
                     <button type="button" class="vb-vchip" id="vbBtnDotsToVars" style="background:#dcfce7;border-color:#86efac;color:#166534;" title="Tự động biến các chỗ chấm ...... thành ô điền nhanh {{...}}">✨ Chấm … → {{biến}}</button>
                   </div>
                   <textarea id="vbTplNoiDung" rows="10" placeholder="Soạn nội dung mẫu tại đây. Gõ {{ten_bien}} vào bất kỳ vị trí nào cần điền nhanh..."></textarea>
+                  <div id="vbTplSecPreview" class="vb-tpl-sec-prev" style="margin-top:4px;">📑 Tự động nhận diện các phần có thể tắt/bật khi soạn thảo.</div>
                 </div>
                 <label class="vb-f">Nơi nhận mặc định
                   <textarea id="vbTplNoiNhan" rows="2" placeholder="- Như trên;&#10;- Lưu: Khoa Cấp cứu."></textarea>
@@ -26622,6 +26658,360 @@ try {
   let savedDocs = [];
   let activeTpl = null;
   let varValues = {};
+  let hiddenMetaParts = {};   // { quoc_hieu: true, so_vb: true, ... }
+  let hiddenSecParts = {};    // { "0": true, "2": true, ... }
+  let autoRenumberOn = true;
+
+  const META_PARTS = [
+    ['quoc_hieu', 'Quốc hiệu & Cơ quan'],
+    ['so_vb', 'Số / Ký hiệu'],
+    ['ngay_vb', 'Ngày tháng'],
+    ['tieu_de', 'Tiêu đề'],
+    ['trich_yeu', 'Trích yếu'],
+    ['kinh_gui', 'Kính gửi'],
+    ['noi_nhan', 'Nơi nhận'],
+    ['chu_ky', 'Chữ ký'],
+  ];
+
+  // ===== BỘ TÁCH PHẦN & TỰ ĐỘNG NHẢY SỐ LIÊN TIẾP (La Mã, 1. 2. 3., 1.1. 1.2., Điều/Phần/Mục, A. B., a) b), STT bảng) =====
+  const ROMAN_VALS = [[100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  function intToRoman(num) {
+    let n = Math.max(1, Math.min(399, parseInt(num, 10) || 1));
+    let out = '';
+    for (const [v, sym] of ROMAN_VALS) { while (n >= v) { out += sym; n -= v; } }
+    return out;
+  }
+  function romanToInt(str) {
+    const s = String(str || '').trim().toUpperCase();
+    if (!/^[IVXLC]+$/.test(s)) return 0;
+    const map = { I: 1, V: 5, X: 10, L: 50, C: 100 };
+    let total = 0;
+    for (let i = 0; i < s.length; i++) {
+      const cur = map[s[i]], nxt = map[s[i + 1]] || 0;
+      total += (cur < nxt) ? -cur : cur;
+    }
+    return intToRoman(total) === s ? total : 0;
+  }
+  function intToAlpha(num, upper) {
+    const n = Math.max(1, parseInt(num, 10) || 1);
+    const ch = String.fromCharCode(((n - 1) % 26) + (upper ? 65 : 97));
+    return ch;
+  }
+
+  function detectHeadingPrefix(line, hasAlphaUpperHint) {
+    const tr = String(line || '').trim();
+    if (!tr || tr.startsWith('|')) return null;
+    let m;
+    if ((m = tr.match(/^(Phần\s+)([IVXLC]+)([.:)\-–]?\s*)(.*)$/i)) && romanToInt(m[2])) {
+      return { kind: 'phan_roman', level: 1, prefix: m[1], origNum: m[2].toUpperCase(), sep: m[3] || '. ', rest: m[4] || '' };
+    }
+    if ((m = tr.match(/^(Phần\s+)(\d+)([.:)\-–]?\s*)(.*)$/i))) {
+      return { kind: 'phan_num', level: 1, prefix: m[1], origNum: m[2], sep: m[3] || '. ', rest: m[4] || '' };
+    }
+    if ((m = tr.match(/^(Điều\s+)(\d+)([.:)\-–]?\s*)(.*)$/i))) {
+      return { kind: 'dieu', level: 1, prefix: m[1], origNum: m[2], sep: m[3] || '. ', rest: m[4] || '' };
+    }
+    if ((m = tr.match(/^(Mục\s+)(\d+)([.:)\-–]?\s*)(.*)$/i))) {
+      return { kind: 'muc', level: 1, prefix: m[1], origNum: m[2], sep: m[3] || '. ', rest: m[4] || '' };
+    }
+    if ((m = tr.match(/^([IVXLC]+)([.)]\s+)(.+)$/)) && romanToInt(m[1])) {
+      if (!(m[1] === 'I' && hasAlphaUpperHint)) {
+        return { kind: 'roman', level: 1, prefix: '', origNum: m[1], sep: m[2], rest: m[3] };
+      }
+    }
+    if ((m = tr.match(/^(\d+)\.(\d+)([.)]?\s+)(.+)$/))) {
+      return { kind: 'subnum', level: 3, prefix: '', origParent: parseInt(m[1], 10), origNum: m[1] + '.' + m[2], sep: m[3], rest: m[4] };
+    }
+    if ((m = tr.match(/^(\d+)([.)]\s+)(.+)$/))) {
+      return { kind: 'num', level: 2, prefix: '', origNum: m[1], sep: m[2], rest: m[3] };
+    }
+    if ((m = tr.match(/^([A-Z])([.)]\s+)(.+)$/))) {
+      return { kind: 'alpha_upper', level: 1, prefix: '', origNum: m[1], sep: m[2], rest: m[3] };
+    }
+    if ((m = tr.match(/^([a-z])([)]\s+)(.+)$/))) {
+      return { kind: 'alpha_lower', level: 4, prefix: '', origNum: m[1], sep: m[2], rest: m[3] };
+    }
+    return null;
+  }
+
+  function isClosingLine(line) {
+    const tr = String(line || '').trim();
+    return /^(?:kính\s+mong|trên\s+đây|đề\s+nghị\s+toàn\s+thể|trân\s+trọng|xin\s+trân\s+trọng|tôi\s+xin\s+cam\s+đoan|biên\s+bản\s+(?:lập|được\s+lập)\s+thành|kính\s+trình\s+ban\s+giám\s+đốc)/i.test(tr);
+  }
+
+  function parseBodySections(text) {
+    const rawLines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    const hasAlphaAB = rawLines.some((l) => /^A[.)]\s+/.test(l.trim())) && rawLines.some((l) => /^B[.)]\s+/.test(l.trim()));
+    const hasAnyHeading = rawLines.some((l) => {
+      const tr = l.trim();
+      return tr && !tr.startsWith('|') && !!detectHeadingPrefix(tr, hasAlphaAB);
+    });
+
+    const sections = [];
+    if (!hasAnyHeading) {
+      // Mẫu không đánh số (vd: Giấy đề nghị dự trù, Đơn cá nhân) -> tách từng đoạn văn & từng bảng thành các phần tắt/bật độc lập
+      let i = 0;
+      while (i < rawLines.length) {
+        const tr = rawLines[i].trim();
+        if (!tr) { i++; continue; }
+        if (tr.startsWith('|') && tr.endsWith('|') && tr.split('|').length >= 3) {
+          const tLines = [];
+          while (i < rawLines.length && rawLines[i].trim().startsWith('|') && rawLines[i].trim().endsWith('|')) {
+            tLines.push(rawLines[i]); i++;
+          }
+          const dataRows = tLines.filter((l) => !l.trim().slice(1, -1).split('|').every((c) => /^:?-+:?$/.test(c.trim())));
+          sections.push({
+            idx: sections.length, kind: 'table', level: 0, parentIdx: null,
+            head: null, label: `📊 Bảng dữ liệu (${Math.max(0, dataRows.length - 1)} dòng)`,
+            lines: tLines,
+          });
+          continue;
+        }
+        const pLines = [];
+        while (i < rawLines.length && rawLines[i].trim() && !(rawLines[i].trim().startsWith('|') && rawLines[i].trim().endsWith('|'))) {
+          pLines.push(rawLines[i]); i++;
+        }
+        const first = pLines[0].trim();
+        const isCls = isClosingLine(first);
+        sections.push({
+          idx: sections.length, kind: isCls ? 'closing' : 'block', level: 0, parentIdx: null,
+          head: null,
+          label: (isCls ? 'Phần kết: ' : `Đoạn ${sections.length + 1}: `) + first.slice(0, 68),
+          lines: pLines,
+        });
+      }
+      return sections;
+    }
+
+    // Mẫu có đánh số (I., II., 1., 2., 1.1., Điều 1., Phần I., a)...) -> tách theo cấu trúc phân cấp
+    let cur = null;
+    let prevWasBlank = false;
+    const stack = []; // các mục cha đang mở theo level
+
+    const pushCur = () => {
+      if (!cur) return;
+      while (cur.lines.length && !cur.lines[cur.lines.length - 1].trim()) cur.lines.pop();
+      if (cur.lines.length) {
+        cur.idx = sections.length;
+        sections.push(cur);
+      }
+      cur = null;
+    };
+
+    for (let i = 0; i < rawLines.length; i++) {
+      const line = rawLines[i];
+      const tr = line.trim();
+      if (!tr) {
+        if (cur) cur.lines.push('');
+        prevWasBlank = true;
+        continue;
+      }
+      const head = detectHeadingPrefix(tr, hasAlphaAB);
+      if (head) {
+        pushCur();
+        while (stack.length && stack[stack.length - 1].level >= head.level) stack.pop();
+        const parentIdx = stack.length ? stack[stack.length - 1].idx : null;
+        const sec = {
+          idx: sections.length,
+          kind: head.kind,
+          level: head.level,
+          parentIdx,
+          head,
+          label: `${head.prefix}${head.origNum}${head.sep}${head.rest}`.trim(),
+          lines: [line],
+        };
+        cur = sec;
+        stack.push({ level: head.level, idx: sections.length });
+        prevWasBlank = false;
+        continue;
+      }
+      if (cur && cur.level > 0 && prevWasBlank && isClosingLine(tr)) {
+        pushCur();
+        stack.length = 0;
+        cur = {
+          idx: sections.length, kind: 'closing', level: 0, parentIdx: null,
+          head: null, label: 'Phần kết: ' + tr.slice(0, 65), lines: [line],
+        };
+        prevWasBlank = false;
+        continue;
+      }
+      if (!cur) {
+        cur = {
+          idx: sections.length, kind: 'intro', level: 0, parentIdx: null,
+          head: null, label: 'Phần mở đầu: ' + tr.slice(0, 62), lines: [line],
+        };
+      } else {
+        cur.lines.push(line);
+      }
+      prevWasBlank = false;
+    }
+    pushCur();
+    return sections;
+  }
+
+  function renumberMdTablesInText(text) {
+    const lines = String(text || '').split('\n');
+    const out = [];
+    let i = 0;
+    while (i < lines.length) {
+      const tr = lines[i].trim();
+      if (tr.startsWith('|') && tr.endsWith('|') && tr.split('|').length >= 3) {
+        const block = [];
+        while (i < lines.length && lines[i].trim().startsWith('|') && lines[i].trim().endsWith('|')) {
+          block.push(lines[i]); i++;
+        }
+        const firstCells = block[0].trim().slice(1, -1).split('|').map((c) => c.trim());
+        const isSttCol = /^(stt|tt|số\s*tt)$/i.test(firstCells[0] || '');
+        if (isSttCol && block.length >= 2) {
+          let seq = 0;
+          out.push(block[0]);
+          for (let r = 1; r < block.length; r++) {
+            const cells = block[r].trim().slice(1, -1).split('|').map((c) => c.trim());
+            if (cells.every((c) => /^:?-+:?$/.test(c))) { out.push(block[r]); continue; }
+            if (/^\d+$/.test(cells[0] || '')) {
+              seq++;
+              cells[0] = String(seq);
+              out.push('| ' + cells.join(' | ') + ' |');
+            } else {
+              out.push(block[r]);
+            }
+          }
+        } else {
+          out.push(...block);
+        }
+        continue;
+      }
+      out.push(lines[i]);
+      i++;
+    }
+    return out.join('\n');
+  }
+
+  function computeSectionsState(text, hiddenMap, autoRenum) {
+    const sections = parseBodySections(text);
+    const hid = hiddenMap || {};
+    const hiddenByIdx = new Set();
+    const parentHiddenByIdx = new Set();
+
+    sections.forEach((s) => {
+      const ownOff = !!hid[String(s.idx)];
+      const pOff = s.parentIdx !== null && (hiddenByIdx.has(s.parentIdx) || parentHiddenByIdx.has(s.parentIdx));
+      if (pOff) { parentHiddenByIdx.add(s.idx); hiddenByIdx.add(s.idx); }
+      else if (ownOff) { hiddenByIdx.add(s.idx); }
+    });
+
+    const counters = {};        // key: `${parentKey}|${kind}` -> count
+    const effNumByIdx = {};     // idx -> effective displayed number (string)
+    const computed = sections.map((s) => {
+      const isOff = hiddenByIdx.has(s.idx);
+      const isParentOff = parentHiddenByIdx.has(s.idx);
+      let newNum = s.head ? s.head.origNum : '';
+      let displayLine0 = s.lines[0] || '';
+      let changedNum = false;
+
+      if (!isOff && s.head) {
+        const pKey = s.parentIdx !== null ? String(s.parentIdx) : 'root';
+        const cKey = pKey + '|' + s.kind;
+        counters[cKey] = (counters[cKey] || 0) + 1;
+        const cnt = counters[cKey];
+
+        if (autoRenum) {
+          if (s.kind === 'roman' || s.kind === 'phan_roman') newNum = intToRoman(cnt);
+          else if (s.kind === 'num' || s.kind === 'phan_num' || s.kind === 'dieu' || s.kind === 'muc') newNum = String(cnt);
+          else if (s.kind === 'subnum') {
+            const rawP = (s.parentIdx !== null && effNumByIdx[s.parentIdx]) ? String(effNumByIdx[s.parentIdx]) : '';
+            const pNum = /^\d+$/.test(rawP) ? rawP : String(s.head.origParent || 1);
+            newNum = `${pNum}.${cnt}`;
+          } else if (s.kind === 'alpha_upper') newNum = intToAlpha(cnt, true);
+          else if (s.kind === 'alpha_lower') newNum = intToAlpha(cnt, false);
+
+          changedNum = newNum !== s.head.origNum;
+          const leadWs = (s.lines[0] || '').match(/^\s*/)[0];
+          displayLine0 = `${leadWs}${s.head.prefix}${newNum}${s.head.sep}${s.head.rest}`;
+        }
+        effNumByIdx[s.idx] = newNum;
+      }
+
+      const outLines = s.lines.slice();
+      if (!isOff && s.head && autoRenum) outLines[0] = displayLine0;
+      return {
+        ...s,
+        isOff,
+        isParentOff,
+        origNum: s.head ? s.head.origNum : '',
+        newNum,
+        changedNum,
+        compiledText: outLines.join('\n'),
+      };
+    });
+
+    const visibleBlocks = computed.filter((s) => !s.isOff).map((s) => s.compiledText);
+    let compiledBody = visibleBlocks.join('\n\n');
+    if (autoRenum) compiledBody = renumberMdTablesInText(compiledBody);
+    return { sections: computed, compiledBody };
+  }
+
+  function renderPartTogglesUi() {
+    const metaBox = $('vbMetaToggles');
+    const secBox = $('vbSecToggles');
+    const sumEl = $('vbTogSummary');
+    if ($('vbAutoRenumber')) $('vbAutoRenumber').checked = !!autoRenumberOn;
+
+    const theThuc = $('vbDocTheThuc')?.value || 'nd30';
+    if (metaBox) {
+      metaBox.innerHTML = META_PARTS.map(([k, lbl]) => {
+        if (theThuc === 'don_gian' && (k === 'so_vb' || k === 'noi_nhan')) return '';
+        const off = !!hiddenMetaParts[k];
+        return `<button type="button" class="vb-mpill${off ? ' off' : ''}" data-mkey="${esc(k)}" title="Bấm để ${off ? 'bật lại' : 'tắt'} phần ${esc(lbl)}">${off ? '☐' : '☑'} ${esc(lbl)}</button>`;
+      }).join('');
+    }
+
+    const { sections } = computeSectionsState($('vbDocNoiDung')?.value || '', hiddenSecParts, autoRenumberOn);
+    const totalMeta = META_PARTS.filter(([k]) => !(theThuc === 'don_gian' && (k === 'so_vb' || k === 'noi_nhan'))).length;
+    const onMeta = META_PARTS.filter(([k]) => !(theThuc === 'don_gian' && (k === 'so_vb' || k === 'noi_nhan')) && !hiddenMetaParts[k]).length;
+    const onSecs = sections.filter((s) => !s.isOff).length;
+    if (sumEl) {
+      const offTot = (totalMeta - onMeta) + (sections.length - onSecs);
+      sumEl.textContent = offTot > 0
+        ? `(Đang bật ${onMeta + onSecs}/${totalMeta + sections.length} · đã tắt ${offTot} phần)`
+        : `(Đang bật đủ ${totalMeta + sections.length} phần)`;
+      sumEl.style.color = offTot > 0 ? '#b45309' : '#0369a1';
+    }
+
+    if (secBox) {
+      if (!sections.length) {
+        secBox.innerHTML = '<div style="font-size:.73rem;color:#64748b;padding:4px;">Chưa có nội dung văn bản để tách phần.</div>';
+      } else {
+        secBox.innerHTML = sections.map((s) => {
+          const lvlCls = s.level >= 2 ? ` lvl-${Math.min(4, s.level)}` : '';
+          const rowCls = s.isParentOff ? ' parent-off' : (s.isOff ? ' off' : '');
+          const renumBadge = (!s.isOff && s.changedNum)
+            ? `<span class="vb-renum-tag" title="Tự động nhảy số liên tiếp">${esc(s.head.prefix + s.origNum)} → ${esc(s.head.prefix + s.newNum)}</span>`
+            : '';
+          const dispTitle = (!s.isOff && s.head && autoRenum)
+            ? `${s.head.prefix}${s.newNum}${s.head.sep}${s.head.rest}`
+            : s.label;
+          return `<div class="vb-sec-row${lvlCls}${rowCls}">
+            <button type="button" class="vb-sw-btn ${s.isOff ? 'off' : 'on'}" data-sidx="${s.idx}" ${s.isParentOff ? 'disabled title="Đang ẩn theo mục cha"' : ''}>${s.isParentOff ? 'Ẩn' : (s.isOff ? 'TẮT' : 'BẬT')}</button>
+            ${renumBadge}
+            <span class="vb-sec-txt" title="${esc(dispTitle)}">${esc(dispTitle)}</span>
+          </div>`;
+        }).join('');
+      }
+    }
+  }
+
+  function updateTplSectionsPreview() {
+    const el = $('vbTplSecPreview');
+    if (!el) return;
+    const secs = parseBodySections($('vbTplNoiDung')?.value || '');
+    if (!secs.length) {
+      el.innerHTML = '📑 Nhập nội dung mẫu (có thể đánh số <code>I., II., 1., 2., 1.1., Điều 1., a)...</code>) — hệ thống sẽ tự tạo nút tắt/bật và tự nhảy số cho tất cả các phần khi soạn.';
+      return;
+    }
+    const chips = secs.map((s) => `<span style="display:inline-block;background:#fff;border:1px solid #99f6e4;border-radius:6px;padding:1px 6px;margin:2px 3px 0 0;font-weight:700;">${esc(s.label.slice(0, 34))}${s.label.length > 34 ? '…' : ''}</span>`).join('');
+    el.innerHTML = `📑 <b>Phát hiện ${secs.length} phần tắt/bật</b> (có đánh số sẽ tự động nhảy số liên tiếp khi tắt bớt):<div style="margin-top:2px;">${chips}</div>`;
+  }
   let canEditVb = true;
   let isAdminVb = false;
   let myUserVb = '';
@@ -26753,6 +27143,9 @@ try {
     if (!keepId) {
       $('vbDocId').value = '';
       $('vbEditModeTag').textContent = tpl ? ('Đang soạn từ mẫu: ' + tpl.ten) : 'Văn bản mới';
+      hiddenMetaParts = {};
+      hiddenSecParts = {};
+      autoRenumberOn = true;
     }
     varValues = {};
     if (!tpl) {
@@ -26790,6 +27183,11 @@ try {
       chuc_danh_ky: ($('vbDocChucDanhKy')?.value || '').trim(),
       nguoi_ky: ($('vbDocNguoiKy')?.value || '').trim(),
       vars: Object.assign({}, varValues),
+      part_toggles: {
+        hiddenMeta: Object.assign({}, hiddenMetaParts),
+        hiddenSecs: Object.assign({}, hiddenSecParts),
+        autoRenumber: !!autoRenumberOn,
+      },
       org_parent: org.orgParent,
       org_unit: org.orgUnit,
       org_place: org.orgPlace,
@@ -26826,7 +27224,7 @@ try {
         }
         continue;
       }
-      const isHeading = /^(?:[IVXLC]+\.\s+\S|Điều\s+\d+\.)/.test(tr);
+      const isHeading = /^(?:[IVXLC]+\.\s+\S|Phần\s+(?:[IVXLC]+|\d+)[.:)\-–\s]|Điều\s+\d+[.:)\-–\s]|Mục\s+\d+[.:)\-–\s])/.test(tr);
       const isBullet = /^[-•+]\s+/.test(tr);
       if (isHeading) {
         out.push(`<p style="font-weight:bold;text-indent:0;margin-top:8px;margin-bottom:4px;">${esc(tr)}</p>`);
@@ -26840,7 +27238,25 @@ try {
     return out.join('\n');
   }
 
+  function getEffectiveDocBody(doc) {
+    const pt = (doc && doc.part_toggles && typeof doc.part_toggles === 'object') ? doc.part_toggles : {};
+    const hs = (pt.hiddenSecs && typeof pt.hiddenSecs === 'object') ? pt.hiddenSecs : {};
+    const autoR = pt.autoRenumber !== false;
+    return computeSectionsState(doc.noi_dung || '', hs, autoR).compiledBody;
+  }
+
   function buildDocInnerHtml(doc) {
+    const pt = (doc && doc.part_toggles && typeof doc.part_toggles === 'object') ? doc.part_toggles : {};
+    const hm = (pt.hiddenMeta && typeof pt.hiddenMeta === 'object') ? pt.hiddenMeta : {};
+    const showQH = !hm.quoc_hieu;
+    const showSo = !hm.so_vb;
+    const showNgay = !hm.ngay_vb;
+    const showTieuDe = !hm.tieu_de;
+    const showTrichYeu = !hm.trich_yeu;
+    const showKinhGui = !hm.kinh_gui;
+    const showNoiNhan = !hm.noi_nhan;
+    const showChuKy = !hm.chu_ky;
+
     const org = {
       orgParent: doc.org_parent || getOrgMeta().orgParent,
       orgUnit: doc.org_unit || getOrgMeta().orgUnit,
@@ -26854,29 +27270,38 @@ try {
       <div style="width:155px;border-bottom:1px solid #000;margin:2px auto 6px;"></div>`;
 
     let headerHtml = '';
-    if (doc.the_thuc === 'don_gian') {
-      headerHtml = `<div style="text-align:center;margin-bottom:10px;">${qhHtml}</div>`;
-    } else {
+    if (showQH) {
+      if (doc.the_thuc === 'don_gian') {
+        headerHtml = `<div style="text-align:center;margin-bottom:10px;">${qhHtml}</div>`;
+      } else {
+        headerHtml = `<table class="vb-nd-hdr"><tr>
+          <td style="width:43%;">
+            <div style="font-size:12pt;line-height:1.25;">${esc(org.orgParent).toUpperCase()}</div>
+            <div style="font-weight:bold;font-size:12pt;line-height:1.25;">${esc(org.orgUnit).toUpperCase()}</div>
+            <div style="width:90px;border-bottom:1px solid #000;margin:3px auto 6px;"></div>
+            ${showSo ? `<div style="font-size:12pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}
+          </td>
+          <td style="width:57%;">
+            ${qhHtml}
+            ${showNgay ? `<div style="font-style:italic;font-size:12.5pt;margin-top:4px;">${dateLine}</div>` : ''}
+          </td>
+        </tr></table>`;
+      }
+    } else if (doc.the_thuc !== 'don_gian' && (showSo || showNgay)) {
       headerHtml = `<table class="vb-nd-hdr"><tr>
-        <td style="width:43%;">
-          <div style="font-size:12pt;line-height:1.25;">${esc(org.orgParent).toUpperCase()}</div>
-          <div style="font-weight:bold;font-size:12pt;line-height:1.25;">${esc(org.orgUnit).toUpperCase()}</div>
-          <div style="width:90px;border-bottom:1px solid #000;margin:3px auto 6px;"></div>
-          <div style="font-size:12pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>
-        </td>
-        <td style="width:57%;">
-          ${qhHtml}
-          <div style="font-style:italic;font-size:12.5pt;margin-top:4px;">${dateLine}</div>
-        </td>
+        <td style="width:43%;">${showSo ? `<div style="font-size:12pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}</td>
+        <td style="width:57%;">${showNgay ? `<div style="font-style:italic;font-size:12.5pt;">${dateLine}</div>` : ''}</td>
       </tr></table>`;
     }
 
-    const titleHtml = `<div style="text-align:center;margin:10px 0 8px;">
-      <div style="font-weight:bold;font-size:14pt;text-transform:uppercase;">${esc(doc.tieu_de || 'VĂN BẢN')}</div>
-      ${doc.trich_yeu ? `<div style="font-weight:bold;font-size:13pt;margin-top:3px;">${esc(doc.trich_yeu)}</div><div style="width:140px;border-bottom:1px solid #000;margin:4px auto 0;"></div>` : ''}
-    </div>`;
+    const titleHtml = (showTieuDe || (showTrichYeu && doc.trich_yeu))
+      ? `<div style="text-align:center;margin:10px 0 8px;">
+          ${showTieuDe ? `<div style="font-weight:bold;font-size:14pt;text-transform:uppercase;">${esc(doc.tieu_de || 'VĂN BẢN')}</div>` : ''}
+          ${(showTrichYeu && doc.trich_yeu) ? `<div style="font-weight:bold;font-size:13pt;margin-top:3px;">${esc(doc.trich_yeu)}</div><div style="width:140px;border-bottom:1px solid #000;margin:4px auto 0;"></div>` : ''}
+        </div>`
+      : '';
 
-    const kgLines = String(doc.kinh_gui || '').split('\n').map((s) => s.trim()).filter(Boolean);
+    const kgLines = showKinhGui ? String(doc.kinh_gui || '').split('\n').map((s) => s.trim()).filter(Boolean) : [];
     let kgHtml = '';
     if (kgLines.length === 1) {
       kgHtml = `<p style="text-align:center;margin:8px 0 10px;text-indent:0;">Kính gửi: ${esc(kgLines[0])}</p>`;
@@ -26887,23 +27312,26 @@ try {
       </tr></table>`;
     }
 
-    const bodyHtml = bodyTextToNd30Html(doc.noi_dung || '');
+    const bodyHtml = bodyTextToNd30Html(getEffectiveDocBody(doc));
 
-    const nnLines = String(doc.noi_nhan || '').split('\n').map((s) => s.trim()).filter(Boolean);
+    const nnLines = showNoiNhan ? String(doc.noi_nhan || '').split('\n').map((s) => s.trim()).filter(Boolean) : [];
     const leftFoot = nnLines.length
       ? `<div style="font-weight:bold;font-style:italic;font-size:11.5pt;">Nơi nhận:</div>${nnLines.map((l) => `<div style="font-size:10.5pt;line-height:1.3;">${esc(l)}</div>`).join('')}`
       : '';
-    const rightDate = doc.the_thuc === 'don_gian' ? `<div style="font-style:italic;font-size:12.5pt;margin-bottom:4px;">${dateLine}</div>` : '';
-    const footHtml = `<table style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>
-      <td style="width:48%;vertical-align:top;text-align:left;">${leftFoot}</td>
-      <td style="width:52%;vertical-align:top;text-align:center;">
-        ${rightDate}
+    const rightDate = (doc.the_thuc === 'don_gian' && showNgay) ? `<div style="font-style:italic;font-size:12.5pt;margin-bottom:4px;">${dateLine}</div>` : '';
+    const rightFoot = showChuKy
+      ? `${rightDate}
         <div style="font-weight:bold;font-size:12.5pt;text-transform:uppercase;">${esc(doc.chuc_danh_ky || '')}</div>
         <div style="font-style:italic;font-size:11pt;margin-top:2px;">(Ký, ghi rõ họ tên)</div>
         <div style="height:68px;"></div>
-        ${doc.nguoi_ky ? `<div style="font-weight:bold;font-size:13pt;">${esc(doc.nguoi_ky)}</div>` : ''}
-      </td>
-    </tr></table>`;
+        ${doc.nguoi_ky ? `<div style="font-weight:bold;font-size:13pt;">${esc(doc.nguoi_ky)}</div>` : ''}`
+      : rightDate;
+    const footHtml = (leftFoot || rightFoot)
+      ? `<table style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>
+          <td style="width:48%;vertical-align:top;text-align:left;">${leftFoot}</td>
+          <td style="width:52%;vertical-align:top;text-align:center;">${rightFoot}</td>
+        </tr></table>`
+      : '';
 
     return headerHtml + titleHtml + kgHtml + bodyHtml + footHtml;
   }
@@ -26928,6 +27356,7 @@ try {
   }
 
   function renderPreviewA4() {
+    renderPartTogglesUi();
     const box = $('vbPreviewA4');
     if (!box) return;
     box.innerHTML = buildDocInnerHtml(collectComposeDoc());
@@ -26962,6 +27391,8 @@ try {
 
   function exportExcelDoc(doc) {
     if (typeof XLSX === 'undefined') { say('⚠️ Chưa tải được thư viện Excel (XLSX).', true); return; }
+    const pt = (doc && doc.part_toggles && typeof doc.part_toggles === 'object') ? doc.part_toggles : {};
+    const hm = (pt.hiddenMeta && typeof pt.hiddenMeta === 'object') ? pt.hiddenMeta : {};
     const org = {
       orgParent: doc.org_parent || getOrgMeta().orgParent,
       orgUnit: doc.org_unit || getOrgMeta().orgUnit,
@@ -26970,24 +27401,28 @@ try {
     const iso = /^\d{4}-\d{2}-\d{2}$/.test(String(doc.ngay_vb || '')) ? doc.ngay_vb : todayStr();
     const [yy, mm, dd] = iso.split('-');
     const aoa = [];
-    if (doc.the_thuc !== 'don_gian') {
-      aoa.push([org.orgParent.toUpperCase(), '', '', 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM']);
-      aoa.push([org.orgUnit.toUpperCase(), '', '', 'Độc lập - Tự do - Hạnh phúc']);
-      aoa.push([doc.so_vb ? ('Số: ' + doc.so_vb) : '', '', '', `${org.orgPlace}, ngày ${dd} tháng ${mm} năm ${yy}`]);
-    } else {
-      aoa.push(['CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM']);
-      aoa.push(['Độc lập - Tự do - Hạnh phúc']);
+    if (!hm.quoc_hieu) {
+      if (doc.the_thuc !== 'don_gian') {
+        aoa.push([org.orgParent.toUpperCase(), '', '', 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM']);
+        aoa.push([org.orgUnit.toUpperCase(), '', '', 'Độc lập - Tự do - Hạnh phúc']);
+        if (!hm.so_vb || !hm.ngay_vb) {
+          aoa.push([(!hm.so_vb && doc.so_vb) ? ('Số: ' + doc.so_vb) : '', '', '', !hm.ngay_vb ? `${org.orgPlace}, ngày ${dd} tháng ${mm} năm ${yy}` : '']);
+        }
+      } else {
+        aoa.push(['CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM']);
+        aoa.push(['Độc lập - Tự do - Hạnh phúc']);
+      }
+      aoa.push([]);
     }
-    aoa.push([]);
-    aoa.push([(doc.tieu_de || 'VĂN BẢN').toUpperCase()]);
-    if (doc.trich_yeu) aoa.push([doc.trich_yeu]);
-    if (doc.kinh_gui) {
+    if (!hm.tieu_de) aoa.push([(doc.tieu_de || 'VĂN BẢN').toUpperCase()]);
+    if (!hm.trich_yeu && doc.trich_yeu) aoa.push([doc.trich_yeu]);
+    if (!hm.kinh_gui && doc.kinh_gui) {
       String(doc.kinh_gui).split('\n').map((s) => s.trim()).filter(Boolean).forEach((l, idx) => {
         aoa.push([idx === 0 ? ('Kính gửi: ' + l) : ('   ' + l)]);
       });
     }
     aoa.push([]);
-    const lines = String(doc.noi_dung || '').replace(/\r\n?/g, '\n').split('\n');
+    const lines = String(getEffectiveDocBody(doc) || '').replace(/\r\n?/g, '\n').split('\n');
     for (let i = 0; i < lines.length; i++) {
       const tr = lines[i].trim();
       if (!tr) { aoa.push([]); continue; }
@@ -27000,7 +27435,7 @@ try {
       }
     }
     aoa.push([]);
-    if (doc.chuc_danh_ky || doc.nguoi_ky) {
+    if (!hm.chu_ky && (doc.chuc_danh_ky || doc.nguoi_ky)) {
       aoa.push(['', '', '', (doc.chuc_danh_ky || '').toUpperCase()]);
       aoa.push(['', '', '', '(Ký, ghi rõ họ tên)']);
       aoa.push([]); aoa.push([]);
@@ -27079,6 +27514,7 @@ try {
     $('vbTplFormTitle').textContent = isEdit ? ('✏️ Đang sửa mẫu: ' + t.ten) : (isDuplicate ? '📋 Nhân bản thành mẫu mới' : '➕ Thêm mẫu văn bản mới');
     $('vbBtnTplDel').style.display = (isEdit && canEditVb) ? '' : 'none';
     renderTemplateManagerList();
+    updateTplSectionsPreview();
   }
 
   function insertAtCursor(el, snippet) {
@@ -27147,6 +27583,7 @@ try {
       chuc_danh_ky: dt.chuc_danh_ky || '',
       nguoi_ky: dt.nguoi_ky || '',
       vars: dt.vars || {},
+      part_toggles: (dt.part_toggles && typeof dt.part_toggles === 'object') ? dt.part_toggles : { hiddenMeta: {}, hiddenSecs: {}, autoRenumber: true },
       ten_mau: dt.ten_mau || '',
     };
   }
@@ -27169,6 +27606,10 @@ try {
     $('vbDocChucDanhKy').value = d.chuc_danh_ky;
     $('vbDocNguoiKy').value = d.nguoi_ky;
     varValues = Object.assign({}, d.vars || {});
+    const pt = (d.part_toggles && typeof d.part_toggles === 'object') ? d.part_toggles : {};
+    hiddenMetaParts = Object.assign({}, pt.hiddenMeta || {});
+    hiddenSecParts = Object.assign({}, pt.hiddenSecs || {});
+    autoRenumberOn = pt.autoRenumber !== false;
     renderVarsForm(activeTpl);
     renderPreviewA4();
     switchVbTab('compose');
@@ -27260,7 +27701,7 @@ try {
   });
   $('vbBtnFillVarsNow')?.addEventListener('click', () => { applyVarsToComposeFields(); say('✅ Đã áp các biến vào nội dung văn bản.', false); });
   $('vbBtnResetBlank')?.addEventListener('click', () => {
-    activeTpl = null; varValues = {};
+    activeTpl = null; varValues = {}; hiddenMetaParts = {}; hiddenSecParts = {}; autoRenumberOn = true;
     if ($('vbPickTpl')) $('vbPickTpl').value = '';
     $('vbDocId').value = '';
     $('vbEditModeTag').textContent = 'Soạn văn bản trống mới';
@@ -27855,6 +28296,43 @@ try {
       say('✅ ' + r.message, false);
     } else say('⚠️ ' + ((r && r.message) || 'Không xóa được mẫu.'), true);
   });
+
+  // ---- Sự kiện tắt / bật từng phần & tự động nhảy số ----
+  $('vbMetaToggles')?.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-mkey]');
+    if (!b) return;
+    const k = b.dataset.mkey;
+    if (hiddenMetaParts[k]) delete hiddenMetaParts[k];
+    else hiddenMetaParts[k] = true;
+    renderPreviewA4();
+  });
+  $('vbSecToggles')?.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-sidx]');
+    if (!b || b.disabled) return;
+    const k = String(b.dataset.sidx);
+    if (hiddenSecParts[k]) delete hiddenSecParts[k];
+    else hiddenSecParts[k] = true;
+    renderPreviewA4();
+  });
+  $('vbAutoRenumber')?.addEventListener('change', function () {
+    autoRenumberOn = !!this.checked;
+    renderPreviewA4();
+  });
+  $('vbBtnEnableAllParts')?.addEventListener('click', () => {
+    hiddenMetaParts = {};
+    hiddenSecParts = {};
+    renderPreviewA4();
+    say('✅ Đã bật lại toàn bộ các phần của văn bản.', false);
+  });
+  $('vbBtnBakeToggles')?.addEventListener('click', () => {
+    const curTxt = $('vbDocNoiDung')?.value || '';
+    const { compiledBody } = computeSectionsState(curTxt, hiddenSecParts, autoRenumberOn);
+    $('vbDocNoiDung').value = compiledBody;
+    hiddenSecParts = {};
+    renderPreviewA4();
+    say('✅ Đã áp nội dung đã chọn và số thứ tự liên tiếp mới vào ô soạn thảo.', false);
+  });
+  $('vbTplNoiDung')?.addEventListener('input', updateTplSectionsPreview);
 
   // Tab 3: Văn bản đã soạn
   $('vbArchSearch')?.addEventListener('input', renderArchiveList);
