@@ -3652,6 +3652,20 @@ async function applyQuyen() {
     applyUiFeatures(uiFeaturesKhoa);
     applyToolsBarOrder();
     renderPinnedToolsBar();
+    // Đồng bộ lại trạng thái khóa lưới chấm công & tự động điền lịch trực khi my_perms trả về sau init()
+    if (typeof loadedDay !== 'undefined' && loadedDay && Array.isArray(currentData) && currentData.length) {
+        const _canCC = hasPerm('cham_cong'), _canGB = hasPerm('giao_ban');
+        document.querySelectorAll('.nv-select').forEach(s => { s.disabled = isLocked || monthLockedNow || !_canCC; });
+        if (typeof btnSaveBottom !== 'undefined' && btnSaveBottom) {
+            btnSaveBottom.disabled = monthLockedNow;
+            btnSaveBottom.textContent = monthLockedNow ? '🔒 Tháng đã chốt' : (!isLoggedIn() ? '👤 Đăng nhập để chấm công' : (!_canCC && _canGB ? (isLocked ? '✏️ Sửa giao ban' : '📋 Gửi giao ban') : (isLocked ? '✏️ Bấm để sửa' : 'Gửi báo công')));
+        }
+        if (typeof syncBulkBar === 'function') syncBulkBar();
+        if (typeof gbApplyLock === 'function') gbApplyLock();
+        if (_canCC && !monthLockedNow && typeof applyTrucSchedule === 'function') {
+            applyTrucSchedule(loadedDay);
+        }
+    }
 }
 setTimeout(applyQuyen, 0);
 
@@ -5254,7 +5268,13 @@ function updateWorkCount() {
 
 function processDayData(data, sheetName, sheetGid, isLocked24h, lockInfo) {
     monthLockedNow = !!(lockInfo && lockInfo.locked); monthLockInfoNow = lockInfo || null;
-    currentData = data || []; isLocked = monthLockedNow || !isLoggedIn() || currentData.some(r => r.kyhieu && String(r.kyhieu).trim() !== '');
+    currentData = data || [];
+    const _actRows = currentData.filter(r => r && !r.ck);
+    const _mkRows = _actRows.filter(r => String(r.kyhieu || '').trim() !== '');
+    const _hasDutyMk = _mkRows.some(r => isDutySym(r.kyhieu));
+    // Chỉ khóa sẵn khi ngày đã có ít nhất 1 ca trực hoặc đã chấm >= 50% quân số (tránh việc 1-2 đơn phép duyệt trước hoặc vài người quét QR làm khóa bảng & chặn tự điền lịch trực)
+    const _daySubmitted = _mkRows.length > 0 && (_hasDutyMk || _mkRows.length >= Math.max(1, Math.ceil(_actRows.length * 0.5)));
+    isLocked = monthLockedNow || !isLoggedIn() || _daySubmitted;
     isLocked24hStatus = isLocked24h;
     
     sheetInfo.innerHTML = `<span class="sheet-tag"> ${esc(sheetName||'')}</span>&nbsp;${currentData.filter(r => !r.ck).length} nhân sự${roleCountHtml(currentData.filter(r => !r.ck))}${currentData.some(r => r.ck) ? `<span class="sheet-tag" style="background:#fee2e2;color:#b91c1c;margin-left:6px" title="Nhân viên đã chuyển khoa (không tính vào số nhân sự)">🔁 ${currentData.filter(r => r.ck).length} chuyển khoa</span>` : ''}<span id="workCount"></span>${monthLockedNow ? `<span class="sheet-tag" style="background:#fee2e2;color:#b91c1c;margin-left:6px" title="${escAttr((lockInfo.by ? 'Chốt bởi ' + lockInfo.by : '') + (lockInfo.at ? ' lúc ' + lockInfo.at : ''))}">🔒 Tháng đã chốt</span>` : ''}`;
@@ -6240,7 +6260,17 @@ function renderGrid() {
 // ================= TỰ ĐỘNG ĐIỀN CHẤM CÔNG THEO LỊCH TRỰC + BÁO ĐỔI TRỰC =================
 const trucNorm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
 const trucShort = n => { const p = String(n || '').trim().split(/\s+/); const l = p[p.length - 1] || ''; return l.charAt(0).toUpperCase() + l.slice(1).toLowerCase(); };
-function trucCodeOf(ma) { const u = String(ma || '').trim().toUpperCase(); return Object.keys(KY_HIEU).find(k => k.toUpperCase() === u) || ''; }   // ký hiệu lịch -> ký hiệu có trong bảng KyHieu
+function trucCodeOf(ma) {
+    const u = String(ma || '').normalize('NFC').trim().toUpperCase();
+    if (!u) return '';
+    const keys = Object.keys(KY_HIEU);
+    const exact = keys.find(k => String(k || '').normalize('NFC').trim().toUpperCase() === u);
+    if (exact) return exact;
+    if (u === 'TĐ' || u === 'TD') {
+        return keys.find(k => { const ku = trucNorm(k); return ku === 'td'; }) || '';
+    }
+    return '';
+}   // ký hiệu lịch -> ký hiệu có trong bảng KyHieu (chuẩn hóa NFC & hỗ trợ TĐ/TD)
 function dtLoai(S, F, ten) {   // S = ký hiệu theo lịch ('' = không có trong lịch), F = ký hiệu đang chấm
     F = String(F || '').trim(); S = String(S || '').trim();
     if (!F) return '';
@@ -6524,7 +6554,7 @@ function refreshDoiTruc() {
         trucBar('', '');
     }
 }
-async function applyTrucSchedule(day) {
+async function applyTrucSchedule(day, forceFill) {
     const seq = ++trucSeq;
     let res = null, ok = false;
     for (let i = 0; i < 2 && !ok; i++) {   // lỗi thì thử lại 1 lần
@@ -6534,7 +6564,7 @@ async function applyTrucSchedule(day) {
     }
     if (!ok) {   // vẫn chấm tay được, nhưng phải báo để biết là CHƯA tự điền
         trucBar(`⚠️ Chưa tải được lịch trực nên chưa tự điền${res && res.message ? ' (' + esc(res.message) + ')' : ''}. <button type="button" id="btnTrucRetry">🔄 Thử lại</button>`, 'warn');
-        document.getElementById('btnTrucRetry').onclick = () => applyTrucSchedule(day);
+        document.getElementById('btnTrucRetry').onclick = () => applyTrucSchedule(day, !!forceFill);
         return;
     }
     if (Array.isArray(res.trucRiengNames)) setTrucRiengFromServer(res.trucRiengNames, res.trucRiengNotes || {});
@@ -6549,9 +6579,34 @@ async function applyTrucSchedule(day) {
     const selects = [...gridCC.querySelectorAll('.nv-select')];
     const names = new Set(selects.map(s => trucNorm(s.dataset.ten))); currentData.forEach(r => { if (r.ck) names.add(trucNorm(r.ten)); });
     let nT = 0; const otherByCode = {}; const badSyms = [];
-    const canFill = !isLocked && !monthLockedNow && !currentData.some(r => String(r.kyhieu || '').trim() !== '');   // chỉ điền sẵn cho ngày CHƯA chấm
-    if (canFill) {
-        selects.forEach(s => {   // gỡ giá trị tự điền của lịch cũ (ô đã sửa tay thì giữ nguyên)
+
+    const canEditCC = isLoggedIn() && !monthLockedNow && hasPerm('cham_cong');
+    const preMarked = currentData.filter(r => r && !r.ck && String(r.kyhieu || '').trim() !== '');
+    const hasAnyMarkedDuty = preMarked.some(r => isDutySym(r.kyhieu));
+    const hasEmptyScheduled = selects.some(s => {
+        const rawMa = map[trucNorm(s.dataset.ten)];
+        return !!(rawMa && trucCodeOf(rawMa) && !s.value);
+    });
+
+    // Tự động điền khi:
+    //  1) Người dùng bấm nút "📅 Điền theo lịch trực" (forceFill = true), HOẶC
+    //  2) Ngày chưa chấm ai, HOẶC
+    //  3) Ngày mới chỉ có ô phép đã duyệt / vài người tự quét QR (chưa có ai chấm ca trực nào) và còn ô lịch trực đang trống
+    const shouldAutoFill = canEditCC && (
+        !!forceFill ||
+        (!isLocked && (!preMarked.length || !hasAnyMarkedDuty)) ||
+        (!hasAnyMarkedDuty && hasEmptyScheduled)
+    );
+
+    if (shouldAutoFill) {
+        if (isLocked) {
+            isLocked = false;
+            selects.forEach(s => { s.disabled = false; });
+            if (typeof syncBulkBar === 'function') syncBulkBar();
+            if (typeof gbApplyLock === 'function') gbApplyLock();
+            if (typeof btnSaveBottom !== 'undefined' && btnSaveBottom) btnSaveBottom.textContent = 'Gửi báo công';
+        }
+        selects.forEach(s => {   // gỡ giá trị tự điền của lịch cũ (ô đã lưu D1 hoặc sửa tay thì giữ nguyên)
             const t = s.dataset.ten;
             if (autoFilled[t] && s.value === autoFilled[t]) { delete autoFilled[t]; setSelectValue(s, ''); }
         });
@@ -6559,13 +6614,20 @@ async function applyTrucSchedule(day) {
             const rawMa = map[trucNorm(s.dataset.ten)]; if (!rawMa) return;
             const code = trucCodeOf(rawMa);
             if (!code) { badSyms.push(`${rawMa} (${trucShort(s.dataset.ten)})`); return; }
-            if (s.value) return;
+            if (s.value) return;   // tuyệt đối không ghi đè ô đã có sẵn (phép duyệt / QR / sửa tay)
             autoFilled[s.dataset.ten] = code; setSelectValue(s, code);
             const cu = code.toUpperCase();
             if (cu === 'T' || isDutySym(code)) nT++;
             else otherByCode[code] = (otherByCode[code] || 0) + 1;
         });
     }
+
+    // Đếm số người có tên trong lịch trực nhưng hiện vẫn đang để trống trên lưới (để hiện nút điền 1 chạm)
+    const remainingEmptySched = selects.filter(s => {
+        const rawMa = map[trucNorm(s.dataset.ten)];
+        return !!(rawMa && trucCodeOf(rawMa) && !s.value);
+    }).length;
+
     const miss = res.list.filter(x => !names.has(trucNorm(x.ten)));
     if (res.dpApply && typeof res.dpApply === 'object') {
         window.__dpApply = { bs: !!res.dpApply.bs, dd: !!res.dpApply.dd, hl: !!res.dpApply.hl };
@@ -6589,15 +6651,20 @@ async function applyTrucSchedule(day) {
         html += `<div style="margin-bottom:3px; color:#1d4ed8; font-weight:700;">🔄 Đổi trực đã duyệt hôm nay: ${swLines.join(' ; ')}</div>`;
     }
     const otherCodes = Object.keys(otherByCode);
-    if (canFill && (nT || otherCodes.length)) {
+    const fillBtnHtml = (canEditCC && remainingEmptySched > 0)
+        ? ` <button type="button" id="btnTrucFillNow" onclick="applyTrucSchedule('${escAttr(day)}', true)" style="margin-left:6px; padding:2px 9px; border:1px solid #0284c7; background:#0284c7; color:#fff; border-radius:6px; font-size:.73rem; font-weight:800; cursor:pointer;">📅 Điền theo lịch trực (${remainingEmptySched})</button>`
+        : '';
+    if (shouldAutoFill && (nT || otherCodes.length)) {
         const parts = [];
         if (nT) parts.push(`<b>${nT}</b> người trực${holDutyCode ? ' (<b>' + esc(holDutyCode) + '</b>)' : ''}`);
         otherCodes.forEach(k => parts.push(`<b>${otherByCode[k]}</b> người <b>${esc(k)}</b>${KY_HIEU[k]?.label ? ' (' + esc(KY_HIEU[k].label) + ')' : ''}`));
-        html += `📅 Đã tự điền theo lịch: ${parts.join(', ')}. Có thể sửa trước khi gửi — chỗ nào khác lịch sẽ báo <b>🔄 Đổi trực / Khác lịch</b>.`;
+        const keptNote = preMarked.length ? ` (giữ nguyên ${preMarked.length} ô đã chấm trước)` : '';
+        html += `📅 Đã tự điền theo lịch: ${parts.join(', ')}${keptNote}. Có thể sửa trước khi gửi — chỗ nào khác lịch sẽ báo <b>🔄 Đổi trực / Khác lịch</b>.${fillBtnHtml}`;
+    } else if (res.list.length) {
+        html += `📅 So với lịch trực: ${res.list.length} người có tên trong lịch ngày này.${fillBtnHtml}`;
     }
-    else if (res.list.length && !canFill) html += `📅 So với lịch trực: ${res.list.length} người có tên trong lịch ngày này.`;
     if (res.nghi) html += `<div style="margin-top:2px;">ℹ️ ${esc(res.lyDo)}: chỉ tự điền người trực, không điền ký hiệu nào khác.</div>`;
-    if (badSyms.length) html += `<div style="color:#b45309; margin-top:2px;">⚠️ Mã chưa có trong sheet KyHieu nên không tự điền được: ${esc(badSyms.join(', '))} — hãy thêm mã này vào sheet KyHieu.</div>`;
+    if (badSyms.length) html += `<div style="color:#b45309; margin-top:2px;">⚠️ Mã chưa có trong danh mục Ký hiệu nên không tự điền được: ${esc(badSyms.join(', '))} — hãy thêm mã này trong Admin → Danh mục.</div>`;
     if (miss.length) html += `<div style="color:#b45309; margin-top:2px;">⚠️ ${miss.length} người trong lịch chưa khớp tên với bảng công: ${esc(miss.map(x => x.ten).join(', '))}</div>`;
     if (res.warning) html += `<div style="color:#b45309; margin-top:2px;">ℹ️ ${esc(res.warning)}</div>`;
     trucSched.baseHtml = html;
@@ -6757,6 +6824,7 @@ btnSaveBottom?.addEventListener('click', async () => {
         if (canCC) document.querySelectorAll('.nv-select').forEach(s => s.disabled = false);
         syncBulkBar(); gbApplyLock();
         btnSaveBottom.textContent = (!canCC && canGB) ? '📋 Gửi giao ban' : 'Gửi báo công';
+        if (canCC && loadedDay && typeof applyTrucSchedule === 'function') applyTrucSchedule(loadedDay, false);
         setMsg(saveMessage, ' Đã mở khóa.', 'msg-success'); return;
     }
     if (!canCC && canGB) {
