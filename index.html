@@ -26703,10 +26703,9 @@ try {
             <select id="vbArchFilterNhom" style="border:1px solid #cbd5e1;border-radius:7px;padding:6px 8px;font-size:13px !important;background:#fff;">
               <option value="">Tất cả nhóm</option>
             </select>
-            <button type="button" id="vbBtnArchReload" class="vb-sbtn">🔄 Tải lại</button>
-            <button type="button" id="vbBtnArchSeedPresets" class="vb-sbtn blu" title="Nạp 5 văn bản có sẵn thẳng vào mục Văn bản đã soạn (không đưa vào mẫu)">📚 Nạp văn bản sẵn (5)</button>
+            <input type="file" id="vbArchImportFile" accept=".docx,.doc,.xlsx,.xls,.csv,.txt,.md,.html,.htm" multiple hidden><button type="button" id="vbBtnArchImport" class="vb-sbtn pri" title="Đưa 1 hoặc nhiều file văn bản đã soạn sẵn từ máy (Word / Excel / CSV / TXT / HTML) thẳng vào mục Văn bản đã soạn (KHÔNG đưa vào mẫu)">📥 Thêm văn bản từ file (Word/Excel)</button><button type="button" id="vbBtnArchReload" class="vb-sbtn">🔄 Tải lại</button>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:.73rem;color:#334155;background:#f0fdf4;border:1px solid #86efac;border-radius:7px;padding:5px 9px;"><label style="display:inline-flex;align-items:center;gap:5px;font-weight:800;color:#065f46;cursor:pointer;"><input type="checkbox" id="vbArchPrintExact" checked> 🖨️ In đúng định dạng gốc của từng file (Excel → Excel, Word → Word)</label><span style="color:#64748b;">|</span><span>Chuyển đổi:</span><button type="button" class="vb-sbtn" id="vbArchConvertWord">⇄ Sang Word (.doc)</button><button type="button" class="vb-sbtn" id="vbArchConvertExcel">⇄ Sang Excel (.xlsx)</button></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:.73rem;color:#334155;background:#f0fdf4;border:1px solid #86efac;border-radius:7px;padding:5px 9px;"><label style="display:inline-flex;align-items:center;gap:5px;font-weight:800;color:#065f46;cursor:pointer;"><input type="checkbox" id="vbArchPrintExact" checked> 🖨️ In đúng định dạng gốc (Excel → Excel, Word → Word)</label><span style="color:#64748b;">|</span><label style="display:inline-flex;align-items:center;gap:5px;font-weight:800;color:#1e3a8a;cursor:pointer;"><input type="checkbox" id="vbArchAutoNd30" checked> ⚖️ Tự chỉnh chuẩn NĐ 30 khi đưa file lên</label><span style="color:#64748b;">|</span><span>Chuyển đổi:</span><button type="button" class="vb-sbtn" id="vbArchConvertWord">⇄ Sang Word (.doc)</button><button type="button" class="vb-sbtn" id="vbArchConvertExcel">⇄ Sang Excel (.xlsx)</button></div>
           <div style="flex:1;min-height:0;overflow:auto;border:1px solid #cbd5e1;border-radius:8px;background:#fff;">
             <table class="vb-arch-tbl">
               <thead>
@@ -28764,10 +28763,75 @@ try {
     else ta.value = (ta.value.trim() ? ta.value.trim() + '\n\n' : '') + md;
     renderPreviewA4(); say('✅ Đã áp bảng vào văn bản.', false);
   });
-  $('vbBtnArchSeedPresets')?.addEventListener('click', async function () {
-    if (!canEditVb) return say('👁️ Tài khoản chỉ xem không được nạp văn bản.', true);
-    const old = this.textContent; this.disabled = true; this.textContent = '⏳ Đang nạp...';
-    try { const r = await apiFetch('POST', 'vb_soan_seed_presets', { user: loggedUser, token: loggedToken }); if (!r || !r.success) return say('⚠️ ' + ((r && r.message) || 'Lỗi nạp văn bản sẵn.'), true); await refreshAllVbData(true); say('✅ ' + r.message, false); } finally { this.disabled = false; this.textContent = old; }
+    async function handleImportArchiveFiles(fileList) {
+    if (!canEditVb) return say('👁️ Tài khoản chỉ xem không được thêm văn bản.', true);
+    const arr = [...(fileList || [])].filter(Boolean);
+    if (!arr.length) return;
+    const autoNd30 = !!$('vbArchAutoNd30')?.checked;
+    let okCnt = 0; const errs = [];
+    for (let i = 0; i < arr.length; i++) {
+      const f = arr[i];
+      say(`⏳ Đang đọc & lưu văn bản ${i + 1}/${arr.length}: "${f.name}"...`, false);
+      try {
+        const parsed = await parseUploadedTemplateFile(f);
+        const ext = String(f.name || '').split('.').pop().toLowerCase();
+        const sourceFmt = ['xlsx', 'xls', 'csv'].includes(ext) ? 'excel' : (ext === 'doc' ? 'doc' : 'word');
+        const org = getOrgMeta();
+        let tieuDe = parsed.tieu_de || f.name.replace(/\.[^.]+$/, '').toUpperCase();
+        let chucDanhKy = parsed.chuc_danh_ky || (parsed.the_thuc === 'don_gian' ? 'NGƯỜI LÀM ĐƠN' : 'PHỤ TRÁCH KHOA');
+        let noiDung = parsed.noi_dung || '';
+        let noiNhan = parsed.noi_nhan || '';
+        if (autoNd30) {
+          tieuDe = tieuDe.toLocaleUpperCase('vi-VN');
+          chucDanhKy = chucDanhKy.toLocaleUpperCase('vi-VN');
+          noiDung = normalizeTextNd30(noiDung);
+          noiNhan = normalizeTextNd30(noiNhan);
+        }
+        const docPayload = {
+          id: '',
+          mau_id: '',
+          ten_mau: '',
+          nhom: parsed.nhom || 'Khác',
+          the_thuc: parsed.the_thuc === 'don_gian' ? 'don_gian' : 'nd30',
+          so_vb: parsed.so_mau || '',
+          ngay_vb: todayStr(),
+          tieu_de: tieuDe,
+          trich_yeu: parsed.trich_yeu || '',
+          kinh_gui: parsed.kinh_gui || '',
+          noi_dung: noiDung,
+          noi_nhan: noiNhan,
+          chuc_danh_ky: chucDanhKy,
+          nguoi_ky: parsed.nguoi_ky || '',
+          vars: {},
+          part_toggles: { hiddenMeta: {}, hiddenSecs: {}, autoRenumber: true },
+          sig_cfg: buildSigCfgFromTemplate(Object.assign({}, parsed, { chuc_danh_ky: chucDanhKy }), todayStr()),
+          source_format: sourceFmt,
+          org_parent: org.orgParent,
+          org_unit: org.orgUnit,
+          org_place: org.orgPlace,
+        };
+        const r = await apiFetch('POST', 'vb_soan_save', { user: loggedUser, token: loggedToken, data: JSON.stringify(docPayload) });
+        if (r && r.success) okCnt++;
+        else errs.push(`${f.name}: ${(r && r.message) || 'lỗi lưu D1'}`);
+      } catch (e) {
+        errs.push(`${f.name}: ${e && e.message ? e.message : 'không đọc được'}`);
+      }
+    }
+    await refreshAllVbData(true);
+    if (errs.length) {
+      say(`⚠️ Đã lưu ${okCnt}/${arr.length} văn bản. Lỗi (${errs.length}): ${errs[0]}`, true);
+    } else {
+      say(`✅ Đã thêm ${okCnt} văn bản từ bên ngoài vào mục Văn bản đã soạn (không đưa vào mẫu)!`, false);
+    }
+  }
+  $('vbBtnArchImport')?.addEventListener('click', () => {
+    if (!canEditVb) return say('👁️ Tài khoản chỉ xem không được thêm văn bản.', true);
+    $('vbArchImportFile')?.click();
+  });
+  $('vbArchImportFile')?.addEventListener('change', function () {
+    const fl = this.files;
+    if (fl && fl.length) handleImportArchiveFiles(fl);
+    this.value = '';
   });
   $('vbArchConvertWord')?.addEventListener('click', () => { const d = savedDocs[0]; if (!d) return say('Chưa có văn bản.', true); exportWordDoc(docRecordToObj(d)); });
   $('vbArchConvertExcel')?.addEventListener('click', () => { const d = savedDocs[0]; if (!d) return say('Chưa có văn bản.', true); exportExcelDoc(docRecordToObj(d)); });
