@@ -3627,7 +3627,7 @@ async function applyQuyen() {
         window.myNhanVien = ''; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay'); localStorage.removeItem('admin_nv');
         checkLoginUI(true);
         const adm = document.getElementById('adminPanelModal'); if (adm) adm.style.display = 'none';
-        if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox();
+        if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg();
         setMsg(loadMessage, '⚠️ Phiên đăng nhập trước đã hết hạn. Vui lòng bấm "👤 Đăng nhập" để đăng nhập lại.', 'msg-error');
         return;
     }
@@ -3709,7 +3709,7 @@ document.getElementById('btnDoLogin')?.addEventListener('click', async function(
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); window.isRelayAcc = !!res.isRelay; if (window.isRelayAcc) localStorage.setItem('admin_relay', '1'); else localStorage.removeItem('admin_relay'); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
             checkLoginUI(); document.getElementById('loginModal').style.display = 'none';
             if (ngayInput.value) loadDay(ngayInput.value);
-            if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox();
+            if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg();
         } else { const _lm = document.getElementById('lgMsg'); _lm.style.color = '#dc2626'; _lm.textContent = res.message; }
     } catch(e) { document.getElementById('lgMsg').textContent = e.message; }
     finally { this.disabled = false; this.textContent = 'Đăng nhập'; }
@@ -3740,7 +3740,7 @@ document.getElementById('btnDoKey')?.addEventListener('click', async function() 
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); window.isRelayAcc = !!res.isRelay; if (window.isRelayAcc) localStorage.setItem('admin_relay', '1'); else localStorage.removeItem('admin_relay'); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
             checkLoginUI(); document.getElementById('keyModal').style.display = 'none';
             if (ngayInput.value) loadDay(ngayInput.value);
-            if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox();
+            if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg();
             alert('✅ ' + res.message);
         } else msg.textContent = res.message;
     } catch (e) { msg.textContent = e.message; }
@@ -3792,7 +3792,7 @@ document.getElementById('btnLogout')?.addEventListener('click', () => {
     window.myUiOrder = loadLocalUiOrder(''); applyToolsBarOrder(); renderPinnedToolsBar();
     checkLoginUI(); document.getElementById('adminPanelModal').style.display = 'none';
     if (ngayInput.value) loadDay(ngayInput.value);
-    if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox();
+    if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg();
 });
 
 // ---- Tab ngang của Bảng điều khiển ----
@@ -26168,6 +26168,7 @@ function Write-Log([string]$m) {
   try { Add-Content -Path (Join-Path $TargetDir "backup_log.txt") -Value $line -Encoding UTF8 -ErrorAction SilentlyContinue } catch {}
 }
 $mapped = $false
+$tmp = ""
 try {
   if ($TargetDir -like "\\\\*" -and $LanUser -ne "") {
     $p = $TargetDir.TrimEnd('\\') -split '\\\\'
@@ -26177,25 +26178,28 @@ try {
   $lb = @{ action = "login"; user = $User; pass = $Pass } | ConvertTo-Json -Compress
   $lr = Invoke-RestMethod -Uri $ApiUrl -Method Post -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($lb)) -TimeoutSec 60
   if (-not $lr.success -or -not $lr.token) { throw "Dang nhap that bai: $($lr.message)" }
-  $eb = @{ action = "db_export"; user = $lr.user; token = $lr.token; include_logs = $(if ($IncludeLogs) { "1" } else { "0" }) } | ConvertTo-Json -Compress
-  $rr = Invoke-WebRequest -Uri $ApiUrl -Method Post -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($eb)) -TimeoutSec 180 -UseBasicParsing
-  $jt = $rr.Content
-  $d = $jt | ConvertFrom-Json
-  if (-not $d.success -or -not $d.tables -or [int]$d.tableCount -le 0) { throw "Du lieu D1 khong hop le: $($d.message)" }
   $fn = "chamcong_d1_backup_$((Get-Date).ToString('yyyy-MM-dd_HHmm')).json"
   $fp = Join-Path $TargetDir $fn
-  [IO.File]::WriteAllText("$fp.tmp", $jt, (New-Object Text.UTF8Encoding($false)))
-  Move-Item -LiteralPath "$fp.tmp" -Destination $fp -Force
+  $tmp = "$fp.tmp"
+  $eb = @{ action = "db_export"; user = $lr.user; token = $lr.token; include_logs = $(if ($IncludeLogs) { "1" } else { "0" }) } | ConvertTo-Json -Compress
+  Invoke-WebRequest -Uri $ApiUrl -Method Post -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($eb)) -TimeoutSec 180 -UseBasicParsing -OutFile $tmp
+  $jt = [IO.File]::ReadAllText($tmp, (New-Object Text.UTF8Encoding($false)))
+  $d = $jt | ConvertFrom-Json
+  if (-not $d.success -or -not $d.tables -or [int]$d.tableCount -le 0) { throw "Du lieu D1 khong hop le: $($d.message)" }
+  Move-Item -LiteralPath $tmp -Destination $fp -Force
+  $tmp = ""
   $kb = [Math]::Round((Get-Item -LiteralPath $fp).Length / 1024, 1)
   $rm = 0
   if ($KeepCount -ge 3) {
     $old = Get-ChildItem -LiteralPath $TargetDir -Filter "chamcong_d1_backup_*.json" -File | Sort-Object LastWriteTime -Descending | Select-Object -Skip $KeepCount
     foreach ($f in $old) { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue; $rm++ }
   }
-  Write-Log "OK: $fn ($kb KB, $($d.tableCount) bang, $($d.totalRows) dong)" + $(if ($rm -gt 0) { " | Xoa $rm ban cu" } else { "" })
+  $ex = if ($rm -gt 0) { " | Xoa $rm ban cu" } else { "" }
+  Write-Log ("OK: $fn ($kb KB, $($d.tableCount) bang, $($d.totalRows) dong)$ex")
   exit 0
 } catch {
-  Write-Log "LOI: $($_.Exception.Message)"
+  if ($tmp -and (Test-Path -LiteralPath $tmp)) { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }
+  Write-Log ("LOI: " + $_.Exception.Message)
   exit 1
 } finally {
   if ($mapped -and $TargetDir -like "\\\\*") {
@@ -26211,7 +26215,7 @@ try {
 
   function buildSh(o) {
     const dir = o.targetDir.startsWith('/') ? o.targetDir : '/volume1/Backup/KhoaCapCuu';
-    return `#!/usr/bin/env bash\nset -euo pipefail\nAPI_URL='${shEsc(o.apiUrl)}'\nUSER_NAME='${shEsc(o.user)}'\nUSER_PASS='${shEsc(o.pass)}'\nTARGET_DIR='${shEsc(dir)}'\nKEEP_COUNT=${o.keepCount}\nINCLUDE_LOGS=${o.incLogs ? 1 : 0}\nmkdir -p "$TARGET_DIR"\nLOG="$TARGET_DIR/backup_log.txt"\nlog() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "$LOG"; }\nLJ=$(curl -fsS -X POST "$API_URL" -H 'Content-Type: application/json; charset=utf-8' --data "{\\"action\\":\\"login\\",\\"user\\":\\"$USER_NAME\\",\\"pass\\":\\"$USER_PASS\\"}")\nTK=$(printf '%s' "$LJ" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d.get("token","") if d.get("success") else "")')\nRU=$(printf '%s' "$LJ" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d.get("user","") if d.get("success") else "")')\n[ -n "$TK" ] || { log "LOI: Dang nhap that bai"; exit 1; }\nFN="chamcong_d1_backup_$(date '+%Y-%m-%d_%H%M').json"\nFP="$TARGET_DIR/$FN"\ncurl -fsS -X POST "$API_URL" -H 'Content-Type: application/json; charset=utf-8' --data "{\\"action\\":\\"db_export\\",\\"user\\":\\"$RU\\",\\"token\\":\\"$TK\\",\\"include_logs\\":\\"$INCLUDE_LOGS\\"}" -o "$FP.tmp"\nCHK=$(python3 - "$FP.tmp" -c 'import sys,json;d=json.load(open(sys.argv[1],encoding="utf-8"));assert d.get("success") and int(d.get("tableCount") or 0)>0;print(d.get("tableCount"),"bang,",d.get("totalRows"),"dong")')\nmv -f "$FP.tmp" "$FP"\nls -1t "$TARGET_DIR"/chamcong_d1_backup_*.json 2>/dev/null | tail -n +"$((KEEP_COUNT + 1))" | xargs -r rm -f --\nlog "OK: $FN ($CHK)"\n`;
+    return `#!/usr/bin/env bash\nset -euo pipefail\nAPI_URL='${shEsc(o.apiUrl)}'\nUSER_NAME='${shEsc(o.user)}'\nUSER_PASS='${shEsc(o.pass)}'\nTARGET_DIR='${shEsc(dir)}'\nKEEP_COUNT=${o.keepCount}\nINCLUDE_LOGS=${o.incLogs ? 1 : 0}\nmkdir -p "$TARGET_DIR"\nLOG="$TARGET_DIR/backup_log.txt"\nlog() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "$LOG"; }\nLB=$(U="$USER_NAME" P="$USER_PASS" python3 -c 'import os,json;print(json.dumps({"action":"login","user":os.environ["U"],"pass":os.environ["P"]}))')\nLJ=$(curl -fsS -X POST "$API_URL" -H 'Content-Type: application/json; charset=utf-8' --data "$LB")\nTK=$(printf '%s' "$LJ" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d.get("token","") if d.get("success") else "")')\nRU=$(printf '%s' "$LJ" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d.get("user","") if d.get("success") else "")')\n[ -n "$TK" ] || { log "LOI: Dang nhap that bai"; exit 1; }\nFN="chamcong_d1_backup_$(date '+%Y-%m-%d_%H%M').json"\nFP="$TARGET_DIR/$FN"\nEB=$(U="$RU" T="$TK" L="$INCLUDE_LOGS" python3 -c 'import os,json;print(json.dumps({"action":"db_export","user":os.environ["U"],"token":os.environ["T"],"include_logs":os.environ["L"]}))')\ncurl -fsS -X POST "$API_URL" -H 'Content-Type: application/json; charset=utf-8' --data "$EB" -o "$FP.tmp"\nCHK=$(python3 -c 'import sys,json;d=json.load(open(sys.argv[1],encoding="utf-8"));assert d.get("success") and int(d.get("tableCount") or 0)>0;print(d.get("tableCount"),"bang,",d.get("totalRows"),"dong")' "$FP.tmp") || { rm -f "$FP.tmp"; log "LOI: File sao luu khong hop le"; exit 1; }\nmv -f "$FP.tmp" "$FP"\nls -1t "$TARGET_DIR"/chamcong_d1_backup_*.json 2>/dev/null | tail -n +"$((KEEP_COUNT + 1))" | xargs -r rm -f --\nlog "OK: $FN ($CHK)"\n`;
   }
 
   $('btnLbOpenLanScript')?.addEventListener('click', () => {
