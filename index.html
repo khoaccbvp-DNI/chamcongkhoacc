@@ -277,6 +277,8 @@
         .nv-du { font-size:.85rem; font-weight:800; color:#16a34a; white-space:nowrap; }
         .nv-du.neg { color:#dc2626; }
         .nv-du.zero { color:#ca8a04; }
+        .nv-self-at { font-size:.63rem; font-weight:800; color:#0f766e; background:#f0fdfa; border:1px solid #99f6e4; border-radius:6px; padding:1px 6px; margin-top:2px; display:inline-flex; align-items:center; gap:3px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .nv-self-at.qr { color:#1d4ed8; background:#eff6ff; border-color:#bfdbfe; }
         .nv-stt { font-size:.62rem; color:var(--muted); font-weight:700; padding-left:4px; white-space:nowrap; flex-shrink:0; }
         .nv-truc { flex:1 1 auto; min-width:0; padding:1px 2px; text-align:center; font-size:.62rem; font-weight:700; color:#b45309; line-height:1.22; white-space:normal; cursor:pointer; border-radius:5px; transition:background .15s; }
         .nv-truc:hover { background:#f1f5f9; }
@@ -6239,6 +6241,7 @@ function renderGrid() {
               </div>
           </div>
           <div class="nv-ten">${esc(row.ten)}</div>
+          ${row.selfAt ? `<div class="nv-self-at${row.selfSrc === 'qr' ? ' qr' : ''}" title="${row.selfSrc === 'qr' ? 'Tự báo qua mã QR' : 'Tự báo công cá nhân'} lúc ${escAttr(row.selfAt)}">${row.selfSrc === 'qr' ? '📷 QR' : '✍️ Cá nhân'} · ${esc(row.selfAt)}</div>` : ''}
           <div class="select-wrap">
             <select class="nv-select" data-ten="${escAttr(row.ten)}" data-cd="${escAttr(row.chucdanh || '')}" ${isLocked ? 'disabled' : ''}>
               <option value=""${!kyhieu?' selected':''}>— Chưa chấm —</option>
@@ -26420,6 +26423,18 @@ try {
 .vb-renum-tag { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: .66rem; font-weight: 800; background: #dbeafe; color: #1d4ed8; white-space: nowrap; flex-shrink: 0; }
 .vb-sec-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: #0f172a; }
 .vb-tpl-sec-prev { font-size: .71rem; color: #0f766e; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 7px; padding: 5px 8px; line-height: 1.45; }
+.vb-xl-box { background: #f8fafc; border: 1.5px solid #86efac; border-radius: 9px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.vb-xl-bar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.vb-xl-scroll { overflow-x: auto; max-height: 260px; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; }
+.vb-xl-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.vb-xl-tbl th, .vb-xl-tbl td { border: 1px solid #cbd5e1; padding: 2px 3px; vertical-align: middle; }
+.vb-xl-tbl th { background: #ecfdf5; color: #065f46; font-weight: 800; position: sticky; top: 0; z-index: 1; }
+.vb-xl-tbl input { width: 100%; min-width: 72px; border: none !important; background: transparent !important; padding: 3px 5px !important; font-size: 12.5px !important; color: #0f172a; box-sizing: border-box; }
+.vb-xl-tbl input:focus { outline: 1.5px solid #0d9488; background: #fff !important; border-radius: 3px; }
+.vb-nd30-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 6px 9px; background: #eff6ff; border: 1px solid #93c5fd; border-radius: 8px; font-size: .74rem; color: #1e3a8a; font-weight: 700; }
+.vb-cat-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.vb-cat-pill { border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 999px; padding: 2px 9px; font-size: .7rem; font-weight: 800; cursor: pointer; }
+.vb-cat-pill.on { background: #0f766e; border-color: #0f766e; color: #fff; }
 @media (max-width: 900px) {
   .vb-compose-wrap, .vb-tpl-wrap { grid-template-columns: 1fr; overflow-y: auto; }
   .vb-col-scroll { overflow-y: visible; }
@@ -26484,6 +26499,23 @@ try {
                 </div>
               </div>
               <div id="vbVarsGrid" class="vb-grid2"></div>
+            </div>
+
+            <div class="vb-xl-box" id="vbExcelEditorCard">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                <span style="font-weight:800;font-size:.79rem;color:#065f46;">📊 Trình chỉnh sửa bảng Excel linh hoạt (như Word)</span>
+                <div class="vb-xl-bar">
+                  <button type="button" id="vbXlAddCol" class="vb-sbtn" title="Thêm cột mới vào bảng">➕ Cột</button>
+                  <button type="button" id="vbXlDelCol" class="vb-sbtn" title="Xóa cột cuối">➖ Cột</button>
+                  <button type="button" id="vbXlAddRow" class="vb-sbtn" title="Thêm dòng mới">➕ Dòng</button>
+                  <button type="button" id="vbXlLoadFromDoc" class="vb-sbtn" title="Đọc bảng | ... | đang có trong văn bản để chỉnh sửa">↻ Đọc từ văn bản</button>
+                  <button type="button" id="vbXlApplyToDoc" class="vb-sbtn pri" title="Áp bảng đã chỉnh vào văn bản &amp; xem trước A4">✓ Áp vào văn bản</button>
+                </div>
+              </div>
+              <div id="vbXlStatus" style="font-size:.7rem;color:#475569;">Chọn mẫu có bảng (hoặc bấm <b>➕ Cột / ➕ Dòng</b>) để thêm, xóa, đổi tên cột và nhập số liệu trực tiếp rồi bấm <b>✓ Áp vào văn bản</b>.</div>
+              <div class="vb-xl-scroll" id="vbXlScroll" style="display:none;">
+                <table class="vb-xl-tbl" id="vbXlTable"></table>
+              </div>
             </div>
 
             <div class="vb-tog-card" id="vbTogglePartsCard">
@@ -26573,13 +26605,17 @@ try {
       <div class="vb-pane" id="vbPaneTemplates">
         <div class="vb-tpl-wrap">
           <div class="vb-col-scroll">
-            <div class="vb-card" style="padding:8px;">
+            <div class="vb-card" style="padding:8px;gap:6px;">
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <input type="text" id="vbTplSearch" placeholder="🔍 Tìm mẫu văn bản..." style="flex:1;min-width:120px;border:1px solid #cbd5e1;border-radius:6px;padding:5px 8px;font-size:13px !important;">
+                <input type="text" id="vbTplSearch" placeholder="🔍 Tìm nhanh theo tên, tiêu đề, ký hiệu..." style="flex:1;min-width:120px;border:1px solid #cbd5e1;border-radius:6px;padding:5px 8px;font-size:13px !important;">
                 <select id="vbTplFilterNhom" style="border:1px solid #cbd5e1;border-radius:6px;padding:5px 7px;font-size:12.5px !important;background:#fff;">
                   <option value="">Tất cả nhóm</option>
                 </select>
-                <button type="button" id="vbBtnNewTplForm" class="vb-sbtn pri">➕ Mẫu mới</button>
+              </div>
+              <div class="vb-cat-pills" id="vbTplCatPills"></div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button type="button" id="vbBtnNewTplForm" class="vb-sbtn pri" style="flex:1;">➕ Tạo mẫu mới</button>
+                <button type="button" id="vbBtnSeedPresets" class="vb-sbtn blu" style="flex:1;" title="Nạp bổ sung bộ 12 mẫu hành chính &amp; bảng Excel có sẵn lên D1 (không ghi đè mẫu cũ)">📚 Nạp mẫu có sẵn (12)</button>
               </div>
             </div>
             <div id="vbTplListBox" style="display:flex;flex-direction:column;gap:7px;"></div>
@@ -26592,6 +26628,7 @@ try {
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
                   <input type="file" id="vbTplImportFile" accept=".docx,.doc,.xlsx,.xls,.csv,.txt,.md,.html,.htm" multiple hidden>
                   <button type="button" id="vbBtnTplImport" class="vb-sbtn blu" title="Chọn 1 hoặc nhiều file Word (.docx/.doc) hoặc Excel (.xlsx/.xls/.csv) để thêm mẫu">📥 Nhập Word / Excel</button>
+                  <button type="button" id="vbBtnTplNormalizeNd30" class="vb-sbtn" style="border-color:#0284c7;color:#0369a1;background:#eff6ff;" title="Tự động chỉnh nội dung đang nhập về đúng định dạng Nghị định 30/2020/NĐ-CP">⚖️ Chuẩn NĐ 30</button>
                   <button type="button" id="vbBtnTplSave" class="vb-sbtn pri">💾 Lưu mẫu lên D1</button>
                   <button type="button" id="vbBtnTplDel" class="vb-sbtn del" style="display:none;">🗑️ Xóa mẫu</button>
                 </div>
@@ -26599,6 +26636,13 @@ try {
               <div id="vbTplDropZone" class="vb-drop" title="Bấm chọn file hoặc kéo thả file Word/Excel vào đây">
                 📥 <b>Bấm chọn hoặc kéo thả file Word (<code>.docx</code>, <code>.doc</code>) / Excel (<code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>)</b> để tạo mẫu tự động<br>
                 <span style="font-size:.69rem;font-weight:600;color:#475569;">Tự giữ nguyên bảng biểu, tự tách Tiêu đề / Số ký hiệu / Kính gửi / Nơi nhận / Người ký chuẩn NĐ 30 · Chọn nhiều file cùng lúc để nhập hàng loạt!</span>
+              </div>
+              <div class="vb-nd30-bar">
+                <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                  <input type="checkbox" id="vbAutoFormatNd30" checked>
+                  <span>⚖️ Tự động chuẩn hóa định dạng <b>Nghị định 30/2020/NĐ-CP</b> khi nhập / lưu mẫu</span>
+                </label>
+                <span style="font-size:.69rem;color:#475569;font-weight:600;">(Tắt nếu muốn giữ nguyên bản gốc)</span>
               </div>
               <input type="hidden" id="vbTplId" value="">
               <div class="vb-grid3">
@@ -27335,6 +27379,7 @@ try {
     }
     renderVarsForm(tpl);
     applyVarsToComposeFields();
+    if (typeof loadXlFromDocText === 'function') loadXlFromDocText();
   }
 
   function collectComposeDoc() {
@@ -27742,6 +27787,7 @@ try {
       return true;
     });
     if ($('vbTplCount')) $('vbTplCount').textContent = String(templates.length);
+    if (typeof renderTplCatPills === 'function') renderTplCatPills();
     if (!list.length) {
       box.innerHTML = '<div style="text-align:center;padding:18px;color:#64748b;font-size:.8rem;">Chưa có mẫu văn bản phù hợp. Bấm <b>➕ Mẫu mới</b> để tạo!</div>';
       return;
@@ -28588,6 +28634,12 @@ try {
       nguoi_ky: ($('vbTplNguoiKy').value || '').trim(),
     };
     if (!payload.ten) return say('⚠️ Vui lòng nhập Tên mẫu văn bản.', true);
+    if ($('vbAutoFormatNd30')?.checked) {
+      payload.tieu_de = payload.tieu_de.toLocaleUpperCase('vi-VN');
+      payload.chuc_danh_ky = payload.chuc_danh_ky.toLocaleUpperCase('vi-VN');
+      payload.noi_dung = normalizeTextNd30(payload.noi_dung);
+      payload.noi_nhan = normalizeTextNd30(payload.noi_nhan);
+    }
     const old = this.textContent; this.disabled = true; this.textContent = '⏳ Đang lưu...';
     try {
       const r = await apiFetch('POST', 'vb_mau_save', { user: loggedUser, token: loggedToken, data: JSON.stringify(payload) });
@@ -28648,6 +28700,185 @@ try {
     say('✅ Đã áp nội dung đã chọn và số thứ tự liên tiếp mới vào ô soạn thảo.', false);
   });
   $('vbTplNoiDung')?.addEventListener('input', updateTplSectionsPreview);
+
+  // ---- 1) Tự động chuẩn hóa văn bản theo Nghị định 30/2020/NĐ-CP ----
+  function normalizeTextNd30(raw) {
+    let lines = String(raw || '').replace(/\r\n?/g, '\n').split('\n');
+    lines = lines.map((line) => {
+      const tr = line.trim();
+      if (!tr) return '';
+      if (tr.startsWith('|') && tr.endsWith('|')) return tr;
+      let s = tr.replace(/[ \t]{2,}/g, ' ');
+      s = s.replace(/Trân trọng cảm ơn!$/i, 'Trân trọng kính trình./.');
+      s = s.replace(/!$/, './.');
+      s = s.replace(/ngày\s+(\d{1,2})\s+tháng\s+(\d{1,2})\s+năm\s+(\d{4})/gi, (m, d, mo, y) => {
+        const dn = parseInt(d, 10), mn = parseInt(mo, 10);
+        const dd = dn < 10 ? '0' + dn : String(dn);
+        const mm = mn <= 2 ? '0' + mn : String(mn);
+        return `ngày ${dd} tháng ${mm} năm ${y}`;
+      });
+      if (/^[•*]\s+/.test(s)) s = '- ' + s.replace(/^[•*]\s+/, '');
+      return s;
+    });
+    const out = [];
+    lines.forEach((l) => {
+      if (l === '' && out.length && out[out.length - 1] === '') return;
+      out.push(l);
+    });
+    return out.join('\n').trim();
+  }
+
+  function applyNd30FormatToTplForm() {
+    if ($('vbTplTieuDe')) $('vbTplTieuDe').value = String($('vbTplTieuDe').value || '').trim().toLocaleUpperCase('vi-VN');
+    if ($('vbTplChucDanhKy')) $('vbTplChucDanhKy').value = String($('vbTplChucDanhKy').value || '').trim().toLocaleUpperCase('vi-VN');
+    if ($('vbTplNoiDung')) $('vbTplNoiDung').value = normalizeTextNd30($('vbTplNoiDung').value);
+    if ($('vbTplNoiNhan')) $('vbTplNoiNhan').value = normalizeTextNd30($('vbTplNoiNhan').value);
+    updateTplSectionsPreview();
+  }
+
+  $('vbBtnTplNormalizeNd30')?.addEventListener('click', () => {
+    applyNd30FormatToTplForm();
+    say('⚖️ Đã chuẩn hóa Tiêu đề, Chức danh, Ngày tháng & Nội dung về định dạng Nghị định 30/2020/NĐ-CP.', false);
+  });
+
+  // ---- 2) Nạp nhanh 12 mẫu văn bản có sẵn lên Cloudflare D1 ----
+  $('vbBtnSeedPresets')?.addEventListener('click', async function () {
+    if (!canEditVb) return say('👁️ Tài khoản chỉ xem không được thêm mẫu.', true);
+    const old = this.textContent; this.disabled = true; this.textContent = '⏳ Đang nạp...';
+    try {
+      const r = await apiFetch('POST', 'vb_mau_seed_presets', { user: loggedUser, token: loggedToken });
+      if (!r || !r.success) return say('⚠️ ' + ((r && r.message) || 'Không nạp được mẫu có sẵn.'), true);
+      await refreshAllVbData(true);
+      say('✅ ' + r.message, false);
+    } finally { this.disabled = false; this.textContent = old; }
+  });
+
+  // ---- 3) Bộ lọc nhanh bằng nút nhóm (Category Pills) trong Tab 2 ----
+  function renderTplCatPills() {
+    const box = $('vbTplCatPills'); if (!box) return;
+    const cur = $('vbTplFilterNhom')?.value || '';
+    const counts = {};
+    templates.forEach((t) => { counts[t.nhom || 'Khác'] = (counts[t.nhom || 'Khác'] || 0) + 1; });
+    const cats = [''].concat(GROUPS_DEF.filter((g) => counts[g] > 0));
+    box.innerHTML = cats.map((g) => {
+      const lbl = g ? `${esc(g)} (${counts[g]})` : `Tất cả (${templates.length})`;
+      return `<button type="button" class="vb-cat-pill${cur === g ? ' on' : ''}" data-cat="${esc(g)}">${lbl}</button>`;
+    }).join('');
+  }
+  $('vbTplCatPills')?.addEventListener('click', (e) => {
+    const b = e.target.closest('.vb-cat-pill'); if (!b) return;
+    if ($('vbTplFilterNhom')) $('vbTplFilterNhom').value = b.dataset.cat || '';
+    renderTplCatPills();
+    renderTemplateManagerList();
+  });
+  $('vbTplFilterNhom')?.addEventListener('change', renderTplCatPills);
+
+  // ---- 4) Trình chỉnh sửa bảng Excel linh hoạt (thêm/xóa/đổi tên cột & dòng trực tiếp) ----
+  let xlRows = [];
+
+  function renderXlEditor() {
+    const sc = $('vbXlScroll'), tbl = $('vbXlTable'), st = $('vbXlStatus');
+    if (!sc || !tbl) return;
+    if (!xlRows.length) {
+      sc.style.display = 'none';
+      if (st) st.innerHTML = 'Chưa có bảng trong ô soạn. Bấm <b>➕ Cột</b> hoặc <b>↻ Đọc từ văn bản</b> để tạo / chỉnh bảng.';
+      return;
+    }
+    sc.style.display = '';
+    const colCount = xlRows[0].length;
+    if (st) st.textContent = `Đang chỉnh bảng ${colCount} cột × ${Math.max(0, xlRows.length - 1)} dòng dữ liệu — sửa trực tiếp rồi bấm "✓ Áp vào văn bản".`;
+    const headHtml = '<thead><tr>'
+      + xlRows[0].map((h, ci) => `<th><input type="text" data-r="0" data-c="${ci}" value="${escAttr(h)}" placeholder="Cột ${ci + 1}"></th>`).join('')
+      + '<th style="width:28px;">×</th></tr></thead>';
+    const bodyHtml = '<tbody>' + xlRows.slice(1).map((row, ri) =>
+      `<tr>${row.map((val, ci) => `<td><input type="text" data-r="${ri + 1}" data-c="${ci}" value="${escAttr(val)}"></td>`).join('')}<td style="text-align:center;"><button type="button" class="vb-sbtn del" data-xldel="${ri + 1}" style="padding:1px 5px;" title="Xóa dòng">×</button></td></tr>`
+    ).join('') + '</tbody>';
+    tbl.innerHTML = headHtml + bodyHtml;
+  }
+
+  function extractFirstMdTableRange(text) {
+    const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    let start = -1, end = -1;
+    for (let i = 0; i < lines.length; i++) {
+      const tr = lines[i].trim();
+      if (tr.startsWith('|') && tr.endsWith('|') && tr.split('|').length >= 3) {
+        if (start < 0) start = i;
+        end = i;
+      } else if (start >= 0) break;
+    }
+    return { lines, start, end };
+  }
+
+  function loadXlFromDocText() {
+    const { lines, start, end } = extractFirstMdTableRange($('vbDocNoiDung')?.value || '');
+    if (start < 0) {
+      xlRows = [];
+      renderXlEditor();
+      return false;
+    }
+    const parsed = lines.slice(start, end + 1)
+      .map((l) => l.trim().slice(1, -1).split('|').map((c) => c.trim()))
+      .filter((cells) => !cells.every((c) => /^:?-+:?$/.test(c)));
+    if (!parsed.length) { xlRows = []; renderXlEditor(); return false; }
+    const maxC = parsed.reduce((m, r) => Math.max(m, r.length), 1);
+    xlRows = parsed.map((r) => { const a = r.slice(0, maxC); while (a.length < maxC) a.push(''); return a; });
+    renderXlEditor();
+    return true;
+  }
+
+  $('vbXlTable')?.addEventListener('input', (e) => {
+    const inp = e.target;
+    if (inp.tagName !== 'INPUT') return;
+    const r = parseInt(inp.dataset.r, 10), c = parseInt(inp.dataset.c, 10);
+    if (xlRows[r]) xlRows[r][c] = inp.value;
+  });
+  $('vbXlTable')?.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-xldel]'); if (!b) return;
+    const ri = parseInt(b.dataset.xldel, 10);
+    if (ri >= 1 && ri < xlRows.length) { xlRows.splice(ri, 1); renderXlEditor(); }
+  });
+  $('vbXlAddCol')?.addEventListener('click', () => {
+    if (!xlRows.length) {
+      xlRows = [['STT', 'Nội dung', 'ĐVT', 'Số lượng', 'Ghi chú'], ['1', '', '', '', '']];
+    } else {
+      xlRows[0].push('Cột ' + (xlRows[0].length + 1));
+      for (let i = 1; i < xlRows.length; i++) xlRows[i].push('');
+    }
+    renderXlEditor();
+  });
+  $('vbXlDelCol')?.addEventListener('click', () => {
+    if (!xlRows.length || xlRows[0].length <= 1) return;
+    xlRows.forEach((r) => r.pop());
+    renderXlEditor();
+  });
+  $('vbXlAddRow')?.addEventListener('click', () => {
+    if (!xlRows.length) {
+      xlRows = [['STT', 'Nội dung', 'ĐVT', 'Số lượng', 'Ghi chú'], ['1', '', '', '', '']];
+    } else {
+      const nr = xlRows[0].map(() => '');
+      if (/^(stt|tt)$/i.test(xlRows[0][0] || '')) nr[0] = String(xlRows.length);
+      xlRows.push(nr);
+    }
+    renderXlEditor();
+  });
+  $('vbXlLoadFromDoc')?.addEventListener('click', () => {
+    const ok = loadXlFromDocText();
+    say(ok ? '📊 Đã nạp bảng từ văn bản vào trình chỉnh sửa.' : 'ℹ️ Trong ô nội dung chưa có bảng — bấm "➕ Cột" để tạo bảng mới.', false);
+  });
+  $('vbXlApplyToDoc')?.addEventListener('click', () => {
+    if (!xlRows.length) return say('Chưa có bảng nào để áp vào văn bản.', true);
+    const md = rowsToMdTable(xlRows);
+    const ta = $('vbDocNoiDung'); if (!ta) return;
+    const { lines, start, end } = extractFirstMdTableRange(ta.value);
+    if (start >= 0) {
+      lines.splice(start, end - start + 1, md);
+      ta.value = lines.join('\n');
+    } else {
+      ta.value = (ta.value.trim() ? ta.value.trim() + '\n\n' : '') + md;
+    }
+    renderPreviewA4();
+    say('✅ Đã áp bảng Excel vào văn bản và cập nhật bản xem trước A4.', false);
+  });
 
   // Tab 3: Văn bản đã soạn
   $('vbArchSearch')?.addEventListener('input', renderArchiveList);
