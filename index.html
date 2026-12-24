@@ -8072,10 +8072,61 @@ window.ND30Sig = (function () {
                     { on: true, pos: 'right',  title: 'TRƯỞNG KHOA',          source: 'auto_tk', name: '' },
                 ]
             })
+        },
+        vanban: {
+            key: 'nd30_sig_vanban_v1',
+            title: '✍️ Tùy chọn khối chữ ký (Trái · Giữa · Phải)',
+            allowNd30Header: false,
+            isVanBan: true,
+            def: () => ({
+                nd30: true, nd30Header: false, showSub: false, showDate: false, gapRows: 5,
+                slots: [
+                    { on: true, pos: 'right', title: 'PHỤ TRÁCH KHOA', source: 'auto_tk', name: '' },
+                ]
+            })
         }
     };
     const state = {};
     const hosts = {};
+    const listeners = {};
+    function notifyChange(profile) {
+        const list = listeners[profile] || [];
+        list.forEach(fn => { try { fn(load(profile)); } catch (e) {} });
+    }
+    function onChange(profile, fn) {
+        if (!listeners[profile]) listeners[profile] = [];
+        if (typeof fn === 'function' && !listeners[profile].includes(fn)) listeners[profile].push(fn);
+    }
+    function normalizeCfg(raw, profile) {
+        const meta = PROFILES[profile];
+        const fb = meta ? meta.def() : { nd30: true, nd30Header: false, showSub: false, showDate: false, gapRows: 5, slots: [] };
+        if (!raw || !Array.isArray(raw.slots) || !raw.slots.length) return fb;
+        return {
+            nd30: raw.nd30 !== false,
+            nd30Header: raw.nd30Header !== false,
+            showSub: raw.showSub !== undefined ? !!raw.showSub : !!fb.showSub,
+            showDate: !!raw.showDate,
+            gapRows: Math.max(3, Math.min(6, parseInt(raw.gapRows, 10) || 5)),
+            slots: raw.slots.map(s => ({
+                on: s.on !== false,
+                pos: ['auto', 'left', 'center', 'right'].includes(s.pos) ? s.pos : 'auto',
+                title: String(s.title || ''),
+                source: String(s.source || 'manual'),
+                name: String(s.name || ''),
+            }))
+        };
+    }
+    function setState(profile, rawCfg, skipSave) {
+        if (!PROFILES[profile]) return null;
+        state[profile] = normalizeCfg(rawCfg, profile);
+        if (!skipSave) save(profile);
+        const host = hosts[profile];
+        if (host && host.dataset.mounted) {
+            syncOpts(profile, host);
+            renderTable(profile, host);
+        }
+        return state[profile];
+    }
 
     // Chuẩn hóa họ tên theo NĐ 30/2020/NĐ-CP: chữ thường viết hoa chữ cái đầu mỗi từ, không lặp chức danh trước tên
     function toTitleNameVN(raw) {
@@ -8127,7 +8178,10 @@ window.ND30Sig = (function () {
     }
     function save(profile) {
         const meta = PROFILES[profile], cfg = state[profile];
-        if (meta && cfg) try { localStorage.setItem(meta.key, JSON.stringify(cfg)); } catch (e) {}
+        if (meta && cfg) {
+            try { localStorage.setItem(meta.key, JSON.stringify(cfg)); } catch (e) {}
+            notifyChange(profile);
+        }
     }
     function staffPool(employeesList) {
         const src = (Array.isArray(employeesList) && employeesList.length) ? employeesList : (currentData || []);
@@ -8167,11 +8221,11 @@ window.ND30Sig = (function () {
         }
         return out;
     }
-    function activeSigners(profile, employeesList) {
-        const cfg = load(profile);
+    function resolveFromCfg(rawCfg, employeesList) {
+        const cfg = normalizeCfg(rawCfg, 'vanban');
         const active = cfg.slots.filter(s => s.on);
         const K = active.length;
-        if (!K) return [];
+        if (!K) return { cfg, items: [] };
         const autoFrac = (idx, n) => n === 1 ? 0.84 : (n === 2 ? (idx === 0 ? 0.16 : 0.84) : (n === 3 ? [0.15, 0.5, 0.85][idx] : (idx + 0.5) / n));
         const explicitPos = { left: 0.14, center: 0.5, right: 0.86 };
         const items = active.map((s, idx) => {
@@ -8189,7 +8243,10 @@ window.ND30Sig = (function () {
             };
         });
         items.sort((a, b) => (a.frac - b.frac) || (a.idx - b.idx));
-        return items;
+        return { cfg, items };
+    }
+    function activeSigners(profile, employeesList) {
+        return resolveFromCfg(load(profile), employeesList).items;
     }
 
     function renderPreview(profile, host) {
@@ -8288,11 +8345,17 @@ window.ND30Sig = (function () {
                     <span class="xt-sig-badge">Thể thức NĐ 30/2020/NĐ-CP</span>
                 </div>
                 <div class="xt-presets">
-                    <button type="button" data-p="nd30_3">📜 Chuẩn NĐ 30 (3 cột: Người CC · Trưởng khoa · Thủ trưởng ĐV)</button>
-                    <button type="button" data-p="nd30_2">📋 Chuẩn NĐ 30 (2 cột: Người CC · Trưởng khoa)</button>
-                    <button type="button" data-p="tk_cc">🔁 2 cột: Trưởng khoa · Người CC</button>
-                    <button type="button" class="xt-add" data-p="add">➕ Thêm cột ký</button>
-                    <button type="button" class="xt-reset" data-p="reset" title="Khôi phục mặc định">↺ Mặc định</button>
+                    ${meta.isVanBan
+                        ? `<button type="button" data-p="vb_1">📜 1 cột Phải (Chuẩn NĐ 30)</button>
+                           <button type="button" data-p="vb_2">📋 2 cột (Người lập · Trưởng khoa)</button>
+                           <button type="button" data-p="vb_3">🏛️ 3 cột (Thủ trưởng ĐV · Trưởng khoa · Người lập)</button>
+                           <button type="button" class="xt-add" data-p="add">➕ Thêm cột ký</button>
+                           <button type="button" class="xt-reset" data-p="reset" title="Khôi phục mặc định">↺ Mặc định</button>`
+                        : `<button type="button" data-p="nd30_3">📜 Chuẩn NĐ 30 (3 cột: Người CC · Trưởng khoa · Thủ trưởng ĐV)</button>
+                           <button type="button" data-p="nd30_2">📋 Chuẩn NĐ 30 (2 cột: Người CC · Trưởng khoa)</button>
+                           <button type="button" data-p="tk_cc">🔁 2 cột: Trưởng khoa · Người CC</button>
+                           <button type="button" class="xt-add" data-p="add">➕ Thêm cột ký</button>
+                           <button type="button" class="xt-reset" data-p="reset" title="Khôi phục mặc định">↺ Mặc định</button>`}
                 </div>
                 <div class="xt-sig-tbl-wrap">
                     <table class="xt-sig-tbl">
@@ -8332,7 +8395,25 @@ window.ND30Sig = (function () {
                 const pBtn = e.target.closest('button[data-p]');
                 if (pBtn) {
                     const p = pBtn.dataset.p, c = load(profile);
-                    if (p === 'nd30_3') {
+                    if (p === 'vb_1') {
+                        c.nd30 = true; c.showSub = false;
+                        c.slots = [
+                            { on: true, pos: 'right', title: 'PHỤ TRÁCH KHOA', source: 'auto_tk', name: '' },
+                        ];
+                    } else if (p === 'vb_2') {
+                        c.nd30 = true; c.showSub = true;
+                        c.slots = [
+                            { on: true, pos: 'left',  title: 'NGƯỜI LẬP',    source: 'auto_cc', name: '' },
+                            { on: true, pos: 'right', title: 'TRƯỞNG KHOA',  source: 'auto_tk', name: '' },
+                        ];
+                    } else if (p === 'vb_3') {
+                        c.nd30 = true; c.showSub = true;
+                        c.slots = [
+                            { on: true, pos: 'left',   title: 'THỦ TRƯỞNG ĐƠN VỊ', source: 'blank',   name: '' },
+                            { on: true, pos: 'center', title: 'TRƯỞNG KHOA',       source: 'auto_tk', name: '' },
+                            { on: true, pos: 'right',  title: 'NGƯỜI LẬP',         source: 'auto_cc', name: '' },
+                        ];
+                    } else if (p === 'nd30_3') {
                         c.nd30 = true;
                         c.slots = [
                             { on: true, pos: 'left',   title: 'NGƯỜI CHẤM CÔNG',   source: 'auto_cc', name: '' },
@@ -8530,7 +8611,7 @@ window.ND30Sig = (function () {
         return { sr, lastR: nr };
     }
 
-    return { mount, load, activeSigners, printHeaderHtml, printSigHtml, writeExcel, toTitleNameVN, staffPool };
+    return { mount, load, setState, onChange, activeSigners, resolveFromCfg, printHeaderHtml, printSigHtml, writeExcel, toTitleNameVN, staffPool };
 })();
 
 const A5_SIG_KEY = 'a5_sig_cfg_v1';
@@ -26461,16 +26542,13 @@ try {
                 <label class="vb-f full">Nội dung văn bản (hỗ trợ dòng mục I., II., gạch đầu dòng -, và bảng | Cột 1 | Cột 2 |)
                   <textarea id="vbDocNoiDung" rows="11" placeholder="Nhập nội dung văn bản..."></textarea>
                 </label>
-                <label class="vb-f">Nơi nhận (góc trái dưới, mỗi dòng 1 mục)
-                  <textarea id="vbDocNoiNhan" rows="3" placeholder="- Như trên;&#10;- Lưu: Khoa Cấp cứu."></textarea>
+                <label class="vb-f full">Nơi nhận (góc trái dưới, mỗi dòng 1 mục — cỡ 12pt nghiêng đậm &amp; 11pt chuẩn NĐ 30)
+                  <textarea id="vbDocNoiNhan" rows="2" placeholder="- Như trên;&#10;- Lưu: Khoa Cấp cứu."></textarea>
                 </label>
-                <div style="display:flex;flex-direction:column;gap:6px;">
-                  <label class="vb-f">Chức danh ký (góc phải dưới)
-                    <input type="text" id="vbDocChucDanhKy" placeholder="VD: PHỤ TRÁCH KHOA / NGƯỜI LÀM ĐƠN">
-                  </label>
-                  <label class="vb-f">Họ tên người ký (tùy chọn)
-                    <input type="text" id="vbDocNguoiKy" placeholder="Để trống nếu ký tay">
-                  </label>
+                <div class="vb-f full" style="margin-top:2px;">
+                  <div id="vbSigHost"></div>
+                  <input type="hidden" id="vbDocChucDanhKy" value="">
+                  <input type="hidden" id="vbDocNguoiKy" value="">
                 </div>
               </div>
             </div>
@@ -27053,19 +27131,91 @@ try {
     return { orgParent: p, orgUnit: u, orgPlace: pl };
   }
 
+  // Chuẩn hóa tên cơ quan/khoa theo Phụ lục II NĐ 30/2020/NĐ-CP khi đưa vào Kính gửi & Nội dung (không in hoa toàn bộ, giữ nguyên chữ viết tắt)
+  function toNd30OrgProse(raw) {
+    const s = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!s) return '';
+    if (s !== s.toLocaleUpperCase('vi-VN') || s === s.toLocaleLowerCase('vi-VN')) return s;
+    const KEEP_UP = new Set(['HSTC', 'CĐ', 'CD', 'HSCC', 'KHTH', 'TBYT', 'KCC', 'BV', 'SYT', 'ĐDHC', 'DDHC', 'TT', 'NĐ', 'CP', 'BYT', 'UBND', 'TCHC', 'HCQT', 'CKI', 'CKII', 'BS', 'ĐD', 'KTV', 'ICU']);
+    const LOW_WORDS = new Set(['viện', 'cấp', 'cứu', 'hồi', 'sức', 'tích', 'cực', 'chống', 'độc', 'thành', 'phố', 'tỉnh', 'huyện', 'quận', 'phường', 'xã', 'và', 'của', 'tại']);
+    const CAP_FIRST = new Set(['bệnh', 'khoa', 'phòng', 'sở', 'trung', 'tâm', 'ban', 'giám', 'đốc', 'đồng', 'nai', 'phổi', 'nhân', 'dân', 'việt', 'nam', 'chí', 'minh', 'hà', 'nội', 'biên', 'hòa']);
+    return s.split(' ').map((tok, idx) => {
+      if (!tok || /^[-–—/.,:;()]+$/.test(tok)) return tok;
+      const cleanUp = tok.replace(/^[(["']+|[)\].,:;!?']+$/g, '').toLocaleUpperCase('vi-VN');
+      if (KEEP_UP.has(cleanUp)) return tok.toLocaleUpperCase('vi-VN');
+      const low = tok.toLocaleLowerCase('vi-VN');
+      if (idx === 0 || CAP_FIRST.has(low) || !LOW_WORDS.has(low)) {
+        return low.charAt(0).toLocaleUpperCase('vi-VN') + low.slice(1);
+      }
+      return low;
+    }).join(' ');
+  }
+
+  // Định dạng ngày tháng chuẩn NĐ 30/2020/NĐ-CP: ngày 01–09 có số 0; tháng 01–02 có số 0, tháng 3–12 KHÔNG có số 0
+  function fmtNd30DateParts(ngayIso) {
+    const iso = /^\d{4}-\d{2}-\d{2}$/.test(String(ngayIso || '')) ? String(ngayIso) : todayStr();
+    const [y, mStr, dStr] = iso.split('-');
+    const dNum = parseInt(dStr, 10) || 1;
+    const mNum = parseInt(mStr, 10) || 1;
+    const dd = dNum < 10 ? ('0' + dNum) : String(dNum);
+    const mm = mNum <= 2 ? ('0' + mNum) : String(mNum);
+    return { dd, mm, yy: y };
+  }
+
   function getBuiltInVarMap(ngayIso) {
     const org = getOrgMeta();
-    const iso = /^\d{4}-\d{2}-\d{2}$/.test(String(ngayIso || '')) ? String(ngayIso) : todayStr();
-    const [y, m, d] = iso.split('-');
+    const { dd, mm, yy } = fmtNd30DateParts(ngayIso);
+    const rawLap = myActorNameVb || window.myNhanVien || loggedUser || '';
+    const lapFmt = (window.ND30Sig && typeof window.ND30Sig.toTitleNameVN === 'function') ? window.ND30Sig.toTitleNameVN(rawLap) : rawLap;
     return {
-      ngay: d,
-      thang: m,
-      nam: y,
-      khoa: org.orgUnit,
-      benh_vien: org.orgParent,
+      ngay: dd,
+      thang: mm,
+      nam: yy,
+      khoa: toNd30OrgProse(org.orgUnit),
+      benh_vien: toNd30OrgProse(org.orgParent),
       dia_danh: org.orgPlace,
-      nguoi_lap: myActorNameVb || window.myNhanVien || loggedUser || '',
+      nguoi_lap: lapFmt,
     };
+  }
+
+  function buildSigCfgFromTemplate(tpl, ngayIso) {
+    const t = tpl || {};
+    const title = String(t.chuc_danh_ky || 'PHỤ TRÁCH KHOA').trim().toLocaleUpperCase('vi-VN');
+    const rawNk = t.nguoi_ky ? interpolate(t.nguoi_ky, {}, ngayIso) : '';
+    const nk = rawNk.replace(/\.{3,}/g, '').trim();
+    const isDon = t.the_thuc === 'don_gian';
+    const isBienBan = String(t.nhom || '') === 'Biên bản' || /BIÊN BẢN/i.test(String(t.tieu_de || ''));
+    if (isBienBan) {
+      return {
+        nd30: true, nd30Header: false, showSub: true, showDate: false, gapRows: 5,
+        slots: [
+          { on: true, pos: 'left',  title: 'ĐẠI DIỆN BÊN GIAO', source: 'blank', name: '' },
+          { on: true, pos: 'right', title: title || 'ĐẠI DIỆN BÊN NHẬN', source: nk ? 'manual' : 'blank', name: nk },
+        ],
+      };
+    }
+    const isTkTitle = /PHỤ TRÁCH KHOA|TRƯỞNG KHOA/i.test(title);
+    return {
+      nd30: true,
+      nd30Header: false,
+      showSub: isDon,
+      showDate: false,
+      gapRows: 5,
+      slots: [
+        {
+          on: true,
+          pos: 'right',
+          title: title || (isDon ? 'NGƯỜI LÀM ĐƠN' : 'PHỤ TRÁCH KHOA'),
+          source: nk ? 'manual' : (isTkTitle ? 'auto_tk' : 'blank'),
+          name: nk,
+        },
+      ],
+    };
+  }
+
+  function cloneCurrentVbSigCfg() {
+    if (!window.ND30Sig) return null;
+    try { return JSON.parse(JSON.stringify(window.ND30Sig.load('vanban'))); } catch (e) { return null; }
   }
 
   function extractVarNames(tpl) {
@@ -27161,6 +27311,9 @@ try {
     $('vbDocTieuDe').value = tpl.tieu_de || tpl.ten.toUpperCase();
     $('vbDocChucDanhKy').value = tpl.chuc_danh_ky || '';
     $('vbDocNguoiKy').value = tpl.nguoi_ky ? interpolate(tpl.nguoi_ky, {}, ngay) : '';
+    if (window.ND30Sig && typeof window.ND30Sig.setState === 'function') {
+      window.ND30Sig.setState('vanban', buildSigCfgFromTemplate(tpl, ngay), true);
+    }
     renderVarsForm(tpl);
     applyVarsToComposeFields();
   }
@@ -27180,8 +27333,17 @@ try {
       kinh_gui: $('vbDocKinhGui')?.value || '',
       noi_dung: $('vbDocNoiDung')?.value || '',
       noi_nhan: $('vbDocNoiNhan')?.value || '',
-      chuc_danh_ky: ($('vbDocChucDanhKy')?.value || '').trim(),
-      nguoi_ky: ($('vbDocNguoiKy')?.value || '').trim(),
+      chuc_danh_ky: (() => {
+        const s = cloneCurrentVbSigCfg();
+        const act = s && Array.isArray(s.slots) ? s.slots.filter((x) => x.on) : [];
+        return (act.length ? act[act.length - 1].title : ($('vbDocChucDanhKy')?.value || '')).trim();
+      })(),
+      nguoi_ky: (() => {
+        const s = cloneCurrentVbSigCfg();
+        const res = (s && window.ND30Sig) ? window.ND30Sig.resolveFromCfg(s, currentData) : { items: [] };
+        return (res.items.length ? res.items[res.items.length - 1].name : ($('vbDocNguoiKy')?.value || '')).trim();
+      })(),
+      sig_cfg: cloneCurrentVbSigCfg(),
       vars: Object.assign({}, varValues),
       part_toggles: {
         hiddenMeta: Object.assign({}, hiddenMetaParts),
@@ -27245,6 +27407,20 @@ try {
     return computeSectionsState(doc.noi_dung || '', hs, autoR).compiledBody;
   }
 
+  function resolveDocSigners(doc) {
+    if (doc && doc.sig_cfg && window.ND30Sig && typeof window.ND30Sig.resolveFromCfg === 'function') {
+      return window.ND30Sig.resolveFromCfg(doc.sig_cfg, currentData);
+    }
+    const title = String((doc && doc.chuc_danh_ky) || '').trim();
+    const name = String((doc && doc.nguoi_ky) || '').trim();
+    if (!title && !name) return { cfg: { showSub: false, showDate: false, gapRows: 5 }, items: [] };
+    const isDon = doc && doc.the_thuc === 'don_gian';
+    return {
+      cfg: { showSub: isDon, showDate: false, gapRows: 5 },
+      items: [{ title: title.toLocaleUpperCase('vi-VN'), sub: isDon ? '(Ký, ghi rõ họ tên)' : '', name, pos: 'right', zone: 'right', frac: 0.86, idx: 0 }],
+    };
+  }
+
   function buildDocInnerHtml(doc) {
     const pt = (doc && doc.part_toggles && typeof doc.part_toggles === 'object') ? doc.part_toggles : {};
     const hm = (pt.hiddenMeta && typeof pt.hiddenMeta === 'object') ? pt.hiddenMeta : {};
@@ -27262,12 +27438,12 @@ try {
       orgUnit: doc.org_unit || getOrgMeta().orgUnit,
       orgPlace: doc.org_place || getOrgMeta().orgPlace,
     };
-    const iso = /^\d{4}-\d{2}-\d{2}$/.test(String(doc.ngay_vb || '')) ? doc.ngay_vb : todayStr();
-    const [yy, mm, dd] = iso.split('-');
+    const { dd, mm, yy } = fmtNd30DateParts(doc.ngay_vb);
     const dateLine = `${esc(org.orgPlace)}, ngày ${dd} tháng ${mm} năm ${yy}`;
-    const qhHtml = `<div style="font-weight:bold;font-size:12.5pt;line-height:1.25;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
-      <div style="font-weight:bold;font-size:13pt;line-height:1.3;">Độc lập - Tự do - Hạnh phúc</div>
-      <div style="width:155px;border-bottom:1px solid #000;margin:2px auto 6px;"></div>`;
+
+    // Quốc hiệu 01 dòng duy nhất (white-space:nowrap, 12pt) & gạch dưới Tiêu ngữ dài đúng 100% chữ theo Phụ lục I NĐ 30/2020/NĐ-CP
+    const qhHtml = `<div style="font-weight:bold;font-size:12pt;line-height:1.25;white-space:nowrap;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+      <div style="text-align:center;margin-top:2px;"><span style="display:inline-block;font-weight:bold;font-size:13pt;line-height:1.3;border-bottom:1px solid #000;padding-bottom:2px;white-space:nowrap;">Độc lập - Tự do - Hạnh phúc</span></div>`;
 
     let headerHtml = '';
     if (showQH) {
@@ -27275,29 +27451,30 @@ try {
         headerHtml = `<div style="text-align:center;margin-bottom:10px;">${qhHtml}</div>`;
       } else {
         headerHtml = `<table class="vb-nd-hdr"><tr>
-          <td style="width:43%;">
-            <div style="font-size:12pt;line-height:1.25;">${esc(org.orgParent).toUpperCase()}</div>
-            <div style="font-weight:bold;font-size:12pt;line-height:1.25;">${esc(org.orgUnit).toUpperCase()}</div>
-            <div style="width:90px;border-bottom:1px solid #000;margin:3px auto 6px;"></div>
+          <td style="width:40%;vertical-align:top;text-align:center;">
+            <div style="font-size:11.5pt;line-height:1.25;">${esc(org.orgParent).toLocaleUpperCase('vi-VN')}</div>
+            <div style="font-weight:bold;font-size:11.5pt;line-height:1.25;margin-top:1px;">${esc(org.orgUnit).toLocaleUpperCase('vi-VN')}</div>
+            <table align="center" style="width:45%;border-collapse:collapse;margin:3px auto 6px;"><tr><td style="border-bottom:1px solid #000;height:1px;font-size:1px;line-height:1px;padding:0;">&nbsp;</td></tr></table>
             ${showSo ? `<div style="font-size:12pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}
           </td>
-          <td style="width:57%;">
+          <td style="width:60%;vertical-align:top;text-align:center;">
             ${qhHtml}
-            ${showNgay ? `<div style="font-style:italic;font-size:12.5pt;margin-top:4px;">${dateLine}</div>` : ''}
+            ${showNgay ? `<div style="font-style:italic;font-size:12.5pt;margin-top:6px;">${dateLine}</div>` : ''}
           </td>
         </tr></table>`;
       }
     } else if (doc.the_thuc !== 'don_gian' && (showSo || showNgay)) {
       headerHtml = `<table class="vb-nd-hdr"><tr>
-        <td style="width:43%;">${showSo ? `<div style="font-size:12pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}</td>
-        <td style="width:57%;">${showNgay ? `<div style="font-style:italic;font-size:12.5pt;">${dateLine}</div>` : ''}</td>
+        <td style="width:40%;text-align:center;">${showSo ? `<div style="font-size:12pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}</td>
+        <td style="width:60%;text-align:center;">${showNgay ? `<div style="font-style:italic;font-size:12.5pt;">${dateLine}</div>` : ''}</td>
       </tr></table>`;
     }
 
+    // Gạch dưới Trích yếu dài 1/3 đến 1/2 dòng chữ (40%) căn giữa đúng chuẩn NĐ 30
     const titleHtml = (showTieuDe || (showTrichYeu && doc.trich_yeu))
-      ? `<div style="text-align:center;margin:10px 0 8px;">
+      ? `<div style="text-align:center;margin:12px 0 10px;">
           ${showTieuDe ? `<div style="font-weight:bold;font-size:14pt;text-transform:uppercase;">${esc(doc.tieu_de || 'VĂN BẢN')}</div>` : ''}
-          ${(showTrichYeu && doc.trich_yeu) ? `<div style="font-weight:bold;font-size:13pt;margin-top:3px;">${esc(doc.trich_yeu)}</div><div style="width:140px;border-bottom:1px solid #000;margin:4px auto 0;"></div>` : ''}
+          ${(showTrichYeu && doc.trich_yeu) ? `<div style="font-weight:bold;font-size:13pt;margin-top:3px;">${esc(doc.trich_yeu)}</div><table align="center" style="width:36%;border-collapse:collapse;margin:4px auto 0;"><tr><td style="border-bottom:1px solid #000;height:1px;font-size:1px;line-height:1px;padding:0;">&nbsp;</td></tr></table>` : ''}
         </div>`
       : '';
 
@@ -27307,31 +27484,70 @@ try {
       kgHtml = `<p style="text-align:center;margin:8px 0 10px;text-indent:0;">Kính gửi: ${esc(kgLines[0])}</p>`;
     } else if (kgLines.length > 1) {
       kgHtml = `<table style="width:100%;border-collapse:collapse;margin:8px 0 10px;"><tr>
-        <td style="width:26%;text-align:right;vertical-align:top;padding-right:8px;white-space:nowrap;">Kính gửi:</td>
-        <td style="width:74%;vertical-align:top;">${kgLines.map((l) => `<div>- ${esc(l.replace(/^[-•]\s*/, ''))}</div>`).join('')}</td>
+        <td style="width:24%;text-align:right;vertical-align:top;padding-right:8px;white-space:nowrap;">Kính gửi:</td>
+        <td style="width:76%;vertical-align:top;">${kgLines.map((l) => `<div>- ${esc(l.replace(/^[-•]\s*/, ''))}</div>`).join('')}</td>
       </tr></table>`;
     }
 
     const bodyHtml = bodyTextToNd30Html(getEffectiveDocBody(doc));
 
+    // Nơi nhận chuẩn NĐ 30: chữ "Nơi nhận:" 12pt nghiêng đậm, các dòng dưới 11pt đứng
     const nnLines = showNoiNhan ? String(doc.noi_nhan || '').split('\n').map((s) => s.trim()).filter(Boolean) : [];
-    const leftFoot = nnLines.length
-      ? `<div style="font-weight:bold;font-style:italic;font-size:11.5pt;">Nơi nhận:</div>${nnLines.map((l) => `<div style="font-size:10.5pt;line-height:1.3;">${esc(l)}</div>`).join('')}`
+    const noiNhanHtml = nnLines.length
+      ? `<div style="font-weight:bold;font-style:italic;font-size:12pt;line-height:1.3;">Nơi nhận:</div>${nnLines.map((l) => `<div style="font-size:11pt;line-height:1.32;">${esc(l)}</div>`).join('')}`
       : '';
-    const rightDate = (doc.the_thuc === 'don_gian' && showNgay) ? `<div style="font-style:italic;font-size:12.5pt;margin-bottom:4px;">${dateLine}</div>` : '';
-    const rightFoot = showChuKy
-      ? `${rightDate}
-        <div style="font-weight:bold;font-size:12.5pt;text-transform:uppercase;">${esc(doc.chuc_danh_ky || '')}</div>
-        <div style="font-style:italic;font-size:11pt;margin-top:2px;">(Ký, ghi rõ họ tên)</div>
-        <div style="height:68px;"></div>
-        ${doc.nguoi_ky ? `<div style="font-weight:bold;font-size:13pt;">${esc(doc.nguoi_ky)}</div>` : ''}`
-      : rightDate;
-    const footHtml = (leftFoot || rightFoot)
-      ? `<table style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>
-          <td style="width:48%;vertical-align:top;text-align:left;">${leftFoot}</td>
-          <td style="width:52%;vertical-align:top;text-align:center;">${rightFoot}</td>
-        </tr></table>`
-      : '';
+
+    // Khối chữ ký tùy biến đa cột (1–5 cột, Trái → Giữa → Phải) giống ND30Sig
+    const { cfg: sigCfg, items: signers } = showChuKy ? resolveDocSigners(doc) : { cfg: { showSub: false, showDate: false, gapRows: 5 }, items: [] };
+    const gapPx = Math.max(44, (sigCfg.gapRows || 5) * 14);
+    const rightMost = signers.length ? signers[signers.length - 1] : null;
+    const renderOneSig = (it) => {
+      const showSlotDate = ((doc.the_thuc === 'don_gian' && showNgay) || sigCfg.showDate) && it === rightMost;
+      return `${showSlotDate ? `<div style="font-style:italic;font-size:12.5pt;margin-bottom:4px;">${dateLine}</div>` : ''}
+        <div style="font-weight:bold;font-size:12.5pt;text-transform:uppercase;line-height:1.3;">${esc(it.title || '')}</div>
+        ${it.sub ? `<div style="font-style:italic;font-size:11pt;margin-top:2px;">${esc(it.sub)}</div>` : ''}
+        <div style="height:${gapPx}px;"></div>
+        ${it.name ? `<div style="font-weight:bold;font-size:13pt;">${esc(it.name)}</div>` : ''}`;
+    };
+
+    let footHtml = '';
+    if (signers.length === 1 && signers[0].zone === 'right') {
+      // Chuẩn NĐ 30 1 cột ký bên Phải: Nơi nhận nằm đối xứng bên Trái (44% / 56%)
+      footHtml = `<table style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>
+        <td style="width:44%;vertical-align:top;text-align:left;padding-right:8px;">${noiNhanHtml}</td>
+        <td style="width:56%;vertical-align:top;text-align:center;">${renderOneSig(signers[0])}</td>
+      </tr></table>`;
+    } else if (signers.length >= 1) {
+      const allAuto = signers.every((x) => x.pos === 'auto');
+      let sigRowHtml = '';
+      if (allAuto || signers.length >= 4) {
+        const w = Math.floor(100 / signers.length);
+        sigRowHtml = `<table style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>${signers.map((it) => `<td style="width:${w}%;vertical-align:top;text-align:center;padding:0 4px;">${renderOneSig(it)}</td>`).join('')}</tr></table>`;
+      } else {
+        const buckets = { left: [], center: [], right: [] };
+        signers.forEach((it) => buckets[it.zone].push(it));
+        const usedZones = ['left', 'center', 'right'].filter((z) => buckets[z].length > 0);
+        if (usedZones.length === 2 && !buckets.center.length) {
+          sigRowHtml = `<table style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>
+            <td style="width:50%;vertical-align:top;text-align:center;padding:0 6px;">${buckets.left.map(renderOneSig).join('')}</td>
+            <td style="width:50%;vertical-align:top;text-align:center;padding:0 6px;">${buckets.right.map(renderOneSig).join('')}</td>
+          </tr></table>`;
+        } else {
+          const cols = ['left', 'center', 'right'].map((z) => {
+            if (!buckets[z].length) return '<td style="width:33.3%;"></td>';
+            if (buckets[z].length === 1) return `<td style="width:33.3%;vertical-align:top;text-align:center;padding:0 4px;">${renderOneSig(buckets[z][0])}</td>`;
+            return `<td style="width:33.3%;vertical-align:top;text-align:center;padding:0 4px;"><table style="width:100%;border-collapse:collapse;"><tr>${buckets[z].map((it) => `<td style="vertical-align:top;text-align:center;padding:0 2px;">${renderOneSig(it)}</td>`).join('')}</tr></table></td>`;
+          });
+          sigRowHtml = `<table style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>${cols.join('')}</tr></table>`;
+        }
+      }
+      footHtml = sigRowHtml + (noiNhanHtml ? `<div style="margin-top:14px;text-align:left;page-break-inside:avoid;">${noiNhanHtml}</div>` : '');
+    } else if (noiNhanHtml || (doc.the_thuc === 'don_gian' && showNgay)) {
+      footHtml = `<table style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>
+        <td style="width:50%;vertical-align:top;text-align:left;">${noiNhanHtml}</td>
+        <td style="width:50%;vertical-align:top;text-align:center;">${(doc.the_thuc === 'don_gian' && showNgay) ? `<div style="font-style:italic;font-size:12.5pt;">${dateLine}</div>` : ''}</td>
+      </tr></table>`;
+    }
 
     return headerHtml + titleHtml + kgHtml + bodyHtml + footHtml;
   }
@@ -27398,8 +27614,7 @@ try {
       orgUnit: doc.org_unit || getOrgMeta().orgUnit,
       orgPlace: doc.org_place || getOrgMeta().orgPlace,
     };
-    const iso = /^\d{4}-\d{2}-\d{2}$/.test(String(doc.ngay_vb || '')) ? doc.ngay_vb : todayStr();
-    const [yy, mm, dd] = iso.split('-');
+    const { dd, mm, yy } = fmtNd30DateParts(doc.ngay_vb);
     const aoa = [];
     if (!hm.quoc_hieu) {
       if (doc.the_thuc !== 'don_gian') {
@@ -27435,11 +27650,22 @@ try {
       }
     }
     aoa.push([]);
-    if (!hm.chu_ky && (doc.chuc_danh_ky || doc.nguoi_ky)) {
-      aoa.push(['', '', '', (doc.chuc_danh_ky || '').toUpperCase()]);
-      aoa.push(['', '', '', '(Ký, ghi rõ họ tên)']);
-      aoa.push([]); aoa.push([]);
-      if (doc.nguoi_ky) aoa.push(['', '', '', doc.nguoi_ky]);
+    if (!hm.chu_ky) {
+      const { cfg: sCfg, items: sItems } = resolveDocSigners(doc);
+      if (sItems.length) {
+        const titleRow = [], subRow = [], nameRow = [];
+        if (sItems.length === 1 && sItems[0].zone === 'right') {
+          titleRow.push('', '', '', sItems[0].title || '');
+          subRow.push('', '', '', sItems[0].sub || '');
+          nameRow.push('', '', '', sItems[0].name || '');
+        } else {
+          sItems.forEach((it) => { titleRow.push(it.title || ''); subRow.push(it.sub || ''); nameRow.push(it.name || ''); });
+        }
+        aoa.push(titleRow);
+        if (sCfg.showSub && subRow.some(Boolean)) aoa.push(subRow);
+        aoa.push([]); aoa.push([]); aoa.push([]);
+        if (nameRow.some(Boolean)) aoa.push(nameRow);
+      }
     }
     const ws = XLSX.utils.aoa_to_sheet(aoa);
     const maxCols = aoa.reduce((m, r) => Math.max(m, r.length), 1);
@@ -27584,6 +27810,7 @@ try {
       nguoi_ky: dt.nguoi_ky || '',
       vars: dt.vars || {},
       part_toggles: (dt.part_toggles && typeof dt.part_toggles === 'object') ? dt.part_toggles : { hiddenMeta: {}, hiddenSecs: {}, autoRenumber: true },
+      sig_cfg: (dt.sig_cfg && typeof dt.sig_cfg === 'object') ? dt.sig_cfg : null,
       ten_mau: dt.ten_mau || '',
     };
   }
@@ -27605,6 +27832,9 @@ try {
     $('vbDocNoiNhan').value = d.noi_nhan;
     $('vbDocChucDanhKy').value = d.chuc_danh_ky;
     $('vbDocNguoiKy').value = d.nguoi_ky;
+    if (window.ND30Sig && typeof window.ND30Sig.setState === 'function') {
+      window.ND30Sig.setState('vanban', d.sig_cfg || buildSigCfgFromTemplate(d, d.ngay_vb), true);
+    }
     varValues = Object.assign({}, d.vars || {});
     const pt = (d.part_toggles && typeof d.part_toggles === 'object') ? d.part_toggles : {};
     hiddenMetaParts = Object.assign({}, pt.hiddenMeta || {});
@@ -27674,6 +27904,10 @@ try {
     }
     if (!$('vbDocNgay').value) $('vbDocNgay').value = todayStr();
     $('vanBanModal').style.display = 'flex';
+    if (window.ND30Sig && typeof window.ND30Sig.mount === 'function') {
+      window.ND30Sig.mount('vanban', 'vbSigHost');
+      window.ND30Sig.onChange('vanban', renderPreviewA4);
+    }
     switchVbTab('compose');
     await refreshAllVbData(!!$('vbDocNoiDung')?.value);
   }
@@ -27709,6 +27943,9 @@ try {
     $('vbDocSo').value = ''; $('vbDocTieuDe').value = ''; $('vbDocTrichYeu').value = '';
     $('vbDocKinhGui').value = ''; $('vbDocNoiDung').value = ''; $('vbDocNoiNhan').value = '- Như trên;\n- Lưu: Khoa Cấp cứu.';
     $('vbDocChucDanhKy').value = 'PHỤ TRÁCH KHOA'; $('vbDocNguoiKy').value = '';
+    if (window.ND30Sig && typeof window.ND30Sig.setState === 'function') {
+      window.ND30Sig.setState('vanban', buildSigCfgFromTemplate({ chuc_danh_ky: 'PHỤ TRÁCH KHOA', the_thuc: 'nd30' }, todayStr()), true);
+    }
     renderVarsForm(null); renderPreviewA4();
   });
 
