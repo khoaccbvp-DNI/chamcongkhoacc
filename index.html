@@ -1085,6 +1085,41 @@
             </div>
             <button id="btnSaveSettings" class="btn btn-green" style="width:100%; margin-top:8px; padding:7px;">💾 Lưu cài đặt</button>
             <button type="button" id="btnAdmOpenQrBc" class="btn" style="width:100%; margin-top:6px; padding:7px; background:#0f766e; color:#fff; font-weight:800;">📱 Cài đặt giờ &amp; In Mã QR Báo công hàng ngày</button>
+            <div id="adminAiCfgBox" style="margin-top:10px; padding:10px; border:1.5px solid #818cf8; border-radius:9px; background:#eef2ff; display:none;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:6px; border-bottom:1px solid #c7d2fe; padding-bottom:5px;">
+                    <span style="font-weight:800; font-size:0.83rem; color:#3730a3;">✨ Trợ lý AI Gemini (Chỉ nội bộ web · Qua Cloudflare Worker)</span>
+                    <span id="admAiStatusPill" style="font-size:0.69rem; font-weight:800; padding:2px 8px; border-radius:999px; background:#e2e8f0; color:#475569;">Đang tắt</span>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:6px; font-size:0.75rem; color:#1e293b;">
+                    <label style="display:inline-flex; align-items:center; gap:7px; font-weight:800; color:#312e81; cursor:pointer;">
+                        <input type="checkbox" id="admAiEnabled"> 🤖 Bật nút Trợ lý AI trên màn hình web
+                    </label>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:7px;">
+                        <label style="display:flex; flex-direction:column; gap:2px; font-weight:700;">Gemini API Key (Google AI Studio)
+                            <input type="password" id="admAiApiKey" placeholder="Dán AIza... (để trống = giữ nguyên key cũ)" style="border:1px solid #a5b4fc; border-radius:6px; padding:5px 8px; font-size:13px !important; background:#fff;">
+                        </label>
+                        <label style="display:flex; flex-direction:column; gap:2px; font-weight:700;">Model Gemini
+                            <select id="admAiModel" style="border:1px solid #a5b4fc; border-radius:6px; padding:5px 7px; font-size:13px !important; background:#fff;">
+                                <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh · Khuyên dùng)</option>
+                                <option value="gemini-2.5-pro">gemini-2.5-pro (Phân tích sâu)</option>
+                                <option value="gemini-2.0-flash">gemini-2.0-flash (Nhẹ · Ổn định)</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700; cursor:pointer;"><input type="checkbox" id="admAiAdminOnly"> 🔒 Chỉ Admin mới thấy &amp; dùng AI</label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700; cursor:pointer;"><input type="checkbox" id="admAiAllowSearch" checked> 🔍 Tra cứu nội bộ (lịch trực, thiết bị)</label>
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700; cursor:pointer;"><input type="checkbox" id="admAiAllowDocs" checked> 📑 Tóm tắt &amp; tìm văn bản D1</label>
+                    </div>
+                    <div id="admAiKeyHint" style="font-size:0.7rem; color:#475569; line-height:1.4;">Lấy API Key miễn phí từ tài khoản Gmail tại <b>aistudio.google.com/apikey</b>. API Key chạy qua Cloudflare Worker, không lộ ra trình duyệt và tự loại khỏi mọi file sao lưu.</div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button type="button" id="btnAdmAiSave" class="btn btn-green" style="flex:1; background:#4338ca; padding:6px;">💾 Lưu &amp; Áp dụng AI</button>
+                        <button type="button" id="btnAdmAiTest" class="btn-ghost-light" style="border:1px solid #818cf8; color:#3730a3; background:#fff; padding:6px 10px; font-weight:800;">🧪 Kiểm tra kết nối</button>
+                        <button type="button" id="btnAdmAiClearKey" class="btn-ghost-light" style="display:none; border:1px solid #fca5a5; color:#b91c1c; background:#fef2f2; padding:6px 9px; font-weight:800;">🗑️ Xóa Key</button>
+                    </div>
+                    <div id="admAiMsg" style="font-size:0.74rem; font-weight:800; min-height:1.1em;"></div>
+                </div>
+            </div>
         </div>
         </div>
         <div class="adm-pane" id="admPane_catalog" style="display:none;">
@@ -3637,7 +3672,7 @@ async function applyQuyen() {
         localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay');
         checkLoginUI(true);
         ['adminPanelModal', 'vanBanModal'].forEach((mid) => { const el = document.getElementById(mid); if (el) el.style.display = 'none'; });
-        if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg();
+        if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg(); if (window.syncAiFloatVisibility) window.syncAiFloatVisibility();
         setMsg(loadMessage, '⚠️ Phiên đăng nhập trước đã hết hạn. Vui lòng bấm "👤 Đăng nhập" để đăng nhập lại.', 'msg-error');
         return;
     }
@@ -3719,7 +3754,7 @@ document.getElementById('btnDoLogin')?.addEventListener('click', async function(
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); window.isRelayAcc = !!res.isRelay; if (window.isRelayAcc) localStorage.setItem('admin_relay', '1'); else localStorage.removeItem('admin_relay'); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
             checkLoginUI(); document.getElementById('loginModal').style.display = 'none';
             if (ngayInput.value) loadDay(ngayInput.value);
-            if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg();
+            if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg(); if (window.syncAiFloatVisibility) window.syncAiFloatVisibility();
         } else { const _lm = document.getElementById('lgMsg'); _lm.style.color = '#dc2626'; _lm.textContent = res.message; }
     } catch(e) { document.getElementById('lgMsg').textContent = e.message; }
     finally { this.disabled = false; this.textContent = 'Đăng nhập'; }
@@ -3750,7 +3785,7 @@ document.getElementById('btnDoKey')?.addEventListener('click', async function() 
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); window.isRelayAcc = !!res.isRelay; if (window.isRelayAcc) localStorage.setItem('admin_relay', '1'); else localStorage.removeItem('admin_relay'); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
             checkLoginUI(); document.getElementById('keyModal').style.display = 'none';
             if (ngayInput.value) loadDay(ngayInput.value);
-            if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg();
+            if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg(); if (window.syncAiFloatVisibility) window.syncAiFloatVisibility();
             alert('✅ ' + res.message);
         } else msg.textContent = res.message;
     } catch (e) { msg.textContent = e.message; }
@@ -3802,7 +3837,7 @@ document.getElementById('btnLogout')?.addEventListener('click', () => {
     window.myUiOrder = loadLocalUiOrder(''); applyToolsBarOrder(); renderPinnedToolsBar();
     checkLoginUI(); ['adminPanelModal', 'vanBanModal'].forEach((mid) => { const el = document.getElementById(mid); if (el) el.style.display = 'none'; });
     if (ngayInput.value) loadDay(ngayInput.value);
-    if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg();
+    if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg(); if (window.syncAiFloatVisibility) window.syncAiFloatVisibility();
 });
 
 // ---- Tab ngang của Bảng điều khiển ----
@@ -3811,6 +3846,7 @@ function showAdminTab(name) {
     document.querySelectorAll('#adminPanelModal .adm-pane').forEach(p => p.style.display = (p.id === 'admPane_' + name) ? 'block' : 'none');
     const m = document.getElementById('adminMsg'); if (m) m.textContent = '';
     if (name === 'backup') { if (window.loadDbStats) window.loadDbStats(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg(); }
+    if (name === 'settings') { if (window.loadAiAdminCfg) window.loadAiAdminCfg(); }
     if (name === 'catalog') { if (window.catOpenTab) window.catOpenTab(); }
     if (name === 'leave' && window.admPhepLoad) window.admPhepLoad();
     if (name === 'acc') { loadKeyList(); if (window.accLoad) window.accLoad(); }
@@ -4365,7 +4401,7 @@ function getDeviceId() {
 }
 function logHistory(action, params, out) {
     try {
-        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts', 'tb_list', 'xl_get', 'xl_swap_list', 'inbox', 'qr_bc_info', 'bb_hop_list', 'bb_hop_get', 'bb_hop_auto', 'bb_hop_year_td', 'dept_dashboard', 'ui_order_save', 'cloud_backup_cfg_get', 'vb_mau_list', 'vb_soan_list', 'vb_soan_file_get']);
+        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts', 'tb_list', 'xl_get', 'xl_swap_list', 'inbox', 'qr_bc_info', 'bb_hop_list', 'bb_hop_get', 'bb_hop_auto', 'bb_hop_year_td', 'dept_dashboard', 'ui_order_save', 'cloud_backup_cfg_get', 'vb_mau_list', 'vb_soan_list', 'vb_soan_file_get', 'ai_cfg_get', 'ai_chat', 'ai_test']);
         if (readOnly.has(action) || params.tb || (action === 'pc' && params.op === 'list') || (action === 'phep' && params.op !== 'save')) return;
         const isLoginAct = action === 'login' || action === 'redeem_key';
         const authUser = isLoginAct ? ((out && out.user) || params.user || '') : (isLoggedIn() ? loggedUser : '');
@@ -4424,6 +4460,7 @@ function logHistory(action, params, out) {
         else if (action === 'vb_soan_save') entry.summary = 'Lưu văn bản đã soạn';
         else if (action === 'vb_soan_del') entry.summary = 'Xóa văn bản đã soạn';
         else if (action === 'vb_soan_move_group') entry.summary = 'Chuyển nhóm văn bản';
+        else if (action === 'ai_cfg_save') entry.summary = 'Cập nhật cấu hình Trợ lý AI';
         else if (action === 'xl_save') entry.summary = 'Lưu lịch trực ' + (params.nhom || '') + ' tháng ' + (params.thang || '');
         else if (action === 'xl_chuyen') entry.summary = 'Chuyển quyền xếp lịch ' + (params.nhom || '') + ' cho ' + (params.nguoi_moi || '');
         else if (action === 'xl_dn_save') entry.summary = 'Lưu lịch dài ngày (' + (params.ma || '') + ') cho ' + (params.ten || '');
@@ -4572,6 +4609,7 @@ async function apiFetch(method, action, params={}) {
             if (Array.isArray(res.mainTools)) { mainToolsKhoa = normalizePinList(res.mainTools); localStorage.setItem('main_tools', JSON.stringify(mainToolsKhoa)); }
             if (Array.isArray(res.toolsOrder)) { toolsOrderKhoa = normalizePinList(res.toolsOrder); localStorage.setItem('tools_order_d1', JSON.stringify(toolsOrderKhoa)); applyToolsBarOrder(); }
             applyUiFeatures(uiFeaturesKhoa);
+            if (res.aiStatus && typeof window.setAiPublicStatus === 'function') window.setAiPublicStatus(res.aiStatus); else if (res.aiStatus) window.__pendingAiStatus = res.aiStatus;
             
             updateDateDisplay(today); loadedDay = today; processDayData(res.data || res.dayData, res.sheetName, res.sheetGid, res.isLocked24h, lockInfoOf(res));
             setTimeout(() => checkReminders(true), 800);
@@ -20895,6 +20933,7 @@ window.makeQrImgSrc = function (text, pxSize) {
     bbHopModal: 'bbhBtnClose',
     vanBanModal: 'vbBtnClose',
     vbViewerModal: 'vbvBtnClose',
+    aiChatModal: 'aiBtnClose',
     bbhYearTdModal: 'ytdBtnClose',
     qrBcModal: 'qbcBtnClose',
     inboxModal: 'ibxBtnClose',
@@ -26559,6 +26598,7 @@ try {
         <button type="button" id="vbBtnPrintDoc" class="vb-tbtn" style="background:#0284c7;">🖨️ In A4</button>
         <button type="button" id="vbBtnWordDoc" class="vb-tbtn" style="background:#1d4ed8;">📝 Xuất Word</button>
         <button type="button" id="vbBtnExcelDoc" class="vb-tbtn" style="background:#15803d;">📊 Xuất Excel</button>
+        <button type="button" id="vbBtnAiSum" class="vb-tbtn ai-only-btn" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);display:none;" title="Nhờ Trợ lý AI tóm tắt &amp; rà soát văn bản đang soạn">✨ Tóm tắt AI</button>
         <button type="button" id="vbBtnClose" class="vb-tbtn" style="background:rgba(0,0,0,.25);">✖ Đóng</button>
       </div>
     </div>
@@ -26880,6 +26920,7 @@ try {
         <button type="button" id="vbvBtnWord" class="vb-tbtn" style="background:#1d4ed8;">📝 Xuất Word</button>
         <button type="button" id="vbvBtnExcel" class="vb-tbtn" style="background:#15803d;">📊 Xuất Excel</button>
         <button type="button" id="vbvBtnEditCompose" class="vb-tbtn" style="background:#d97706;">✏️ Sửa dạng văn bản</button>
+        <button type="button" id="vbvBtnAiSum" class="vb-tbtn ai-only-btn" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);display:none;" title="Nhờ Trợ lý AI tóm tắt tài liệu đang mở">✨ Tóm tắt AI</button>
         <button type="button" id="vbvBtnClose" class="vb-tbtn" style="background:rgba(0,0,0,.25);">✖ Đóng</button>
       </div>
     </div>
@@ -28287,6 +28328,16 @@ try {
     await refreshAllVbData(!!$('vbDocNoiDung')?.value);
   }
   window.openVanBanModal = openVanBanModal;
+  window.getVbComposeTextForAi = () => {
+    const d = collectComposeDoc();
+    return { title: d.tieu_de || 'Văn bản đang soạn', text: `Tiêu đề: ${d.tieu_de}\nSố: ${d.so_vb}\nNgày: ${d.ngay_vb}\nTrích yếu: ${d.trich_yeu}\nKính gửi: ${d.kinh_gui}\n\n${getEffectiveDocBody(d)}` };
+  };
+  window.getVbViewerTextForAi = () => {
+    if (!viewerState || !viewerState.doc) return null;
+    const d = viewerState.doc;
+    const txt = isViewerExcel() ? sheetsToMarkdownSummary(viewerState.file.sheets) : (d.noi_dung || '');
+    return { docId: d.id || '', title: d.tieu_de || d.orig_name || 'Tài liệu đang xem', text: `Tiêu đề: ${d.tieu_de}\nNhóm: ${d.nhom}\nSố: ${d.so_vb}\nNgày: ${d.ngay_vb}\nTrích yếu: ${d.trich_yeu}\n\n${txt}` };
+  };
 
   // ---- Gắn sự kiện ----
   $('btnShowVanBan')?.addEventListener('click', openVanBanModal);
@@ -30750,6 +30801,507 @@ try {
     viewerState.xlSel = { r1: startR, c1: startC, r2: startR + pRows.length - 1, c2: startC + pRows[0].length - 1 };
     markXlDirty(); refreshXlGridOnly(true);
   });
+})();
+</script>
+
+
+<style id="aiAssistantStyle">
+#btnAiFloat {
+  position: fixed; right: 14px; bottom: 72px; z-index: 260;
+  display: none; align-items: center; gap: 6px;
+  border: 1.5px solid rgba(255,255,255,.55);
+  background: linear-gradient(135deg, #4f46e5, #0f766e);
+  color: #fff; border-radius: 999px; padding: 9px 14px;
+  font-size: .8rem; font-weight: 800; cursor: pointer;
+  box-shadow: 0 6px 20px rgba(79, 70, 229, .38);
+  transition: transform .15s, box-shadow .15s;
+}
+#btnAiFloat:hover { transform: translateY(-2px); box-shadow: 0 9px 24px rgba(79, 70, 229, .48); }
+#aiChatModal { z-index: 485; padding: 8px; }
+#aiChatModal .ai-shell {
+  max-width: 780px; width: 97vw; height: 88vh; max-height: 88vh;
+  padding: 0; overflow: hidden; display: flex; flex-direction: column;
+  border-radius: 14px; background: #f8fafc;
+}
+.ai-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding: 10px 14px; background: linear-gradient(135deg, #3730a3, #0f766e); color: #fff; flex-shrink: 0;
+}
+.ai-head h3 { margin: 0; font-size: .95rem; color: #fff; text-align: left; }
+.ai-mode-bar {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 7px 12px; background: #eef2ff; border-bottom: 1px solid #c7d2fe; flex-shrink: 0;
+}
+.ai-mbtn {
+  border: 1px solid #a5b4fc; background: #fff; color: #3730a3;
+  border-radius: 999px; padding: 4px 10px; font-size: .74rem; font-weight: 800; cursor: pointer;
+}
+.ai-mbtn.on { background: #4338ca; border-color: #4338ca; color: #fff; }
+.ai-doc-bar {
+  display: none; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 6px 12px; background: #f0fdfa; border-bottom: 1px solid #99f6e4; flex-shrink: 0; font-size: .74rem;
+}
+.ai-doc-bar select {
+  flex: 1; min-width: 190px; border: 1px solid #5eead4; border-radius: 6px;
+  padding: 4px 7px; font-size: 12.5px !important; background: #fff; color: #0f172a; font-weight: 700;
+}
+.ai-msgs {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 10px; background: #f8fafc;
+}
+.ai-bubble {
+  max-width: 90%; padding: 9px 12px; border-radius: 12px;
+  font-size: .82rem; line-height: 1.5; word-break: break-word;
+}
+.ai-bubble.user {
+  align-self: flex-end; background: #4338ca; color: #fff; border-bottom-right-radius: 4px;
+}
+.ai-bubble.bot {
+  align-self: flex-start; background: #fff; color: #0f172a;
+  border: 1px solid #cbd5e1; border-bottom-left-radius: 4px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, .05);
+}
+.ai-bubble.err {
+  align-self: flex-start; background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5;
+}
+.ai-bubble.bot ul, .ai-bubble.bot ol { margin: 4px 0 4px 18px; padding: 0; }
+.ai-bubble.bot li { margin: 2px 0; }
+.ai-bubble.bot code { background: #f1f5f9; padding: 1px 4px; border-radius: 4px; font-size: .78rem; color: #0f766e; }
+.ai-src-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; padding-top: 5px; border-top: 1px dashed #e2e8f0; align-items: center; }
+.ai-src-pill { font-size: .66rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: #eef2ff; color: #3730a3; }
+.ai-quick-row {
+  display: flex; gap: 5px; flex-wrap: wrap; padding: 6px 12px 2px; background: #fff; border-top: 1px solid #e2e8f0; flex-shrink: 0;
+}
+.ai-qchip {
+  border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
+  border-radius: 999px; padding: 3px 9px; font-size: .71rem; font-weight: 700; cursor: pointer;
+}
+.ai-qchip:hover { background: #eef2ff; border-color: #818cf8; color: #3730a3; }
+.ai-inp-row {
+  display: flex; gap: 7px; align-items: flex-end; padding: 8px 12px 10px; background: #fff; flex-shrink: 0;
+}
+.ai-inp-row textarea {
+  flex: 1; border: 1.5px solid #cbd5e1; border-radius: 9px; padding: 7px 10px;
+  font-size: 13.5px !important; font-family: inherit; resize: none; min-height: 40px; max-height: 110px;
+}
+.ai-inp-row textarea:focus { outline: none; border-color: #4f46e5; }
+.ai-send-btn {
+  border: none; background: linear-gradient(135deg, #4f46e5, #0f766e); color: #fff;
+  border-radius: 9px; padding: 9px 15px; font-size: .82rem; font-weight: 800; cursor: pointer; flex-shrink: 0;
+}
+.ai-send-btn:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 640px) {
+  #btnAiFloat { right: 10px; bottom: 78px; padding: 8px 12px; font-size: .76rem; }
+}
+</style>
+
+<button type="button" id="btnAiFloat" title="Mở Trợ lý AI nội bộ Khoa Cấp cứu (Hướng dẫn sử dụng · Tra cứu · Tóm tắt văn bản)">✨ Trợ lý AI</button>
+
+<div id="aiChatModal" class="print-modal-overlay" style="display:none;">
+  <div class="print-modal ai-shell">
+    <div class="ai-head">
+      <div>
+        <h3>✨ Trợ lý AI Gemini (Chỉ nội bộ Web Khoa Cấp cứu)</h3>
+        <div id="aiHeadSub" style="font-size:.7rem;opacity:.9;margin-top:2px;">Hướng dẫn sử dụng · Tìm kiếm tra cứu nội bộ · Tóm tắt văn bản (không xử lý dữ liệu bệnh nhân)</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button type="button" id="aiBtnClearChat" class="vb-tbtn" title="Xóa lịch sử cuộc trò chuyện này">🧹 Làm mới</button>
+        <button type="button" id="aiBtnClose" class="vb-tbtn" style="background:rgba(0,0,0,.25);">✖ Đóng</button>
+      </div>
+    </div>
+
+    <div class="ai-mode-bar">
+      <button type="button" class="ai-mbtn on" data-ai-mode="auto">✨ Tự động</button>
+      <button type="button" class="ai-mbtn" data-ai-mode="guide">📖 Hướng dẫn sử dụng</button>
+      <button type="button" class="ai-mbtn" data-ai-mode="search">🔍 Tra cứu nội bộ</button>
+      <button type="button" class="ai-mbtn" data-ai-mode="summarize">📑 Tóm tắt văn bản</button>
+      <span id="aiModelBadge" style="margin-left:auto;font-size:.68rem;font-weight:800;color:#4338ca;"></span>
+    </div>
+
+    <div class="ai-doc-bar" id="aiDocBar">
+      <span style="font-weight:800;color:#0f766e;">📂 Chọn văn bản D1 để tóm tắt:</span>
+      <select id="aiDocSelect"><option value="">— Chọn văn bản đã lưu hoặc biên bản họp —</option></select>
+      <button type="button" id="aiBtnSumPicked" class="vb-sbtn pri">✨ Tóm tắt ngay</button>
+    </div>
+
+    <div class="ai-msgs" id="aiMsgsBox"></div>
+
+    <div class="ai-quick-row" id="aiQuickRow">
+      <button type="button" class="ai-qchip" data-q="Hướng dẫn cách tự điền lịch trực và đổi trực trên bảng chấm công">📖 Cách điền &amp; đổi trực</button>
+      <button type="button" class="ai-qchip" data-q="Hôm nay những ai trực và có đơn đổi trực nào không?">📅 Hôm nay ai trực?</button>
+      <button type="button" class="ai-qchip" data-q="Hướng dẫn đưa file Excel lên chỉnh sửa như Excel và chuẩn hóa Nghị định 30">📊 Cách sửa Excel &amp; NĐ 30</button>
+      <button type="button" class="ai-qchip" data-q="Tra cứu các văn bản mới lưu gần đây trên web và tóm tắt nhanh từng văn bản">📄 Văn bản gần đây</button>
+      <button type="button" class="ai-qchip" data-q="Kiểm tra nhanh tình trạng thiết bị y tế có máy nào đang lỗi hoặc sắp đến hạn vệ sinh không?">🩺 Tra cứu thiết bị</button>
+    </div>
+
+    <div class="ai-inp-row">
+      <textarea id="aiInput" rows="1" placeholder="Hỏi cách dùng chức năng, tra cứu lịch trực / văn bản / thiết bị, hoặc nhờ tóm tắt văn bản... (Enter để gửi)"></textarea>
+      <button type="button" id="aiBtnSend" class="ai-send-btn">Gửi ➤</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================= TRỢ LÝ AI GEMINI NỘI BỘ WEB (CLOUDFLARE WORKER PROXY) =================
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  let aiStatus = { enabled: false, adminOnly: false, configured: false, model: 'gemini-2.5-flash', allowDocs: true, allowSearch: true };
+  let aiMode = 'auto';
+  let aiHistory = [];
+  let aiBusy = false;
+  let aiDocsLoaded = false;
+
+  function canUseAiNow() {
+    if (!isLoggedIn()) return false;
+    if (!aiStatus || !aiStatus.enabled) return false;
+    if (aiStatus.adminOnly && !isAdminActive()) return false;
+    return true;
+  }
+
+  function syncAiFloatVisibility() {
+    const show = canUseAiNow();
+    const fab = $('btnAiFloat');
+    if (fab) fab.style.display = show ? 'inline-flex' : 'none';
+    document.querySelectorAll('.ai-only-btn').forEach((b) => { b.style.display = show ? '' : 'none'; });
+    if (!show && $('aiChatModal') && $('aiChatModal').style.display === 'flex') {
+      $('aiChatModal').style.display = 'none';
+    }
+    const admBox = $('adminAiCfgBox');
+    if (admBox) admBox.style.display = isAdminActive() ? '' : 'none';
+  }
+  window.syncAiFloatVisibility = syncAiFloatVisibility;
+
+  function setAiPublicStatus(st) {
+    if (st && typeof st === 'object') {
+      aiStatus = Object.assign({}, aiStatus, st);
+    }
+    if ($('aiModelBadge')) $('aiModelBadge').textContent = aiStatus.model ? ('⚡ ' + aiStatus.model) : '';
+    syncAiFloatVisibility();
+  }
+  window.setAiPublicStatus = setAiPublicStatus;
+  if (window.__pendingAiStatus) { setAiPublicStatus(window.__pendingAiStatus); delete window.__pendingAiStatus; }
+
+  // ---- Phần cài đặt Admin trong Admin -> Cài đặt ----
+  function renderAdmAiCfg(cfg) {
+    if (!cfg) return;
+    if ($('admAiEnabled')) $('admAiEnabled').checked = !!cfg.enabled;
+    if ($('admAiAdminOnly')) $('admAiAdminOnly').checked = !!cfg.adminOnly;
+    if ($('admAiAllowSearch')) $('admAiAllowSearch').checked = cfg.allowSearch !== false;
+    if ($('admAiAllowDocs')) $('admAiAllowDocs').checked = cfg.allowDocs !== false;
+    if ($('admAiModel')) {
+      const sel = $('admAiModel');
+      if (cfg.model && ![...sel.options].some((o) => o.value === cfg.model)) {
+        const opt = document.createElement('option'); opt.value = cfg.model; opt.textContent = cfg.model; sel.appendChild(opt);
+      }
+      sel.value = cfg.model || 'gemini-2.5-flash';
+    }
+    if ($('admAiApiKey')) {
+      $('admAiApiKey').value = '';
+      $('admAiApiKey').disabled = !!cfg.envKeySet;
+      $('admAiApiKey').placeholder = cfg.envKeySet
+        ? '🔒 Đang dùng Worker Secret GEMINI_API_KEY'
+        : (cfg.hasApiKey ? '•••••••• (Đã lưu key · nhập mới để thay)' : 'Dán AIza... từ Google AI Studio');
+    }
+    if ($('btnAdmAiClearKey')) $('btnAdmAiClearKey').style.display = (!cfg.envKeySet && cfg.hasApiKey) ? '' : 'none';
+    const pill = $('admAiStatusPill');
+    if (pill) {
+      if (cfg.enabled && cfg.hasApiKey) {
+        pill.textContent = cfg.adminOnly ? '🟢 Đang bật (Chỉ Admin)' : '🟢 Đang bật (Toàn khoa)';
+        pill.style.background = '#dcfce7'; pill.style.color = '#166534';
+      } else if (cfg.enabled) {
+        pill.textContent = '🟡 Bật · Thiếu API Key';
+        pill.style.background = '#fef3c7'; pill.style.color = '#92400e';
+      } else {
+        pill.textContent = '⚪ Đang tắt';
+        pill.style.background = '#e2e8f0'; pill.style.color = '#475569';
+      }
+    }
+    setAiPublicStatus({
+      enabled: !!cfg.enabled,
+      adminOnly: !!cfg.adminOnly,
+      configured: !!cfg.hasApiKey,
+      model: cfg.model || 'gemini-2.5-flash',
+      allowDocs: cfg.allowDocs !== false,
+      allowSearch: cfg.allowSearch !== false,
+    });
+  }
+
+  async function loadAiAdminCfg() {
+    const box = $('adminAiCfgBox');
+    if (!isAdminActive()) { if (box) box.style.display = 'none'; return; }
+    if (box) box.style.display = '';
+    try {
+      const r = await apiFetch('POST', 'ai_cfg_get', { user: loggedUser, token: loggedToken });
+      if (r && r.success && r.cfg) renderAdmAiCfg(r.cfg);
+    } catch (e) {}
+  }
+  window.loadAiAdminCfg = loadAiAdminCfg;
+
+  async function saveAiAdminCfg(clearKey) {
+    if (!isAdminActive()) return;
+    const btn = $('btnAdmAiSave'), msg = $('admAiMsg');
+    const old = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang lưu...'; }
+    try {
+      const payload = {
+        enabled: !!$('admAiEnabled')?.checked,
+        adminOnly: !!$('admAiAdminOnly')?.checked,
+        model: $('admAiModel')?.value || 'gemini-2.5-flash',
+        apiKey: clearKey ? '' : ($('admAiApiKey')?.value || '').trim(),
+        clearApiKey: !!clearKey,
+        allowSearch: !!$('admAiAllowSearch')?.checked,
+        allowDocs: !!$('admAiAllowDocs')?.checked,
+      };
+      const r = await apiFetch('POST', 'ai_cfg_save', { user: loggedUser, token: loggedToken, cfg: JSON.stringify(payload) });
+      if (!r || !r.success) {
+        if (msg) { msg.style.color = '#b91c1c'; msg.textContent = '⚠️ ' + ((r && r.message) || 'Lưu cấu hình AI thất bại.'); }
+        return;
+      }
+      renderAdmAiCfg(r.cfg);
+      if (msg) { msg.style.color = '#15803d'; msg.textContent = '✅ ' + r.message; }
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = old; }
+    }
+  }
+
+  $('btnAdmAiSave')?.addEventListener('click', () => saveAiAdminCfg(false));
+  $('btnAdmAiClearKey')?.addEventListener('click', () => {
+    if (!confirm('Xóa Gemini API Key đang lưu trên Cloudflare D1?')) return;
+    saveAiAdminCfg(true);
+  });
+  $('btnAdmAiTest')?.addEventListener('click', async function () {
+    const msg = $('admAiMsg'), old = this.textContent;
+    this.disabled = true; this.textContent = '⏳ Đang thử...';
+    if (msg) { msg.style.color = '#3730a3'; msg.textContent = '⏳ Đang gửi yêu cầu kiểm tra tới Google Gemini API qua Worker...'; }
+    try {
+      const r = await apiFetch('POST', 'ai_test', {
+        user: loggedUser, token: loggedToken,
+        apiKey: ($('admAiApiKey')?.value || '').trim(),
+        model: $('admAiModel')?.value || 'gemini-2.5-flash',
+      });
+      if (r && r.success) {
+        if (msg) { msg.style.color = '#15803d'; msg.textContent = `✅ ${r.message} ("${String(r.reply || '').slice(0, 80)}")`; }
+      } else {
+        if (msg) { msg.style.color = '#b91c1c'; msg.textContent = '❌ ' + ((r && r.message) || 'Kết nối thất bại.'); }
+      }
+    } finally { this.disabled = false; this.textContent = old; }
+  });
+
+  // ---- Markdown gọn an toàn cho câu trả lời AI ----
+  function renderAiMarkdown(text) {
+    const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    const out = [];
+    let inUl = false, inOl = false;
+    const fmtInline = (s) => esc(s)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .replace(/\*([^*]+)\*/g, '<i>$1</i>');
+    const closeLists = () => {
+      if (inUl) { out.push('</ul>'); inUl = false; }
+      if (inOl) { out.push('</ol>'); inOl = false; }
+    };
+    lines.forEach((raw) => {
+      const tr = raw.trim();
+      if (!tr) { closeLists(); return; }
+      if (/^#{1,3}\s+/.test(tr)) {
+        closeLists();
+        out.push(`<div style="font-weight:800;color:#1e3a8a;margin:6px 0 3px;">${fmtInline(tr.replace(/^#{1,3}\s+/, ''))}</div>`);
+      } else if (/^[-•*]\s+/.test(tr)) {
+        if (inOl) { out.push('</ol>'); inOl = false; }
+        if (!inUl) { out.push('<ul>'); inUl = true; }
+        out.push(`<li>${fmtInline(tr.replace(/^[-•*]\s+/, ''))}</li>`);
+      } else if (/^\d+[.)]\s+/.test(tr)) {
+        if (inUl) { out.push('</ul>'); inUl = false; }
+        if (!inOl) { out.push('<ol>'); inOl = true; }
+        out.push(`<li>${fmtInline(tr.replace(/^\d+[.)]\s+/, ''))}</li>`);
+      } else {
+        closeLists();
+        out.push(`<p style="margin:3px 0;">${fmtInline(tr)}</p>`);
+      }
+    });
+    closeLists();
+    return out.join('');
+  }
+
+  function appendAiBubble(kind, text, sources) {
+    const box = $('aiMsgsBox'); if (!box) return null;
+    const div = document.createElement('div');
+    div.className = 'ai-bubble ' + kind;
+    if (kind === 'user') {
+      div.textContent = text;
+    } else if (kind === 'err') {
+      div.textContent = '⚠️ ' + text;
+    } else {
+      let inner = renderAiMarkdown(text);
+      const srcHtml = (Array.isArray(sources) && sources.length)
+        ? sources.map((s) => `<span class="ai-src-pill">${esc(s)}</span>`).join('')
+        : '';
+      inner += `<div class="ai-src-row">${srcHtml}<button type="button" class="vb-sbtn" data-ai-copy="1" style="margin-left:auto;padding:1px 7px;font-size:.67rem;">📋 Chép</button></div>`;
+      div.innerHTML = inner;
+      div.dataset.rawText = text;
+    }
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+    return div;
+  }
+
+  function resetAiWelcome() {
+    aiHistory = [];
+    const box = $('aiMsgsBox'); if (!box) return;
+    box.innerHTML = '';
+    appendAiBubble('bot', 'Xin chào! Tôi là **Trợ lý AI nội bộ** của web Khoa Cấp cứu. Tôi hỗ trợ:\n- **Hướng dẫn sử dụng** các nút và quy trình trên web (chấm công, lịch trực, đổi trực, bảng Excel, NĐ 30, sao lưu).\n- **Tra cứu nhanh nội bộ** (lịch trực hôm nay/tuần, ký hiệu, văn bản đã lưu, thiết bị y tế).\n- **Tóm tắt văn bản / biên bản / bảng Excel** có trên hệ thống.\n\n*Lưu ý: Chỉ dùng cho nghiệp vụ nội bộ web, không nhập thông tin định danh bệnh nhân.*', ['📖 Sổ tay web']);
+  }
+
+  async function loadAiDocOptions() {
+    const sel = $('aiDocSelect'); if (!sel || aiDocsLoaded) return;
+    aiDocsLoaded = true;
+    const opts = ['<option value="">— Chọn văn bản hoặc biên bản trên D1 để tóm tắt —</option>'];
+    try {
+      const [rVb, rBb] = await Promise.all([
+        hasPerm('van_ban') ? apiFetch('POST', 'vb_soan_list', { user: loggedUser, token: loggedToken }).catch(() => null) : Promise.resolve(null),
+        (hasPerm('xem_bb_hop') || hasPerm('bb_hop')) ? apiFetch('POST', 'bb_hop_list', { user: loggedUser, token: loggedToken }).catch(() => null) : Promise.resolve(null),
+      ]);
+      if (rVb && rVb.success && Array.isArray(rVb.list) && rVb.list.length) {
+        opts.push('<optgroup label="📄 Văn bản đã soạn / file đưa lên">'
+          + rVb.list.slice(0, 40).map((d) => `<option value="doc:${esc(d.id)}">[${esc(d.ngay_vb || '')}] [${esc(d.nhom || '')}] ${esc(d.tieu_de || '')}</option>`).join('')
+          + '</optgroup>');
+      }
+      if (rBb && rBb.success && Array.isArray(rBb.list) && rBb.list.length) {
+        opts.push('<optgroup label="📑 Biên bản họp khoa">'
+          + rBb.list.slice(0, 15).map((b) => `<option value="bbh:${esc(b.id)}">[Tháng ${esc(b.thang || '')}] ${esc(b.tieu_de || 'Biên bản họp khoa')}</option>`).join('')
+          + '</optgroup>');
+      }
+    } catch (e) {}
+    sel.innerHTML = opts.join('');
+  }
+
+  function setAiMode(m) {
+    aiMode = m || 'auto';
+    document.querySelectorAll('#aiChatModal .ai-mbtn').forEach((b) => b.classList.toggle('on', b.dataset.aiMode === aiMode));
+    const docBar = $('aiDocBar');
+    if (docBar) docBar.style.display = (aiMode === 'summarize' && aiStatus.allowDocs) ? 'flex' : 'none';
+    if (aiMode === 'summarize') loadAiDocOptions();
+  }
+
+  async function sendAiPrompt(promptText, extraOpts) {
+    if (aiBusy) return;
+    const txt = String(promptText || '').trim();
+    if (!txt) return;
+    if (!canUseAiNow()) { appendAiBubble('err', 'Trợ lý AI hiện đang tắt hoặc bạn chưa đăng nhập.'); return; }
+    aiBusy = true;
+    const sendBtn = $('aiBtnSend');
+    if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '⏳...'; }
+    appendAiBubble('user', txt);
+    const loadingDiv = appendAiBubble('bot', '⏳ Đang tra cứu dữ liệu nội bộ và tổng hợp câu trả lời...');
+    const o = extraOpts || {};
+    try {
+      const payload = {
+        user: loggedUser,
+        token: loggedToken,
+        message: txt,
+        mode: o.mode || aiMode,
+        ngay: (typeof loadedDay !== 'undefined' && loadedDay) ? loadedDay : todayStr(),
+        history: JSON.stringify(aiHistory.slice(-6)),
+      };
+      if (o.doc_id) payload.doc_id = o.doc_id;
+      if (o.bbh_id) payload.bbh_id = o.bbh_id;
+      if (o.inline_title) payload.inline_title = o.inline_title;
+      if (o.inline_text) payload.inline_text = o.inline_text;
+
+      const r = await apiFetch('POST', 'ai_chat', payload);
+      if (loadingDiv) loadingDiv.remove();
+      if (!r || !r.success) {
+        appendAiBubble('err', (r && r.message) || 'Không nhận được phản hồi từ Trợ lý AI.');
+        if (r && r.disabled) { aiStatus.enabled = false; syncAiFloatVisibility(); }
+        return;
+      }
+      aiHistory.push({ role: 'user', text: txt }, { role: 'model', text: r.reply });
+      if (aiHistory.length > 12) aiHistory = aiHistory.slice(-12);
+      appendAiBubble('bot', r.reply, r.sources || []);
+    } catch (e) {
+      if (loadingDiv) loadingDiv.remove();
+      appendAiBubble('err', 'Lỗi kết nối: ' + (e && e.message ? e.message : e));
+    } finally {
+      aiBusy = false;
+      if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Gửi ➤'; }
+    }
+  }
+
+  function openAiModal(modeOpt) {
+    if (!canUseAiNow()) return;
+    if ($('aiChatModal')) $('aiChatModal').style.display = 'flex';
+    if ($('aiMsgsBox') && !$('aiMsgsBox').children.length) resetAiWelcome();
+    if (modeOpt) setAiMode(modeOpt);
+    $('aiInput')?.focus();
+  }
+  window.openAiModal = openAiModal;
+
+  $('btnAiFloat')?.addEventListener('click', () => openAiModal());
+  $('aiBtnClose')?.addEventListener('click', () => { if ($('aiChatModal')) $('aiChatModal').style.display = 'none'; });
+  $('aiChatModal')?.addEventListener('click', (e) => { if (e.target.id === 'aiChatModal') $('aiChatModal').style.display = 'none'; });
+  $('aiBtnClearChat')?.addEventListener('click', () => { aiDocsLoaded = false; resetAiWelcome(); if (aiMode === 'summarize') loadAiDocOptions(); });
+
+  document.querySelectorAll('#aiChatModal .ai-mbtn').forEach((b) => {
+    b.addEventListener('click', () => setAiMode(b.dataset.aiMode));
+  });
+
+  $('aiQuickRow')?.addEventListener('click', (e) => {
+    const b = e.target.closest('.ai-qchip[data-q]');
+    if (b) sendAiPrompt(b.dataset.q);
+  });
+
+  $('aiBtnSend')?.addEventListener('click', () => {
+    const inp = $('aiInput'); if (!inp) return;
+    const txt = inp.value.trim(); if (!txt) return;
+    inp.value = '';
+    sendAiPrompt(txt);
+  });
+  $('aiInput')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      $('aiBtnSend')?.click();
+    }
+  });
+
+  $('aiBtnSumPicked')?.addEventListener('click', () => {
+    const val = $('aiDocSelect')?.value || '';
+    if (!val) return appendAiBubble('err', 'Vui lòng chọn 1 văn bản hoặc biên bản trong danh sách để tóm tắt.');
+    const lbl = $('aiDocSelect').options[$('aiDocSelect').selectedIndex]?.textContent || val;
+    if (val.startsWith('doc:')) {
+      sendAiPrompt(`Hãy tóm tắt ngắn gọn nội dung chính, mục tiêu/đề xuất và các mốc quan trọng của văn bản: ${lbl}`, { mode: 'summarize', doc_id: val.slice(4) });
+    } else if (val.startsWith('bbh:')) {
+      sendAiPrompt(`Hãy tóm tắt ngắn gọn các nội dung chính, kết luận và phân công của biên bản họp khoa: ${lbl}`, { mode: 'summarize', bbh_id: val.slice(4) });
+    }
+  });
+
+  $('aiMsgsBox')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-ai-copy]');
+    if (!btn) return;
+    const bubble = btn.closest('.ai-bubble');
+    const raw = bubble ? (bubble.dataset.rawText || bubble.innerText) : '';
+    try { await navigator.clipboard.writeText(raw); btn.textContent = '✓ Đã chép'; setTimeout(() => { btn.textContent = '📋 Chép'; }, 1500); } catch (err) {}
+  });
+
+  $('vbBtnAiSum')?.addEventListener('click', () => {
+    const info = typeof window.getVbComposeTextForAi === 'function' ? window.getVbComposeTextForAi() : null;
+    if (!info || !info.text.trim()) return;
+    openAiModal('summarize');
+    sendAiPrompt(`Hãy tóm tắt nhanh ý chính và rà soát nhanh thể thức Nghị định 30 của văn bản "${info.title}" đang mở.`, {
+      mode: 'summarize', inline_title: info.title, inline_text: info.text,
+    });
+  });
+  $('vbvBtnAiSum')?.addEventListener('click', () => {
+    const info = typeof window.getVbViewerTextForAi === 'function' ? window.getVbViewerTextForAi() : null;
+    if (!info) return;
+    openAiModal('summarize');
+    sendAiPrompt(`Hãy tóm tắt ngắn gọn nội dung chính và các số liệu/mục quan trọng của tài liệu "${info.title}" đang mở.`, {
+      mode: 'summarize', doc_id: info.docId || '', inline_title: info.title, inline_text: info.text,
+    });
+  });
+
+  setTimeout(syncAiFloatVisibility, 1200);
 })();
 </script>
 
