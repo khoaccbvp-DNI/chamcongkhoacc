@@ -1099,11 +1099,12 @@
                             <input type="password" id="admAiApiKey" placeholder="Dán AIza... (để trống = giữ nguyên key cũ)" style="border:1px solid #a5b4fc; border-radius:6px; padding:5px 8px; font-size:13px !important; background:#fff;">
                         </label>
                         <label style="display:flex; flex-direction:column; gap:2px; font-weight:700;">Model Gemini
-                            <select id="admAiModel" style="border:1px solid #a5b4fc; border-radius:6px; padding:5px 7px; font-size:13px !important; background:#fff;">
-                                <option value="gemini-2.5-flash">gemini-2.5-flash (Nhanh · Khuyên dùng)</option>
-                                <option value="gemini-2.5-pro">gemini-2.5-pro (Phân tích sâu)</option>
-                                <option value="gemini-2.0-flash">gemini-2.0-flash (Nhẹ · Ổn định)</option>
-                            </select>
+                            <div style="display:flex; gap:4px; align-items:center;">
+                                <select id="admAiModel" style="flex:1; min-width:0; border:1px solid #a5b4fc; border-radius:6px; padding:5px 7px; font-size:13px !important; background:#fff;">
+                                    <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                                </select>
+                                <button type="button" id="btnAdmAiFetchModels" class="btn-ghost-light" style="border:1px solid #818cf8; color:#3730a3; background:#fff; padding:5px 8px; font-size:0.72rem; font-weight:800; white-space:nowrap;" title="Tự động tải danh sách Model Gemini mới nhất từ Google API">🔄 Lấy mới nhất</button>
+                            </div>
                         </label>
                     </div>
                     <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
@@ -4401,7 +4402,7 @@ function getDeviceId() {
 }
 function logHistory(action, params, out) {
     try {
-        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts', 'tb_list', 'xl_get', 'xl_swap_list', 'inbox', 'qr_bc_info', 'bb_hop_list', 'bb_hop_get', 'bb_hop_auto', 'bb_hop_year_td', 'dept_dashboard', 'ui_order_save', 'cloud_backup_cfg_get', 'vb_mau_list', 'vb_soan_list', 'vb_soan_file_get', 'ai_cfg_get', 'ai_chat', 'ai_test']);
+        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts', 'tb_list', 'xl_get', 'xl_swap_list', 'inbox', 'qr_bc_info', 'bb_hop_list', 'bb_hop_get', 'bb_hop_auto', 'bb_hop_year_td', 'dept_dashboard', 'ui_order_save', 'cloud_backup_cfg_get', 'vb_mau_list', 'vb_soan_list', 'vb_soan_file_get', 'ai_cfg_get', 'ai_models', 'ai_chat', 'ai_test']);
         if (readOnly.has(action) || params.tb || (action === 'pc' && params.op === 'list') || (action === 'phep' && params.op !== 'save')) return;
         const isLoginAct = action === 'login' || action === 'redeem_key';
         const authUser = isLoginAct ? ((out && out.user) || params.user || '') : (isLoggedIn() ? loggedUser : '');
@@ -30806,152 +30807,223 @@ try {
 
 
 <style id="aiAssistantStyle">
-#btnAiFloat {
-  position: fixed; right: 14px; bottom: 72px; z-index: 260;
+#aiDockWrap {
+  position: fixed; left: 12px; bottom: 72px; z-index: 265;
   display: none; align-items: center; gap: 6px;
-  border: 1.5px solid rgba(255,255,255,.55);
-  background: linear-gradient(135deg, #4f46e5, #0f766e);
-  color: #fff; border-radius: 999px; padding: 9px 14px;
-  font-size: .8rem; font-weight: 800; cursor: pointer;
-  box-shadow: 0 6px 20px rgba(79, 70, 229, .38);
+}
+#btnAiFloat {
+  display: inline-flex; align-items: center; gap: 7px;
+  border: 1.5px solid rgba(255,255,255,.7);
+  background: linear-gradient(135deg, #0f766e, #0284c7);
+  color: #fff; border-radius: 999px; padding: 8px 13px 8px 9px;
+  font-size: .79rem; font-weight: 800; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(15, 118, 110, .38);
   transition: transform .15s, box-shadow .15s;
 }
-#btnAiFloat:hover { transform: translateY(-2px); box-shadow: 0 9px 24px rgba(79, 70, 229, .48); }
-#aiChatModal { z-index: 485; padding: 8px; }
+#btnAiFloat:hover { transform: translateY(-2px); box-shadow: 0 9px 22px rgba(15, 118, 110, .48); }
+.ai-med-ico {
+  width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,.18);
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+#btnAiResume {
+  display: none; align-items: center; gap: 5px;
+  border: 1.5px solid #99f6e4; background: #fff; color: #0f766e;
+  border-radius: 999px; padding: 6px 11px; font-size: .73rem; font-weight: 800;
+  cursor: pointer; box-shadow: 0 4px 12px rgba(15, 23, 42, .16);
+  transition: background .15s, transform .15s;
+}
+#btnAiResume:hover { background: #f0fdfa; transform: translateY(-1px); }
+#btnAiResume .ai-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: #16a34a; display: inline-block;
+}
+
+/* Cửa sổ chat nhỏ gọn bên dưới bên tay trái (không che toàn màn hình, vẫn tương tác web bình thường) */
+#aiChatModal {
+  position: fixed; left: 12px; bottom: 72px; z-index: 485;
+  display: none; pointer-events: auto;
+  width: min(400px, calc(100vw - 24px));
+  height: min(550px, calc(100vh - 104px));
+}
+#aiChatModal.wide {
+  width: min(740px, calc(100vw - 24px));
+  height: min(82vh, 720px);
+}
 #aiChatModal .ai-shell {
-  max-width: 780px; width: 97vw; height: 88vh; max-height: 88vh;
+  width: 100%; height: 100%; max-width: none; max-height: none;
   padding: 0; overflow: hidden; display: flex; flex-direction: column;
   border-radius: 14px; background: #f8fafc;
+  border: 1.5px solid #99f6e4;
+  box-shadow: 0 12px 34px rgba(15, 23, 42, .26);
 }
 .ai-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-  padding: 10px 14px; background: linear-gradient(135deg, #3730a3, #0f766e); color: #fff; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 8px 10px; background: linear-gradient(135deg, #0f766e, #1e3a8a); color: #fff; flex-shrink: 0;
 }
-.ai-head h3 { margin: 0; font-size: .95rem; color: #fff; text-align: left; }
+.ai-head-l { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.ai-head h3 { margin: 0; font-size: .86rem; color: #fff; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ai-hbtn {
+  border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.15); color: #fff;
+  border-radius: 6px; padding: 3px 7px; font-size: .72rem; font-weight: 800; cursor: pointer;
+}
+.ai-hbtn:hover { background: rgba(255,255,255,.28); }
 .ai-mode-bar {
-  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-  padding: 7px 12px; background: #eef2ff; border-bottom: 1px solid #c7d2fe; flex-shrink: 0;
+  display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  padding: 5px 8px; background: #f0fdfa; border-bottom: 1px solid #99f6e4; flex-shrink: 0;
 }
 .ai-mbtn {
-  border: 1px solid #a5b4fc; background: #fff; color: #3730a3;
-  border-radius: 999px; padding: 4px 10px; font-size: .74rem; font-weight: 800; cursor: pointer;
+  border: 1px solid #99f6e4; background: #fff; color: #0f766e;
+  border-radius: 999px; padding: 3px 8px; font-size: .69rem; font-weight: 800; cursor: pointer;
 }
-.ai-mbtn.on { background: #4338ca; border-color: #4338ca; color: #fff; }
+.ai-mbtn.on { background: #0f766e; border-color: #0f766e; color: #fff; }
 .ai-doc-bar {
-  display: none; align-items: center; gap: 6px; flex-wrap: wrap;
-  padding: 6px 12px; background: #f0fdfa; border-bottom: 1px solid #99f6e4; flex-shrink: 0; font-size: .74rem;
+  display: none; align-items: center; gap: 5px; flex-wrap: wrap;
+  padding: 5px 8px; background: #eff6ff; border-bottom: 1px solid #bfdbfe; flex-shrink: 0; font-size: .71rem;
 }
 .ai-doc-bar select {
-  flex: 1; min-width: 190px; border: 1px solid #5eead4; border-radius: 6px;
-  padding: 4px 7px; font-size: 12.5px !important; background: #fff; color: #0f172a; font-weight: 700;
+  flex: 1; min-width: 140px; border: 1px solid #93c5fd; border-radius: 6px;
+  padding: 3px 6px; font-size: 12px !important; background: #fff; color: #0f172a; font-weight: 700;
 }
 .ai-msgs {
-  flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 14px;
-  display: flex; flex-direction: column; gap: 10px; background: #f8fafc;
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 9px 10px;
+  display: flex; flex-direction: column; gap: 8px; background: #f8fafc;
 }
 .ai-bubble {
-  max-width: 90%; padding: 9px 12px; border-radius: 12px;
-  font-size: .82rem; line-height: 1.5; word-break: break-word;
+  max-width: 92%; padding: 8px 10px; border-radius: 11px;
+  font-size: .78rem; line-height: 1.48; word-break: break-word;
 }
 .ai-bubble.user {
-  align-self: flex-end; background: #4338ca; color: #fff; border-bottom-right-radius: 4px;
+  align-self: flex-end; background: #0f766e; color: #fff; border-bottom-right-radius: 4px;
 }
 .ai-bubble.bot {
   align-self: flex-start; background: #fff; color: #0f172a;
   border: 1px solid #cbd5e1; border-bottom-left-radius: 4px;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, .05);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .05);
 }
 .ai-bubble.err {
   align-self: flex-start; background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5;
 }
-.ai-bubble.bot ul, .ai-bubble.bot ol { margin: 4px 0 4px 18px; padding: 0; }
+.ai-bubble.bot ul, .ai-bubble.bot ol { margin: 3px 0 3px 16px; padding: 0; }
 .ai-bubble.bot li { margin: 2px 0; }
-.ai-bubble.bot code { background: #f1f5f9; padding: 1px 4px; border-radius: 4px; font-size: .78rem; color: #0f766e; }
-.ai-src-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; padding-top: 5px; border-top: 1px dashed #e2e8f0; align-items: center; }
-.ai-src-pill { font-size: .66rem; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: #eef2ff; color: #3730a3; }
+.ai-bubble.bot code { background: #f1f5f9; padding: 1px 4px; border-radius: 4px; font-size: .74rem; color: #0f766e; }
+.ai-src-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; padding-top: 4px; border-top: 1px dashed #e2e8f0; align-items: center; }
+.ai-src-pill { font-size: .63rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; }
 .ai-quick-row {
-  display: flex; gap: 5px; flex-wrap: wrap; padding: 6px 12px 2px; background: #fff; border-top: 1px solid #e2e8f0; flex-shrink: 0;
+  display: flex; gap: 4px; overflow-x: auto; padding: 5px 8px 2px; background: #fff; border-top: 1px solid #e2e8f0; flex-shrink: 0;
 }
 .ai-qchip {
-  border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
-  border-radius: 999px; padding: 3px 9px; font-size: .71rem; font-weight: 700; cursor: pointer;
+  border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; white-space: nowrap;
+  border-radius: 999px; padding: 2px 8px; font-size: .68rem; font-weight: 700; cursor: pointer;
 }
-.ai-qchip:hover { background: #eef2ff; border-color: #818cf8; color: #3730a3; }
+.ai-qchip:hover { background: #f0fdfa; border-color: #14b8a6; color: #0f766e; }
 .ai-inp-row {
-  display: flex; gap: 7px; align-items: flex-end; padding: 8px 12px 10px; background: #fff; flex-shrink: 0;
+  display: flex; gap: 6px; align-items: flex-end; padding: 6px 8px 8px; background: #fff; flex-shrink: 0;
 }
 .ai-inp-row textarea {
-  flex: 1; border: 1.5px solid #cbd5e1; border-radius: 9px; padding: 7px 10px;
-  font-size: 13.5px !important; font-family: inherit; resize: none; min-height: 40px; max-height: 110px;
+  flex: 1; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 6px 8px;
+  font-size: 13px !important; font-family: inherit; resize: none; min-height: 36px; max-height: 96px;
 }
-.ai-inp-row textarea:focus { outline: none; border-color: #4f46e5; }
+.ai-inp-row textarea:focus { outline: none; border-color: #0f766e; }
 .ai-send-btn {
-  border: none; background: linear-gradient(135deg, #4f46e5, #0f766e); color: #fff;
-  border-radius: 9px; padding: 9px 15px; font-size: .82rem; font-weight: 800; cursor: pointer; flex-shrink: 0;
+  border: none; background: linear-gradient(135deg, #0f766e, #0284c7); color: #fff;
+  border-radius: 8px; padding: 8px 12px; font-size: .78rem; font-weight: 800; cursor: pointer; flex-shrink: 0;
 }
 .ai-send-btn:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 640px) {
-  #btnAiFloat { right: 10px; bottom: 78px; padding: 8px 12px; font-size: .76rem; }
+  #aiDockWrap { left: 8px; bottom: 76px; }
+  #aiChatModal { left: 8px; bottom: 76px; width: calc(100vw - 16px); height: min(500px, calc(100vh - 100px)); }
 }
 </style>
 
-<button type="button" id="btnAiFloat" title="Mở Trợ lý AI nội bộ Khoa Cấp cứu (Hướng dẫn sử dụng · Tra cứu · Tóm tắt văn bản)">✨ Trợ lý AI</button>
+<div id="aiDockWrap">
+  <button type="button" id="btnAiFloat" title="Mở Trợ lý AI Y tế nội bộ Khoa Cấp cứu">
+    <span class="ai-med-ico" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+        <rect x="9.5" y="3" width="5" height="18" rx="1.5" fill="#ffffff"/>
+        <rect x="3" y="9.5" width="18" height="5" rx="1.5" fill="#ffffff"/>
+        <circle cx="19" cy="5" r="2.2" fill="#fde047"/>
+      </svg>
+    </span>
+    <span>Trợ lý AI</span>
+  </button>
+  <button type="button" id="btnAiResume" title="Tiếp tục cuộc nói chuyện đang dở với Trợ lý AI">
+    <span class="ai-dot"></span>
+    <span id="aiResumeLbl">Tiếp tục</span>
+  </button>
+</div>
 
-<div id="aiChatModal" class="print-modal-overlay" style="display:none;">
-  <div class="print-modal ai-shell">
+<div id="aiChatModal" style="display:none;">
+  <div class="ai-shell">
     <div class="ai-head">
-      <div>
-        <h3>✨ Trợ lý AI Gemini (Chỉ nội bộ Web Khoa Cấp cứu)</h3>
-        <div id="aiHeadSub" style="font-size:.7rem;opacity:.9;margin-top:2px;">Hướng dẫn sử dụng · Tìm kiếm tra cứu nội bộ · Tóm tắt văn bản (không xử lý dữ liệu bệnh nhân)</div>
+      <div class="ai-head-l">
+        <span class="ai-med-ico" style="width:26px;height:26px;" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <rect x="9.5" y="3" width="5" height="18" rx="1.5" fill="#ffffff"/>
+            <rect x="3" y="9.5" width="18" height="5" rx="1.5" fill="#ffffff"/>
+            <circle cx="19" cy="5" r="2.2" fill="#fde047"/>
+          </svg>
+        </span>
+        <div style="min-width:0;">
+          <h3>Trợ lý AI Y tế · Nội bộ Web</h3>
+          <div id="aiModelBadge" style="font-size:.66rem;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+        </div>
       </div>
-      <div style="display:flex;gap:6px;align-items:center;">
-        <button type="button" id="aiBtnClearChat" class="vb-tbtn" title="Xóa lịch sử cuộc trò chuyện này">🧹 Làm mới</button>
-        <button type="button" id="aiBtnClose" class="vb-tbtn" style="background:rgba(0,0,0,.25);">✖ Đóng</button>
+      <div style="display:flex;gap:4px;align-items:center;flex-shrink:0;">
+        <button type="button" id="aiBtnWide" class="ai-hbtn" title="Phóng to / Thu gọn cửa sổ chat">⤢</button>
+        <button type="button" id="aiBtnClearChat" class="ai-hbtn" title="Bắt đầu cuộc trò chuyện mới">🧹</button>
+        <button type="button" id="aiBtnClose" class="ai-hbtn" title="Thu nhỏ xuống góc trái (giữ nguyên cuộc nói chuyện)">—</button>
       </div>
     </div>
 
     <div class="ai-mode-bar">
       <button type="button" class="ai-mbtn on" data-ai-mode="auto">✨ Tự động</button>
-      <button type="button" class="ai-mbtn" data-ai-mode="guide">📖 Hướng dẫn sử dụng</button>
-      <button type="button" class="ai-mbtn" data-ai-mode="search">🔍 Tra cứu nội bộ</button>
-      <button type="button" class="ai-mbtn" data-ai-mode="summarize">📑 Tóm tắt văn bản</button>
-      <span id="aiModelBadge" style="margin-left:auto;font-size:.68rem;font-weight:800;color:#4338ca;"></span>
+      <button type="button" class="ai-mbtn" data-ai-mode="guide">📖 Hướng dẫn</button>
+      <button type="button" class="ai-mbtn" data-ai-mode="search">🔍 Tra cứu</button>
+      <button type="button" class="ai-mbtn" data-ai-mode="summarize">📑 Tóm tắt VB</button>
     </div>
 
     <div class="ai-doc-bar" id="aiDocBar">
-      <span style="font-weight:800;color:#0f766e;">📂 Chọn văn bản D1 để tóm tắt:</span>
-      <select id="aiDocSelect"><option value="">— Chọn văn bản đã lưu hoặc biên bản họp —</option></select>
-      <button type="button" id="aiBtnSumPicked" class="vb-sbtn pri">✨ Tóm tắt ngay</button>
+      <select id="aiDocSelect"><option value="">— Chọn văn bản / biên bản trên D1 —</option></select>
+      <button type="button" id="aiBtnSumPicked" class="vb-sbtn pri">✨ Tóm tắt</button>
     </div>
 
     <div class="ai-msgs" id="aiMsgsBox"></div>
 
     <div class="ai-quick-row" id="aiQuickRow">
-      <button type="button" class="ai-qchip" data-q="Hướng dẫn cách tự điền lịch trực và đổi trực trên bảng chấm công">📖 Cách điền &amp; đổi trực</button>
-      <button type="button" class="ai-qchip" data-q="Hôm nay những ai trực và có đơn đổi trực nào không?">📅 Hôm nay ai trực?</button>
-      <button type="button" class="ai-qchip" data-q="Hướng dẫn đưa file Excel lên chỉnh sửa như Excel và chuẩn hóa Nghị định 30">📊 Cách sửa Excel &amp; NĐ 30</button>
-      <button type="button" class="ai-qchip" data-q="Tra cứu các văn bản mới lưu gần đây trên web và tóm tắt nhanh từng văn bản">📄 Văn bản gần đây</button>
-      <button type="button" class="ai-qchip" data-q="Kiểm tra nhanh tình trạng thiết bị y tế có máy nào đang lỗi hoặc sắp đến hạn vệ sinh không?">🩺 Tra cứu thiết bị</button>
+      <button type="button" class="ai-qchip" data-q="Hôm nay những ai trực và có đơn đổi trực nào không?">📅 Ai trực hôm nay?</button>
+      <button type="button" class="ai-qchip" data-q="Hướng dẫn cách đưa file Excel lên chỉnh sửa như Excel và chuẩn hóa Nghị định 30">📊 Sửa Excel &amp; NĐ 30</button>
+      <button type="button" class="ai-qchip" data-q="Tra cứu các văn bản mới lưu gần đây trên web và tóm tắt nhanh">📄 Văn bản gần đây</button>
+      <button type="button" class="ai-qchip" data-q="Kiểm tra nhanh tình trạng thiết bị y tế có máy nào đang lỗi hoặc sắp đến hạn vệ sinh không?">🩺 Thiết bị</button>
     </div>
 
     <div class="ai-inp-row">
-      <textarea id="aiInput" rows="1" placeholder="Hỏi cách dùng chức năng, tra cứu lịch trực / văn bản / thiết bị, hoặc nhờ tóm tắt văn bản... (Enter để gửi)"></textarea>
-      <button type="button" id="aiBtnSend" class="ai-send-btn">Gửi ➤</button>
+      <textarea id="aiInput" rows="1" placeholder="Hỏi cách dùng web, tra cứu, tóm tắt văn bản..."></textarea>
+      <button type="button" id="aiBtnSend" class="ai-send-btn">Gửi</button>
     </div>
   </div>
 </div>
 
 <script>
-// ================= TRỢ LÝ AI GEMINI NỘI BỘ WEB (CLOUDFLARE WORKER PROXY) =================
+// ================= TRỢ LÝ AI GEMINI NỘI BỘ WEB (CỬA SỔ GÓC TRÁI + ICON Y TẾ + TỰ LẤY MODEL MỚI NHẤT) =================
 (function () {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const SESS_KEY = 'kcc_ai_chat_hist_v1';
 
   let aiStatus = { enabled: false, adminOnly: false, configured: false, model: 'gemini-2.5-flash', allowDocs: true, allowSearch: true };
   let aiMode = 'auto';
   let aiHistory = [];
   let aiBusy = false;
   let aiDocsLoaded = false;
+  let aiModelsFetchedOnce = false;
+
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(SESS_KEY) || '[]');
+    if (Array.isArray(saved) && saved.length) aiHistory = saved.slice(-12);
+  } catch (e) {}
+
+  function saveAiHistorySession() {
+    try { sessionStorage.setItem(SESS_KEY, JSON.stringify(aiHistory.slice(-12))); } catch (e) {}
+  }
 
   function canUseAiNow() {
     if (!isLoggedIn()) return false;
@@ -30960,43 +31032,90 @@ try {
     return true;
   }
 
+  function syncAiResumePill() {
+    const resBtn = $('btnAiResume'), lbl = $('aiResumeLbl');
+    if (!resBtn) return;
+    const isOpen = $('aiChatModal') && $('aiChatModal').style.display === 'block';
+    const turns = Math.floor(aiHistory.length / 2);
+    if (canUseAiNow() && !isOpen && turns > 0) {
+      resBtn.style.display = 'inline-flex';
+      if (lbl) lbl.textContent = `Tiếp tục (${turns})`;
+    } else {
+      resBtn.style.display = 'none';
+    }
+  }
+
   function syncAiFloatVisibility() {
     const show = canUseAiNow();
-    const fab = $('btnAiFloat');
-    if (fab) fab.style.display = show ? 'inline-flex' : 'none';
+    const dock = $('aiDockWrap');
+    const isOpen = $('aiChatModal') && $('aiChatModal').style.display === 'block';
+    if (dock) dock.style.display = (show && !isOpen) ? 'inline-flex' : 'none';
     document.querySelectorAll('.ai-only-btn').forEach((b) => { b.style.display = show ? '' : 'none'; });
-    if (!show && $('aiChatModal') && $('aiChatModal').style.display === 'flex') {
+    if (!show && $('aiChatModal') && $('aiChatModal').style.display !== 'none') {
       $('aiChatModal').style.display = 'none';
     }
+    syncAiResumePill();
     const admBox = $('adminAiCfgBox');
     if (admBox) admBox.style.display = isAdminActive() ? '' : 'none';
   }
   window.syncAiFloatVisibility = syncAiFloatVisibility;
 
   function setAiPublicStatus(st) {
-    if (st && typeof st === 'object') {
-      aiStatus = Object.assign({}, aiStatus, st);
-    }
+    if (st && typeof st === 'object') aiStatus = Object.assign({}, aiStatus, st);
     if ($('aiModelBadge')) $('aiModelBadge').textContent = aiStatus.model ? ('⚡ ' + aiStatus.model) : '';
     syncAiFloatVisibility();
   }
   window.setAiPublicStatus = setAiPublicStatus;
   if (window.__pendingAiStatus) { setAiPublicStatus(window.__pendingAiStatus); delete window.__pendingAiStatus; }
 
-  // ---- Phần cài đặt Admin trong Admin -> Cài đặt ----
+  // ---- Phần cài đặt Admin: tự tải danh sách Model Gemini mới nhất ----
+  function populateAdmAiModels(modelsList, selectedId) {
+    const sel = $('admAiModel'); if (!sel) return;
+    const cur = selectedId || sel.value || aiStatus.model || 'gemini-2.5-flash';
+    if (Array.isArray(modelsList) && modelsList.length) {
+      sel.innerHTML = modelsList.map((m, i) => {
+        const id = typeof m === 'string' ? m : m.id;
+        const lbl = typeof m === 'string' ? m : (m.label || m.id);
+        return `<option value="${esc(id)}">${esc(i === 0 ? '⭐ ' + lbl : lbl)}</option>`;
+      }).join('');
+    }
+    if (cur && ![...sel.options].some((o) => o.value === cur)) {
+      const opt = document.createElement('option'); opt.value = cur; opt.textContent = cur; sel.appendChild(opt);
+    }
+    sel.value = cur;
+  }
+
+  async function fetchLatestGeminiModels(silent, autoPickRecommended) {
+    if (!isAdminActive()) return;
+    const btn = $('btnAdmAiFetchModels'), msg = $('admAiMsg');
+    const old = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
+    try {
+      const r = await apiFetch('POST', 'ai_models', {
+        user: loggedUser, token: loggedToken,
+        apiKey: ($('admAiApiKey')?.value || '').trim(),
+      });
+      if (!r || !r.success || !Array.isArray(r.models)) {
+        if (!silent && msg) { msg.style.color = '#b91c1c'; msg.textContent = '⚠️ ' + ((r && r.message) || 'Không tải được danh sách model.'); }
+        return;
+      }
+      const curVal = $('admAiModel')?.value || '';
+      const pick = (autoPickRecommended || !r.models.some((m) => m.id === curVal)) ? r.recommended : curVal;
+      populateAdmAiModels(r.models, pick);
+      aiModelsFetchedOnce = true;
+      if (!silent && msg) { msg.style.color = '#15803d'; msg.textContent = '✅ ' + r.message; }
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = old; }
+    }
+  }
+
   function renderAdmAiCfg(cfg) {
     if (!cfg) return;
     if ($('admAiEnabled')) $('admAiEnabled').checked = !!cfg.enabled;
     if ($('admAiAdminOnly')) $('admAiAdminOnly').checked = !!cfg.adminOnly;
     if ($('admAiAllowSearch')) $('admAiAllowSearch').checked = cfg.allowSearch !== false;
     if ($('admAiAllowDocs')) $('admAiAllowDocs').checked = cfg.allowDocs !== false;
-    if ($('admAiModel')) {
-      const sel = $('admAiModel');
-      if (cfg.model && ![...sel.options].some((o) => o.value === cfg.model)) {
-        const opt = document.createElement('option'); opt.value = cfg.model; opt.textContent = cfg.model; sel.appendChild(opt);
-      }
-      sel.value = cfg.model || 'gemini-2.5-flash';
-    }
+    populateAdmAiModels(null, cfg.model || 'gemini-2.5-flash');
     if ($('admAiApiKey')) {
       $('admAiApiKey').value = '';
       $('admAiApiKey').disabled = !!cfg.envKeySet;
@@ -31019,12 +31138,8 @@ try {
       }
     }
     setAiPublicStatus({
-      enabled: !!cfg.enabled,
-      adminOnly: !!cfg.adminOnly,
-      configured: !!cfg.hasApiKey,
-      model: cfg.model || 'gemini-2.5-flash',
-      allowDocs: cfg.allowDocs !== false,
-      allowSearch: cfg.allowSearch !== false,
+      enabled: !!cfg.enabled, adminOnly: !!cfg.adminOnly, configured: !!cfg.hasApiKey,
+      model: cfg.model || 'gemini-2.5-flash', allowDocs: cfg.allowDocs !== false, allowSearch: cfg.allowSearch !== false,
     });
   }
 
@@ -31034,7 +31149,10 @@ try {
     if (box) box.style.display = '';
     try {
       const r = await apiFetch('POST', 'ai_cfg_get', { user: loggedUser, token: loggedToken });
-      if (r && r.success && r.cfg) renderAdmAiCfg(r.cfg);
+      if (r && r.success && r.cfg) {
+        renderAdmAiCfg(r.cfg);
+        if (r.cfg.hasApiKey && !aiModelsFetchedOnce) fetchLatestGeminiModels(true, false);
+      }
     } catch (e) {}
   }
   window.loadAiAdminCfg = loadAiAdminCfg;
@@ -31066,6 +31184,7 @@ try {
     }
   }
 
+  $('btnAdmAiFetchModels')?.addEventListener('click', () => fetchLatestGeminiModels(false, true));
   $('btnAdmAiSave')?.addEventListener('click', () => saveAiAdminCfg(false));
   $('btnAdmAiClearKey')?.addEventListener('click', () => {
     if (!confirm('Xóa Gemini API Key đang lưu trên Cloudflare D1?')) return;
@@ -31074,7 +31193,7 @@ try {
   $('btnAdmAiTest')?.addEventListener('click', async function () {
     const msg = $('admAiMsg'), old = this.textContent;
     this.disabled = true; this.textContent = '⏳ Đang thử...';
-    if (msg) { msg.style.color = '#3730a3'; msg.textContent = '⏳ Đang gửi yêu cầu kiểm tra tới Google Gemini API qua Worker...'; }
+    if (msg) { msg.style.color = '#3730a3'; msg.textContent = '⏳ Đang kiểm tra kết nối tới Google Gemini API qua Worker...'; }
     try {
       const r = await apiFetch('POST', 'ai_test', {
         user: loggedUser, token: loggedToken,
@@ -31082,14 +31201,16 @@ try {
         model: $('admAiModel')?.value || 'gemini-2.5-flash',
       });
       if (r && r.success) {
-        if (msg) { msg.style.color = '#15803d'; msg.textContent = `✅ ${r.message} ("${String(r.reply || '').slice(0, 80)}")`; }
+        if (Array.isArray(r.models) && r.models.length) populateAdmAiModels(r.models, r.model);
+        else if (r.model) populateAdmAiModels(null, r.model);
+        if (msg) { msg.style.color = '#15803d'; msg.textContent = `✅ ${r.message} ("${String(r.reply || '').slice(0, 70)}")`; }
       } else {
         if (msg) { msg.style.color = '#b91c1c'; msg.textContent = '❌ ' + ((r && r.message) || 'Kết nối thất bại.'); }
       }
     } finally { this.disabled = false; this.textContent = old; }
   });
 
-  // ---- Markdown gọn an toàn cho câu trả lời AI ----
+  // ---- Markdown gọn an toàn ----
   function renderAiMarkdown(text) {
     const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
     const out = [];
@@ -31107,7 +31228,7 @@ try {
       if (!tr) { closeLists(); return; }
       if (/^#{1,3}\s+/.test(tr)) {
         closeLists();
-        out.push(`<div style="font-weight:800;color:#1e3a8a;margin:6px 0 3px;">${fmtInline(tr.replace(/^#{1,3}\s+/, ''))}</div>`);
+        out.push(`<div style="font-weight:800;color:#0f766e;margin:5px 0 2px;">${fmtInline(tr.replace(/^#{1,3}\s+/, ''))}</div>`);
       } else if (/^[-•*]\s+/.test(tr)) {
         if (inOl) { out.push('</ol>'); inOl = false; }
         if (!inUl) { out.push('<ul>'); inUl = true; }
@@ -31129,16 +31250,14 @@ try {
     const box = $('aiMsgsBox'); if (!box) return null;
     const div = document.createElement('div');
     div.className = 'ai-bubble ' + kind;
-    if (kind === 'user') {
-      div.textContent = text;
-    } else if (kind === 'err') {
-      div.textContent = '⚠️ ' + text;
-    } else {
+    if (kind === 'user') div.textContent = text;
+    else if (kind === 'err') div.textContent = '⚠️ ' + text;
+    else {
       let inner = renderAiMarkdown(text);
       const srcHtml = (Array.isArray(sources) && sources.length)
         ? sources.map((s) => `<span class="ai-src-pill">${esc(s)}</span>`).join('')
         : '';
-      inner += `<div class="ai-src-row">${srcHtml}<button type="button" class="vb-sbtn" data-ai-copy="1" style="margin-left:auto;padding:1px 7px;font-size:.67rem;">📋 Chép</button></div>`;
+      inner += `<div class="ai-src-row">${srcHtml}<button type="button" class="vb-sbtn" data-ai-copy="1" style="margin-left:auto;padding:1px 6px;font-size:.64rem;">📋 Chép</button></div>`;
       div.innerHTML = inner;
       div.dataset.rawText = text;
     }
@@ -31147,17 +31266,19 @@ try {
     return div;
   }
 
-  function resetAiWelcome() {
-    aiHistory = [];
+  function renderWelcomeAndHistory() {
     const box = $('aiMsgsBox'); if (!box) return;
     box.innerHTML = '';
-    appendAiBubble('bot', 'Xin chào! Tôi là **Trợ lý AI nội bộ** của web Khoa Cấp cứu. Tôi hỗ trợ:\n- **Hướng dẫn sử dụng** các nút và quy trình trên web (chấm công, lịch trực, đổi trực, bảng Excel, NĐ 30, sao lưu).\n- **Tra cứu nhanh nội bộ** (lịch trực hôm nay/tuần, ký hiệu, văn bản đã lưu, thiết bị y tế).\n- **Tóm tắt văn bản / biên bản / bảng Excel** có trên hệ thống.\n\n*Lưu ý: Chỉ dùng cho nghiệp vụ nội bộ web, không nhập thông tin định danh bệnh nhân.*', ['📖 Sổ tay web']);
+    appendAiBubble('bot', 'Xin chào! Tôi là **Trợ lý AI Y tế nội bộ** của web Khoa Cấp cứu (hướng dẫn sử dụng, tra cứu lịch trực/văn bản/thiết bị và tóm tắt văn bản).\n*Không nhập thông tin định danh bệnh nhân.*', ['📖 Sổ tay web']);
+    aiHistory.forEach((h) => {
+      if (h && h.text) appendAiBubble(h.role === 'model' ? 'bot' : 'user', h.text);
+    });
   }
 
   async function loadAiDocOptions() {
     const sel = $('aiDocSelect'); if (!sel || aiDocsLoaded) return;
     aiDocsLoaded = true;
-    const opts = ['<option value="">— Chọn văn bản hoặc biên bản trên D1 để tóm tắt —</option>'];
+    const opts = ['<option value="">— Chọn văn bản / biên bản trên D1 —</option>'];
     try {
       const [rVb, rBb] = await Promise.all([
         hasPerm('van_ban') ? apiFetch('POST', 'vb_soan_list', { user: loggedUser, token: loggedToken }).catch(() => null) : Promise.resolve(null),
@@ -31192,15 +31313,13 @@ try {
     if (!canUseAiNow()) { appendAiBubble('err', 'Trợ lý AI hiện đang tắt hoặc bạn chưa đăng nhập.'); return; }
     aiBusy = true;
     const sendBtn = $('aiBtnSend');
-    if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '⏳...'; }
+    if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '⏳'; }
     appendAiBubble('user', txt);
-    const loadingDiv = appendAiBubble('bot', '⏳ Đang tra cứu dữ liệu nội bộ và tổng hợp câu trả lời...');
+    const loadingDiv = appendAiBubble('bot', '⏳ Đang tra cứu nội bộ và trả lời...');
     const o = extraOpts || {};
     try {
       const payload = {
-        user: loggedUser,
-        token: loggedToken,
-        message: txt,
+        user: loggedUser, token: loggedToken, message: txt,
         mode: o.mode || aiMode,
         ngay: (typeof loadedDay !== 'undefined' && loadedDay) ? loadedDay : todayStr(),
         history: JSON.stringify(aiHistory.slice(-6)),
@@ -31217,41 +31336,59 @@ try {
         if (r && r.disabled) { aiStatus.enabled = false; syncAiFloatVisibility(); }
         return;
       }
+      if (r.model && r.model !== aiStatus.model) {
+        aiStatus.model = r.model;
+        if ($('aiModelBadge')) $('aiModelBadge').textContent = '⚡ ' + r.model;
+      }
       aiHistory.push({ role: 'user', text: txt }, { role: 'model', text: r.reply });
       if (aiHistory.length > 12) aiHistory = aiHistory.slice(-12);
+      saveAiHistorySession();
       appendAiBubble('bot', r.reply, r.sources || []);
     } catch (e) {
       if (loadingDiv) loadingDiv.remove();
       appendAiBubble('err', 'Lỗi kết nối: ' + (e && e.message ? e.message : e));
     } finally {
       aiBusy = false;
-      if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Gửi ➤'; }
+      if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Gửi'; }
     }
   }
 
   function openAiModal(modeOpt) {
     if (!canUseAiNow()) return;
-    if ($('aiChatModal')) $('aiChatModal').style.display = 'flex';
-    if ($('aiMsgsBox') && !$('aiMsgsBox').children.length) resetAiWelcome();
+    if ($('aiChatModal')) $('aiChatModal').style.display = 'block';
+    if ($('aiDockWrap')) $('aiDockWrap').style.display = 'none';
+    if ($('aiMsgsBox') && !$('aiMsgsBox').children.length) renderWelcomeAndHistory();
     if (modeOpt) setAiMode(modeOpt);
+    syncAiResumePill();
     $('aiInput')?.focus();
+  }
+  function minimizeAiModal() {
+    if ($('aiChatModal')) $('aiChatModal').style.display = 'none';
+    syncAiFloatVisibility();
   }
   window.openAiModal = openAiModal;
 
   $('btnAiFloat')?.addEventListener('click', () => openAiModal());
-  $('aiBtnClose')?.addEventListener('click', () => { if ($('aiChatModal')) $('aiChatModal').style.display = 'none'; });
-  $('aiChatModal')?.addEventListener('click', (e) => { if (e.target.id === 'aiChatModal') $('aiChatModal').style.display = 'none'; });
-  $('aiBtnClearChat')?.addEventListener('click', () => { aiDocsLoaded = false; resetAiWelcome(); if (aiMode === 'summarize') loadAiDocOptions(); });
+  $('btnAiResume')?.addEventListener('click', () => openAiModal());
+  $('aiBtnClose')?.addEventListener('click', minimizeAiModal);
+  $('aiBtnWide')?.addEventListener('click', function () {
+    const m = $('aiChatModal'); if (!m) return;
+    const w = m.classList.toggle('wide');
+    this.textContent = w ? '⤡' : '⤢';
+  });
+  $('aiBtnClearChat')?.addEventListener('click', () => {
+    aiHistory = []; saveAiHistorySession(); aiDocsLoaded = false;
+    renderWelcomeAndHistory();
+    if (aiMode === 'summarize') loadAiDocOptions();
+  });
 
   document.querySelectorAll('#aiChatModal .ai-mbtn').forEach((b) => {
     b.addEventListener('click', () => setAiMode(b.dataset.aiMode));
   });
-
   $('aiQuickRow')?.addEventListener('click', (e) => {
     const b = e.target.closest('.ai-qchip[data-q]');
     if (b) sendAiPrompt(b.dataset.q);
   });
-
   $('aiBtnSend')?.addEventListener('click', () => {
     const inp = $('aiInput'); if (!inp) return;
     const txt = inp.value.trim(); if (!txt) return;
@@ -31259,46 +31396,32 @@ try {
     sendAiPrompt(txt);
   });
   $('aiInput')?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      $('aiBtnSend')?.click();
-    }
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('aiBtnSend')?.click(); }
   });
-
   $('aiBtnSumPicked')?.addEventListener('click', () => {
     const val = $('aiDocSelect')?.value || '';
-    if (!val) return appendAiBubble('err', 'Vui lòng chọn 1 văn bản hoặc biên bản trong danh sách để tóm tắt.');
+    if (!val) return appendAiBubble('err', 'Vui lòng chọn 1 văn bản hoặc biên bản trong danh sách.');
     const lbl = $('aiDocSelect').options[$('aiDocSelect').selectedIndex]?.textContent || val;
-    if (val.startsWith('doc:')) {
-      sendAiPrompt(`Hãy tóm tắt ngắn gọn nội dung chính, mục tiêu/đề xuất và các mốc quan trọng của văn bản: ${lbl}`, { mode: 'summarize', doc_id: val.slice(4) });
-    } else if (val.startsWith('bbh:')) {
-      sendAiPrompt(`Hãy tóm tắt ngắn gọn các nội dung chính, kết luận và phân công của biên bản họp khoa: ${lbl}`, { mode: 'summarize', bbh_id: val.slice(4) });
-    }
+    if (val.startsWith('doc:')) sendAiPrompt(`Tóm tắt ngắn gọn nội dung chính của văn bản: ${lbl}`, { mode: 'summarize', doc_id: val.slice(4) });
+    else if (val.startsWith('bbh:')) sendAiPrompt(`Tóm tắt ngắn gọn nội dung chính của biên bản họp khoa: ${lbl}`, { mode: 'summarize', bbh_id: val.slice(4) });
   });
-
   $('aiMsgsBox')?.addEventListener('click', async (e) => {
-    const btn = e.target.closest('button[data-ai-copy]');
-    if (!btn) return;
+    const btn = e.target.closest('button[data-ai-copy]'); if (!btn) return;
     const bubble = btn.closest('.ai-bubble');
     const raw = bubble ? (bubble.dataset.rawText || bubble.innerText) : '';
-    try { await navigator.clipboard.writeText(raw); btn.textContent = '✓ Đã chép'; setTimeout(() => { btn.textContent = '📋 Chép'; }, 1500); } catch (err) {}
+    try { await navigator.clipboard.writeText(raw); btn.textContent = '✓'; setTimeout(() => { btn.textContent = '📋 Chép'; }, 1400); } catch (err) {}
   });
-
   $('vbBtnAiSum')?.addEventListener('click', () => {
     const info = typeof window.getVbComposeTextForAi === 'function' ? window.getVbComposeTextForAi() : null;
     if (!info || !info.text.trim()) return;
     openAiModal('summarize');
-    sendAiPrompt(`Hãy tóm tắt nhanh ý chính và rà soát nhanh thể thức Nghị định 30 của văn bản "${info.title}" đang mở.`, {
-      mode: 'summarize', inline_title: info.title, inline_text: info.text,
-    });
+    sendAiPrompt(`Tóm tắt nhanh ý chính và rà soát thể thức Nghị định 30 của văn bản "${info.title}".`, { mode: 'summarize', inline_title: info.title, inline_text: info.text });
   });
   $('vbvBtnAiSum')?.addEventListener('click', () => {
     const info = typeof window.getVbViewerTextForAi === 'function' ? window.getVbViewerTextForAi() : null;
     if (!info) return;
     openAiModal('summarize');
-    sendAiPrompt(`Hãy tóm tắt ngắn gọn nội dung chính và các số liệu/mục quan trọng của tài liệu "${info.title}" đang mở.`, {
-      mode: 'summarize', doc_id: info.docId || '', inline_title: info.title, inline_text: info.text,
-    });
+    sendAiPrompt(`Tóm tắt ngắn gọn nội dung chính của tài liệu "${info.title}".`, { mode: 'summarize', doc_id: info.docId || '', inline_title: info.title, inline_text: info.text });
   });
 
   setTimeout(syncAiFloatVisibility, 1200);
