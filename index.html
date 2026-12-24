@@ -26324,6 +26324,8 @@ try {
 .vb-sbtn.blu { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
 .vb-sbtn.del { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
 
+.vb-drop { border: 2px dashed #0d9488; background: #f0fdfa; border-radius: 9px; padding: 9px 11px; text-align: center; cursor: pointer; font-size: .77rem; font-weight: 700; color: #0f766e; transition: background .15s, border-color .15s; }
+.vb-drop:hover, .vb-drop.over { background: #ccfbf1; border-color: #0f766e; }
 @media (max-width: 900px) {
   .vb-compose-wrap, .vb-tpl-wrap { grid-template-columns: 1fr; overflow-y: auto; }
   .vb-col-scroll, .vb-prev-col { overflow-y: visible; }
@@ -26336,10 +26338,12 @@ try {
     <div class="vb-head">
       <h3>📄 Danh mục văn bản &amp; Soạn thảo theo mẫu (Chuẩn Nghị định 30/2020/NĐ-CP)</h3>
       <div class="vb-head-acts">
+        <button type="button" id="vbBtnQuickImportWE" class="vb-tbtn" style="background:#0f766e;border-color:#99f6e4;" title="Thêm mẫu văn bản trực tiếp từ file Word (.docx/.doc) hoặc Excel (.xlsx/.xls/.csv)">📥 Nhập Word / Excel</button>
         <button type="button" id="vbBtnQuickNewTpl" class="vb-tbtn" style="background:#0d9488;">➕ Thêm mẫu mới</button>
         <button type="button" id="vbBtnSaveDoc" class="vb-tbtn" style="background:#16a34a;">💾 Lưu văn bản D1</button>
         <button type="button" id="vbBtnPrintDoc" class="vb-tbtn" style="background:#0284c7;">🖨️ In A4</button>
         <button type="button" id="vbBtnWordDoc" class="vb-tbtn" style="background:#1d4ed8;">📝 Xuất Word</button>
+        <button type="button" id="vbBtnExcelDoc" class="vb-tbtn" style="background:#15803d;">📊 Xuất Excel</button>
         <button type="button" id="vbBtnClose" class="vb-tbtn" style="background:rgba(0,0,0,.25);">✖ Đóng</button>
       </div>
     </div>
@@ -26468,11 +26472,15 @@ try {
               <div class="vb-card-h">
                 <span id="vbTplFormTitle">➕ Thêm mẫu văn bản mới</span>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <input type="file" id="vbTplImportFile" accept=".txt,.md,.html,.htm" hidden>
-                  <button type="button" id="vbBtnTplImport" class="vb-sbtn" title="Nhập nội dung từ tệp .txt / .md / .html">📥 Nhập từ file</button>
+                  <input type="file" id="vbTplImportFile" accept=".docx,.doc,.xlsx,.xls,.csv,.txt,.md,.html,.htm" multiple hidden>
+                  <button type="button" id="vbBtnTplImport" class="vb-sbtn blu" title="Chọn 1 hoặc nhiều file Word (.docx/.doc) hoặc Excel (.xlsx/.xls/.csv) để thêm mẫu">📥 Nhập Word / Excel</button>
                   <button type="button" id="vbBtnTplSave" class="vb-sbtn pri">💾 Lưu mẫu lên D1</button>
                   <button type="button" id="vbBtnTplDel" class="vb-sbtn del" style="display:none;">🗑️ Xóa mẫu</button>
                 </div>
+              </div>
+              <div id="vbTplDropZone" class="vb-drop" title="Bấm chọn file hoặc kéo thả file Word/Excel vào đây">
+                📥 <b>Bấm chọn hoặc kéo thả file Word (<code>.docx</code>, <code>.doc</code>) / Excel (<code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>)</b> để tạo mẫu tự động<br>
+                <span style="font-size:.69rem;font-weight:600;color:#475569;">Tự giữ nguyên bảng biểu, tự tách Tiêu đề / Số ký hiệu / Kính gửi / Nơi nhận / Người ký chuẩn NĐ 30 · Chọn nhiều file cùng lúc để nhập hàng loạt!</span>
               </div>
               <input type="hidden" id="vbTplId" value="">
               <div class="vb-grid3">
@@ -26518,6 +26526,7 @@ try {
                     <button type="button" class="vb-vchip" data-ins="{{nguoi_lap}}">+ {{nguoi_lap}}</button>
                     <button type="button" class="vb-vchip" id="vbBtnCustomVar" style="background:#fef3c7;border-color:#fcd34d;color:#92400e;">✨ + Biến tự đặt</button>
                     <button type="button" class="vb-vchip" id="vbBtnInsertTbl" style="background:#f3e8ff;border-color:#d8b4fe;color:#6b21a8;">📊 + Chèn bảng mẫu</button>
+                    <button type="button" class="vb-vchip" id="vbBtnDotsToVars" style="background:#dcfce7;border-color:#86efac;color:#166534;" title="Tự động biến các chỗ chấm ...... thành ô điền nhanh {{...}}">✨ Chấm … → {{biến}}</button>
                   </div>
                   <textarea id="vbTplNoiDung" rows="10" placeholder="Soạn nội dung mẫu tại đây. Gõ {{ten_bien}} vào bất kỳ vị trí nào cần điền nhanh..."></textarea>
                 </div>
@@ -26951,6 +26960,62 @@ try {
     say('✅ Đã xuất tệp Word (.doc) chuẩn Nghị định 30!', false);
   }
 
+  function exportExcelDoc(doc) {
+    if (typeof XLSX === 'undefined') { say('⚠️ Chưa tải được thư viện Excel (XLSX).', true); return; }
+    const org = {
+      orgParent: doc.org_parent || getOrgMeta().orgParent,
+      orgUnit: doc.org_unit || getOrgMeta().orgUnit,
+      orgPlace: doc.org_place || getOrgMeta().orgPlace,
+    };
+    const iso = /^\d{4}-\d{2}-\d{2}$/.test(String(doc.ngay_vb || '')) ? doc.ngay_vb : todayStr();
+    const [yy, mm, dd] = iso.split('-');
+    const aoa = [];
+    if (doc.the_thuc !== 'don_gian') {
+      aoa.push([org.orgParent.toUpperCase(), '', '', 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM']);
+      aoa.push([org.orgUnit.toUpperCase(), '', '', 'Độc lập - Tự do - Hạnh phúc']);
+      aoa.push([doc.so_vb ? ('Số: ' + doc.so_vb) : '', '', '', `${org.orgPlace}, ngày ${dd} tháng ${mm} năm ${yy}`]);
+    } else {
+      aoa.push(['CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM']);
+      aoa.push(['Độc lập - Tự do - Hạnh phúc']);
+    }
+    aoa.push([]);
+    aoa.push([(doc.tieu_de || 'VĂN BẢN').toUpperCase()]);
+    if (doc.trich_yeu) aoa.push([doc.trich_yeu]);
+    if (doc.kinh_gui) {
+      String(doc.kinh_gui).split('\n').map((s) => s.trim()).filter(Boolean).forEach((l, idx) => {
+        aoa.push([idx === 0 ? ('Kính gửi: ' + l) : ('   ' + l)]);
+      });
+    }
+    aoa.push([]);
+    const lines = String(doc.noi_dung || '').replace(/\r\n?/g, '\n').split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const tr = lines[i].trim();
+      if (!tr) { aoa.push([]); continue; }
+      if (tr.startsWith('|') && tr.endsWith('|') && tr.split('|').length >= 3) {
+        const cells = tr.slice(1, -1).split('|').map((c) => c.trim());
+        if (cells.every((c) => /^:?-+:?$/.test(c))) continue;
+        aoa.push(cells);
+      } else {
+        aoa.push([tr]);
+      }
+    }
+    aoa.push([]);
+    if (doc.chuc_danh_ky || doc.nguoi_ky) {
+      aoa.push(['', '', '', (doc.chuc_danh_ky || '').toUpperCase()]);
+      aoa.push(['', '', '', '(Ký, ghi rõ họ tên)']);
+      aoa.push([]); aoa.push([]);
+      if (doc.nguoi_ky) aoa.push(['', '', '', doc.nguoi_ky]);
+    }
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    const maxCols = aoa.reduce((m, r) => Math.max(m, r.length), 1);
+    ws['!cols'] = Array.from({ length: maxCols }, (_, ci) => ({ wch: ci === 0 ? 34 : 20 }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'VanBan');
+    const slug = String(doc.tieu_de || 'VanBan').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'VanBan';
+    XLSX.writeFile(wb, `${slug}_${doc.ngay_vb || todayStr()}.xlsx`);
+    say('✅ Đã xuất tệp Excel (.xlsx)!', false);
+  }
+
   // ---- Render chọn mẫu (Tab 1) & danh sách mẫu (Tab 2) ----
   function renderPickTplDropdown() {
     const sel = $('vbPickTpl'), grp = $('vbPickGroup')?.value || '';
@@ -27055,6 +27120,7 @@ try {
           ${canEditVb ? `<button type="button" class="vb-sbtn" data-dact="dup" data-id="${esc(d.id)}" title="Nhân bản thành văn bản mới">📋</button>` : ''}
           <button type="button" class="vb-sbtn" data-dact="print" data-id="${esc(d.id)}" title="In A4">🖨️</button>
           <button type="button" class="vb-sbtn blu" data-dact="word" data-id="${esc(d.id)}" title="Xuất Word">📝</button>
+          <button type="button" class="vb-sbtn" data-dact="excel" data-id="${esc(d.id)}" title="Xuất Excel (.xlsx)" style="color:#15803d;border-color:#86efac;">📊</button>
           ${canModify ? `<button type="button" class="vb-sbtn del" data-dact="del" data-id="${esc(d.id)}" title="Xóa">🗑️</button>` : ''}
         </td>
       </tr>`;
@@ -27117,7 +27183,7 @@ try {
   }
 
   function applyReadOnlyUi() {
-    ['vbBtnSaveDoc', 'vbBtnQuickNewTpl', 'vbBtnOpenTplMgr', 'vbBtnNewTplForm', 'vbBtnTplSave', 'vbBtnTplDel', 'vbBtnTplImport'].forEach((id) => {
+    ['vbBtnSaveDoc', 'vbBtnQuickNewTpl', 'vbBtnQuickImportWE', 'vbBtnOpenTplMgr', 'vbBtnNewTplForm', 'vbBtnTplSave', 'vbBtnTplDel', 'vbBtnTplImport', 'vbTplDropZone'].forEach((id) => {
       const el = $(id);
       if (el) el.style.display = canEditVb ? '' : 'none';
     });
@@ -27212,6 +27278,7 @@ try {
 
   $('vbBtnPrintDoc')?.addEventListener('click', () => printDoc(collectComposeDoc()));
   $('vbBtnWordDoc')?.addEventListener('click', () => exportWordDoc(collectComposeDoc()));
+  $('vbBtnExcelDoc')?.addEventListener('click', () => exportExcelDoc(collectComposeDoc()));
   $('vbBtnSaveDoc')?.addEventListener('click', async function () {
     if (!canEditVb) return say('Tài khoản chỉ xem không được lưu văn bản.', true);
     const d = collectComposeDoc();
@@ -27286,20 +27353,465 @@ try {
     insertAtCursor($('vbTplNoiDung'), '\n| STT | Nội dung | Đơn vị | Số lượng | Ghi chú |\n| --- | --- | --- | --- | --- |\n| 1 | {{muc_1}} | {{dvt_1}} | {{sl_1}} | {{ghichu_1}} |\n');
   });
 
-  $('vbBtnTplImport')?.addEventListener('click', () => $('vbTplImportFile')?.click());
-  $('vbTplImportFile')?.addEventListener('change', async function () {
-    const f = this.files && this.files[0]; this.value = '';
-    if (!f) return;
-    try {
-      let txt = await f.text();
-      if (/\.html?$/i.test(f.name)) {
-        const tmp = document.createElement('div'); tmp.innerHTML = txt;
-        txt = (tmp.innerText || tmp.textContent || '').trim();
+  // ---- Bộ đọc file Word (.docx / .doc HTML) & Excel (.xlsx / .xls / .csv) thành mẫu văn bản NĐ 30 ----
+  function normVbAscii(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+  }
+
+  function guessVbGroup(titleText, fileName) {
+    const u = normVbAscii((titleText || '') + ' ' + (fileName || ''));
+    if (/\bto trinh\b|ttr/.test(u)) return 'Tờ trình';
+    if (/\bbao cao\b/.test(u)) return 'Báo cáo';
+    if (/\bdu tru\b|\bde nghi\b|\bphieu linh\b|\bmua sam\b/.test(u)) return 'Đề nghị / Dự trù';
+    if (/\bcong van\b/.test(u)) return 'Công văn';
+    if (/\bthong bao\b/.test(u)) return 'Thông báo';
+    if (/\bbien ban\b/.test(u)) return 'Biên bản';
+    if (/\bke hoach\b/.test(u)) return 'Kế hoạch';
+    if (/\bdon\b|\bxac nhan\b|\bcam ket\b|\bgiay gioi thieu\b/.test(u)) return 'Giấy xác nhận';
+    return 'Khác';
+  }
+
+  function rowsToMdTable(rows) {
+    const cleanRows = (rows || [])
+      .map((r) => (Array.isArray(r) ? r.map((c) => String(c == null ? '' : c).replace(/\r\n?|\n/g, ' ').replace(/\|/g, '/').replace(/\s+/g, ' ').trim()) : []))
+      .filter((r) => r.some(Boolean));
+    if (!cleanRows.length) return '';
+    let maxC = 0;
+    cleanRows.forEach((r) => {
+      let last = r.length - 1;
+      while (last >= 0 && !r[last]) last--;
+      if (last + 1 > maxC) maxC = last + 1;
+    });
+    if (maxC <= 1) return cleanRows.map((r) => r[0] || '').filter(Boolean).join('\n');
+    const norm = cleanRows.map((r) => {
+      const a = r.slice(0, maxC);
+      while (a.length < maxC) a.push('');
+      return a;
+    });
+    const hdr = '| ' + norm[0].join(' | ') + ' |';
+    const sep = '| ' + norm[0].map(() => '---').join(' | ') + ' |';
+    const body = norm.slice(1).map((r) => '| ' + r.join(' | ') + ' |');
+    return [hdr, sep, ...body].join('\n');
+  }
+
+  function extractVietnameseDocStructure(blocks, fileName) {
+    // blocks: [{ type: 'p', text }, { type: 'tbl', rows: [[...], ...] }]
+    const baseName = String(fileName || 'Mẫu văn bản').replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
+    let soMau = '', tieuDe = '', trichYeu = '', kinhGui = '', noiNhan = '', chucDanhKy = '', nguoiKy = '';
+    let theThuc = 'nd30';
+    const bodyOut = [];
+    const remaining = [];
+
+    blocks.forEach((b, idx) => {
+      if (b.type === 'tbl') {
+        const flat = b.rows.map((r) => r.join(' ')).join(' ');
+        const flatN = normVbAscii(flat);
+        // 1) Bảng tiêu ngữ đầu trang NĐ 30 (2 cột: Bệnh viện/Khoa/Số | Cộng hòa XHCN)
+        if (idx <= 2 && b.rows.length <= 4 && (flatN.includes('cong hoa xa hoi') || flatN.includes('doc lap - tu do') || flatN.includes('doc lap – tu do'))) {
+          const mSo = flat.match(/Số\s*:\s*([^\n|]{2,40})/i);
+          if (mSo) soMau = mSo[1].trim();
+          return;
+        }
+        // 2) Bảng chữ ký cuối trang (Nơi nhận | Chức danh ký)
+        if (idx >= blocks.length - 3 && b.rows.length <= 4 && (flatN.includes('noi nhan') || flatN.includes('ky, ghi ro ho ten') || flatN.includes('thu truong') || flatN.includes('phu trach khoa') || flatN.includes('truong khoa') || flatN.includes('nguoi lam don'))) {
+          const allCells = b.rows.flat().map((s) => String(s || '').trim()).filter(Boolean);
+          allCells.forEach((cell) => {
+            const cn = normVbAscii(cell);
+            if (cn.includes('noi nhan')) {
+              const cleaned = cell.replace(/^\s*nơi\s*nhận\s*:?\s*/i, '').trim();
+              if (cleaned) noiNhan = cleaned;
+            } else if (cn.includes('ky, ghi ro') || cn.includes('phu trach') || cn.includes('truong khoa') || cn.includes('giam doc') || cn.includes('nguoi lam don') || cn.includes('nguoi bao cao') || cn.includes('dai dien')) {
+              const ls = cell.split('\n').map((x) => x.trim()).filter(Boolean);
+              const roleLine = ls.find((x) => !/ngày\s+.*tháng|ký,\s*ghi\s*rõ|\(ký/i.test(x));
+              if (roleLine && !chucDanhKy) chucDanhKy = roleLine.toUpperCase().slice(0, 100);
+              const lastLine = ls[ls.length - 1];
+              if (lastLine && lastLine !== roleLine && !/ký,\s*ghi\s*rõ|\(ký|ngày\s+.*tháng/i.test(lastLine)) nguoiKy = lastLine.slice(0, 100);
+            }
+          });
+          return;
+        }
+        remaining.push(b);
+      } else {
+        const t = String(b.text || '').trim();
+        if (!t) return;
+        const tn = normVbAscii(t);
+        if (idx <= 6 && (tn.includes('cong hoa xa hoi chu nghia') || /^doc lap\s*[-–—]\s*tu do/.test(tn))) {
+          if (idx === 0) theThuc = 'don_gian';
+          return;
+        }
+        if (idx <= 5 && (/^(so y te|benh vien phoi|khoa cap cuu|khoa hscc|khoa cc)/.test(tn) || /^[a-zà-ỹ\s]+,\s*ngay\s+.*thang\s+.*nam/i.test(tn))) {
+          return;
+        }
+        if (idx <= 6 && /^số\s*:/i.test(t) && t.length <= 50) {
+          soMau = t.replace(/^số\s*:\s*/i, '').trim();
+          return;
+        }
+        remaining.push(b);
       }
-      $('vbTplNoiDung').value = txt.slice(0, 29000);
-      if (!$('vbTplTen').value.trim()) $('vbTplTen').value = f.name.replace(/\.[^.]+$/, '');
-      say('✅ Đã nhập nội dung từ tệp "' + f.name + '" — bạn có thể chèn thêm {{biến}} rồi bấm Lưu mẫu.', false);
-    } catch (e) { say('⚠️ Không đọc được tệp này.', true); }
+    });
+
+    // Trích Tiêu đề, Trích yếu, Kính gửi ở phần đầu các đoạn còn lại
+    let kgCollecting = false;
+    remaining.forEach((b, i) => {
+      if (b.type === 'tbl') {
+        kgCollecting = false;
+        const md = rowsToMdTable(b.rows);
+        if (md) bodyOut.push(md);
+        return;
+      }
+      const t = b.text;
+      if (!tieuDe && i <= 3 && t.length >= 3 && t.length <= 120 && t === t.toUpperCase() && /[A-ZÀ-Ỹ]/.test(t) && !/^[IVXLC]+\./.test(t)) {
+        tieuDe = t;
+        return;
+      }
+      if (!trichYeu && i <= 5 && /^(về việc|v\/v)\b/i.test(t)) {
+        trichYeu = t;
+        return;
+      }
+      if (/^kính\s*gửi\s*:/i.test(t)) {
+        const after = t.replace(/^kính\s*gửi\s*:\s*/i, '').trim();
+        kinhGui = after ? (kinhGui ? kinhGui + '\n' + after : after) : kinhGui;
+        kgCollecting = true;
+        return;
+      }
+      if (kgCollecting && /^[-•]\s+/.test(t) && bodyOut.length === 0) {
+        kinhGui = kinhGui ? (kinhGui + '\n' + t) : t;
+        return;
+      }
+      kgCollecting = false;
+      bodyOut.push(t);
+    });
+
+    const finalTitle = tieuDe || baseName.toUpperCase();
+    const nhom = guessVbGroup(finalTitle, baseName);
+    if (nhom === 'Giấy xác nhận' && !soMau) theThuc = 'don_gian';
+
+    return {
+      ten: baseName,
+      nhom,
+      so_mau: soMau,
+      tieu_de: finalTitle.slice(0, 175),
+      trich_yeu: trichYeu.slice(0, 290),
+      kinh_gui: kinhGui.slice(0, 950),
+      noi_dung: bodyOut.join('\n\n').slice(0, 58000),
+      noi_nhan: noiNhan || (theThuc === 'don_gian' ? '' : '- Như trên;\n- Lưu: Khoa Cấp cứu.'),
+      chuc_danh_ky: chucDanhKy || (theThuc === 'don_gian' ? 'NGƯỜI LÀM ĐƠN' : 'PHỤ TRÁCH KHOA'),
+      nguoi_ky: nguoiKy,
+      the_thuc: theThuc,
+      thu_tu: 100,
+    };
+  }
+
+  // ---- Giải nén tệp cụ thể trong .docx (ZIP chuẩn: hỗ trợ Stored=0 và Deflate=8 bằng DecompressionStream) ----
+  async function extractZipEntryUtf8(arrayBuf, targetPath) {
+    const bytes = new Uint8Array(arrayBuf);
+    const dv = new DataView(arrayBuf);
+    // Tìm End of Central Directory (0x06054b50) từ cuối file
+    let eocd = -1;
+    const minPos = Math.max(0, bytes.length - 65557);
+    for (let i = bytes.length - 22; i >= minPos; i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('Tệp .docx không đúng cấu trúc ZIP.');
+    const cdCount = dv.getUint16(eocd + 10, true);
+    const cdOffset = dv.getUint32(eocd + 16, true);
+    const dec = new TextDecoder('utf-8');
+    let ptr = cdOffset;
+    for (let k = 0; k < cdCount; k++) {
+      if (ptr + 46 > bytes.length || dv.getUint32(ptr, true) !== 0x02014b50) break;
+      const method = dv.getUint16(ptr + 10, true);
+      const compSize = dv.getUint32(ptr + 20, true);
+      const nameLen = dv.getUint16(ptr + 28, true);
+      const extraLen = dv.getUint16(ptr + 30, true);
+      const cmtLen = dv.getUint16(ptr + 32, true);
+      const localOff = dv.getUint32(ptr + 42, true);
+      const name = dec.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+      ptr += 46 + nameLen + extraLen + cmtLen;
+      if (name === targetPath) {
+        if (dv.getUint32(localOff, true) !== 0x04034b50) throw new Error('Lỗi header cục bộ trong .docx.');
+        const lNameLen = dv.getUint16(localOff + 26, true);
+        const lExtraLen = dv.getUint16(localOff + 28, true);
+        const dataStart = localOff + 30 + lNameLen + lExtraLen;
+        const compData = bytes.subarray(dataStart, dataStart + compSize);
+        if (method === 0) return dec.decode(compData);
+        if (method === 8) {
+          if (typeof DecompressionStream === 'undefined') {
+            throw new Error('Trình duyệt quá cũ không hỗ trợ giải nén .docx — hãy cập nhật Chrome/Edge/Safari mới hơn.');
+          }
+          const ds = new DecompressionStream('deflate-raw');
+          const writer = ds.writable.getWriter();
+          writer.write(compData);
+          writer.close();
+          const outBuf = await new Response(ds.readable).arrayBuffer();
+          return dec.decode(outBuf);
+        }
+        throw new Error('Phương thức nén ZIP (' + method + ') chưa được hỗ trợ.');
+      }
+    }
+    throw new Error('Không tìm thấy ' + targetPath + ' trong file Word (.docx).');
+  }
+
+  function extractDocxParagraphText(pNode) {
+    let out = '';
+    const walk = (node) => {
+      if (!node || !node.childNodes) return;
+      for (const ch of node.childNodes) {
+        if (ch.nodeType !== 1) continue;
+        const ln = ch.localName || ch.nodeName.replace(/^.*:/, '');
+        if (ln === 't' || ln === 'delText') {
+          out += ch.textContent || '';
+        } else if (ln === 'tab') {
+          out += '    ';
+        } else if (ln === 'br' || ln === 'cr') {
+          out += '\n';
+        } else if (ln !== 'instrText' && ln !== 'pPr' && ln !== 'rPr') {
+          walk(ch);
+        }
+      }
+    };
+    walk(pNode);
+    return out.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').trim();
+  }
+
+  async function parseDocxToTemplate(arrayBuf, fileName) {
+    const xmlStr = await extractZipEntryUtf8(arrayBuf, 'word/document.xml');
+    const xml = new DOMParser().parseFromString(xmlStr, 'application/xml');
+    if (xml.querySelector('parsererror')) throw new Error('Không phân tích được XML bên trong file Word.');
+    const body = xml.getElementsByTagNameNS('*', 'body')[0] || xml.documentElement;
+    const blocks = [];
+    for (const ch of body.childNodes) {
+      if (ch.nodeType !== 1) continue;
+      const ln = ch.localName || ch.nodeName.replace(/^.*:/, '');
+      if (ln === 'p') {
+        const txt = extractDocxParagraphText(ch);
+        if (txt) blocks.push({ type: 'p', text: txt });
+      } else if (ln === 'tbl') {
+        const rows = [];
+        for (const tr of ch.childNodes) {
+          if (tr.nodeType !== 1 || (tr.localName || tr.nodeName.replace(/^.*:/, '')) !== 'tr') continue;
+          const cells = [];
+          for (const tc of tr.childNodes) {
+            if (tc.nodeType !== 1 || (tc.localName || tc.nodeName.replace(/^.*:/, '')) !== 'tc') continue;
+            const pTexts = [];
+            for (const p of tc.childNodes) {
+              if (p.nodeType === 1 && (p.localName || p.nodeName.replace(/^.*:/, '')) === 'p') {
+                const pt = extractDocxParagraphText(p);
+                if (pt) pTexts.push(pt);
+              }
+            }
+            cells.push(pTexts.join('\n'));
+          }
+          if (cells.some(Boolean)) rows.push(cells);
+        }
+        if (rows.length) blocks.push({ type: 'tbl', rows });
+      }
+    }
+    return extractVietnameseDocStructure(blocks, fileName);
+  }
+
+  function parseHtmlToTemplate(htmlStr, fileName) {
+    const doc = new DOMParser().parseFromString(htmlStr, 'text/html');
+    const root = doc.body || doc.documentElement;
+    const blocks = [];
+    const walk = (el) => {
+      if (!el || !el.childNodes) return;
+      for (const ch of el.childNodes) {
+        if (ch.nodeType === 3) {
+          const t = (ch.textContent || '').replace(/\s+/g, ' ').trim();
+          if (t) blocks.push({ type: 'p', text: t });
+          continue;
+        }
+        if (ch.nodeType !== 1) continue;
+        const tag = ch.tagName.toUpperCase();
+        if (['SCRIPT', 'STYLE', 'HEAD', 'XML', 'META', 'LINK'].includes(tag)) continue;
+        if (tag === 'TABLE') {
+          const rows = [...ch.querySelectorAll(':scope > tr, :scope > thead > tr, :scope > tbody > tr, :scope > tfoot > tr')].map((tr) =>
+            [...tr.querySelectorAll(':scope > th, :scope > td')].map((td) => (td.innerText || td.textContent || '').replace(/\u00a0/g, ' ').trim())
+          ).filter((r) => r.some(Boolean));
+          if (rows.length) blocks.push({ type: 'tbl', rows });
+        } else if (['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI', 'BLOCKQUOTE', 'PRE'].includes(tag)) {
+          const t = (ch.innerText || ch.textContent || '').replace(/\u00a0/g, ' ').trim();
+          if (t) blocks.push({ type: 'p', text: tag === 'LI' ? ('- ' + t) : t });
+        } else if (ch.querySelector('table, p, h1, h2, h3, h4, ul, ol, div')) {
+          walk(ch);
+        } else {
+          const t = (ch.innerText || ch.textContent || '').replace(/\u00a0/g, ' ').trim();
+          if (t) blocks.push({ type: 'p', text: t });
+        }
+      }
+    };
+    walk(root);
+    return extractVietnameseDocStructure(blocks, fileName);
+  }
+
+  function parseExcelToTemplate(arrayBuf, fileName) {
+    if (typeof XLSX === 'undefined') throw new Error('Chưa tải được thư viện đọc Excel (XLSX).');
+    const wb = XLSX.read(arrayBuf, { type: 'array' });
+    const blocks = [];
+    const sheetNames = (wb.SheetNames || []).filter((sn) => sn !== 'Hướng dẫn');
+    const multi = sheetNames.length > 1;
+    sheetNames.forEach((sn, si) => {
+      const ws = wb.Sheets[sn];
+      const rawRows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' }) || [];
+      const nonEmpty = rawRows
+        .map((r) => (Array.isArray(r) ? r.map((c) => String(c == null ? '' : c).trim()) : []))
+        .filter((r) => r.some(Boolean));
+      if (!nonEmpty.length) return;
+      if (multi) blocks.push({ type: 'p', text: `${si + 1}. ${sn.toUpperCase()}` });
+
+      // Tách các dòng tiêu đề phía trên (chỉ có 1-2 ô có chữ) khỏi khối bảng chính nhiều cột
+      let tblStart = 0;
+      const maxColsAll = nonEmpty.reduce((m, r) => Math.max(m, r.filter(Boolean).length), 0);
+      if (maxColsAll >= 3) {
+        while (tblStart < nonEmpty.length && tblStart < 8 && nonEmpty[tblStart].filter(Boolean).length <= 2) {
+          const lineTxt = nonEmpty[tblStart].filter(Boolean).join('  ');
+          if (lineTxt) blocks.push({ type: 'p', text: lineTxt });
+          tblStart++;
+        }
+      }
+      // Tách các dòng chữ ký cuối bảng (nếu có)
+      let tblEnd = nonEmpty.length;
+      const tailPs = [];
+      if (maxColsAll >= 3) {
+        while (tblEnd > tblStart + 1 && nonEmpty[tblEnd - 1].filter(Boolean).length <= 2) {
+          const lineTxt = nonEmpty[tblEnd - 1].filter(Boolean).join('  ');
+          if (lineTxt) tailPs.unshift(lineTxt);
+          tblEnd--;
+        }
+      }
+      const tblSlice = nonEmpty.slice(tblStart, tblEnd);
+      if (tblSlice.length) {
+        if (maxColsAll <= 1) tblSlice.forEach((r) => blocks.push({ type: 'p', text: r.filter(Boolean).join(' ') }));
+        else blocks.push({ type: 'tbl', rows: tblSlice });
+      }
+      tailPs.forEach((t) => blocks.push({ type: 'p', text: t }));
+    });
+    return extractVietnameseDocStructure(blocks, fileName);
+  }
+
+  async function parseUploadedTemplateFile(file) {
+    const name = String(file.name || '');
+    const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
+    const buf = await file.arrayBuffer();
+    const u8 = new Uint8Array(buf);
+    const isZip = u8.length >= 4 && u8[0] === 0x50 && u8[1] === 0x4b;
+    const isOle2 = u8.length >= 8 && u8[0] === 0xd0 && u8[1] === 0xcf && u8[2] === 0x11 && u8[3] === 0xe0;
+
+    if (ext === 'docx' || (ext === 'doc' && isZip)) {
+      return await parseDocxToTemplate(buf, name);
+    }
+    if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
+      return parseExcelToTemplate(buf, name);
+    }
+    if (ext === 'doc') {
+      if (isOle2) {
+        throw new Error(`Tệp "${name}" là Word nhị phân đời cũ (.doc 97-2003). Vui lòng mở bằng Word/WPS chọn "Lưu thành → .docx" rồi nhập lại để giữ nguyên 100% chữ tiếng Việt và bảng biểu.`);
+      }
+      const txt = new TextDecoder('utf-8').decode(u8);
+      if (/<html|<!doctype|<table|<body|<p\b/i.test(txt)) {
+        return parseHtmlToTemplate(txt, name);
+      }
+      return extractVietnameseDocStructure(txt.split(/\r?\n/).filter((x) => x.trim()).map((t) => ({ type: 'p', text: t })), name);
+    }
+    const txt = new TextDecoder('utf-8').decode(u8);
+    if (ext === 'html' || ext === 'htm') {
+      return parseHtmlToTemplate(txt, name);
+    }
+    return extractVietnameseDocStructure(txt.split(/\r?\n/).filter((x) => x.trim()).map((t) => ({ type: 'p', text: t })), name);
+  }
+
+  async function handleImportTemplateFiles(fileList) {
+    if (!canEditVb) return say('👁️ Tài khoản chỉ xem không được thêm mẫu.', true);
+    const arr = [...(fileList || [])].filter(Boolean);
+    if (!arr.length) return;
+    switchVbTab('templates');
+
+    if (arr.length === 1) {
+      const f = arr[0];
+      say('⏳ Đang đọc tệp "' + f.name + '"...', false);
+      try {
+        const tpl = await parseUploadedTemplateFile(f);
+        fillTplForm(tpl, false);
+        $('vbTplTen')?.focus();
+        say(`✅ Đã đọc "${f.name}" (nhóm: ${tpl.nhom}) — kiểm tra lại, có thể bấm "✨ Chấm … → {{biến}}" rồi bấm "💾 Lưu mẫu lên D1"!`, false);
+      } catch (e) {
+        say('⚠️ ' + (e && e.message ? e.message : 'Không đọc được tệp này.'), true);
+      }
+      return;
+    }
+
+    // Nhập hàng loạt nhiều file Word / Excel cùng lúc và tự động lưu lên D1
+    if (!confirm(`Bạn đã chọn ${arr.length} file mẫu Word/Excel.\nHệ thống sẽ tự động đọc và lưu cả ${arr.length} mẫu này vào Danh mục văn bản (Cloudflare D1)?`)) return;
+    let okCnt = 0; const errs = [];
+    for (let i = 0; i < arr.length; i++) {
+      const f = arr[i];
+      say(`⏳ Đang nhập & lưu mẫu ${i + 1}/${arr.length}: "${f.name}"...`, false);
+      try {
+        const tpl = await parseUploadedTemplateFile(f);
+        const r = await apiFetch('POST', 'vb_mau_save', { user: loggedUser, token: loggedToken, data: JSON.stringify(tpl) });
+        if (r && r.success) okCnt++;
+        else errs.push(`${f.name}: ${(r && r.message) || 'lỗi lưu D1'}`);
+      } catch (e) {
+        errs.push(`${f.name}: ${e && e.message ? e.message : 'không đọc được'}`);
+      }
+    }
+    await refreshAllVbData(true);
+    if (errs.length) {
+      say(`⚠️ Đã lưu ${okCnt}/${arr.length} mẫu. Lỗi (${errs.length}): ${errs[0]}`, true);
+    } else {
+      say(`✅ Đã nhập và lưu thành công cả ${okCnt} mẫu từ Word/Excel lên Cloudflare D1!`, false);
+    }
+  }
+
+  $('vbBtnTplImport')?.addEventListener('click', () => $('vbTplImportFile')?.click());
+  $('vbBtnQuickImportWE')?.addEventListener('click', () => {
+    if (!canEditVb) return say('👁️ Tài khoản chỉ xem không được thêm mẫu.', true);
+    switchVbTab('templates');
+    $('vbTplImportFile')?.click();
+  });
+  $('vbTplImportFile')?.addEventListener('change', function () {
+    const fl = this.files;
+    if (fl && fl.length) handleImportTemplateFiles(fl);
+    this.value = '';
+  });
+
+  const vbDrop = $('vbTplDropZone');
+  if (vbDrop) {
+    vbDrop.addEventListener('click', () => $('vbTplImportFile')?.click());
+    ['dragenter', 'dragover'].forEach((ev) => vbDrop.addEventListener(ev, (e) => { e.preventDefault(); vbDrop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach((ev) => vbDrop.addEventListener(ev, (e) => { e.preventDefault(); vbDrop.classList.remove('over'); }));
+    vbDrop.addEventListener('drop', (e) => {
+      const fl = e.dataTransfer && e.dataTransfer.files;
+      if (fl && fl.length) handleImportTemplateFiles(fl);
+    });
+  }
+
+  // Nút tự động chuyển các chỗ chấm ...... / ……… thành {{biến}} thông minh theo nhãn đứng trước dấu hai chấm
+  $('vbBtnDotsToVars')?.addEventListener('click', () => {
+    const ta = $('vbTplNoiDung'); if (!ta) return;
+    const raw = ta.value || '';
+    let idx = 0; const used = new Set();
+    const mkKey = (prefix) => {
+      const cleanLbl = String(prefix || '').replace(/^[-•+\d.)\s]+/, '').trim();
+      let base = normVbAscii(cleanLbl).replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      if (base.length > 26) base = base.split('_').slice(-3).join('_');
+      if (!base || base.length < 2) { idx++; base = 'muc_' + idx; }
+      let k = base, n = 2;
+      while (used.has(k) || AUTO_VARS.has(k)) { k = base + '_' + (n++); }
+      used.add(k);
+      return k;
+    };
+    let count = 0;
+    const next = raw.split('\n').map((line) => {
+      return line.replace(/([^:\n|]{0,40}:)?(\s*)(?:\.{3,}|…{2,}|_{4,})/g, (m, lbl, sp) => {
+        count++;
+        const key = mkKey(lbl ? lbl.replace(/:$/, '') : '');
+        return `${lbl || ''}${sp || (lbl ? ' ' : '')}{{${key}}}`;
+      });
+    }).join('\n');
+    if (!count) return say('ℹ️ Không thấy chỗ chấm trống (..., ……, ____) nào trong nội dung để chuyển đổi.', false);
+    ta.value = next;
+    say(`✨ Đã tự động chuyển ${count} chỗ trống thành biến {{...}} để tạo ô điền nhanh khi soạn!`, false);
   });
 
   $('vbBtnTplSave')?.addEventListener('click', async function () {
@@ -27358,6 +27870,7 @@ try {
     else if (act === 'dup') openSavedDocInCompose(rec, true);
     else if (act === 'print') printDoc(docRecordToObj(rec));
     else if (act === 'word') exportWordDoc(docRecordToObj(rec));
+    else if (act === 'excel') exportExcelDoc(docRecordToObj(rec));
     else if (act === 'del') {
       if (!confirm(`Xóa văn bản "${rec.tieu_de}" khỏi Cloudflare D1?`)) return;
       const r = await apiFetch('POST', 'vb_soan_del', { user: loggedUser, token: loggedToken, id: rec.id });
