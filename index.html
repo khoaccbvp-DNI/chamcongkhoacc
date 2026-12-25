@@ -8803,8 +8803,7 @@ function xemAnhZalo(blob, fileName) {
             <button type="button" class="btn btn-green" data-a="bot_admin" style="background:#7c3aed; display:none;" title="Gửi thẳng ảnh này về Lãnh đạo / ĐDHC qua Zalo Bot (không lưu trên D1)">🤖 Gửi Bot (LĐ)</button>
             <button type="button" class="btn btn-green" data-a="copy" style="background:#0284c7;">📋 Sao chép ảnh</button>
             <button type="button" class="btn btn-green" data-a="save">⬇️ Tải ảnh</button>
-            <button type="button" class="btn-ghost-light" data-a="close" style="padding:6px 14px; background:#e2e8f0;">Đóng</button>
-        </div></div>`;
+            </div></div>`;
     v.querySelector('img').src = url;
     const msg = v.querySelector('.zalo-view-msg');
     if (!(navigator.canShare && navigator.canShare({ files: [file] }))) v.querySelector('[data-a="share"]').remove();
@@ -33857,6 +33856,8 @@ html.night-mode .zalo-shot * { color-scheme: light; }
 .print-modal.has-kcc-x > h3:first-of-type {
   padding-right: 40px;
 }
+.kcc-bot-close-hidden,
+.kcc-actions-empty { display: none !important; }
 html.night-mode .kcc-modal-x,
 html.night-mode .modal-x-btn {
   background: rgba(30, 41, 59, .96) !important;
@@ -37092,13 +37093,68 @@ html.night-mode .modal-x-btn:active {
       overlay.style.display = 'none';
     }
 
+    // Danh sách nút Đóng ở cuối bảng bị thừa khi đã có nút ✕/✖ ở góc trên phải (ẩn hiển thị, giữ trong DOM để không mất sự kiện gốc)
+    const EXTRA_BOTTOM_CLOSE_IDS = {
+      adminPanelModal: ['btnAdmCloseBot'],
+      xlSwapModal: ['xlSwapClose', 'xlSwapClose2'],
+      xlDnModal: ['xlDnClose'],
+      gbReportModal: ['btnGbrClose'],
+      buDetailModal: ['btnBuDetClose'],
+      cloudBackupModal: ['cbBtnCancel'],
+      lanScriptModal: ['lsBtnClose'],
+    };
+    const KEEP_BOTTOM_CTA_MODALS = new Set(['limitModal', 'successPopup', 'pwaHelpModal']);
+
+    function hideRedundantBottomClose(overlay, mid) {
+      if (KEEP_BOTTOM_CTA_MODALS.has(mid)) return;
+      const toHide = [];
+      const extraIds = EXTRA_BOTTOM_CLOSE_IDS[mid];
+      if (Array.isArray(extraIds)) {
+        extraIds.forEach((id) => { const b = document.getElementById(id); if (b && overlay.contains(b)) toHide.push(b); });
+      }
+      if (!ALREADY_HAS_TOP_X.has(mid)) {
+        const mappedId = CLOSE_BTN_MAP[mid];
+        if (mappedId) {
+          const b = document.getElementById(mappedId);
+          if (b && overlay.contains(b)) toHide.push(b);
+        } else {
+          const act = overlay.querySelector('.print-modal-actions');
+          if (act) {
+            const match = [...act.querySelectorAll('button')].find((b) => /^(Đóng|Hủy)$/i.test(String(b.textContent || '').trim()));
+            if (match) toHide.push(match);
+          }
+        }
+      }
+      toHide.forEach((b) => {
+        b.classList.add('kcc-bot-close-hidden');
+        const bar = b.closest('.print-modal-actions, .cb-foot');
+        if (bar) {
+          const leftVisible = [...bar.querySelectorAll('button, a')].filter((el) =>
+            !el.classList.contains('kcc-bot-close-hidden') && !el.closest('.kcc-bot-close-hidden')
+          );
+          if (leftVisible.length === 0) bar.classList.add('kcc-actions-empty');
+        }
+        // Riêng #lanScriptModal có thanh bọc cuối chỉ chứa duy nhất nút #lsBtnClose
+        if (b.id === 'lsBtnClose' && b.parentElement && b.parentElement.querySelectorAll('button').length === 1) {
+          b.parentElement.classList.add('kcc-actions-empty');
+        }
+      });
+    }
+
     document.querySelectorAll('.print-modal-overlay').forEach((overlay) => {
       const mid = overlay.id || '';
-      if (ALREADY_HAS_TOP_X.has(mid)) return;
       if (mid === 'lichTrucModal' && standaloneView === 'lichtruc') return;
+      if (mid === 'dashboardModal' && (standaloneView === 'dashboard' || overlay.classList.contains('dash-public-standalone'))) return;
 
       const box = overlay.querySelector(':scope > .print-modal, :scope > .limit-popup');
-      if (!box || box.querySelector('.kcc-modal-x')) return;
+      if (!box) return;
+
+      // Ẩn nút Đóng thừa ở cuối bảng khi đã có nút ✕ ở góc trên phải
+      hideRedundantBottomClose(overlay, mid);
+
+      // Không gắn thêm nút ✕ nếu modal đã có sẵn nút đóng ở thanh tiêu đề trên cùng
+      if (ALREADY_HAS_TOP_X.has(mid)) return;
+      if (box.querySelector('.kcc-modal-x, .adm-close-x, .modal-x-btn')) return;
 
       const btn = document.createElement('button');
       btn.type = 'button';
