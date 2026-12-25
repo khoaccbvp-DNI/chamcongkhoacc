@@ -377,6 +377,7 @@
             .save-bar .btn-save-big { padding:7px 11px; font-size:.79rem; }
             .save-bar .save-count { order:3; font-size:.73rem; }
             .save-bar #saveMessage { order:4; font-size:.74rem; text-align:right; }
+            .save-bar #btnFooterBulkUndo { order:4; }
             .save-bar #saveMessage:empty { display:none; }
         }
         @media (max-width: 400px) {
@@ -3989,6 +3990,7 @@ document.getElementById('btnCopyKey')?.addEventListener('click', async function(
 });
 
 document.getElementById('btnLogout')?.addEventListener('click', () => {
+    if (typeof clearBulkUndo === 'function') clearBulkUndo();
     loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay');
     window.myUiOrder = loadLocalUiOrder(''); applyToolsBarOrder(); renderPinnedToolsBar();
     checkLoginUI(); ['adminPanelModal', 'vanBanModal'].forEach((mid) => { const el = document.getElementById(mid); if (el) el.style.display = 'none'; });
@@ -6449,6 +6451,7 @@ document.getElementById('btnBuNegUnlock')?.addEventListener('click', function ()
 
 
 function renderGrid() {
+    if (typeof window.closeNvQuickPopover === 'function') window.closeNvQuickPopover();
     fitGridColumns();
     gridCC.innerHTML = ''; const fragment = document.createDocumentFragment();
     currentData.forEach((row, idx) => {
@@ -7621,13 +7624,20 @@ document.getElementById('btnSendZalo')?.addEventListener('click', async () => {
         window.scrollTo(0,0);
         await new Promise(r => setTimeout(r, 400)); 
         
-        const canvas = await html2canvas(modalBox, { 
-            scale: 2, 
-            backgroundColor: "#ffffff",
-            scrollY: -window.scrollY,
-            windowWidth: modalBox.scrollWidth,
-            windowHeight: modalBox.scrollHeight
-        });
+        const hadNightPg = document.documentElement.classList.contains('night-mode');
+        if (hadNightPg) document.documentElement.classList.remove('night-mode');
+        let canvas;
+        try {
+            canvas = await html2canvas(modalBox, { 
+                scale: 2, 
+                backgroundColor: "#ffffff",
+                scrollY: -window.scrollY,
+                windowWidth: modalBox.scrollWidth,
+                windowHeight: modalBox.scrollHeight
+            });
+        } finally {
+            if (hadNightPg) document.documentElement.classList.add('night-mode');
+        }
         
         canvas.toBlob(async (blob) => {
             const file = new File([blob], "BangPhanGiuong.png", { type: "image/png" });
@@ -18543,7 +18553,11 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     }
     this.disabled = true; say('⏳ Đang tạo ảnh tem QR...', false, 'eqQrMsg');
     try {
-      const cv = await html2canvas(card, { scale: 3, backgroundColor: '#ffffff' });
+      const hadNightQr = document.documentElement.classList.contains('night-mode');
+      if (hadNightQr) document.documentElement.classList.remove('night-mode');
+      let cv;
+      try { cv = await html2canvas(card, { scale: 3, backgroundColor: '#ffffff' }); }
+      finally { if (hadNightQr) document.documentElement.classList.add('night-mode'); }
       const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = qrSingleName + '.png'; a.click();
       say('✅ Đã tải ảnh tem QR.', false, 'eqQrMsg');
     } catch (e) { say('⚠️ Lỗi tạo ảnh: ' + e.message, true, 'eqQrMsg'); }
@@ -33017,6 +33031,36 @@ html.night-mode table.lich-truc-table td,
 html.night-mode table.xl-t td { background: #162033; color: #e2e8f0; border-color: #2a3954; }
 html.night-mode table.lich-truc-table th,
 html.night-mode table.xl-t th { border-color: #2a3954; }
+html.night-mode .gb-panel > summary { background: #1e293b !important; color: #93c5fd !important; }
+html.night-mode .gb-panel > summary .gb-sum { color: #cbd5e1 !important; }
+html.night-mode .gb-panel > summary .gb-truc { color: #7dd3fc !important; }
+html.night-mode .gb-body { background: #162033; }
+html.night-mode .gb-f label,
+html.night-mode .gb-hint,
+html.night-mode #gbMsg { color: #cbd5e1; }
+html.night-mode .gb-f.in label { color: #4ade80; }
+html.night-mode .gb-f.out label { color: #f87171; }
+html.night-mode .gb-f.cs label { color: #60a5fa; }
+html.night-mode .gb-f.ngv label { color: #c084fc; }
+html.night-mode .gb-f input.gb-total { background: #064e3b !important; color: #86efac !important; border-color: #10b981 !important; }
+html.night-mode .gb-f input.gb-err { background: #450a0a !important; color: #fca5a5 !important; border-color: #ef4444 !important; }
+html.night-mode .acc-card { background: #1e293b !important; border-color: #334155 !important; color: #e2e8f0 !important; }
+html.night-mode .acc-card[data-dirty="1"] { background: #2c2414 !important; border-color: #f59e0b !important; }
+html.night-mode .acc-card label,
+html.night-mode .acc-card b { color: #cbd5e1 !important; }
+html.night-mode #accSharedEditBar { background: #1e293b !important; border-color: #3b82f6 !important; color: #93c5fd !important; }
+html.night-mode .xl-bal-bar,
+html.night-mode .xl-draft-banner { background: #1e293b !important; border-color: #334155 !important; color: #e2e8f0 !important; }
+html.night-mode .xl-head h3 { color: #93c5fd !important; }
+html.night-mode #doiTrucBar.info { background: #172554 !important; border-color: #2563eb !important; color: #bfdbfe !important; }
+html.night-mode #doiTrucBar.warn { background: #451a03 !important; border-color: #d97706 !important; color: #fde68a !important; }
+html.night-mode #dutyWarnBar { background: #450a0a !important; border-color: #ef4444 !important; color: #fecaca !important; }
+html.night-mode .nv-card.ck-card { background: #3b1219 !important; border-color: #9f1239 !important; }
+html.night-mode .nv-truc:hover { background: #1e293b !important; }
+html.night-mode .pinned-tool-btn,
+html.night-mode .bulk-bar button,
+html.night-mode #btnFooterBulkUndo { background: #1e293b !important; border-color: #475569 !important; color: #e2e8f0 !important; }
+html.night-mode .tools-dropup-head { color: #f1f5f9 !important; border-color: #334155 !important; }
 html.night-mode .zalo-shot,
 html.night-mode .zalo-shot * { color-scheme: light; }
 </style>
@@ -34638,6 +34682,7 @@ html.night-mode .zalo-shot * { color-scheme: light; }
       openQCard.classList.remove('qchip-open', 'qpop-up');
       openQCard = null;
     }
+    window.closeNvQuickPopover = closeOpenQCard;
 
     function openQCardPopover(card) {
       if (!grid || !card || qchipMode !== 'hover' || grid.classList.contains('pick-mode')) return;
