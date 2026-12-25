@@ -864,7 +864,7 @@
     <button type="button" class="cc-fchip" data-ccf="HL">🧹 HL</button>
     <button type="button" class="cc-fchip" data-ccf="duty">🔥 Đang trực</button>
   </div>
-  <button type="button" id="ccQuickChipsToggle" class="cc-qchip-tgl on" title="Bật/tắt hàng nút chấm nhanh 1 chạm (+ · T · N · P) ngay trên từng thẻ nhân viên">⚡ 1 chạm</button>
+  <button type="button" id="ccQuickChipsToggle" class="cc-qchip-tgl on" title="Bật/tắt 4 nút chấm nhanh 1 chạm theo 4 ký hiệu dùng gần nhất của từng nhân viên">⚡ 1 chạm</button>
   <button type="button" id="ccColToggle" class="cc-col-btn" title="Đổi bố cục 1 cột rộng / 2 cột gọn trên điện thoại">☰ 1 cột</button>
 </div>
 <div class="grid-chamcong" id="gridChamCong"></div></div>
@@ -6481,7 +6481,7 @@ function renderGrid() {
               ${Object.values(KY_HIEU).map(i => `<option value="${escAttr(i.ma)}"${i.ma===kyhieu?' selected':''}>${esc(i.ma)} · ${esc(i.label)}</option>`).join('')}
             </select>
           </div>
-          <div class="nv-qrow" aria-label="Chấm nhanh 1 chạm">${typeof window.buildNvQuickChipsHtml === 'function' ? window.buildNvQuickChipsHtml(kyhieu, isLocked) : ''}</div>`;
+          <div class="nv-qrow" aria-label="4 ký hiệu dùng gần nhất">${typeof window.buildNvQuickChipsHtml === 'function' ? window.buildNvQuickChipsHtml(row.ten, kyhieu, isLocked, row.recent) : ''}</div>`;
           
         const pick = card.querySelector('.nv-pick');
         pick.addEventListener('change', function() { card.classList.toggle('picked', this.checked); updatePickCount(); });
@@ -6497,6 +6497,9 @@ function renderGrid() {
                 if (!selEl || selEl.disabled) return;
                 const ma = qBtn.dataset.qma || '';
                 const nextVal = selEl.value === ma ? '' : ma;
+                if (nextVal && typeof window.recordEmpRecentCode === 'function') {
+                    window.recordEmpRecentCode(selEl.dataset.ten, nextVal);
+                }
                 selEl.value = nextVal;
                 selEl.dispatchEvent(new Event('change'));
                 return;
@@ -6504,11 +6507,15 @@ function renderGrid() {
             if (!gridCC.classList.contains('pick-mode') || e.target.closest('select, .nv-pick, .nv-truc, .nv-qrow')) return;
             pick.checked = !pick.checked; pick.dispatchEvent(new Event('change'));
         });
-        card.querySelector('select').addEventListener('change', function() {
+        card.querySelector('select').addEventListener('change', function(ev) {
             const c = KY_HIEU[this.value]?.color;
             if (c) { card.classList.add('done'); card.style.setProperty('--card-color', c); } 
             else { card.classList.remove('done'); card.style.removeProperty('--card-color'); }
-            card.querySelectorAll('.nv-qbtn[data-qma]').forEach(b => b.classList.toggle('on', b.dataset.qma === this.value && !!this.value));
+            if (ev && ev.isTrusted && this.value && typeof window.recordEmpRecentCode === 'function') {
+                window.recordEmpRecentCode(this.dataset.ten, this.value, card);
+            } else {
+                card.querySelectorAll('.nv-qbtn[data-qma]').forEach(b => b.classList.toggle('on', b.dataset.qma === this.value && !!this.value));
+            }
             updateCount(); refreshDoiTruc(); updateTrucBadgeFor(this.dataset.ten);
         });
         fragment.appendChild(card);
@@ -6891,6 +6898,7 @@ async function applyTrucSchedule(day, forceFill) {
         if (isLocked) {
             isLocked = false;
             selects.forEach(s => { s.disabled = false; });
+            if (typeof window.syncNvQuickChipsLock === 'function') window.syncNvQuickChipsLock();
             if (typeof syncBulkBar === 'function') syncBulkBar();
             if (typeof gbApplyLock === 'function') gbApplyLock();
             if (typeof btnSaveBottom !== 'undefined' && btnSaveBottom) btnSaveBottom.textContent = 'Gửi báo công';
@@ -7207,7 +7215,8 @@ btnSaveBottom?.addEventListener('click', async () => {
             const gbDay = ngayInput.value;
             const skipGb = !canGB || gbDay > todayStr();
             const gbPromise = skipGb ? Promise.resolve({ ok: true, skipped: true }) : gbPush(gbDay).then(r => { gbApplyLock(); return r; });
-            const saved = {}; entries.forEach(e => saved[e.ten] = e.kyhieu); currentData.forEach(r => { if (r.ten in saved) r.kyhieu = saved[r.ten]; });
+            const saved = {}; entries.forEach(e => saved[e.ten] = e.kyhieu); currentData.forEach(r => { if (r.ten in saved) { r.kyhieu = saved[r.ten]; if (saved[r.ten]) { const curRec = Array.isArray(r.recent) ? r.recent.filter(x => String(x || '').toUpperCase() !== String(saved[r.ten]).toUpperCase()) : []; r.recent = [saved[r.ten], ...curRec].slice(0, 4); } } });
+            if (typeof window.recordSavedRecentCodes === 'function') window.recordSavedRecentCodes(entries);
             
             const autoOpenPg = !(uiFeaturesKhoa && (uiFeaturesKhoa.auto_open_pg === 0 || uiFeaturesKhoa.auto_open_pg === false));
             if (autoOpenPg && (hasPerm('xem_phan_giuong') || hasPerm('phan_giuong'))) {
@@ -12466,6 +12475,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const res = await syncXlPrefToD1({ so_nguoi: xl.so }, { immediate: true });
         if (res && res.success && res.monthSaved) {
             say(`✅ Đã tự động lưu: ${xl.so} người/tua.`);
+            if (loadedDay && loadedDay.startsWith(xl.thang) && typeof applyTrucSchedule === 'function') applyTrucSchedule(loadedDay);
         } else {
             xl.mainDirty = true; xl.dirty = true; updBtns();
             say(`✅ Đã ghi nhớ ${xl.so} người/tua trên máy, nhớ bấm Lưu lịch trực.`);
@@ -32747,6 +32757,7 @@ try {
   border: 1.5px solid #cbd5e1; background: #f8fafc; color: #334155;
   border-radius: 7px; padding: 3px 4px; min-height: 26px; font-size: .72rem; font-weight: 900;
   cursor: pointer; line-height: 1; text-align: center; transition: all .12s;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .nv-qbtn:hover:not(:disabled) { border-color: var(--qc, #2563eb); color: var(--qc, #2563eb); background: #fff; }
@@ -34294,33 +34305,112 @@ try {
     });
   })();
 
-  // ---- 7. NÚT CHẤM NHANH 1 CHẠM (+ · T · N · P) TRÊN TỪNG THẺ NHÂN VIÊN ----
+  // ---- 7. 4 NÚT CHẤM NHANH 1 CHẠM THEO 4 KÝ HIỆU DÙNG GẦN NHẤT CỦA TỪNG NHÂN VIÊN ----
   (function initNvQuickChips() {
     const grid = $('gridChamCong');
     const tglBtn = $('ccQuickChipsToggle');
     const PREF_KEY = 'kcc_cc_quick_chips_v1';
-    const QUICK_CODES = ['+', 'T', 'N', 'P'];
+    const RECENT_KEY = 'kcc_cc_emp_recent_v1';
+    const FALLBACK_CODES = ['+', 'T', 'N', 'P'];
+    const empKey = (ten) => normVi(ten).replace(/[^a-z0-9]/g, '');
 
-    function resolveQuickDefs() {
+    let localRecentMap = {};
+    const sessionRecentMap = {};
+    const serverRecentCache = {};
+    try {
+      const parsed = JSON.parse(localStorage.getItem(RECENT_KEY) || '{}');
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) localRecentMap = parsed;
+    } catch (e) {}
+
+    function saveLocalRecentMap() {
+      try { localStorage.setItem(RECENT_KEY, JSON.stringify(localRecentMap)); } catch (e) {}
+    }
+
+    function pushCodeFront(arr, code) {
+      const c = String(code || '').trim();
+      if (!c) return Array.isArray(arr) ? arr.slice(0, 6) : [];
+      const u = c.toUpperCase();
+      const rest = (Array.isArray(arr) ? arr : []).filter((x) => String(x || '').trim().toUpperCase() !== u);
+      return [c, ...rest].slice(0, 6);
+    }
+
+    function resolveEmpQuickDefs(ten, currentMa, serverRecent) {
       const kh = (typeof KY_HIEU === 'object' && KY_HIEU) ? KY_HIEU : {};
       const entries = Object.values(kh).filter((x) => x && x.ma);
+      const nk = empKey(ten);
+      if (nk && Array.isArray(serverRecent)) serverRecentCache[nk] = serverRecent.slice(0, 4);
+
+      const candidates = [
+        ...(nk && Array.isArray(sessionRecentMap[nk]) ? sessionRecentMap[nk] : []),
+        ...(nk && Array.isArray(serverRecent) ? serverRecent : (nk && Array.isArray(serverRecentCache[nk]) ? serverRecentCache[nk] : [])),
+        ...(nk && Array.isArray(localRecentMap[nk]) ? localRecentMap[nk] : []),
+        ...FALLBACK_CODES,
+      ];
+
       const out = [];
-      QUICK_CODES.forEach((want) => {
-        const hit = kh[want] || entries.find((i) => String(i.ma || '').trim().toUpperCase() === want);
-        if (hit) out.push({ ma: hit.ma, label: hit.label || hit.ma, color: hit.color || '#16a34a' });
-      });
+      const seen = new Set();
+      const pushIfValid = (rawCode) => {
+        if (out.length >= 4) return;
+        const raw = String(rawCode || '').trim();
+        if (!raw) return;
+        const u = raw.toUpperCase();
+        const hit = kh[raw] || entries.find((i) => String(i.ma || '').trim().toUpperCase() === u);
+        if (!hit) return;
+        const canonU = String(hit.ma).trim().toUpperCase();
+        if (seen.has(canonU)) return;
+        seen.add(canonU);
+        out.push({ ma: hit.ma, label: hit.label || hit.ma, color: hit.color || '#16a34a' });
+      };
+      candidates.forEach(pushIfValid);
+      if (out.length < 4) entries.forEach((it) => pushIfValid(it.ma));
       return out;
     }
 
-    window.buildNvQuickChipsHtml = function (currentMa, locked) {
-      const defs = resolveQuickDefs();
+    window.buildNvQuickChipsHtml = function (ten, currentMa, locked, serverRecent) {
+      const defs = resolveEmpQuickDefs(ten, currentMa, serverRecent);
       if (!defs.length) return '';
       const dis = locked ? ' disabled' : '';
       return defs.map((d) => {
         const on = currentMa && currentMa === d.ma ? ' on' : '';
         const col = /^#[0-9a-f]{3,8}$/i.test(String(d.color || '')) ? d.color : '#16a34a';
-        return `<button type="button" class="nv-qbtn${on}" data-qma="${esc(d.ma)}" style="--qc:${col};" title="Chấm nhanh ${esc(d.ma)} (${esc(d.label)}) — bấm lại để bỏ chọn"${dis}>${esc(d.ma)}</button>`;
+        return `<button type="button" class="nv-qbtn${on}" data-qma="${esc(d.ma)}" style="--qc:${col};" title="Chấm nhanh ${esc(d.ma)} (${esc(d.label)}) — 1 trong 4 ký hiệu dùng gần nhất · bấm lại để bỏ chọn"${dis}>${esc(d.ma)}</button>`;
       }).join('');
+    };
+
+    window.recordEmpRecentCode = function (ten, ma, cardToRefresh) {
+      const nk = empKey(ten);
+      const code = String(ma || '').trim();
+      if (!nk || !code) return;
+      sessionRecentMap[nk] = pushCodeFront(sessionRecentMap[nk], code);
+      localRecentMap[nk] = pushCodeFront(localRecentMap[nk], code);
+      saveLocalRecentMap();
+      if (cardToRefresh) {
+        const row = cardToRefresh.querySelector('.nv-qrow');
+        const sel = cardToRefresh.querySelector('.nv-select');
+        if (row && sel) {
+          const alreadyShown = Array.from(row.querySelectorAll('.nv-qbtn[data-qma]')).some((b) => b.dataset.qma === code);
+          if (alreadyShown) {
+            row.querySelectorAll('.nv-qbtn[data-qma]').forEach((b) => b.classList.toggle('on', b.dataset.qma === sel.value && !!sel.value));
+          } else {
+            row.innerHTML = window.buildNvQuickChipsHtml(ten, sel.value || '', !!sel.disabled, serverRecentCache[nk]);
+          }
+        }
+      }
+    };
+
+    window.recordSavedRecentCodes = function (entries) {
+      if (!Array.isArray(entries) || !entries.length) return;
+      let changed = false;
+      entries.forEach((e) => {
+        const nk = empKey(e && e.ten);
+        const code = String((e && e.kyhieu) || '').trim();
+        if (!nk || !code) return;
+        sessionRecentMap[nk] = pushCodeFront(sessionRecentMap[nk], code);
+        localRecentMap[nk] = pushCodeFront(localRecentMap[nk], code);
+        serverRecentCache[nk] = pushCodeFront(serverRecentCache[nk], code).slice(0, 4);
+        changed = true;
+      });
+      if (changed) saveLocalRecentMap();
     };
 
     window.syncNvQuickChipsLock = function () {
@@ -34346,6 +34436,19 @@ try {
       if (save) { try { localStorage.setItem(PREF_KEY, enabled ? '1' : '0'); } catch (e) {} }
     }
 
+    if (grid) {
+      const recByTen = {};
+      if (Array.isArray(typeof currentData !== 'undefined' ? currentData : null)) {
+        currentData.forEach((r) => { if (r && r.ten && Array.isArray(r.recent)) recByTen[empKey(r.ten)] = r.recent; });
+      }
+      grid.querySelectorAll('.nv-card').forEach((card) => {
+        const row = card.querySelector('.nv-qrow');
+        const sel = card.querySelector('.nv-select');
+        if (row && sel && !row.children.length) {
+          row.innerHTML = window.buildNvQuickChipsHtml(sel.dataset.ten, sel.value || '', !!sel.disabled, recByTen[empKey(sel.dataset.ten)]);
+        }
+      });
+    }
     let initOn = true;
     try { if (localStorage.getItem(PREF_KEY) === '0') initOn = false; } catch (e) {}
     applyQuickChipsPref(initOn, false);
