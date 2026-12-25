@@ -1370,6 +1370,53 @@
                         </div>
                     </div>
 
+                                        <!-- GỬI ẢNH TÙY CHỈNH NGAY QUA ZALO BOT (TỰ TẠO / URL / CHỌN FILE · 0 BYTE LƯU TRÊN D1) -->
+                    <div id="admZaloPhotoBox" style="padding:9px; border:1.5px solid #5eead4; border-radius:8px; background:#f0fdfa;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+                            <span style="font-weight:900; color:#0f766e; font-size:0.79rem;">🖼️ Gửi ảnh qua Zalo Bot ngay (Tự tạo ảnh từ D1 / URL / Chọn file · 0 byte lưu trên D1)</span>
+                        </div>
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:6px; margin-bottom:6px;">
+                            <label style="display:flex; flex-direction:column; gap:2px; font-weight:700;">Nguồn ảnh gửi
+                                <select id="admZaloPhotoSrc" style="border:1px solid #5eead4; border-radius:6px; padding:4px 6px; font-size:12.5px !important; font-weight:700; background:#fff;">
+                                    <option value="img_lich_truc">🖼️ Ảnh Lịch trực tuần (tự tạo · 0 byte D1)</option>
+                                    <option value="img_phan_giuong">🛏️ Ảnh Phân giường ngày (tự tạo · 0 byte D1)</option>
+                                    <option value="img_giao_ban">📊 Ảnh Tóm tắt Giao ban (tự tạo · 0 byte D1)</option>
+                                    <option value="img_custom_card">📢 Ảnh Thẻ thông báo tự soạn (tự tạo · 0 byte D1)</option>
+                                    <option value="url">🌐 Đường dẫn URL ảnh bất kỳ (Drive / Web)</option>
+                                    <option value="upload">📁 Chọn ảnh bất kỳ từ máy (gửi xong tự xóa ngay)</option>
+                                </select>
+                            </label>
+                            <label style="display:flex; flex-direction:column; gap:2px; font-weight:700;">Gửi tới đích
+                                <select id="admZaloPhotoTarget" style="border:1px solid #5eead4; border-radius:6px; padding:4px 6px; font-size:12.5px !important; font-weight:700; background:#fff;">
+                                    <option value="group">👥 Nhóm / DS chung khoa</option>
+                                    <option value="admin">👔 Lãnh đạo / ĐDHC</option>
+                                    <option value="custom">🎯 Nhập Chat ID riêng…</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div id="admZaloPhotoCustomCidWrap" style="display:none; margin-bottom:6px;">
+                            <input type="text" id="admZaloPhotoCustomCid" placeholder="Nhập 1 hoặc nhiều Chat ID, cách nhau dấu phẩy" style="width:100%; box-sizing:border-box; border:1px solid #5eead4; border-radius:6px; padding:4px 8px; font-size:12.5px !important; background:#fff;">
+                        </div>
+                        <div id="admZaloPhotoUrlWrap" style="display:none; margin-bottom:6px;">
+                            <input type="url" id="admZaloPhotoUrl" placeholder="Dán link ảnh HTTPS hoặc link chia sẻ Google Drive (https://drive.google.com/file/d/...)" style="width:100%; box-sizing:border-box; border:1px solid #5eead4; border-radius:6px; padding:4px 8px; font-size:12.5px !important; background:#fff;">
+                        </div>
+                        <div id="admZaloPhotoFileWrap" style="display:none; margin-bottom:6px;">
+                            <input type="file" id="admZaloPhotoFile" accept="image/png,image/jpeg,image/webp" style="width:100%; font-size:12px !important;">
+                            <div style="font-size:0.68rem; color:#0f766e; margin-top:2px;">Tự nén gọn nhẹ trước khi gửi, Worker xóa sạch bản tạm ngay sau khi Zalo nhận xong (không tốn dung lượng D1).</div>
+                        </div>
+                        <div id="admZaloPhotoCardTitleWrap" style="display:none; margin-bottom:6px;">
+                            <input type="text" id="admZaloPhotoCardTitle" placeholder="Tiêu đề in nổi trên đầu ảnh thẻ thông báo (VD: LỊCH HỌP GIAO BAN KHOA)" style="width:100%; box-sizing:border-box; border:1px solid #5eead4; border-radius:6px; padding:4px 8px; font-size:12.5px !important; background:#fff;">
+                        </div>
+                        <textarea id="admZaloPhotoCaption" rows="2" placeholder="Chú thích kèm theo ảnh (hoặc nội dung chính nếu chọn Thẻ thông báo tự soạn)…" style="width:100%; box-sizing:border-box; border:1px solid #5eead4; border-radius:6px; padding:5px 8px; font-size:12.5px !important; background:#fff; resize:vertical; margin-bottom:6px;"></textarea>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                            <button type="button" id="btnAdmZaloPhotoPreview" class="btn-ghost-light" style="border:1px solid #0f766e; color:#0f766e; background:#fff; padding:5px 10px; font-size:0.73rem; font-weight:800;">👁️ Xem trước ảnh tự tạo</button>
+                            <button type="button" id="btnAdmZaloPhotoSend" class="btn btn-green" style="background:#0f766e; padding:5px 14px; font-size:0.74rem; flex:1 1 160px;">📨 Gửi ảnh qua Zalo Bot ngay</button>
+                        </div>
+                        <div id="admZaloPhotoPreviewWrap" style="display:none; margin-top:7px; text-align:center; padding:6px; border:1px dashed #2dd4bf; border-radius:7px; background:#fff;">
+                            <img id="admZaloPhotoPreviewImg" alt="Xem trước ảnh tự tạo" style="max-width:100%; max-height:360px; border-radius:6px; border:1px solid #cbd5e1;">
+                        </div>
+                    </div>
+
                     <!-- QUẢN LÝ LỊCH GỬI TÙY CHỈNH (CHỌN NGÀY · NHIỀU GIỜ · LẶP LẠI · NHÓM HOẶC CÁ NHÂN) -->
                     <div id="admZaloSchedSection" style="padding:9px; border:1.5px solid #7dd3fc; border-radius:8px; background:rgba(255,255,255,.92);">
                         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
@@ -1391,6 +1438,8 @@
                             <button type="button" class="zsc-preset-btn" data-zpreset="equip">+ Thiết bị</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="fri_lock">+ Chốt lịch T6</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="sun_week">+ Lịch trực tuần</button>
+                            <button type="button" class="zsc-preset-btn" data-zpreset="img_lich_truc" style="border-color:#5eead4; background:#f0fdfa; color:#0f766e;">🖼️ Ảnh Lịch trực tuần</button>
+                            <button type="button" class="zsc-preset-btn" data-zpreset="img_phan_giuong" style="border-color:#5eead4; background:#f0fdfa; color:#0f766e;">🖼️ Ảnh Phân giường</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="ev_bc_sot" style="border-color:#fca5a5; background:#fef2f2; color:#b91c1c;">⚡ Báo công sót (tức thì)</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="ev_gb_err" style="border-color:#fcd34d; background:#fffbeb; color:#b45309;">⚡ Giao ban sai/thiếu (tức thì)</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="ev_doi_truc" style="border-color:#c4b5fd; background:#f5f3ff; color:#6d28d9;">⚡ Đổi trực ngoài lịch (tức thì)</button>
@@ -2144,6 +2193,7 @@
             <button id="btnPhanGiuongNgayClose" class="btn-ghost-light" type="button" style="padding:6px 12px;">Đóng</button>
             <div style="display:flex; gap:8px;">
                 <button id="btnSendZalo" class="btn btn-green" type="button" style="background:#0068ff; display:none; padding:6px 12px;">💬 Gửi Zalo</button>
+                <button id="btnPgZaloBot" class="btn btn-green" type="button" style="background:#0f766e; display:none; padding:6px 12px;" title="Tự động tạo ảnh Phân giường ngày & gửi thẳng qua Zalo Bot (0 byte lưu D1)">🤖 Gửi Bot</button>
                 <button id="btnPhanGiuongNgaySave" class="btn btn-green" type="button" style="display:none; padding:6px 12px;">💾 Lưu cấu hình</button>
             </div>
         </div>
@@ -4871,7 +4921,7 @@ function getDeviceId() {
 }
 function logHistory(action, params, out) {
     try {
-        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts', 'tb_list', 'xl_get', 'xl_swap_list', 'inbox', 'qr_bc_info', 'bb_hop_list', 'bb_hop_get', 'bb_hop_auto', 'bb_hop_year_td', 'dept_dashboard', 'ui_order_save', 'cloud_backup_cfg_get', 'vb_mau_list', 'vb_soan_list', 'vb_soan_file_get', 'ai_cfg_get', 'ai_models', 'ai_chat', 'ai_test', 'zalo_cfg_get', 'zalo_get_me', 'zalo_get_updates', 'zalo_known_chats', 'zalo_test_send', 'zalo_sched_list', 'zalo_sched_test']);
+        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts', 'tb_list', 'xl_get', 'xl_swap_list', 'inbox', 'qr_bc_info', 'bb_hop_list', 'bb_hop_get', 'bb_hop_auto', 'bb_hop_year_td', 'dept_dashboard', 'ui_order_save', 'cloud_backup_cfg_get', 'vb_mau_list', 'vb_soan_list', 'vb_soan_file_get', 'ai_cfg_get', 'ai_models', 'ai_chat', 'ai_test', 'zalo_cfg_get', 'zalo_get_me', 'zalo_get_updates', 'zalo_known_chats', 'zalo_test_send', 'zalo_sched_list', 'zalo_sched_test', 'zalo_img_preview_url']);
         if (readOnly.has(action) || params.tb || (action === 'pc' && params.op === 'list') || (action === 'phep' && params.op !== 'save')) return;
         const isLoginAct = action === 'login' || action === 'redeem_key';
         const authUser = isLoginAct ? ((out && out.user) || params.user || '') : (isLoggedIn() ? loggedUser : '');
@@ -7878,7 +7928,7 @@ async function loadPhanGiuongNgay(isForceAuto, liveEntries, isInheritPrev) {
         
         document.querySelectorAll('.pgn-sang, .pgn-chieu').forEach(inp => updateBedCount(inp));
         
-        document.getElementById('btnSendZalo').style.display = 'block';
+        document.getElementById('btnSendZalo').style.display = 'block'; if (document.getElementById('btnPgZaloBot')) document.getElementById('btnPgZaloBot').style.display = isAdminActive() ? 'block' : 'none';
         if(hasPerm('phan_giuong')) {
             document.getElementById('btnPhanGiuongNgaySave').disabled = false;
             if (isForceAuto || (!res.isSaved && res.list.length > 0)) triggerAutoSavePG();
@@ -8739,6 +8789,8 @@ function xemAnhZalo(blob, fileName) {
         <div class="zalo-view-msg">Trên điện thoại cũng có thể nhấn giữ vào ảnh để lưu hoặc chia sẻ.</div>
         <div class="zalo-view-acts">
             <button type="button" class="btn btn-green" data-a="share" style="background:#0068ff;">💬 Gửi Zalo</button>
+            <button type="button" class="btn btn-green" data-a="bot_group" style="background:#0f766e; display:none;" title="Gửi thẳng ảnh này về Nhóm / DS chung khoa qua Zalo Bot (không lưu trên D1)">🤖 Gửi Bot (Khoa)</button>
+            <button type="button" class="btn btn-green" data-a="bot_admin" style="background:#7c3aed; display:none;" title="Gửi thẳng ảnh này về Lãnh đạo / ĐDHC qua Zalo Bot (không lưu trên D1)">🤖 Gửi Bot (LĐ)</button>
             <button type="button" class="btn btn-green" data-a="copy" style="background:#0284c7;">📋 Sao chép ảnh</button>
             <button type="button" class="btn btn-green" data-a="save">⬇️ Tải ảnh</button>
             <button type="button" class="btn-ghost-light" data-a="close" style="padding:6px 14px; background:#e2e8f0;">Đóng</button>
@@ -8747,10 +8799,32 @@ function xemAnhZalo(blob, fileName) {
     const msg = v.querySelector('.zalo-view-msg');
     if (!(navigator.canShare && navigator.canShare({ files: [file] }))) v.querySelector('[data-a="share"]').remove();
     if (!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write)) v.querySelector('[data-a="copy"]').remove();
+    if (typeof isAdminActive === 'function' && isAdminActive()) {
+        v.querySelector('[data-a="bot_group"]').style.display = '';
+        v.querySelector('[data-a="bot_admin"]').style.display = '';
+    }
     v.addEventListener('click', async e => {
-        const a = e.target === v ? 'close' : e.target.closest('[data-a]')?.dataset.a;
+        const btnEl = e.target.closest('[data-a]');
+        const a = e.target === v ? 'close' : btnEl?.dataset.a;
         if (a === 'close') { v.remove(); URL.revokeObjectURL(url); }
         else if (a === 'share') { try { await navigator.share({ files: [file] }); } catch (err) { if (err.name !== 'AbortError') msg.textContent = 'Không chia sẻ được, hãy dùng Sao chép ảnh hoặc Tải ảnh.'; } }
+        else if (a === 'bot_group' || a === 'bot_admin') {
+            if (typeof window.zaloSendBlobViaBot !== 'function') return;
+            const tgt = a === 'bot_group' ? 'group' : 'admin';
+            const oldT = btnEl.textContent;
+            btnEl.disabled = true; btnEl.textContent = '⏳ Đang gửi…';
+            msg.textContent = '⏳ Đang nén & gửi ảnh qua Zalo Bot (không lưu lại trên D1)…';
+            try {
+                const cap = fileName.replace(/\.png$/i, '').replace(/_/g, ' ');
+                const r = await window.zaloSendBlobViaBot(blob, tgt, cap);
+                msg.textContent = (r && r.success ? '' : '⚠️ ') + ((r && r.message) || 'Không gửi được ảnh qua Bot.');
+                showToast((r && r.message) || 'Không gửi được ảnh.', (r && r.success) ? 'ok' : 'err', 3600);
+            } catch (err) {
+                msg.textContent = '❌ Lỗi gửi ảnh: ' + err.message;
+            } finally {
+                btnEl.disabled = false; btnEl.textContent = oldT;
+            }
+        }
         else if (a === 'copy') { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); msg.textContent = '✅ Đã sao chép. Mở Zalo rồi Dán (Ctrl+V).'; } catch (err) { msg.textContent = 'Không sao chép được, hãy dùng Tải ảnh.'; } }
         else if (a === 'save') { const l = document.createElement('a'); l.href = url; l.download = fileName; l.click(); }
     });
@@ -33897,6 +33971,7 @@ html.night-mode #myZaloBox { background: #162033 !important; border-color: #38bd
 html.night-mode #admZaloBox > div > div,
 html.night-mode #myZaloBox > div,
 html.night-mode #admZaloChatsList,
+html.night-mode #admZaloPhotoBox,
 html.night-mode #admZaloSchedSection,
 html.night-mode .zsc-card,
 html.night-mode .zsc-form { background: #1e293b !important; border-color: #334155 !important; color: #e2e8f0 !important; }
@@ -36119,6 +36194,11 @@ html.night-mode .zalo-shot * { color-scheme: light; }
       my_duty_tomorrow: '🔔 Nhắc trước ca trực ngày mai (cá nhân)',
       my_duty_week: '📆 Lịch trực cá nhân trong tuần',
       event_auto: '⚡ Tự động gửi ngay khi có sự kiện',
+      img_lich_truc: '🖼️ Ảnh Lịch trực tuần (tự tạo · 0 byte D1)',
+      img_phan_giuong: '🛏️ Ảnh Phân giường ngày (tự tạo · 0 byte D1)',
+      img_giao_ban: '📊 Ảnh Tóm tắt Giao ban (tự tạo · 0 byte D1)',
+      img_custom_card: '📢 Ảnh Thẻ thông báo tự soạn (tự tạo · 0 byte D1)',
+      img_url: '🌐 Ảnh từ đường dẫn URL bất kỳ (0 byte D1)',
     };
     const ZSC_EVENT_LABELS = {
       ev_bc_sot: '🚨 Báo công sót / chưa chấm đủ / âm nghỉ bù',
@@ -36247,8 +36327,8 @@ html.night-mode .zalo-shot * { color-scheme: light; }
       };
 
       const tplKeys = isPersonal
-        ? ['my_duty_today', 'my_duty_tomorrow', 'my_duty_week', 'custom', 'morning', 'sun_week']
-        : ['custom', 'morning', 'giaoban', 'remind', 'equip', 'fri_lock', 'sun_week', 'my_duty_today', 'my_duty_tomorrow', 'my_duty_week'];
+        ? ['my_duty_today', 'my_duty_tomorrow', 'my_duty_week', 'img_lich_truc', 'img_custom_card', 'img_url', 'custom', 'morning', 'sun_week']
+        : ['img_lich_truc', 'img_phan_giuong', 'img_giao_ban', 'img_custom_card', 'img_url', 'custom', 'morning', 'giaoban', 'remind', 'equip', 'fri_lock', 'sun_week', 'my_duty_today', 'my_duty_tomorrow', 'my_duty_week'];
       const evKeys = isPersonal
         ? ['ev_swap_my', 'ev_xl_saved']
         : ['ev_bc_sot', 'ev_gb_err', 'ev_doi_truc', 'ev_bc_any', 'ev_gb_any', 'ev_pg_saved', 'ev_xl_saved', 'ev_swap_new', 'ev_leave_new', 'ev_equip_broken'];
@@ -36272,9 +36352,13 @@ html.night-mode .zalo-shot * { color-scheme: light; }
               </select>
             </label>
           </div>
-          <div class="zsc-f-custom-wrap" style="display:${(it.template === 'custom' || isEvInit) ? 'flex' : 'none'}; flex-direction:column; gap:2px;">
-            <label class="zsc-f-text-lbl" style="font-weight:700;">${isEvInit ? 'Ghi chú kèm thêm (tùy chọn)' : 'Nội dung tin nhắn tự soạn'} <span style="font-weight:400; color:#64748b;">(biến: <code>{ngay}</code>, <code>{thu}</code>, <code>{khoa}</code>, <code>{nguoi_gui}</code>, <code>{chitiet}</code>)</span></label>
-            <textarea class="zsc-f-text" rows="2" placeholder="${isEvInit ? 'Để trống = tự gửi đầy đủ chi tiết lỗi/sót. Có thể ghi thêm lời nhắc ngắn…' : 'VD: Nhắc anh/chị hoàn thành báo cáo trước 16h ngày {ngay}!'}" style="border:1px solid #93c5fd; border-radius:6px; padding:5px 7px; font-size:12.5px !important; background:#fff; resize:vertical;">${esc(it.customText || '')}</textarea>
+          <div class="zsc-f-url-wrap" style="display:${it.template === 'img_url' ? 'flex' : 'none'}; flex-direction:column; gap:2px;">
+            <label style="font-weight:700;">Đường dẫn ảnh HTTPS (hoặc link chia sẻ Google Drive · không lưu trên D1):</label>
+            <input type="url" class="zsc-f-photourl" value="${escAttr(it.photoUrl || '')}" placeholder="VD: https://drive.google.com/file/d/.../view hoặc https://.../anh.jpg" style="border:1px solid #5eead4; border-radius:6px; padding:4px 7px; font-size:12.5px !important; background:#fff;">
+          </div>
+          <div class="zsc-f-custom-wrap" style="display:${(it.template === 'custom' || String(it.template || '').startsWith('img_') || isEvInit) ? 'flex' : 'none'}; flex-direction:column; gap:2px;">
+            <label class="zsc-f-text-lbl" style="font-weight:700;">${isEvInit ? 'Ghi chú kèm thêm (tùy chọn)' : (String(it.template || '').startsWith('img_') ? (it.template === 'img_custom_card' ? 'Nội dung in lên thẻ ảnh (bắt buộc)' : 'Chú thích kèm theo ảnh (tùy chọn)') : 'Nội dung tin nhắn tự soạn')} <span style="font-weight:400; color:#64748b;">(biến: <code>{ngay}</code>, <code>{thu}</code>, <code>{khoa}</code>, <code>{nguoi_gui}</code>, <code>{chitiet}</code>)</span></label>
+            <textarea class="zsc-f-text" rows="2" placeholder="${isEvInit ? 'Để trống = tự gửi đầy đủ chi tiết lỗi/sót. Có thể ghi thêm lời nhắc ngắn…' : (String(it.template || '').startsWith('img_') ? 'Nhập nội dung in trên ảnh hoặc chú thích ngắn dưới ảnh…' : 'VD: Nhắc anh/chị hoàn thành báo cáo trước 16h ngày {ngay}!')}" style="border:1px solid #93c5fd; border-radius:6px; padding:5px 7px; font-size:12.5px !important; background:#fff; resize:vertical;">${esc(it.customText || '')}</textarea>
           </div>
           ${!isPersonal ? `
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:6px;">
@@ -36382,8 +36466,13 @@ html.night-mode .zalo-shot * { color-scheme: light; }
 
       form.querySelector('.zsc-f-tpl')?.addEventListener('change', function () {
         const v = this.value;
+        const isImg = v.startsWith('img_');
+        const uw = form.querySelector('.zsc-f-url-wrap');
+        if (uw) uw.style.display = v === 'img_url' ? 'flex' : 'none';
         const cw = form.querySelector('.zsc-f-custom-wrap');
-        if (cw) cw.style.display = v === 'custom' ? 'flex' : 'none';
+        if (cw) cw.style.display = (v === 'custom' || isImg) ? 'flex' : 'none';
+        const lbl = form.querySelector('.zsc-f-text-lbl');
+        if (lbl) lbl.innerHTML = (isImg ? (v === 'img_custom_card' ? 'Nội dung in lên thẻ ảnh (bắt buộc)' : 'Chú thích kèm theo ảnh (tùy chọn)') : 'Nội dung tin nhắn tự soạn') + ' <span style="font-weight:400; color:#64748b;">(biến: <code>{ngay}</code>, <code>{thu}</code>, <code>{khoa}</code>, <code>{nguoi_gui}</code>, <code>{chitiet}</code>)</span>';
         const sw = form.querySelector('.zsc-f-staff-wrap');
         if (sw) sw.style.display = v.startsWith('my_duty_') ? 'flex' : 'none';
       });
@@ -36463,6 +36552,7 @@ html.night-mode .zalo-shot * { color-scheme: light; }
           title: (form.querySelector('.zsc-f-title')?.value || '').trim() || defTitle,
           template: tpl,
           customText: (form.querySelector('.zsc-f-text')?.value || '').trim(),
+          photoUrl: (form.querySelector('.zsc-f-photourl')?.value || '').trim(),
           targetType: isPersonal ? 'self' : (form.querySelector('.zsc-f-target')?.value || 'group'),
           targetChatIds: isPersonal ? '' : (form.querySelector('.zsc-f-cids')?.value || '').trim(),
           targetStaffName: isPersonal ? '' : (form.querySelector('.zsc-f-staff')?.value || '').trim(),
@@ -36518,6 +36608,8 @@ html.night-mode .zalo-shot * { color-scheme: light; }
       equip: { title: 'Cảnh báo Máy móc & Vệ sinh', template: 'equip', targetType: 'admin', repeat: 'daily', times: ['16:00'] },
       fri_lock: { title: 'Nhắc chốt lịch trực tuần sau', template: 'fri_lock', targetType: 'admin', repeat: 'weekly', daysOfWeek: [5], times: ['10:00'] },
       sun_week: { title: 'Gửi Lịch trực cả tuần mới', template: 'sun_week', targetType: 'group', repeat: 'weekly', daysOfWeek: [0], times: ['19:00'] },
+      img_lich_truc: { title: 'Gửi ảnh Lịch trực tuần (tự tạo)', template: 'img_lich_truc', targetType: 'group', repeat: 'weekly', daysOfWeek: [0], times: ['19:00'] },
+      img_phan_giuong: { title: 'Gửi ảnh Phân giường ngày (tự tạo)', template: 'img_phan_giuong', targetType: 'group', repeat: 'daily', times: ['07:00'] },
       ev_bc_sot: { title: 'Cảnh báo Báo công sót / âm nghỉ bù (tức thì)', template: 'event_auto', targetType: 'admin', repeat: 'event', eventTriggers: ['ev_bc_sot'], times: [] },
       ev_gb_err: { title: 'Cảnh báo Giao ban sai / thiếu / quá tải (tức thì)', template: 'event_auto', targetType: 'admin', repeat: 'event', eventTriggers: ['ev_gb_err'], times: [] },
       ev_doi_truc: { title: 'Cảnh báo Đổi trực ngoài lịch (tức thì)', template: 'event_auto', targetType: 'admin', repeat: 'event', eventTriggers: ['ev_doi_truc'], times: [] },
@@ -36651,6 +36743,166 @@ html.night-mode .zalo-shot * { color-scheme: light; }
     });
 
     bindSchedListEvents($('myZaloSchedList'), $('myZaloSchedFormWrap'), 'personal', () => mySchedCache, loadMyZaloPanel, sayMyZ);
+
+    // ---- v95.6: Nén ảnh gọn nhẹ & Gửi ảnh trực tiếp qua Zalo Bot (không lưu lại trên D1) ----
+    async function compressImageBlobForBot(blobOrFile) {
+      if (!blobOrFile) throw new Error('Chưa có ảnh cần gửi.');
+      // Nếu ảnh đã nhỏ (< 650 KB) và là PNG/JPEG chuẩn -> dùng trực tiếp luôn để giữ nét tối đa
+      const isPngOrJpg = /^image\/(png|jpeg|jpg)$/i.test(blobOrFile.type || '');
+      if (isPngOrJpg && blobOrFile.size <= 680 * 1024) {
+        const dataUrl = await new Promise((res, rej) => {
+          const fr = new FileReader();
+          fr.onload = () => res(String(fr.result || ''));
+          fr.onerror = () => rej(new Error('Không đọc được tệp ảnh.'));
+          fr.readAsDataURL(blobOrFile);
+        });
+        return { b64: dataUrl.split(',')[1] || '', mime: blobOrFile.type || 'image/png' };
+      }
+      // Ảnh lớn -> thu nhỏ tối đa 1600px và nén JPEG chất lượng 0.86 (thường chỉ còn ~180–450 KB)
+      const imgUrl = URL.createObjectURL(blobOrFile);
+      try {
+        const img = await new Promise((res, rej) => {
+          const im = new Image();
+          im.onload = () => res(im);
+          im.onerror = () => rej(new Error('Không giải mã được ảnh.'));
+          im.src = imgUrl;
+        });
+        const maxSide = 1600;
+        let w = img.naturalWidth || img.width || 1000;
+        let h = img.naturalHeight || img.height || 800;
+        if (w > maxSide || h > maxSide) {
+          const ratio = Math.min(maxSide / w, maxSide / h);
+          w = Math.max(1, Math.round(w * ratio));
+          h = Math.max(1, Math.round(h * ratio));
+        }
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const outUrl = cv.toDataURL('image/jpeg', 0.86);
+        return { b64: outUrl.split(',')[1] || '', mime: 'image/jpeg' };
+      } finally {
+        URL.revokeObjectURL(imgUrl);
+      }
+    }
+
+    window.zaloSendBlobViaBot = async function (blob, target, caption, customChatId) {
+      if (!isAdminActive()) return { success: false, message: 'Chỉ Admin mới gửi ảnh qua Zalo Bot.' };
+      const { b64, mime } = await compressImageBlobForBot(blob);
+      return apiFetch('POST', 'zalo_send_photo', {
+        user: loggedUser || '', token: loggedToken || '',
+        mode: 'upload',
+        target: target || 'group',
+        chatId: customChatId || '',
+        mime,
+        dataB64: b64,
+        caption: caption || '',
+      });
+    };
+
+    // Nút 🤖 Gửi Bot trong Phân Giường Ngày (tự tạo ảnh PNG trên Worker -> 0 byte D1)
+    $('btnPgZaloBot')?.addEventListener('click', async function () {
+      if (!isAdminActive()) return;
+      const ngay = $('phanGiuongNgayDate')?.value || todayStr();
+      const oldTxt = this.textContent;
+      this.disabled = true; this.textContent = '⏳ Đang gửi…';
+      try {
+        const r = await apiFetch('POST', 'zalo_send_photo', {
+          user: loggedUser || '', token: loggedToken || '',
+          mode: 'auto', template: 'img_phan_giuong', target: 'group', ngay,
+        });
+        showToast((r && r.message) || 'Không gửi được ảnh Phân giường.', (r && r.success) ? 'ok' : 'err', 3800);
+      } catch (e) {
+        showToast('❌ Lỗi gửi ảnh: ' + e.message, 'err', 3600);
+      } finally {
+        this.disabled = false; this.textContent = oldTxt;
+      }
+    });
+
+    // Khung Gửi ảnh tùy chỉnh ngay trong Admin -> Zalo Bot & Lịch
+    function syncAdminPhotoSrcUi() {
+      const src = $('admZaloPhotoSrc')?.value || 'img_lich_truc';
+      const isAuto = src.startsWith('img_');
+      if ($('admZaloPhotoUrlWrap')) $('admZaloPhotoUrlWrap').style.display = src === 'url' ? '' : 'none';
+      if ($('admZaloPhotoFileWrap')) $('admZaloPhotoFileWrap').style.display = src === 'upload' ? '' : 'none';
+      if ($('admZaloPhotoCardTitleWrap')) $('admZaloPhotoCardTitleWrap').style.display = src === 'img_custom_card' ? '' : 'none';
+      if ($('btnAdmZaloPhotoPreview')) $('btnAdmZaloPhotoPreview').style.display = isAuto ? '' : 'none';
+      if (!isAuto && $('admZaloPhotoPreviewWrap')) $('admZaloPhotoPreviewWrap').style.display = 'none';
+    }
+    $('admZaloPhotoSrc')?.addEventListener('change', syncAdminPhotoSrcUi);
+    $('admZaloPhotoTarget')?.addEventListener('change', function () {
+      if ($('admZaloPhotoCustomCidWrap')) $('admZaloPhotoCustomCidWrap').style.display = this.value === 'custom' ? '' : 'none';
+    });
+    syncAdminPhotoSrcUi();
+
+    $('btnAdmZaloPhotoPreview')?.addEventListener('click', async function () {
+      if (!isAdminActive()) return;
+      const src = $('admZaloPhotoSrc')?.value || 'img_lich_truc';
+      const ngay = (typeof ngayInput !== 'undefined' && ngayInput && ngayInput.value) ? ngayInput.value : todayStr();
+      this.disabled = true; sayZ('⏳ Đang tự tạo ảnh PNG xem trước từ D1…');
+      try {
+        const r = await apiFetch('POST', 'zalo_img_preview_url', {
+          user: loggedUser || '', token: loggedToken || '',
+          template: src, ngay,
+          title: ($('admZaloPhotoCardTitle')?.value || '').trim(),
+          body: ($('admZaloPhotoCaption')?.value || '').trim(),
+        });
+        if (r && r.success && r.url) {
+          if ($('admZaloPhotoPreviewImg')) $('admZaloPhotoPreviewImg').src = r.url;
+          if ($('admZaloPhotoPreviewWrap')) $('admZaloPhotoPreviewWrap').style.display = '';
+          sayZ('✅ Đã tạo ảnh PNG xem trước (tạo trực tiếp trong RAM, 0 byte lưu D1).');
+        } else {
+          sayZ('⚠️ ' + ((r && r.message) || 'Không tạo được link xem trước.'), true);
+        }
+      } catch (e) { sayZ('❌ Lỗi: ' + e.message, true); }
+      finally { this.disabled = false; }
+    });
+
+    $('btnAdmZaloPhotoSend')?.addEventListener('click', async function () {
+      if (!isAdminActive()) return;
+      const src = $('admZaloPhotoSrc')?.value || 'img_lich_truc';
+      const tgtVal = $('admZaloPhotoTarget')?.value || 'group';
+      const customCid = tgtVal === 'custom' ? ($('admZaloPhotoCustomCid')?.value || '').trim() : '';
+      const target = tgtVal === 'custom' ? 'group' : tgtVal;
+      const caption = ($('admZaloPhotoCaption')?.value || '').trim();
+      const ngay = (typeof ngayInput !== 'undefined' && ngayInput && ngayInput.value) ? ngayInput.value : todayStr();
+      if (tgtVal === 'custom' && !customCid) return sayZ('⚠️ Vui lòng nhập Chat ID đích cần gửi ảnh.', true);
+
+      const oldT = this.textContent;
+      this.disabled = true; this.textContent = '⏳ Đang tạo & gửi ảnh…';
+      sayZ('⏳ Đang gửi ảnh qua Zalo Bot (không lưu ảnh trên D1)…');
+      try {
+        let r;
+        if (src === 'upload') {
+          const f = $('admZaloPhotoFile')?.files?.[0];
+          if (!f) { sayZ('⚠️ Vui lòng chọn 1 tệp ảnh từ máy trước khi gửi.', true); return; }
+          r = await window.zaloSendBlobViaBot(f, target, caption, customCid);
+        } else if (src === 'url') {
+          const pUrl = ($('admZaloPhotoUrl')?.value || '').trim();
+          if (!pUrl) { sayZ('⚠️ Vui lòng dán đường dẫn URL ảnh HTTPS.', true); return; }
+          r = await apiFetch('POST', 'zalo_send_photo', {
+            user: loggedUser || '', token: loggedToken || '',
+            mode: 'url', photoUrl: pUrl, target, chatId: customCid, caption,
+          });
+        } else {
+          r = await apiFetch('POST', 'zalo_send_photo', {
+            user: loggedUser || '', token: loggedToken || '',
+            mode: 'auto', template: src, target, chatId: customCid, ngay,
+            title: ($('admZaloPhotoCardTitle')?.value || '').trim(),
+            caption,
+          });
+        }
+        sayZ((r && r.success ? '' : '⚠️ ') + ((r && r.message) || 'Không gửi được ảnh.'), !(r && r.success));
+        showToast((r && r.message) || 'Không gửi được ảnh.', (r && r.success) ? 'ok' : 'err', 3800);
+        if (r && r.success) loadZaloAdminCfg();
+      } catch (e) {
+        sayZ('❌ Lỗi gửi ảnh: ' + e.message, true);
+      } finally {
+        this.disabled = false; this.textContent = oldT;
+      }
+    });
   })();
 
   // ---- 10. v95.4: TÌM NHANH MỤC ADMIN (#admQuickFind) · SUBNAV NHẢY NHANH · NÚT ĐÓNG TRÊN ----
