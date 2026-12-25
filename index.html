@@ -850,6 +850,21 @@
         </div>
     </div>
 </details>
+<div id="ccFilterBar" class="cc-filter-bar" aria-label="Lọc nhanh bảng chấm công">
+  <div class="cc-fsearch-wrap">
+    <input type="search" id="ccFilterSearch" placeholder="🔍 Tìm tên nhân viên..." autocomplete="off">
+    <button type="button" id="ccFilterClear" class="cc-fclear" style="display:none;" title="Xóa tìm kiếm">×</button>
+  </div>
+  <div class="cc-fchips" id="ccFilterChips">
+    <button type="button" class="cc-fchip on" data-ccf="all">Tất cả</button>
+    <button type="button" class="cc-fchip" data-ccf="empty">⏳ Chưa chấm <span id="ccUnmarkedCnt">0</span></button>
+    <button type="button" class="cc-fchip" data-ccf="BS">👨‍⚕️ BS</button>
+    <button type="button" class="cc-fchip" data-ccf="DD">👩‍⚕️ ĐD</button>
+    <button type="button" class="cc-fchip" data-ccf="HL">🧹 HL</button>
+    <button type="button" class="cc-fchip" data-ccf="duty">🔥 Đang trực</button>
+  </div>
+  <button type="button" id="ccColToggle" class="cc-col-btn" title="Đổi bố cục 1 cột rộng / 2 cột gọn trên điện thoại">☰ 1 cột</button>
+</div>
 <div class="grid-chamcong" id="gridChamCong"></div></div>
 
 <div class="bottom-container">
@@ -1934,7 +1949,7 @@
 </div>
 
 <div id="lichTrucModal" class="print-modal-overlay" style="display:none;">
-    <div class="print-modal" style="max-width: 900px;">
+    <div class="print-modal lt-modal-shell">
         <h3 style="margin-bottom:8px; display:flex; justify-content:center; align-items:center; gap:10px;">
             📅 Lịch Trực <span id="lichTrucWeekText" style="font-size: 0.9rem; color: var(--muted); font-weight: normal;"></span>
             <button id="btnCopyLichTrucLink" style="background:none; border:none; cursor:pointer; font-size:1.2rem; outline:none; transition:transform 0.2s;" title="Copy link Lịch trực">🔗</button>
@@ -1957,10 +1972,21 @@
             <button id="btnPrevWeek" class="btn-ghost-light" style="padding: 5px 10px; border: 1px solid var(--border);">◀ Trước</button>
             <input type="date" id="lichTrucDate" style="border: 1px solid var(--border); padding: 5px 8px; border-radius: 6px; color: var(--text); background: white; font-weight: 700; width: 130px; text-align: center; font-size:0.85rem;">
             <button id="btnNextWeek" class="btn-ghost-light" style="padding: 5px 10px; border: 1px solid var(--border);">Sau ▶</button>
+            <button id="btnLtToday" class="btn-ghost-light" type="button" style="padding: 5px 9px; border: 1px solid #93c5fd; color: #1d4ed8; background: #eff6ff; font-weight: 800; white-space: nowrap;" title="Quay về tuần hiện tại">📍 Tuần này</button>
             <button id="btnShowXepLich" class="btn-ghost-light" type="button" style="display:none; padding:5px 11px; border:1px solid #7c3aed; color:#7c3aed; font-weight:800; white-space:nowrap;" title="Xếp lịch trực Bác sĩ / Điều dưỡng (ca 12h, 24h)">🗓️ Xếp lịch</button>
             <button id="btnLtSwap" class="btn-ghost-light xl-swap-btn" type="button" style="padding:5px 11px; white-space:nowrap;" title="Đề xuất đổi trực với đồng nghiệp hoặc duyệt đơn đổi trực">🔄 Đổi trực<span id="ltSwapBadge" class="xl-swap-bdg" style="display:none;">0</span></button>
             <button id="btnLichTrucZalo" class="btn btn-green" type="button" style="background:#0068ff; padding:5px 11px; white-space:nowrap;" title="Chụp lịch trực tuần thành ảnh để gửi Zalo">📸 Gửi Zalo</button>
             <button id="btnLichTrucPrint" class="btn btn-green" type="button" style="background:#334155; padding:5px 11px; white-space:nowrap;" title="In lịch trực chuẩn NĐ 30/2020/NĐ-CP">🖨️ In lịch</button>
+        </div>
+        <div id="ltToolsBar" class="lt-tools-bar">
+            <div class="lt-search-wrap">
+                <input type="search" id="ltSearchInput" placeholder="🔍 Tìm nhanh tên BS / ĐD / HL trong tuần..." autocomplete="off">
+                <button type="button" id="btnLtSearchClear" class="cc-fclear" style="display:none;" title="Xóa tìm kiếm">×</button>
+            </div>
+            <div class="lt-view-switch" role="tablist" aria-label="Chế độ xem lịch trực">
+                <button type="button" class="lt-vbtn" id="btnLtViewCards" data-lt-view="cards">📱 Theo ngày</button>
+                <button type="button" class="lt-vbtn on" id="btnLtViewTable" data-lt-view="table">📊 Bảng tuần</button>
+            </div>
         </div>
         <div id="lichTrucContent"></div>
         <div class="print-modal-actions" id="lichTrucCloseWrapper">
@@ -2063,6 +2089,13 @@
         </div>
         <div id="xlBalanceBar" class="xl-bal-bar"></div>
         <div id="xlSwapNoteBar" class="xl-swap-note-bar" style="display:none;"></div>
+        <div id="xlSearchBar" class="xl-search-bar">
+            <div class="xl-search-wrap">
+                <input type="search" id="xlSearchInput" placeholder="🔍 Lọc nhanh nhân viên trong lịch xếp..." autocomplete="off">
+                <button type="button" id="xlSearchClear" class="cc-fclear" style="display:none;" title="Xóa lọc">×</button>
+            </div>
+            <span id="xlSearchCount" class="xl-search-cnt"></span>
+        </div>
         <div id="xlGrid" class="xl-grid-wrap"></div>
         <div id="xlPhepBox"></div>
         <details id="xlXferBox" class="xl-xfer-wrap" style="display:none;">
@@ -2627,7 +2660,6 @@
   .xl-brush { margin-bottom:5px; }
   .xl-brush-row { justify-content:space-between; gap:4px; }
   .xl-brush-lbl { display:none; }
-  .xl-b { padding:6px 10px; font-size:0.78rem; min-height:36px; }
   .xl-act { padding:6px 9px; font-size:0.82rem; min-height:36px; min-width:36px; }
   .xl-act-txt { display:none; }
   .xl-grid-wrap { border-radius:6px; }
@@ -5541,6 +5573,10 @@ function fitGridColumns() {
 
     // Luôn để chiều cao từng hàng tự động theo nội dung thực tế (không ép cố định gây đè/cắt tên nhân viên)
     gridCC.style.gridAutoRows = '';
+    if (window.innerWidth <= 640 && (gridCC.classList.contains('cc-mob-1col') || gridCC.classList.contains('cc-mob-2col'))) {
+        gridCC.style.gridTemplateColumns = '';
+        return;
+    }
     if (n > 0 && availW >= 360) {
         const maxCols = Math.max(1, Math.min(n, Math.floor((availW + gap) / (need + gap))));
         const minRows = Math.ceil(n / maxCols);
@@ -6390,6 +6426,7 @@ function renderGrid() {
         fragment.appendChild(card);
     });
     gridCC.appendChild(fragment); scheduleFitGrid(25);
+    if (typeof window.applyCcGridFilter === "function") window.applyCcGridFilter();
 }
 
 // ================= TỰ ĐỘNG ĐIỀN CHẤM CÔNG THEO LỊCH TRỰC + BÁO ĐỔI TRỰC =================
@@ -6818,7 +6855,12 @@ async function applyTrucSchedule(day, forceFill) {
 function updateCount() {
     updateWorkCount();
     const sels = gridCC.querySelectorAll('select');
-    document.getElementById('saveCount').innerHTML = `${[...sels].filter(s => s.value).length} / ${sels.length} đã chấm` + (isDirty() ? ' · <span class="dirty-flag">● Chưa lưu</span>' : '');
+    const doneCnt = [...sels].filter(s => s.value).length;
+    const unmCnt = sels.length - doneCnt;
+    const unmEl = document.getElementById('ccUnmarkedCnt');
+    if (unmEl) unmEl.textContent = String(unmCnt);
+    document.getElementById('saveCount').innerHTML = `${doneCnt} / ${sels.length} đã chấm` + (isDirty() ? ' · <span class="dirty-flag">● Chưa lưu</span>' : '');
+    if (typeof window.applyCcGridFilter === 'function' && window.__ccFilterActive) window.applyCcGridFilter();
 }
 
 // ================= CHẤM HÀNG LOẠT & CẢNH BÁO CHƯA LƯU =================
@@ -7622,7 +7664,14 @@ async function loadLichTrucData() {
     document.getElementById('lichTrucWeekText').textContent = `(${res.weekStart} - ${res.weekEnd})`;
     const nCols = res.headers.length;
     let html = (isLtDp ? `<div class="xl-dp-banner">🛡️ LỊCH TRỰC DỰ PHÒNG${!window.__ltDpShow ? ' (đang ẩn — chỉ Admin nhìn thấy)' : ''}</div>` : '') + `<div class="table-wrapper"><table class="lich-truc-table"><thead><tr>`;
-    let weekendCols = []; res.headers.forEach((h, i) => { if (h.startsWith('T7') || h.startsWith('CN')) weekendCols.push(i); let parts = String(h).split(' ('); html += `<th class="${h.startsWith('T7')||h.startsWith('CN') ? 'weekend-header' : ''}">${esc(parts[0])}${parts[1] ? '<br><span style="font-size:0.65rem; font-weight:normal;">(' + esc(parts[1]) + '</span>' : ''}</th>`; });
+    const ltTodayIso = todayStr();
+    const ltHdrIsos = [];
+    for (let i = 0; i < 7; i++) {
+        const d0 = new Date(weekMon + 'T00:00:00'); d0.setDate(d0.getDate() + i);
+        ltHdrIsos.push(d0.getFullYear() + '-' + pad(d0.getMonth() + 1) + '-' + pad(d0.getDate()));
+    }
+    const ltTodayCol = ltHdrIsos.indexOf(ltTodayIso);
+    let weekendCols = []; res.headers.forEach((h, i) => { if (h.startsWith('T7') || h.startsWith('CN')) weekendCols.push(i); let parts = String(h).split(' ('); const isTd = i === ltTodayCol; html += `<th class="${(h.startsWith('T7')||h.startsWith('CN') ? 'weekend-header' : '') + (isTd ? ' lt-today-th' : '')}">${esc(parts[0])}${isTd ? ' •' : ''}${parts[1] ? '<br><span style="font-size:0.65rem; font-weight:normal;">(' + esc(parts[1]) + '</span>' : ''}</th>`; });
     html += '</tr></thead><tbody>';
 
     // ===== BÁC SĨ TRỰC (từ file lịch trực bác sĩ) — nằm trên lịch ĐD/HL =====
@@ -7739,7 +7788,14 @@ async function loadLichTrucData() {
     window.__ltLastWeek = { dateVal, weekStart: res.weekStart, weekEnd: res.weekEnd, headers: res.headers, maintenance: null, dp: isLtDp };
 
     if (!hasData) html = `<div style="padding: 30px 10px; text-align: center; color: var(--muted); line-height: 1.5;">Không có nhân sự trực trong tuần này.</div>`;
-    document.getElementById('lichTrucContent').innerHTML = html;
+    const ltEl = document.getElementById('lichTrucContent');
+    ltEl.innerHTML = html;
+    if (ltTodayCol >= 0) {
+        ltEl.querySelectorAll('.lich-truc-table tbody tr').forEach(tr => {
+            if (tr.children.length === nCols && tr.children[ltTodayCol]) tr.children[ltTodayCol].classList.add('lt-today-td');
+        });
+    }
+    if (typeof window.enhanceLichTrucUi === 'function') window.enhanceLichTrucUi(res.headers, ltHdrIsos, ltTodayCol, weekendCols);
 }
 
 // ===== TAB ẨN LỊCH DỰ PHÒNG TRONG LỊCH TRỰC & ÁP LỊCH DỰ PHÒNG VÀO CHẤM CÔNG (BS / ĐD / HL) =====
@@ -8158,6 +8214,8 @@ document.getElementById('btnLichTrucZalo')?.addEventListener('click', function (
     const week = document.getElementById('lichTrucWeekText').textContent;
     const box = document.createElement('div');
     box.innerHTML = '<h2></h2>' + content.innerHTML;
+    box.querySelectorAll('.lt-mobile-cards').forEach(el => el.remove());
+    box.querySelectorAll('.lt-hit, .lt-dim').forEach(el => el.classList.remove('lt-hit', 'lt-dim'));
     box.querySelector('h2').textContent = (window.__ltDpMode ? 'LỊCH TRỰC DỰ PHÒNG TUẦN ' : 'LỊCH TRỰC TUẦN ') + week;
     chupLichGuiZalo(this, box, 860, (window.__ltDpMode ? 'LichTrucDuPhong_' : 'LichTrucTuan_') + (document.getElementById('lichTrucDate').value || 'tuan') + '.png');
 });
@@ -10575,11 +10633,10 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             $('xlInfo').innerHTML += ' <span style="color:#16a34a; font-weight:800;">· ✔ Có quyền xếp</span>';
         } else if (!isLoggedIn()) {
             $('xlInfo').innerHTML += '<br><span style="color:#b45309; font-weight:700;">🔒 Chưa đăng nhập (chỉ xem).</span> <button type="button" id="xlInfoLoginBtn" class="btn" style="background:#7c3aed; color:#fff; padding:4px 10px; font-size:0.74rem; margin-left:4px;">👤 Đăng nhập để xếp lịch</button>';
-            $('xlInfoLoginBtn')?.addEventListener('click', () => openXlLogin(true));
         } else {
             $('xlInfo').innerHTML += '<br><span style="color:#64748b;">Chỉ xem (không phải người xếp)</span> <button type="button" id="xlInfoLoginBtn" class="btn" style="background:#64748b; color:#fff; padding:3px 9px; font-size:0.72rem; margin-left:4px;">🔁 Đổi tài khoản</button>';
-            $('xlInfoLoginBtn')?.addEventListener('click', () => openXlLogin(true));
         }
+        $('xlInfoLoginBtn')?.addEventListener('click', () => openXlLogin(true));
         syncXlLoginBtn();
         $('xlBrush').style.display = xl.canEdit ? 'flex' : 'none';
         $('xlSave').style.display = xl.canEdit ? '' : 'none';
@@ -11076,6 +11133,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (xl.view === 'ngay') {
             gridEl.innerHTML = renderDayMode(y, m, seg);
             gridEl.scrollTop = prevTop;
+            if (typeof window.applyXlStaffFilter === 'function') window.applyXlStaffFilter();
             return;
         }
 
@@ -11087,10 +11145,15 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         };
         let h = `<table class="xl-t ${modeCls}"><thead><tr><th class="nm">Họ tên</th>`;
         ext.pre.forEach(o => { h += thExt(o); });
+        const xlTodayIso = todayStr();
+        let xlTodayColIdx = -1;
         for (let d = from; d <= to; d++) {
-            const dk = xlDayKind(xlIso(d));
-            const cls = dk === 'le' ? ' le' : (dk === 'we' ? ' we' : '');
-            h += `<th class="day-col${cls}"${dk === 'le' ? ' title="🌟 Ngày lễ (trực lễ tính x2 nghỉ bù)"' : ''}>${d}${dk === 'le' ? '🌟' : ''}<br><span style="font-weight:400;">${DOW_TXT[dow(d)]}</span></th>`;
+            const dIso = xlIso(d);
+            const dk = xlDayKind(dIso);
+            const isTd = dIso === xlTodayIso;
+            if (isTd) xlTodayColIdx = 1 + ext.pre.length + (d - from);
+            const cls = (dk === 'le' ? ' le' : (dk === 'we' ? ' we' : '')) + (isTd ? ' xl-today-th' : '');
+            h += `<th class="day-col${cls}"${dk === 'le' ? ' title="🌟 Ngày lễ (trực lễ tính x2 nghỉ bù)"' : (isTd ? ' title="Hôm nay"' : '')}>${d}${dk === 'le' ? '🌟' : (isTd ? '•' : '')}<br><span style="font-weight:400;">${DOW_TXT[dow(d)]}</span></th>`;
         }
         ext.post.forEach(o => { h += thExt(o); });
         h += '<th class="col-wl" title="Số tua trực Cuối tuần (T7/CN/nghỉ bù) & Ngày lễ trong tháng (24h=1, 12h=0,5)">T7CN·Lễ</th><th class="col-tot">Tổng tháng</th></tr></thead><tbody>';
@@ -11201,6 +11264,12 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         gridEl.innerHTML = h + '</tfoot></table>';
         gridEl.scrollTop = prevTop;
         gridEl.scrollLeft = prevLeft;
+        if (xlTodayColIdx > 0) {
+            gridEl.querySelectorAll('.xl-t tbody tr').forEach(tr => {
+                if (tr.children[xlTodayColIdx] && tr.children.length > 2) tr.children[xlTodayColIdx].classList.add('xl-today-td');
+            });
+        }
+        if (typeof window.applyXlStaffFilter === 'function') window.applyXlStaffFilter();
     }
 
     function totalOf(ten) {
@@ -11633,7 +11702,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (nhom) $('xlNhom').value = nhom;
         const { thang, day } = nextWeekTarget();
         $('xlThang').value = thang;
-        xl.dirty = false; xl.dp = false; xl.goDay = day; xl.goLast = false; xl.view = 'tuan'; xl.lastBrushNhom = ''; syncXlDpUi();
+        xl.dirty = false; xl.dp = false; xl.goDay = day; xl.goLast = false; xl.view = (window.innerWidth <= 640 ? 'ngay' : 'tuan'); xl.lastBrushNhom = ''; syncXlDpUi();
         if ($('xlChotBox')) $('xlChotBox').style.display = 'none';
         syncXlLoginBtn();
         $('xepLichModal').style.display = 'flex';
@@ -26629,12 +26698,11 @@ try {
 .vbv-xl-tab.on { background: #059669; border-color: #059669; color: #fff; }
 .vbv-xl-grid-wrap { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .vbv-xl-tbl { border-collapse: collapse; font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; font-size: 13px; background: #fff; }
-.vbv-xl-tbl th { background: #f1f5f9; color: #475569; font-weight: 700; border: 1px solid #cbd5e1; padding: 4px 7px; text-align: center; position: sticky; top: 0; z-index: 2; min-width: 44px; }
+.vbv-xl-tbl th { background: #f1f5f9; color: #475569; font-weight: 700; border: 1px solid #cbd5e1; padding: 4px 7px; text-align: center; position: sticky; top: 0; z-index: 2; min-width: 44px; cursor: pointer; user-select: none; }
 .vbv-xl-tbl th.rn { position: sticky; left: 0; z-index: 3; width: 38px; min-width: 38px; background: #e2e8f0; }
 .vbv-xl-tbl td { border: 1px solid #cbd5e1; padding: 4px 8px; color: #0f172a; vertical-align: middle; white-space: pre-wrap; max-width: 420px; }
 .vbv-xl-tbl tr:first-child td { font-weight: 700; }
 .vbv-xl-tbl td.rn { background: #f1f5f9; color: #64748b; text-align: center; font-size: 11.5px; font-weight: 700; position: sticky; left: 0; z-index: 1; cursor: pointer; user-select: none; }
-.vbv-xl-tbl th { position: sticky; top: 0; z-index: 2; cursor: pointer; user-select: none; }
 .vbv-xl-tbl th.col-sel, .vbv-xl-tbl td.rn.row-sel { background: #dcfce7 !important; color: #166534 !important; font-weight: 800; }
 .vbv-xl-tbl td.xl-cell { position: relative; cursor: cell; user-select: none; min-width: 64px; height: 24px; box-sizing: border-box; }
 .vbv-xl-tbl td.xl-cell.in-sel { background: rgba(22, 163, 74, 0.13) !important; }
@@ -28518,7 +28586,7 @@ try {
   $('vbBtnOpenTplMgr')?.addEventListener('click', () => { switchVbTab('templates'); if (!$('vbTplId')?.value) fillTplForm(null, false); });
   $('vbBtnNewTplForm')?.addEventListener('click', () => fillTplForm(null, false));
   $('vbTplSearch')?.addEventListener('input', renderTemplateManagerList);
-  $('vbTplFilterNhom')?.addEventListener('change', renderTemplateManagerList);
+  $('vbTplFilterNhom')?.addEventListener('change', () => { renderTemplateManagerList(); if (typeof renderTplCatPills === 'function') renderTplCatPills(); });
 
   $('vbTplListBox')?.addEventListener('click', async (e) => {
     const btn = e.target.closest('button[data-act]');
@@ -29153,7 +29221,6 @@ try {
     box.innerHTML = cats.map((g) => `<button type="button" class="vb-cat-pill${cur === g ? ' on' : ''}" data-cat="${esc(g)}">${g ? `${esc(g)} (${counts[g]})` : `Tất cả (${templates.length})`}</button>`).join('');
   }
   $('vbTplCatPills')?.addEventListener('click', (e) => { const b = e.target.closest('.vb-cat-pill'); if (!b) return; if ($('vbTplFilterNhom')) $('vbTplFilterNhom').value = b.dataset.cat || ''; renderTplCatPills(); renderTemplateManagerList(); });
-  $('vbTplFilterNhom')?.addEventListener('change', renderTplCatPills);
   let xlRows = [];
   function renderXlEditor() {
     const sc = $('vbXlScroll'), tbl = $('vbXlTable'), st = $('vbXlStatus'); if (!sc || !tbl) return;
@@ -31020,14 +31087,189 @@ try {
   border-radius: 8px; padding: 8px 12px; font-size: .78rem; font-weight: 800; cursor: pointer; flex-shrink: 0;
 }
 .ai-send-btn:disabled { opacity: .55; cursor: not-allowed; }
+#aiDockWrap { touch-action: none; user-select: none; -webkit-user-select: none; }
+#aiDockWrap.dragging { opacity: .94; z-index: 520; }
+#aiDockWrap.dragging #btnAiFloat { cursor: grabbing; transform: scale(1.05); box-shadow: 0 12px 28px rgba(15, 118, 110, .48); }
+.ai-drag-grip { font-size: .78rem; letter-spacing: -2px; opacity: .72; margin-right: -2px; cursor: grab; line-height: 1; }
+.ai-head { cursor: move; user-select: none; -webkit-user-select: none; touch-action: none; }
+.ai-head button { cursor: pointer; }
 @media (max-width: 640px) {
-  #aiDockWrap { left: 8px; bottom: 76px; }
-  #aiChatModal { left: 8px; bottom: 76px; width: calc(100vw - 16px); height: min(500px, calc(100vh - 100px)); }
+  #aiDockWrap { left: 8px; bottom: calc(76px + env(safe-area-inset-bottom)); }
+  #btnAiFloat { padding: 7px 11px 7px 7px; font-size: .76rem; }
+  #aiChatModal { left: 8px; right: 8px; bottom: calc(70px + env(safe-area-inset-bottom)); width: auto; height: min(520px, calc(100dvh - 104px)); }
+  .ai-head { cursor: default; touch-action: auto; }
+}
+
+/* ===== v89: TỐI ƯU GIAO DIỆN MOBILE & DESKTOP (CHẤM CÔNG · XEM LỊCH TRỰC · XẾP LỊCH TRỰC) ===== */
+.main-content { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+.bottom-container { padding-bottom: env(safe-area-inset-bottom); }
+.nv-card:hover { box-shadow: 0 3px 10px rgba(15, 23, 42, .1); border-color: #93c5fd; }
+.nv-card.cc-hidden { display: none !important; }
+
+/* Thanh lọc nhanh chấm công */
+.cc-filter-bar {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  margin: 0 0 6px; padding: 5px 7px;
+  background: #fff; border: 1px solid var(--border); border-radius: 9px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+}
+.cc-fsearch-wrap { position: relative; flex: 1 1 170px; max-width: 260px; min-width: 120px; }
+.cc-fsearch-wrap input, .lt-search-wrap input, .xl-search-wrap input {
+  width: 100%; border: 1.5px solid #cbd5e1; border-radius: 8px;
+  padding: 5px 26px 5px 9px; font-size: 13.5px !important; font-weight: 600;
+  color: #0f172a; background: #f8fafc; outline: none;
+}
+.cc-fsearch-wrap input:focus, .lt-search-wrap input:focus, .xl-search-wrap input:focus {
+  border-color: #2563eb; background: #fff;
+}
+.cc-fclear {
+  position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+  width: 20px; height: 20px; border: none; border-radius: 50%;
+  background: #e2e8f0; color: #475569; font-weight: 900; font-size: .85rem;
+  line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+.cc-fchips {
+  display: flex; align-items: center; gap: 4px; flex: 1 1 auto;
+  overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.cc-fchips::-webkit-scrollbar { display: none; }
+.cc-fchip {
+  flex: 0 0 auto; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
+  border-radius: 999px; padding: 4px 10px; font-size: .73rem; font-weight: 800;
+  cursor: pointer; white-space: nowrap; transition: background .15s, color .15s, border-color .15s;
+}
+.cc-fchip:hover { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
+.cc-fchip.on { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.cc-fchip span {
+  display: inline-block; margin-left: 2px; padding: 0 5px; border-radius: 999px;
+  background: rgba(15, 23, 42, .1); font-size: .68rem;
+}
+.cc-fchip.on span { background: rgba(255, 255, 255, .24); color: #fff; }
+.cc-col-btn {
+  display: none; flex-shrink: 0; border: 1px solid #93c5fd; background: #eff6ff; color: #1d4ed8;
+  border-radius: 8px; padding: 5px 9px; font-size: .73rem; font-weight: 800; cursor: pointer; white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .cc-filter-bar { padding: 5px 6px; gap: 5px; }
+  .cc-fsearch-wrap { flex: 1 1 140px; max-width: none; }
+  .cc-col-btn { display: inline-flex; align-items: center; gap: 3px; }
+  .cc-fchips { flex: 1 0 100%; padding-bottom: 1px; }
+  .cc-fchip { padding: 5px 10px; font-size: .74rem; }
+  .nv-card { padding: 7px 8px; gap: 5px; }
+  .nv-ten { font-size: .86rem; }
+  .nv-select { min-height: 38px; padding: 6px 24px 6px 10px; font-size: 14px !important; }
+  .grid-chamcong.cc-mob-1col { grid-template-columns: 1fr !important; }
+  .grid-chamcong.cc-mob-2col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .grid-chamcong.cc-mob-2col .nv-card { padding: 6px 6px; }
+  .grid-chamcong.cc-mob-2col .nv-ten { font-size: .78rem; }
+  .grid-chamcong.cc-mob-2col .nv-select { min-height: 34px; font-size: 13px !important; padding: 4px 20px 4px 7px; }
+  .gb-row.r15 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 5px 4px; }
+  .gb-row.r15 .gb-f.gb-tt { grid-column: span 4 !important; }
+  .gb-f label { font-size: .64rem; }
+  .gb-f input:not([type=hidden]) { height: 30px !important; font-size: 14px !important; }
+  .gb-tt-row select, .gb-tt-row input.gb-tt-n, .gb-tt-row button { height: 28px !important; }
+  .gb-foot button { padding: 5px 9px; font-size: .73rem; }
+}
+
+/* Xem Lịch Trực (#lichTrucModal) tối ưu Desktop + Mobile */
+#lichTrucModal .lt-modal-shell { max-width: min(1180px, 96vw); width: 96vw; max-height: 95vh; }
+.lt-tools-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 7px; flex-wrap: wrap;
+  margin-bottom: 8px; padding: 5px 7px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 9px;
+}
+.lt-search-wrap { position: relative; flex: 1 1 200px; min-width: 150px; }
+.lt-view-switch { display: inline-flex; background: #e2e8f0; border-radius: 8px; padding: 2px; gap: 2px; flex-shrink: 0; }
+.lt-vbtn {
+  border: none; background: transparent; color: #334155; padding: 5px 10px; border-radius: 6px;
+  font-size: .75rem; font-weight: 800; cursor: pointer; white-space: nowrap;
+}
+.lt-vbtn.on { background: var(--primary); color: #fff; box-shadow: 0 1px 3px rgba(29, 78, 216, .25); }
+#lichTrucContent .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.lich-truc-table th.lt-today-th { background: #0f766e !important; box-shadow: inset 0 -3px 0 #fde047; }
+.lich-truc-table td.lt-today-td { background: #f0fdfa !important; box-shadow: inset 1.5px 0 0 #14b8a6, inset -1.5px 0 0 #14b8a6; }
+.lich-truc-table tbody tr:hover td { filter: brightness(.97); }
+.lt-hit { outline: 2.5px solid #f59e0b !important; background: #fef08a !important; color: #78350f !important; box-shadow: 0 0 0 2px rgba(245, 158, 11, .28); border-radius: 5px; }
+.lt-dim { opacity: .28; }
+
+/* Chế độ xem thẻ theo ngày trong Xem Lịch Trực */
+.lt-mobile-cards { display: none; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+#lichTrucContent.lt-mode-cards .table-wrapper { display: none; }
+#lichTrucContent.lt-mode-cards .lt-mobile-cards { display: flex; }
+.lt-day-strip {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px;
+  position: sticky; top: 0; z-index: 4; background: #f8fafc; padding: 5px 4px;
+  border: 1px solid #cbd5e1; border-radius: 9px;
+}
+.lt-day-pill {
+  border: 1.5px solid var(--border); background: #fff; border-radius: 8px;
+  padding: 5px 2px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px;
+  font-weight: 800; color: #1e293b;
+}
+.lt-day-pill .lt-dp-dow { font-size: .64rem; color: #64748b; }
+.lt-day-pill .lt-dp-dt { font-size: .78rem; line-height: 1.15; }
+.lt-day-pill.wk { background: #f0fdf4; border-color: #bbf7d0; }
+.lt-day-pill.wk .lt-dp-dow { color: #047857; }
+.lt-day-pill.today { border-color: #0f766e; box-shadow: inset 0 -2.5px 0 #14b8a6; }
+.lt-day-pill.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.lt-day-pill.on .lt-dp-dow { color: #dbeafe; }
+.lt-day-pill.on.wk { background: #059669; border-color: #059669; }
+.lt-day-pill.has-hit { outline: 2px solid #f59e0b; }
+.lt-day-panel { border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; overflow: hidden; }
+.lt-day-panel-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 7px 10px; background: linear-gradient(135deg, #1d4ed8, #0f766e); color: #fff;
+  font-weight: 800; font-size: .84rem;
+}
+.lt-day-grp { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
+.lt-day-grp:last-child { border-bottom: none; }
+.lt-day-grp-t { font-size: .74rem; font-weight: 800; color: #1e40af; text-transform: uppercase; margin-bottom: 6px; }
+.lt-day-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.lt-day-chips .xl-lt, .lt-day-chips .lt-raw-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px;
+  border-radius: 8px; font-size: .82rem; font-weight: 800;
+}
+.lt-day-chips .xl-lt small { display: inline; font-size: .7rem; opacity: .9; background: rgba(255,255,255,.55); padding: 1px 5px; border-radius: 5px; }
+.lt-raw-chip { background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
+@media (max-width: 680px) {
+  #lichTrucModal { padding: 0 !important; align-items: stretch; }
+  #lichTrucModal .lt-modal-shell {
+    width: 100vw; max-width: 100vw; height: 100vh; height: 100dvh; max-height: 100dvh;
+    border-radius: 0; padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  }
+  .lich-truc-table { min-width: 640px; }
+  .lich-truc-table th, .lich-truc-table td { padding: 5px 4px; font-size: .76rem; }
+  .lt-tools-bar { padding: 5px; gap: 5px; }
+  .lt-view-switch { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .lt-vbtn { text-align: center; padding: 6px 6px; }
+}
+
+/* Xếp Lịch Trực (#xepLichModal) tối ưu Desktop + Mobile */
+@media (min-width: 960px) {
+  #xepLichModal .xl-modal { max-width: 1380px; width: 98vw; height: 95vh; max-height: 95vh; }
+  .xl-t tbody tr:hover td { background: #f8fafc; }
+  .xl-t tbody tr:hover td.nm { background: #eff6ff; }
+  .xl-t tbody tr:hover td.cN { background: #fde68a; }
+  .xl-t tbody tr:hover td.cD { background: #c7d2fe; }
+  .xl-t tbody tr:hover td.c24 { background: #fca5a5; }
+}
+.xl-t th.xl-today-th { background: #0f766e !important; box-shadow: inset 0 -3px 0 #fde047; }
+.xl-t td.xl-today-td { box-shadow: inset 1.5px 0 0 #14b8a6, inset -1.5px 0 0 #14b8a6; }
+.xl-search-bar {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 5px; flex-shrink: 0;
+}
+.xl-search-wrap { position: relative; flex: 1 1 200px; max-width: 320px; }
+.xl-search-cnt { font-size: .72rem; font-weight: 800; color: #475569; white-space: nowrap; }
+.xl-row-hidden { display: none !important; }
+@media (max-width: 640px) {
+  .xl-search-wrap { max-width: none; }
+  .xl-ca-btn { min-width: 42px; height: 40px; font-size: .78rem; }
+  .xl-day-card { padding: 8px 9px; }
 }
 </style>
 
 <div id="aiDockWrap">
-  <button type="button" id="btnAiFloat" title="Mở Trợ lý AI Y tế nội bộ Khoa Cấp cứu">
+  <button type="button" id="btnAiFloat" title="Bấm để mở Trợ lý AI · Giữ &amp; kéo để di chuyển tùy ý · Nhấn đúp để về góc mặc định"><span class="ai-drag-grip" aria-hidden="true">⋮⋮</span>
     <span class="ai-med-ico" aria-hidden="true">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
         <rect x="9.5" y="3" width="5" height="18" rx="1.5" fill="#ffffff"/>
@@ -31210,10 +31452,10 @@ try {
     }
   }
 
-  function populateAdmAiModels(modelsList, selectedId) {
-    const inp = $('admAiModel'), dl = $('admAiModelList');
+  function populateAdmDatalist(inpId, dlId, modelsList, selectedId, fallbackVal) {
+    const inp = $(inpId), dl = $(dlId);
     if (!inp) return;
-    const cur = selectedId || inp.value || 'gemini-3.5-flash-lite';
+    const cur = selectedId || inp.value || fallbackVal;
     if (dl && Array.isArray(modelsList) && modelsList.length) {
       dl.innerHTML = modelsList.map((m, i) => {
         const id = typeof m === 'string' ? m : m.id;
@@ -31223,34 +31465,9 @@ try {
     }
     inp.value = cur;
   }
-
-  function populateAdmOrModels(modelsList, selectedId) {
-    const inp = $('admAiOrModel'), dl = $('admAiOrModelList');
-    if (!inp) return;
-    const cur = selectedId || inp.value || 'openrouter/free';
-    if (dl && Array.isArray(modelsList) && modelsList.length) {
-      dl.innerHTML = modelsList.map((m, i) => {
-        const id = typeof m === 'string' ? m : m.id;
-        const lbl = typeof m === 'string' ? m : (m.label || m.id);
-        return `<option value="${esc(id)}" label="${esc(i === 0 ? '⭐ ' + lbl : lbl)}"></option>`;
-      }).join('');
-    }
-    inp.value = cur;
-  }
-
-  function populateAdmWaiModels(modelsList, selectedId) {
-    const inp = $('admAiWorkersModel'), dl = $('admAiWorkersModelList');
-    if (!inp) return;
-    const cur = selectedId || inp.value || '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
-    if (dl && Array.isArray(modelsList) && modelsList.length) {
-      dl.innerHTML = modelsList.map((m, i) => {
-        const id = typeof m === 'string' ? m : m.id;
-        const lbl = typeof m === 'string' ? m : (m.label || m.id);
-        return `<option value="${esc(id)}" label="${esc(i === 0 ? '⭐ ' + lbl : lbl)}"></option>`;
-      }).join('');
-    }
-    inp.value = cur;
-  }
+  const populateAdmAiModels = (list, sel) => populateAdmDatalist('admAiModel', 'admAiModelList', list, sel, 'gemini-3.5-flash-lite');
+  const populateAdmOrModels = (list, sel) => populateAdmDatalist('admAiOrModel', 'admAiOrModelList', list, sel, 'openrouter/free');
+  const populateAdmWaiModels = (list, sel) => populateAdmDatalist('admAiWorkersModel', 'admAiWorkersModelList', list, sel, '@cf/meta/llama-3.3-70b-instruct-fp8-fast');
 
   async function fetchLatestGeminiModels(silent, autoPickRecommended) {
     if (!isAdminActive()) return;
@@ -31866,6 +32083,7 @@ try {
 
   function openAiModal(modeOpt) {
     if (!canUseAiNow()) return;
+    if (typeof window.positionAiModalNearDock === 'function') window.positionAiModalNearDock();
     if ($('aiChatModal')) $('aiChatModal').style.display = 'block';
     if ($('aiDockWrap')) $('aiDockWrap').style.display = 'none';
     if ($('aiMsgsBox') && !$('aiMsgsBox').children.length) renderWelcomeAndHistory();
@@ -31886,6 +32104,7 @@ try {
     const m = $('aiChatModal'); if (!m) return;
     const w = m.classList.toggle('wide');
     this.textContent = w ? '⤡' : '⤢';
+    if (typeof window.clampAiModalInView === 'function') window.clampAiModalInView();
   });
   $('aiBtnClearChat')?.addEventListener('click', () => {
     aiHistory = []; saveAiHistorySession(); aiDocsLoaded = false;
@@ -31959,6 +32178,465 @@ try {
   });
 
   setTimeout(syncAiFloatVisibility, 1200);
+})();
+</script>
+
+
+<script id="v89UiEnhancementsScript">
+// ================= v89: KÉO THẢ NÚT TRỢ LÝ AI + TỐI ƯU MOBILE/DESKTOP (CHẤM CÔNG · LỊCH TRỰC · XẾP LỊCH) =================
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const normVi = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
+
+  // ---- 1. KÉO THẢ TỰ DO NÚT TRỢ LÝ AI (#aiDockWrap) & CỬA SỔ CHAT (#aiChatModal) ----
+  (function initDraggableAi() {
+    const dock = $('aiDockWrap');
+    const modal = $('aiChatModal');
+    if (!dock) return;
+    const POS_KEY = 'kcc_ai_dock_pos_v1';
+    let dragging = false, moved = false, startX = 0, startY = 0, origL = 12, origT = 0;
+
+    function clampPos(el, left, top, fallbackW, fallbackH) {
+      const pad = 8;
+      const w = el.offsetWidth || fallbackW;
+      const h = el.offsetHeight || fallbackH;
+      const maxL = Math.max(pad, window.innerWidth - w - pad);
+      const maxT = Math.max(pad, window.innerHeight - h - pad);
+      return {
+        left: Math.round(Math.min(maxL, Math.max(pad, left))),
+        top: Math.round(Math.min(maxT, Math.max(pad, top))),
+      };
+    }
+
+    function applyDockPos(left, top, save) {
+      const p = clampPos(dock, left, top, 132, 42);
+      dock.style.left = p.left + 'px';
+      dock.style.top = p.top + 'px';
+      dock.style.right = 'auto';
+      dock.style.bottom = 'auto';
+      if (save) {
+        try {
+          localStorage.setItem(POS_KEY, JSON.stringify({
+            rx: p.left / Math.max(1, window.innerWidth),
+            ry: p.top / Math.max(1, window.innerHeight),
+          }));
+        } catch (e) {}
+      }
+    }
+
+    function resetDockDefault(save) {
+      const h = dock.offsetHeight || 42;
+      applyDockPos(12, window.innerHeight - h - 78, false);
+      if (save) { try { localStorage.removeItem(POS_KEY); } catch (e) {} }
+    }
+
+    function restoreDockPos() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+        if (saved && typeof saved.rx === 'number' && typeof saved.ry === 'number') {
+          applyDockPos(saved.rx * window.innerWidth, saved.ry * window.innerHeight, false);
+          return;
+        }
+      } catch (e) {}
+      resetDockDefault(false);
+    }
+
+    window.clampAiModalInView = function () {
+      if (!modal || window.innerWidth <= 640) return;
+      const r = modal.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const p = clampPos(modal, r.left, r.top, 400, 520);
+      modal.style.left = p.left + 'px';
+      modal.style.top = p.top + 'px';
+      modal.style.right = 'auto';
+      modal.style.bottom = 'auto';
+    };
+
+    window.positionAiModalNearDock = function () {
+      if (!modal) return;
+      if (window.innerWidth <= 640) {
+        modal.style.left = '8px';
+        modal.style.right = '8px';
+        modal.style.top = 'auto';
+        modal.style.bottom = 'calc(70px + env(safe-area-inset-bottom))';
+        return;
+      }
+      const r = dock.getBoundingClientRect();
+      const mw = modal.classList.contains('wide') ? Math.min(740, window.innerWidth - 24) : Math.min(400, window.innerWidth - 24);
+      const mh = Math.min(550, window.innerHeight - 104);
+      const baseL = r.width ? r.left : 12;
+      const baseT = r.height ? r.top : (window.innerHeight - 120);
+      const onRight = (baseL + (r.width || 120) / 2) > window.innerWidth / 2;
+      const left = Math.max(12, Math.min(window.innerWidth - mw - 12, onRight ? (baseL + (r.width || 120) - mw) : baseL));
+      const top = Math.max(12, Math.min(window.innerHeight - mh - 12, baseT > window.innerHeight / 2 ? (baseT + (r.height || 42) - mh) : baseT));
+      modal.style.left = Math.round(left) + 'px';
+      modal.style.top = Math.round(top) + 'px';
+      modal.style.right = 'auto';
+      modal.style.bottom = 'auto';
+    };
+
+    dock.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      const r = dock.getBoundingClientRect();
+      origL = r.left;
+      origT = r.top;
+      dock.classList.add('dragging');
+      try { dock.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    dock.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX, dy = e.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) >= 6) moved = true;
+      if (moved) applyDockPos(origL + dx, origT + dy, false);
+    });
+    const finishDockDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      dock.classList.remove('dragging');
+      try { dock.releasePointerCapture(e.pointerId); } catch (err) {}
+      if (moved) {
+        const r = dock.getBoundingClientRect();
+        applyDockPos(r.left, r.top, true);
+        dock.dataset.justDragged = String(Date.now());
+      }
+    };
+    dock.addEventListener('pointerup', finishDockDrag);
+    dock.addEventListener('pointercancel', finishDockDrag);
+    dock.addEventListener('click', (e) => {
+      if (Date.now() - Number(dock.dataset.justDragged || 0) < 260) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+    dock.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      resetDockDefault(true);
+      dock.dataset.justDragged = String(Date.now());
+    });
+
+    // Cho phép kéo thanh tiêu đề khung chat trên Desktop để tránh che bảng chấm công / xếp lịch
+    const head = modal?.querySelector('.ai-head');
+    if (head && modal) {
+      let mDrag = false, mSx = 0, mSy = 0, mOl = 0, mOt = 0;
+      head.addEventListener('pointerdown', (e) => {
+        if (window.innerWidth <= 640 || e.target.closest('button')) return;
+        mDrag = true;
+        mSx = e.clientX;
+        mSy = e.clientY;
+        const r = modal.getBoundingClientRect();
+        mOl = r.left;
+        mOt = r.top;
+        try { head.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+      head.addEventListener('pointermove', (e) => {
+        if (!mDrag) return;
+        const p = clampPos(modal, mOl + (e.clientX - mSx), mOt + (e.clientY - mSy), 400, 520);
+        modal.style.left = p.left + 'px';
+        modal.style.top = p.top + 'px';
+        modal.style.right = 'auto';
+        modal.style.bottom = 'auto';
+      });
+      const stopMDrag = (e) => {
+        if (!mDrag) return;
+        mDrag = false;
+        try { head.releasePointerCapture(e.pointerId); } catch (err) {}
+      };
+      head.addEventListener('pointerup', stopMDrag);
+      head.addEventListener('pointercancel', stopMDrag);
+    }
+
+    const origSyncFloat = window.syncAiFloatVisibility;
+    window.syncAiFloatVisibility = function () {
+      if (typeof origSyncFloat === 'function') origSyncFloat();
+      if (dock.style.display !== 'none') restoreDockPos();
+    };
+    window.addEventListener('resize', () => {
+      if (dock.style.display !== 'none') restoreDockPos();
+      if (modal && modal.style.display === 'block') {
+        if (window.innerWidth <= 640) window.positionAiModalNearDock();
+        else window.clampAiModalInView();
+      }
+    });
+    setTimeout(restoreDockPos, 150);
+  })();
+
+  // ---- 2. LỌC NHANH & ĐỔI MẬT ĐỘ CỘT CHẤM CÔNG (#ccFilterBar) ----
+  (function initCcFilterBar() {
+    const grid = $('gridChamCong');
+    const searchEl = $('ccFilterSearch');
+    const clearEl = $('ccFilterClear');
+    const chipsWrap = $('ccFilterChips');
+    const colBtn = $('ccColToggle');
+    if (!grid || !chipsWrap) return;
+    const COL_KEY = 'kcc_cc_mob_cols_v1';
+    let curFilter = 'all';
+
+    function roleKind(cdRaw) {
+      const c = normVi(cdRaw);
+      if (!c) return 'OTHER';
+      if (/\b(hl|ho ly)\b/.test(c)) return 'HL';
+      if (/\b(bs|bac si|bac sy)\b/.test(c)) return 'BS';
+      if (/\b(dd|dieu duong|ddhc|ys|y si)\b/.test(c)) return 'DD';
+      return 'OTHER';
+    }
+
+    window.applyCcGridFilter = function () {
+      const q = normVi(searchEl?.value || '');
+      if (clearEl) clearEl.style.display = q ? '' : 'none';
+      window.__ccFilterActive = (curFilter !== 'all' || !!q);
+      const cards = grid.querySelectorAll('.nv-card');
+      let unmarked = 0;
+      cards.forEach((card) => {
+        const sel = card.querySelector('.nv-select');
+        const ten = card.querySelector('.nv-ten')?.textContent || sel?.dataset?.ten || '';
+        const cd = sel?.dataset?.cd || '';
+        const val = sel ? sel.value : '';
+        if (sel && !val) unmarked++;
+        let show = true;
+        if (q && !normVi(ten + ' ' + cd + ' ' + val).includes(q)) show = false;
+        if (show && curFilter === 'empty') show = !!(sel && !val);
+        else if (show && (curFilter === 'BS' || curFilter === 'DD' || curFilter === 'HL')) show = roleKind(cd) === curFilter;
+        else if (show && curFilter === 'duty') {
+          const isD = (val && typeof isDutySym === 'function' && isDutySym(val)) || !!card.querySelector('.nv-tr, .nv-sw');
+          show = isD;
+        }
+        card.classList.toggle('cc-hidden', !show);
+      });
+      if ($('ccUnmarkedCnt')) $('ccUnmarkedCnt').textContent = String(unmarked);
+    };
+
+    chipsWrap.addEventListener('click', (e) => {
+      const b = e.target.closest('.cc-fchip[data-ccf]');
+      if (!b) return;
+      curFilter = b.dataset.ccf || 'all';
+      chipsWrap.querySelectorAll('.cc-fchip').forEach((x) => x.classList.toggle('on', x === b));
+      window.applyCcGridFilter();
+    });
+    searchEl?.addEventListener('input', () => window.applyCcGridFilter());
+    clearEl?.addEventListener('click', () => {
+      if (searchEl) searchEl.value = '';
+      window.applyCcGridFilter();
+      searchEl?.focus();
+    });
+
+    function applyMobCols(cols, save) {
+      const c = cols === 2 ? 2 : 1;
+      grid.classList.toggle('cc-mob-1col', c === 1);
+      grid.classList.toggle('cc-mob-2col', c === 2);
+      if (colBtn) colBtn.textContent = c === 1 ? '⊞ 2 cột' : '☰ 1 cột';
+      if (save) { try { localStorage.setItem(COL_KEY, String(c)); } catch (e) {} }
+      if (typeof fitGridColumns === 'function') fitGridColumns();
+    }
+    let initCols = 1;
+    try { if (localStorage.getItem(COL_KEY) === '2') initCols = 2; } catch (e) {}
+    applyMobCols(initCols, false);
+    colBtn?.addEventListener('click', () => {
+      const next = grid.classList.contains('cc-mob-2col') ? 1 : 2;
+      applyMobCols(next, true);
+    });
+    window.addEventListener('resize', () => {
+      if (typeof fitGridColumns === 'function') fitGridColumns();
+    });
+  })();
+
+  // ---- 3. TỐI ƯU XEM LỊCH TRỰC (#lichTrucModal): THẺ THEO NGÀY + TÌM TÊN + TUẦN NÀY ----
+  (function initLichTrucEnhancements() {
+    const content = $('lichTrucContent');
+    const inpSearch = $('ltSearchInput');
+    const clrSearch = $('btnLtSearchClear');
+    const btnCards = $('btnLtViewCards');
+    const btnTable = $('btnLtViewTable');
+    const btnToday = $('btnLtToday');
+    if (!content) return;
+
+    let ltViewMode = window.innerWidth <= 640 ? 'cards' : 'table';
+    let ltSelDayIdx = 0;
+
+    function syncLtViewMode() {
+      content.classList.toggle('lt-mode-cards', ltViewMode === 'cards');
+      btnCards?.classList.toggle('on', ltViewMode === 'cards');
+      btnTable?.classList.toggle('on', ltViewMode === 'table');
+    }
+
+    function applyLtSearch() {
+      const q = normVi(inpSearch?.value || '');
+      if (clrSearch) clrSearch.style.display = q ? '' : 'none';
+      const tbl = content.querySelector('.lich-truc-table');
+      if (tbl) {
+        tbl.querySelectorAll('tbody td.cell-has-val').forEach((td) => {
+          const hit = !!q && normVi(td.textContent + ' ' + (td.querySelector('[title]')?.getAttribute('title') || '')).includes(q);
+          td.classList.toggle('lt-hit', hit);
+          td.classList.toggle('lt-dim', !!q && !hit);
+        });
+      }
+      const mc = content.querySelector('.lt-mobile-cards');
+      if (mc) {
+        const hitDays = new Set();
+        mc.querySelectorAll('.lt-day-panel').forEach((panel) => {
+          const dIdx = Number(panel.dataset.dayIdx);
+          let dayHas = false;
+          panel.querySelectorAll('.lt-day-chips > *').forEach((chip) => {
+            const hit = !!q && normVi(chip.textContent + ' ' + (chip.getAttribute('title') || '')).includes(q);
+            chip.classList.toggle('lt-hit', hit);
+            chip.classList.toggle('lt-dim', !!q && !hit);
+            if (hit) dayHas = true;
+          });
+          if (dayHas) hitDays.add(dIdx);
+        });
+        mc.querySelectorAll('.lt-day-pill').forEach((p) => {
+          p.classList.toggle('has-hit', hitDays.has(Number(p.dataset.dayIdx)));
+        });
+        if (q && hitDays.size && !hitDays.has(ltSelDayIdx)) {
+          selectLtDay(Array.from(hitDays)[0]);
+        }
+      }
+    }
+
+    function selectLtDay(idx) {
+      ltSelDayIdx = idx;
+      const mc = content.querySelector('.lt-mobile-cards');
+      if (!mc) return;
+      mc.querySelectorAll('.lt-day-pill').forEach((b) => b.classList.toggle('on', Number(b.dataset.dayIdx) === idx));
+      mc.querySelectorAll('.lt-day-panel').forEach((p) => {
+        p.style.display = Number(p.dataset.dayIdx) === idx ? '' : 'none';
+      });
+    }
+
+    window.enhanceLichTrucUi = function (headers, hdrIsos, todayCol, weekendCols) {
+      const tbl = content.querySelector('.lich-truc-table');
+      if (!tbl || !Array.isArray(headers) || !headers.length) return;
+      const nCols = headers.length;
+      const groups = [];
+      let curGrp = { title: '📅 Nhân sự trực', byDay: Array.from({ length: nCols }, () => []) };
+      tbl.querySelectorAll('tbody tr').forEach((tr) => {
+        const band = tr.querySelector('td.lt-band');
+        if (band) {
+          if (curGrp.byDay.some((a) => a.length)) groups.push(curGrp);
+          curGrp = { title: band.textContent.trim(), byDay: Array.from({ length: nCols }, () => []) };
+          return;
+        }
+        if (tr.children.length === nCols) {
+          for (let c = 0; c < nCols; c++) {
+            const td = tr.children[c];
+            if (td && td.classList.contains('cell-has-val')) {
+              const inner = td.innerHTML.trim();
+              if (inner) curGrp.byDay[c].push(inner);
+            }
+          }
+        }
+      });
+      if (curGrp.byDay.some((a) => a.length)) groups.push(curGrp);
+
+      const mc = document.createElement('div');
+      mc.className = 'lt-mobile-cards';
+
+      let stripHtml = '<div class="lt-day-strip">';
+      headers.forEach((h, i) => {
+        const parts = String(h).split(' (');
+        const dow = parts[0] || '';
+        const dt = parts[1] ? parts[1].replace(/\)$/, '') : '';
+        const isWk = (weekendCols || []).includes(i);
+        const isTd = i === todayCol;
+        stripHtml += `<button type="button" class="lt-day-pill${isWk ? ' wk' : ''}${isTd ? ' today' : ''}" data-day-idx="${i}"><span class="lt-dp-dow">${dow}</span><span class="lt-dp-dt">${dt}</span></button>`;
+      });
+      stripHtml += '</div>';
+
+      let panelsHtml = '';
+      headers.forEach((h, i) => {
+        const isTd = i === todayCol;
+        let body = '';
+        groups.forEach((g) => {
+          const items = g.byDay[i] || [];
+          const chips = items.length
+            ? items.map((itemHtml) => (itemHtml.includes('xl-lt') ? itemHtml : `<span class="lt-raw-chip">${itemHtml}</span>`)).join('')
+            : '<span style="font-size:.76rem;color:#94a3b8;font-style:italic;">Không có lịch</span>';
+          body += `<div class="lt-day-grp"><div class="lt-day-grp-t">${g.title} (${items.length})</div><div class="lt-day-chips">${chips}</div></div>`;
+        });
+        panelsHtml += `<div class="lt-day-panel" data-day-idx="${i}" style="display:none;"><div class="lt-day-panel-head"><span>${h}${isTd ? ' · Hôm nay' : ''}</span></div>${body || '<div style="padding:14px;text-align:center;color:#64748b;">Chưa có lịch trực.</div>'}</div>`;
+      });
+
+      mc.innerHTML = stripHtml + panelsHtml;
+      const tblWrap = content.querySelector('.table-wrapper');
+      if (tblWrap) tblWrap.insertAdjacentElement('afterend', mc);
+      else content.prepend(mc);
+
+      mc.addEventListener('click', (e) => {
+        const p = e.target.closest('.lt-day-pill[data-day-idx]');
+        if (p) selectLtDay(Number(p.dataset.dayIdx));
+      });
+
+      const pickDay = todayCol >= 0 ? todayCol : Math.min(ltSelDayIdx, nCols - 1);
+      selectLtDay(pickDay >= 0 ? pickDay : 0);
+      syncLtViewMode();
+      applyLtSearch();
+    };
+
+    btnCards?.addEventListener('click', () => { ltViewMode = 'cards'; syncLtViewMode(); });
+    btnTable?.addEventListener('click', () => { ltViewMode = 'table'; syncLtViewMode(); });
+    inpSearch?.addEventListener('input', applyLtSearch);
+    clrSearch?.addEventListener('click', () => {
+      if (inpSearch) inpSearch.value = '';
+      applyLtSearch();
+      inpSearch?.focus();
+    });
+    btnToday?.addEventListener('click', () => {
+      const inp = $('lichTrucDate');
+      if (inp && typeof todayStr === 'function') {
+        inp.value = todayStr();
+        if (typeof loadLichTrucData === 'function') loadLichTrucData();
+      }
+    });
+    syncLtViewMode();
+  })();
+
+  // ---- 4. LỌC TÊN NHANH TRONG XẾP LỊCH TRỰC (#xlSearchBar) ----
+  (function initXlSearch() {
+    const inp = $('xlSearchInput');
+    const clr = $('xlSearchClear');
+    const cnt = $('xlSearchCount');
+    const grid = $('xlGrid');
+    if (!inp || !grid) return;
+
+    window.applyXlStaffFilter = function () {
+      const q = normVi(inp.value || '');
+      if (clr) clr.style.display = q ? '' : 'none';
+      const rows = grid.querySelectorAll('.xl-t tbody tr');
+      const cards = grid.querySelectorAll('.xl-day-card');
+      let shown = 0, total = 0;
+      if (rows.length) {
+        rows.forEach((tr) => {
+          const nm = tr.querySelector('td.nm');
+          if (!nm) return;
+          total++;
+          const ok = !q || normVi(nm.textContent).includes(q);
+          tr.classList.toggle('xl-row-hidden', !ok);
+          if (ok) shown++;
+        });
+      } else if (cards.length) {
+        cards.forEach((card) => {
+          const nm = card.querySelector('.xl-day-name');
+          if (!nm) return;
+          total++;
+          const ok = !q || normVi(nm.textContent).includes(q);
+          card.classList.toggle('xl-row-hidden', !ok);
+          if (ok) shown++;
+        });
+      }
+      if (cnt) cnt.textContent = q && total ? `${shown}/${total} người` : '';
+    };
+
+    inp.addEventListener('input', () => window.applyXlStaffFilter());
+    clr?.addEventListener('click', () => {
+      inp.value = '';
+      window.applyXlStaffFilter();
+      inp.focus();
+    });
+  })();
 })();
 </script>
 
