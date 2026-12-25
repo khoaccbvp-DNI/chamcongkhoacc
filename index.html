@@ -488,7 +488,7 @@
         .tool-xm { color:#3b82f6; background:#eff6ff; border-color:#bfdbfe; }
         .tool-in { color:#475569; background:#f1f5f9; border-color:#cbd5e1; }
         
-        .print-modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:300; display:flex; align-items:center; justify-content:center; padding:10px; }
+        .print-modal-overlay { position:fixed; inset:0; height:100dvh; max-height:100dvh; box-sizing:border-box; background:rgba(0,0,0,.7); z-index:300; display:flex; align-items:center; justify-content:center; padding:max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); overscroll-behavior:contain; }
         .print-modal { background:#fff; border-radius:12px; width:100%; max-width:1150px; display:flex; flex-direction:column; padding:12px 16px; box-shadow:0 10px 40px rgba(0,0,0,.2); max-height: 98vh; }
         .print-modal h3 { font-size:1.05rem; margin-top:0; margin-bottom:10px; color:var(--primary); text-align:center; }
         
@@ -8785,7 +8785,7 @@ async function chupLichGuiZalo(btn, box, width, fileName) {
 function xemAnhZalo(blob, fileName) {
     const url = URL.createObjectURL(blob), file = new File([blob], fileName, { type: 'image/png' });
     const v = document.createElement('div'); v.className = 'zalo-view';
-    v.innerHTML = `<div class="zalo-view-box"><div class="zalo-view-img"><img alt="Ảnh lịch trực"></div>
+    v.innerHTML = `<div class="zalo-view-box"><button type="button" class="kcc-modal-x kcc-modal-x-abs" data-a="close" title="Đóng xem ảnh" aria-label="Đóng">✕</button><div class="zalo-view-img"><img alt="Ảnh lịch trực"></div>
         <div class="zalo-view-msg">Trên điện thoại cũng có thể nhấn giữ vào ảnh để lưu hoặc chia sẻ.</div>
         <div class="zalo-view-acts">
             <button type="button" class="btn btn-green" data-a="share" style="background:#0068ff;">💬 Gửi Zalo</button>
@@ -34006,6 +34006,145 @@ html.night-mode .sw-roster-dh { color: #93c5fd !important; }
 html.night-mode .sw-roster-pill { background: #0f172a !important; border-color: #38bdf8 !important; color: #7dd3fc !important; }
 html.night-mode .zalo-shot,
 html.night-mode .zalo-shot * { color-scheme: light; }
+
+/* ===== v95.8: NÚT ✕ GÓC TRÊN PHẢI & KHỚP VỪA MÀN HÌNH ĐIỆN THOẠI (100dvh) CHO MỌI BẢNG POPUP ===== */
+.print-modal,
+.limit-popup,
+.zalo-view-box {
+  position: relative;
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+.kcc-modal-x {
+  position: sticky;
+  top: 0;
+  align-self: flex-end;
+  margin-bottom: -32px;
+  z-index: 45;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: rgba(255, 255, 255, .96);
+  color: #334155;
+  font-size: .95rem;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .16);
+  transition: background .15s, color .15s, border-color .15s, transform .1s;
+}
+.kcc-modal-x:hover,
+.kcc-modal-x:active {
+  background: #fee2e2;
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+.kcc-modal-x:active { transform: scale(.94); }
+.kcc-modal-x.kcc-modal-x-abs {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  margin-bottom: 0;
+}
+.kcc-modal-x.kcc-modal-x-inline {
+  position: static;
+  margin-bottom: 0;
+  margin-left: auto;
+  box-shadow: none;
+}
+.print-modal.has-kcc-x > h3:first-of-type {
+  padding-right: 40px;
+}
+html.night-mode .kcc-modal-x {
+  background: rgba(30, 41, 59, .96) !important;
+  color: #e2e8f0 !important;
+  border-color: #475569 !important;
+}
+html.night-mode .kcc-modal-x:hover,
+html.night-mode .kcc-modal-x:active {
+  background: #7f1d1d !important;
+  color: #fecaca !important;
+  border-color: #ef4444 !important;
+}
+@media (max-width: 680px) {
+  .print-modal-overlay {
+    padding: max(4px, env(safe-area-inset-top)) 4px max(4px, env(safe-area-inset-bottom)) 4px !important;
+  }
+  .print-modal {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: calc(100dvh - 8px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    border-radius: 10px;
+    padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .limit-popup {
+    width: min(360px, calc(100vw - 16px)) !important;
+    max-width: calc(100vw - 16px) !important;
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    overflow-y: auto;
+    padding: 16px 14px;
+  }
+  #adminPanelModal .adm-big,
+  #xepLichModal .xl-modal,
+  #eqModal .eq-modal,
+  #baoCaoModal .print-modal,
+  #gbReportModal .print-modal,
+  #monthViewModal .mv-modal,
+  #bcbModal .bcb-shell,
+  #tcModal .tc-shell,
+  #ccddModal .ccdd-shell,
+  #bbHopModal .bbh-shell,
+  #bbhYearTdModal .ytd-shell,
+  #qrBcModal .qbc-shell,
+  #inboxModal .ibx-shell,
+  #dashboardModal .dash-shell,
+  #cloudBackupModal .cb-shell,
+  #vanBanModal .vb-shell,
+  #vbViewerModal .vbv-shell,
+  #bulkPermModal .bp-modal,
+  #bulkAccModal .ba-modal,
+  #lichTrucModal .lt-modal-shell,
+  #phanGiuongNgayModal .print-modal,
+  #phanGiuongThangModal .print-modal {
+    height: calc(100dvh - 8px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    max-height: calc(100dvh - 8px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    overflow: hidden;
+  }
+  #phanGiuongNgayModal .print-modal,
+  #phanGiuongThangModal .print-modal,
+  #baoCaoModal .print-modal {
+    display: flex;
+    flex-direction: column;
+  }
+  .print-modal-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .zalo-view {
+    padding: max(6px, env(safe-area-inset-top)) 6px max(6px, env(safe-area-inset-bottom)) 6px !important;
+  }
+  .zalo-view-box {
+    width: 100% !important;
+    max-height: calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+  }
+  .kcc-modal-x {
+    width: 34px;
+    height: 34px;
+    font-size: 1rem;
+  }
+  .print-modal.has-kcc-x > h3:first-of-type {
+    padding-right: 42px;
+    font-size: .95rem;
+  }
+}
 </style>
 
 <div id="aiDockWrap">
@@ -37009,6 +37148,159 @@ html.night-mode .zalo-shot * { color-scheme: light; }
       if (findPop && findPop.style.display !== 'none' && !e.target.closest('.adm-find-wrap')) {
         findPop.style.display = 'none';
       }
+    });
+  })();
+
+  // ---- 11. v95.8: TỰ ĐỘNG GẮN NÚT ✕ GÓC TRÊN PHẢI & KHỚP MÀN HÌNH ĐIỆN THOẠI CHO MỌI BẢNG POPUP ----
+  (function initUniversalModalCloseX() {
+    // Các modal ĐÃ có sẵn nút đóng ✕ / ✖ ở góc trên phải trong thanh tiêu đề
+    const ALREADY_HAS_TOP_X = new Set([
+      'adminPanelModal', 'xlDnModal', 'monthViewModal', 'gbReportModal',
+      'buNegWarnModal', 'buDetailModal', 'pwaWelcomeModal', 'bcbModal',
+      'tcModal', 'ccddModal', 'bbHopModal', 'bbhYearTdModal', 'qrBcModal',
+      'inboxModal', 'dashboardModal', 'cloudBackupModal', 'lanScriptModal',
+      'vanBanModal', 'vbViewerModal',
+    ]);
+
+    // Ánh xạ chính xác ID nút đóng gốc của từng modal để giữ nguyên mọi logic dọn dẹp (camera, cảnh báo chưa lưu, v.v.)
+    const CLOSE_BTN_MAP = {
+      loginModal: 'btnCloseLoginModal',
+      bulkPermModal: 'btnCloseBulkPerm',
+      bulkAccModal: 'btnCloseBulkAcc',
+      phanGiuongNgayModal: 'btnPhanGiuongNgayClose',
+      phanGiuongThangModal: 'btnPhanGiuongThangClose',
+      lichTrucModal: 'btnLichTrucClose',
+      xepLichModal: 'xlClose',
+      gpModal: 'gpClose',
+      xlSwapModal: 'xlSwapClose',
+      nhatKyModal: 'btnNkClose',
+      exportMonthModal: 'btnExportMonthCancel',
+      tbModal: 'tbClose',
+      baoCaoModal: 'btnBcClose',
+      exportTrucModal: 'btnExportTrucCancel',
+      printModal: 'btnPrintCancel',
+      eqModal: 'eqClose',
+      eqViewModal: 'eqViewClose',
+      eqQrScanModal: 'eqQrScanClose',
+      eqFormModal: 'eqFCancel',
+      eqAssignModal: 'eqAssignCancel',
+      eqAutoAssignModal: 'eqAutoCancel',
+      eqReturnModal: 'eqRetCancel',
+      eqKkSessionModal: 'eqKkFCancel',
+      eqTransferModal: 'eqDcCancel',
+      eqRepairModal: 'eqScCancel',
+      eqFieldsModal: 'eqFieldsCancel',
+      eqLogModal: 'eqLCancel',
+      eqImportModal: 'eqImpCancel',
+      eqQrModal: 'eqQrClose',
+      ndPrintModal: 'ndCancel',
+      pwaHelpModal: 'btnPwaHelpClose',
+      // Các modal đã có nút X riêng (dùng cho phím Esc)
+      adminPanelModal: 'btnAdmCloseBot',
+      xlDnModal: 'xlDnCloseTop',
+      monthViewModal: 'mvCloseTop',
+      gbReportModal: 'btnGbrCloseTop',
+      buNegWarnModal: 'btnBuNegCloseTop',
+      buDetailModal: 'btnBuDetCloseTop',
+      pwaWelcomeModal: 'btnPwaWelcomeX',
+      bcbModal: 'bcbBtnClose',
+      tcModal: 'tcBtnClose',
+      ccddModal: 'ccddBtnClose',
+      bbHopModal: 'bbhBtnClose',
+      bbhYearTdModal: 'ytdBtnClose',
+      qrBcModal: 'qbcBtnClose',
+      inboxModal: 'ibxBtnClose',
+      dashboardModal: 'dashBtnClose',
+      cloudBackupModal: 'cbBtnTopX',
+      lanScriptModal: 'lsBtnTopX',
+      vanBanModal: 'vbBtnClose',
+      vbViewerModal: 'vbvBtnClose',
+    };
+
+    // Các modal có thanh header riêng ở đầu -> gắn nút ✕ gọn gàng ngay cuối thanh header để không che nút chức năng
+    const INLINE_HEADER_TARGETS = {
+      xepLichModal: '.xl-head',
+      eqModal: '.eq-head',
+      bulkPermModal: '.bp-head',
+    };
+
+    const standaloneView = (() => {
+      try { return new URLSearchParams(location.search).get('view') || ''; } catch (e) { return ''; }
+    })();
+
+    function closeOverlayCleanly(overlay) {
+      if (!overlay) return;
+      const mid = overlay.id || '';
+      if ((mid === 'lichTrucModal' && standaloneView === 'lichtruc') || (mid === 'dashboardModal' && standaloneView === 'dashboard')) {
+        return;
+      }
+      const mappedId = CLOSE_BTN_MAP[mid];
+      if (mappedId) {
+        const btn = document.getElementById(mappedId);
+        if (btn) { btn.click(); return; }
+      }
+      const fallbackBtn = [...overlay.querySelectorAll('button')].find((b) => {
+        if (b.classList.contains('kcc-modal-x')) return false;
+        const txt = String(b.textContent || '').trim();
+        return /^(Đóng|Hủy|Đã hiểu|OK|✖|✕|×)$/i.test(txt);
+      });
+      if (fallbackBtn) { fallbackBtn.click(); return; }
+      overlay.style.display = 'none';
+    }
+
+    document.querySelectorAll('.print-modal-overlay').forEach((overlay) => {
+      const mid = overlay.id || '';
+      if (ALREADY_HAS_TOP_X.has(mid)) return;
+      if (mid === 'lichTrucModal' && standaloneView === 'lichtruc') return;
+
+      const box = overlay.querySelector(':scope > .print-modal, :scope > .limit-popup');
+      if (!box || box.querySelector('.kcc-modal-x')) return;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'kcc-modal-x';
+      btn.textContent = '✕';
+      btn.title = 'Đóng bảng này (Esc)';
+      btn.setAttribute('aria-label', 'Đóng');
+      btn.setAttribute('data-html2canvas-ignore', 'true');
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeOverlayCleanly(overlay);
+      });
+
+      const inlineSel = INLINE_HEADER_TARGETS[mid];
+      const inlineHost = inlineSel ? box.querySelector(inlineSel) : null;
+      if (inlineHost) {
+        btn.classList.add('kcc-modal-x-inline');
+        inlineHost.appendChild(btn);
+      } else if (box.classList.contains('limit-popup')) {
+        btn.classList.add('kcc-modal-x-abs');
+        box.prepend(btn);
+      } else {
+        box.classList.add('has-kcc-x');
+        box.prepend(btn);
+      }
+    });
+
+    // Nhấn phím Esc đóng bảng trên cùng mà không cần tải lại trang
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const zaloView = document.querySelector('.zalo-view');
+      if (zaloView) {
+        const cls = zaloView.querySelector('[data-a="close"]');
+        if (cls) cls.click(); else zaloView.remove();
+        return;
+      }
+      const openOverlays = [...document.querySelectorAll('.print-modal-overlay')].filter((ov) => {
+        const st = getComputedStyle(ov);
+        if (st.display === 'none' || st.visibility === 'hidden') return false;
+        if (ov.id === 'lichTrucModal' && standaloneView === 'lichtruc') return false;
+        if (ov.id === 'dashboardModal' && standaloneView === 'dashboard') return false;
+        return true;
+      });
+      if (!openOverlays.length) return;
+      openOverlays.sort((a, b) => (parseInt(getComputedStyle(b).zIndex, 10) || 0) - (parseInt(getComputedStyle(a).zIndex, 10) || 0));
+      closeOverlayCleanly(openOverlays[0]);
     });
   })();
 })();
