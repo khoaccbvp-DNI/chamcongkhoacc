@@ -10539,9 +10539,62 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     let xl = { thang: '', nhom: 'BS', dp: false, xlDpShow: false, so: 1, days: 31, staff: [], grid: {}, daiNgay: [], swaps: [], chotRules: [], canEdit: false, isAdmin: false, brush: '12', lastBrushNhom: '', dirty: false, busy: false, view: 'tuan', seg: 0, selDay: 1, goLast: false, goDay: 0 };
     const xlEffNhom = (base) => (base || xl.nhom) + (xl.dp ? '_DP' : '');
     const defaultBrushFor = nhom => nhom === 'DD' ? '24' : '12';
-    // Ghi nhớ lựa chọn lần gần nhất (theo từng nhóm BS / ĐD, trên máy này)
-    const xlRemember = (k, v) => { try { localStorage.setItem('xl_' + k + '_' + xl.nhom, v); } catch (e) {} };
-    const xlRecall = k => { try { return localStorage.getItem('xl_' + k + '_' + xl.nhom); } catch (e) { return null; } };
+    // Ghi nhớ & tự động đồng bộ lựa chọn gần nhất (ca trực 12h/24h/Phép & số người/tua) trên cả máy này (localStorage) lẫn Cloudflare D1
+    const xlRemember = (k, v) => {
+        const payload = JSON.stringify({ v: String(v), ts: Date.now() });
+        try {
+            localStorage.setItem('xl_' + k + '_' + xlEffNhom(), payload);
+            if (!xl.dp) localStorage.setItem('xl_' + k + '_' + xl.nhom, payload);
+        } catch (e) {}
+    };
+    const xlRecallMeta = (k) => {
+        const keys = [xlEffNhom(), xl.nhom];
+        for (const keySuffix of keys) {
+            try {
+                const raw = localStorage.getItem('xl_' + k + '_' + keySuffix);
+                if (raw === null || raw === '') continue;
+                if (raw.startsWith('{')) {
+                    const obj = JSON.parse(raw);
+                    if (obj && obj.v !== undefined && obj.v !== '') return { v: String(obj.v), ts: Number(obj.ts) || 0 };
+                } else {
+                    return { v: String(raw), ts: 0 };
+                }
+            } catch (e) {}
+        }
+        return null;
+    };
+    const xlRecall = k => { const m = xlRecallMeta(k); return m ? m.v : null; };
+
+    let xlPrefSyncTimer = null;
+    let xlPrefPending = {};
+    function syncXlPrefToD1(patch, opts) {
+        if (!xl.canEdit || !isLoggedIn()) return Promise.resolve(null);
+        const o = opts || {};
+        xlPrefPending = Object.assign({}, xlPrefPending, patch || {});
+        const flush = async () => {
+            const sendPatch = Object.assign({}, xlPrefPending);
+            xlPrefPending = {};
+            const params = {
+                nhom: xlEffNhom(),
+                thang: xl.thang || $('xlThang')?.value || '',
+                user: loggedUser || '',
+                token: loggedToken || '',
+            };
+            if (sendPatch.ca) params.ca = sendPatch.ca;
+            if (sendPatch.so_nguoi) params.so_nguoi = sendPatch.so_nguoi;
+            if (!params.ca && !params.so_nguoi) return null;
+            try {
+                return await apiFetch('POST', 'xl_pref_save', params);
+            } catch (e) {
+                return null;
+            }
+        };
+        clearTimeout(xlPrefSyncTimer);
+        if (o.immediate) return flush();
+        return new Promise((resolve) => {
+            xlPrefSyncTimer = setTimeout(() => { flush().then(resolve); }, 260);
+        });
+    }
     function setBrush(ca) {
         xl.brush = ca;
         document.querySelectorAll('#xlBrush .xl-b').forEach(x => x.classList.toggle('on', x.dataset.ca === ca));
@@ -10815,10 +10868,24 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         }
         if (!r || !r.success) { $('xlGrid').innerHTML = ''; say((r && r.message) || 'Không tải được lịch trực', true); syncXlDpUi(); return; }
         xl.days = r.days; xl.so = r.soNguoi || (xl.nhom === 'DD' ? 2 : 1);
-        const lastSo = +xlRecall('so'), chuaXep = !Object.values(r.grid || {}).some(g => Object.keys(g).length);
-        if (chuaXep && lastSo >= 1 && lastSo <= 6) xl.so = lastSo;   // tháng chưa xếp: lấy số người/ca lần gần nhất
+        const srvPrefTs = Number(r.prefTs) || 0;
+        const localSoMeta = xlRecallMeta('so');
+        const localSoVal = localSoMeta ? +localSoMeta.v : 0;
+        const chuaXep = !Object.values(r.grid || {}).some(g => Object.keys(g).length);
+        if (!r.soExplicit && chuaXep && localSoVal >= 1 && localSoVal <= 6 && (!srvPrefTs || (localSoMeta && localSoMeta.ts > srvPrefTs))) {
+            xl.so = localSoVal;
+        }
         $('xlSo').value = String(xl.so); $('xlSo').disabled = !r.canEdit; xl.staff = r.staff || []; xl.daiNgay = r.daiNgay || []; xl.swaps = Array.isArray(r.swaps) ? r.swaps : []; xl.chotRules = r.chotRules || []; if (typeof r.swapPendingCount === 'number' && typeof window.setSwapBadges === 'function') window.setSwapBadges(r.swapPendingCount); xl.canEdit = !!r.canEdit; xl.isAdmin = !!r.isAdmin; xl.dirty = false; xl.mainDirty = false; xl.selIso = ''; hist.u = []; hist.r = []; Object.keys(xlAdjCache).forEach(k => delete xlAdjCache[k]);
-        if (xl.lastBrushNhom !== xl.nhom) { setBrush(xlRecall('ca') || r.defaultCa || defaultBrushFor(xl.nhom)); xl.lastBrushNhom = xl.nhom; }
+        const effBrushKey = xlEffNhom();
+        if (xl.lastBrushNhom !== effBrushKey) {
+            const localCaMeta = xlRecallMeta('ca');
+            const validCa = (v) => (v === '12' || v === '24' || v === 'P') ? v : '';
+            const lCa = localCaMeta ? validCa(localCaMeta.v) : '';
+            const sCa = validCa(r.defaultCa);
+            const pickedCa = (lCa && (!sCa || (localCaMeta.ts > srvPrefTs))) ? lCa : (sCa || lCa || defaultBrushFor(xl.nhom));
+            setBrush(pickedCa);
+            xl.lastBrushNhom = effBrushKey;
+        }
         if (!xl.isAdmin && $('xlChotBox')) $('xlChotBox').style.display = 'none';
         updBtns(); syncDnBadge();
         xl.grid = {};
@@ -11759,7 +11826,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             Object.entries(xl.ghost || {}).forEach(([t, g]) => {
                 data[t] = Object.fromEntries(Object.entries(g).filter(([d]) => isLocked(+d)));
             });
-            tasks.push({ thang: xl.thang, req: apiFetch('POST', 'xl_save', { thang: xl.thang, nhom: effSaveNhom, data: JSON.stringify(data), so_nguoi: xl.so, user: loggedUser || '', token: loggedToken || '' }) });
+            tasks.push({ thang: xl.thang, req: apiFetch('POST', 'xl_save', { thang: xl.thang, nhom: effSaveNhom, data: JSON.stringify(data), so_nguoi: xl.so, ca: (xl.brush === '12' || xl.brush === '24' || xl.brush === 'P') ? xl.brush : '', user: loggedUser || '', token: loggedToken || '' }) });
         }
         dirtyAdj.forEach(ad => {
             const data = {};
@@ -12354,12 +12421,34 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const k = e.key.toLowerCase();
         if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
     });
-    $('xlSo')?.addEventListener('change', () => { xl.so = +$('xlSo').value || 1; xlRemember('so', xl.so); xl.mainDirty = true; xl.dirty = true; updBtns(); const b = badDays(); say(b.length ? '⚠ Ngày ' + b.join(', ') + ' đang vượt ' + xl.so + ' người/tua, cần sửa trước khi lưu.' : 'Đã đổi số người/tua, nhớ bấm Lưu', b.length > 0); render(); });
+    $('xlSo')?.addEventListener('change', async () => {
+        xl.so = +$('xlSo').value || 1;
+        xlRemember('so', xl.so);
+        const b = badDays();
+        render();
+        if (b.length) {
+            xl.mainDirty = true; xl.dirty = true; updBtns();
+            say('⚠ Ngày ' + b.join(', ') + ' đang vượt ' + xl.so + ' người/tua, cần sửa trước khi lưu.', true);
+            syncXlPrefToD1({ so_nguoi: xl.so });
+            return;
+        }
+        const res = await syncXlPrefToD1({ so_nguoi: xl.so }, { immediate: true });
+        if (res && res.success && res.monthSaved) {
+            say(`✅ Đã tự động lưu: ${xl.so} người/tua.`);
+        } else {
+            xl.mainDirty = true; xl.dirty = true; updBtns();
+            say(`✅ Đã ghi nhớ ${xl.so} người/tua trên máy, nhớ bấm Lưu lịch trực.`);
+        }
+    });
     $('xlXferBtn')?.addEventListener('click', xlXfer);
     $('xlBrush')?.addEventListener('click', e => {
         const b = e.target.closest('.xl-b'); if (!b) return;
-        setBrush(b.dataset.ca);
-        if (b.dataset.ca === '12' || b.dataset.ca === '24') xlRemember('ca', b.dataset.ca);
+        const ca = b.dataset.ca;
+        setBrush(ca);
+        if (ca === '12' || ca === '24' || ca === 'P') {
+            xlRemember('ca', ca);
+            syncXlPrefToD1({ ca });
+        }
     });
     // ================= ADMIN CÀI ĐẶT NGÀY GIỜ CHỐT LỊCH TRỰC =================
     function chotPopulateWeeks(preferMon) {
@@ -12475,7 +12564,21 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             return;
         }
         const cb = e.target.closest('.xl-ca-btn');
-        if (cb && !cb.disabled) { setCaDirect(+cb.dataset.i, +cb.dataset.d, cb.dataset.ca, cb.dataset.thang || xl.thang); return; }
+        if (cb && !cb.disabled) {
+            const idxEmp = +cb.dataset.i;
+            const rawCa = String(cb.dataset.ca || '').toUpperCase();
+            const empObj = xl.staff[idxEmp];
+            if (empObj && !empObj.hl) {
+                const prefCa = (rawCa === 'N' || rawCa === 'D') ? '12' : ((rawCa === '24' || rawCa === 'P') ? rawCa : '');
+                if (prefCa) {
+                    setBrush(prefCa);
+                    xlRemember('ca', prefCa);
+                    syncXlPrefToD1({ ca: prefCa });
+                }
+            }
+            setCaDirect(idxEmp, +cb.dataset.d, cb.dataset.ca, cb.dataset.thang || xl.thang);
+            return;
+        }
         const tdC = e.target.closest('td.c');
         if (tdC) { paint(tdC); return; }
         const tdLk = e.target.closest('td.lk');
