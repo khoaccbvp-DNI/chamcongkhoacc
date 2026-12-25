@@ -1946,6 +1946,7 @@
             </div>
             <button type="button" id="btnPgToday" class="btn btn-ghost-light" style="border:1px solid #0f766e; color:#0f766e; padding:5px 9px;" title="Quay về bảng phân giường ngày hôm nay">📍 Hôm nay</button>
             <button id="btnLoadPhanGiuongNgay" class="btn btn-ghost-light" style="border: 1px solid var(--primary); color: var(--primary); padding:5px 10px;">📥 Tải bảng</button>
+            <button type="button" id="btnInheritPrevBeds" class="btn btn-green" style="background:#0284c7; display:none; padding:5px 10px;" title="Kế thừa bố trí giường từ ngày đã lưu gần nhất trước đó, chỉ tự chỉnh các giường có nhân sự vào/ra mới">📋 Kế thừa hôm trước</button>
             <button id="btnForceAutoChia" class="btn btn-green" style="background:#ea580c; display:none; padding:5px 10px;">🔄 Chia Lại</button>
         </div>
         <div id="phanGiuongNgayContent" style="flex:1; overflow-y:auto; overflow-x:hidden; padding-right:4px; margin-bottom:10px;"></div>
@@ -2107,7 +2108,8 @@
                     <button type="button" class="xl-b" data-ca="">🧽 Xóa</button>
                 </span>
                 <span class="xl-brush-act">
-                    <button type="button" id="xlAutoPrevBtn" class="xl-act xl-act-auto" title="Tự xếp ca cho tuần đang xem theo logic &amp; cấu trúc từ tuần trước (tự né ngày khóa/nghỉ/trực liên tiếp)">📋<span class="xl-act-txt"> Tự xếp từ tuần trước</span></button>
+                    <button type="button" id="xlAutoPrevBtn" class="xl-act xl-act-auto" title="Tự xếp ca cho tuần đang xem theo logic &amp; cấu trúc từ tuần trước (tự né ngày khóa/nghỉ/trực liên tiếp)">📋<span class="xl-act-txt"> Tự xếp tuần này</span></button>
+                    <button type="button" id="xlAutoMonthBtn" class="xl-act xl-act-auto" title="Điền tiếp toàn bộ các tuần trống còn lại trong tháng theo logic cân bằng ca, cân bằng T7/CN/Lễ và tránh trực sát ngày">📅<span class="xl-act-txt"> Tự xếp tuần trống</span></button>
                     <button type="button" id="xlUndo" class="xl-act" title="Hoàn tác (Ctrl+Z)">↶<span class="xl-act-txt"> Hoàn tác</span></button>
                     <button type="button" id="xlRedo" class="xl-act" title="Làm lại (Ctrl+Y)">↷<span class="xl-act-txt"> Làm lại</span></button>
                     <button type="button" id="xlClear" class="xl-act xl-act-del" title="Xóa các ca đang hiển thị">🗑️<span class="xl-act-txt"> Xóa hết</span></button>
@@ -3154,6 +3156,32 @@
 <div id="printArea" class="print-only"><div class="a5-sheet"><div class="a5-half" id="printHalf1"></div><div class="a5-half" id="printHalf2" style="display:none"></div></div></div>
 
 <script>
+// ====== Thông báo nổi Toast toàn cục (thay toàn bộ showToast() chặn màn hình trên điện thoại & máy tính) ======
+window.showToast = function (msg, type, durationMs) {
+    const text = String(msg == null ? '' : msg).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').trim();
+    if (!text) return;
+    let wrap = document.getElementById('kccToastWrap');
+    if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.id = 'kccToastWrap';
+        wrap.setAttribute('aria-live', 'polite');
+        (document.body || document.documentElement).appendChild(wrap);
+    }
+    const el = document.createElement('div');
+    const kind = type || (/❌|lỗi|không thể|thất bại|không kết nối|bị chặn/i.test(text) ? 'err' : (/⚠️|🔒|chưa|tối đa|hết lượt|vui lòng/i.test(text) ? 'warn' : (/✅|đã /i.test(text) ? 'ok' : 'info')));
+    el.className = 'kcc-toast ' + kind + (text.includes('\n') ? ' multiline' : '');
+    el.textContent = text;
+    const dismiss = () => {
+        el.classList.add('hide');
+        setTimeout(() => { try { el.remove(); } catch (e) {} }, 220);
+    };
+    el.addEventListener('click', dismiss);
+    wrap.appendChild(el);
+    while (wrap.children.length > 3) wrap.firstChild.remove();
+    const autoDur = Number(durationMs) || Math.min(7200, Math.max(2800, 2100 + text.length * 24));
+    setTimeout(dismiss, autoDur);
+};
+
 // =============== ĐIỀN ĐƯỜNG LINK CỦA BẠN VÀO ĐÂY ===============
 const APPS_SCRIPT_URL = "https://chamcong.khoaccbvp.workers.dev/api";
 window.APPS_SCRIPT_URL = APPS_SCRIPT_URL;
@@ -3782,7 +3810,7 @@ function syncPermButtons() {
     const gpBtn = document.getElementById('btnGiayPhep'); if (gpBtn) gpBtn.style.display = (hasPerm('giay_phep') || hasPerm('phep')) ? '' : 'none';
     const phepBtn = document.getElementById('btnPhep'); if (phepBtn) phepBtn.style.display = hasPerm('phep') ? '' : 'none';
     const canPG = hasPerm('phan_giuong');
-    ['btnForceAutoChia', 'btnPhanGiuongNgaySave', 'btnPhanGiuongThangSave'].forEach(id => {
+    ['btnInheritPrevBeds', 'btnForceAutoChia', 'btnPhanGiuongNgaySave', 'btnPhanGiuongThangSave'].forEach(id => {
         const el = document.getElementById(id); if (el) el.style.display = canPG ? 'block' : 'none';
     });
 }
@@ -4692,7 +4720,7 @@ async function apiFetch(method, action, params={}) {
             return out;
         } catch(e) {
             if(text.includes("<!DOCTYPE html>")) {
-                alert("⚠️ Không kết nối được API máy chủ Cloudflare Worker!\n\nKiểm tra lại:\n1. Biến API_URL trên GitHub Actions đã trỏ đúng https://<worker>.workers.dev/api chưa.\n2. Cloudflare Worker đã triển khai thành công và đã đặt SECRET chưa.");
+                showToast("⚠️ Không kết nối được API máy chủ Cloudflare Worker!\n\nKiểm tra lại:\n1. Biến API_URL trên GitHub Actions đã trỏ đúng https://<worker>.workers.dev/api chưa.\n2. Cloudflare Worker đã triển khai thành công và đã đặt SECRET chưa.");
                 return {success: false, message: "Lỗi kết nối máy chủ Cloudflare Worker. Vui lòng kiểm tra lại kết nối hoặc cấu hình API_URL."};
             }
             return {success: false, message: "Lỗi máy chủ trả về dữ liệu rác."};
@@ -4795,7 +4823,7 @@ async function apiFetch(method, action, params={}) {
             setTimeout(() => checkReminders(true), 800);
         } else { setMsg(loadMessage, '⚠️ ' + res.message, 'msg-error'); }
     } catch(err) {
-        alert("Lỗi khởi tạo hệ thống: " + err.message);
+        showToast("Lỗi khởi tạo hệ thống: " + err.message);
     }
 })();
 
@@ -5718,7 +5746,7 @@ function getLeSyms() { return getDutyRules().leList; }
 const qf = k => String(k).replace(/"/g, '""');
 function warnDutyFallbackOnce() {
     if (_dutyWarned || getDutyRules().fromSheet) return; _dutyWarned = true;
-    alert('ℹ️ Danh mục ký hiệu chưa cấu hình cờ "Trực" / "Trực lễ". Tạm dùng T, TL, TT làm ký hiệu trực. Admin có thể cấu hình tại Admin → 🏷️ Danh mục.');
+    showToast('ℹ️ Danh mục ký hiệu chưa cấu hình cờ "Trực" / "Trực lễ". Tạm dùng T, TL, TT làm ký hiệu trực. Admin có thể cấu hình tại Admin → 🏷️ Danh mục.');
 }
 
 // Tính biến động nghỉ bù (+ hưởng / - dùng) của 1 ký hiệu (đồng bộ 100% với worker/src/du.js)
@@ -7169,7 +7197,7 @@ btnSaveBottom?.addEventListener('click', async () => {
     }
     if (!canCC && canGB) {
         const gbOver = gbOverCS();
-        if (gbOver) { gbSay('❌ ' + gbOver, 'msg-error'); alert('❌ Báo cáo giao ban có lỗi:\n\n' + gbOver); return setMsg(saveMessage, '❌ Chưa gửi: ' + gbOver, 'msg-error'); }
+        if (gbOver) { gbSay('❌ ' + gbOver, 'msg-error'); showToast('❌ Báo cáo giao ban có lỗi:\n\n' + gbOver); return setMsg(saveMessage, '❌ Chưa gửi: ' + gbOver, 'msg-error'); }
         btnSaveBottom.disabled = true; btnSaveBottom.textContent = '⏳ Đang gửi...'; setMsg(saveMessage, '⏳ Đang gửi báo cáo giao ban...', 'msg-loading');
         try {
             const gbRes = await gbPush(ngayInput.value);
@@ -7194,7 +7222,7 @@ btnSaveBottom?.addEventListener('click', async () => {
     if (!entries.filter(e => e.kyhieu).length) return setMsg(saveMessage, '⚠️ Chưa chấm ai.', 'msg-error');
     if (canGB) {
         const gbOver = gbOverCS();
-        if (gbOver) { gbSay('❌ ' + gbOver, 'msg-error'); alert('❌ Báo cáo giao ban có lỗi:\n\n' + gbOver + '\n\nHãy sửa lại rồi gửi báo công.'); return setMsg(saveMessage, '❌ Chưa gửi: ' + gbOver, 'msg-error'); }
+        if (gbOver) { gbSay('❌ ' + gbOver, 'msg-error'); showToast('❌ Báo cáo giao ban có lỗi:\n\n' + gbOver + '\n\nHãy sửa lại rồi gửi báo công.'); return setMsg(saveMessage, '❌ Chưa gửi: ' + gbOver, 'msg-error'); }
     }
 
     // Cảnh báo quá số người trực trong 1 tua (BS/ĐD/HL theo Xếp lịch) & trực 2 tua liên tiếp trước khi gửi
@@ -7279,7 +7307,7 @@ btnSaveBottom?.addEventListener('click', async () => {
                 const detailLine = eMax > 0
                     ? `Lượt chung cả khoa: ${sUsed}/${sMax} · Lượt cấp thêm riêng: ${eUsed}/${eMax} (Tổng ${res.luotSua}/${res.toiDa}).`
                     : `Lượt sửa chung cả khoa ngày ${dTxt}: ${sUsed}/${sMax}.`;
-                alert(`⚠️ ${detailLine}\n` + (con > 0 ? `Còn ${con} lượt${eMax > 0 ? ` (chung: ${conShared}, riêng: ${conExtra})` : ''}. Hãy kiểm tra kỹ trước khi gửi lần sau.` : `ĐÃ HẾT LƯỢT — muốn sửa thêm phải liên hệ Admin.`));
+                showToast(`⚠️ ${detailLine}\n` + (con > 0 ? `Còn ${con} lượt${eMax > 0 ? ` (chung: ${conShared}, riêng: ${conExtra})` : ''}. Hãy kiểm tra kỹ trước khi gửi lần sau.` : `ĐÃ HẾT LƯỢT — muốn sửa thêm phải liên hệ Admin.`));
             }
             gbPromise.then(gbRes => {
                 if (gbRes && gbRes.skipped) { setMsg(saveMessage, '✅ ' + cleanResMsg + dtTxt, 'msg-success'); return; }
@@ -7457,15 +7485,16 @@ document.getElementById('btnPgPrevDay')?.addEventListener('click', () => { let d
 document.getElementById('btnPgNextDay')?.addEventListener('click', () => { let d = parseNgay(document.getElementById('phanGiuongNgayDate').value || todayStr()); d.setDate(d.getDate() + 1); document.getElementById('phanGiuongNgayDate').value = formatNgayInput(d); loadPhanGiuongNgay(false); });
 document.getElementById('btnPgToday')?.addEventListener('click', () => { const td = todayStr(); const inp = document.getElementById('phanGiuongNgayDate'); if (inp) inp.value = td; loadPhanGiuongNgay(false); });
 document.getElementById('btnLoadPhanGiuongNgay')?.addEventListener('click', () => loadPhanGiuongNgay(false));
+document.getElementById('btnInheritPrevBeds')?.addEventListener('click', () => loadPhanGiuongNgay(false, null, true));
 document.getElementById('btnForceAutoChia')?.addEventListener('click', () => loadPhanGiuongNgay(true));
 
-async function loadPhanGiuongNgay(isForceAuto, liveEntries) {
+async function loadPhanGiuongNgay(isForceAuto, liveEntries, isInheritPrev) {
     const ngay = document.getElementById('phanGiuongNgayDate').value; if (!ngay) return;
     document.getElementById('phanGiuongNgayContent').innerHTML = '<div style="text-align: center; color: var(--primary); padding: 30px;">⏳ Hệ thống đang tính toán chia giường...</div>';
     document.getElementById('btnPhanGiuongNgaySave').disabled = true;
     document.getElementById('btnSendZalo').style.display = 'none';
     
-    let fetchParams = { ngay: ngay, force_auto: isForceAuto ? 'true' : 'false' };
+    let fetchParams = { ngay: ngay, force_auto: isForceAuto ? 'true' : 'false', inherit_prev: isInheritPrev ? 'true' : 'false' };
     if (liveEntries) fetchParams.entries = JSON.stringify(liveEntries);
     
     const res = await apiFetch('GET', 'get_phan_giuong_ngay', fetchParams);
@@ -7497,7 +7526,12 @@ async function loadPhanGiuongNgay(isForceAuto, liveEntries) {
                  </div>`;
         
         if (liveEntries) html += `<div style="background:#fef3c7; color:#b45309; padding:6px 10px; border-radius:6px; font-size:0.75rem; margin-bottom:10px; border:1px solid #fde68a;">👀 Đây là bản xem trước dựa trên chấm công hiện tại của bạn. (Chưa được lưu).</div>`;
-        else if (isForceAuto) html += `<div style="background:#fffbeb; color:#b45309; padding:6px 10px; border-radius:6px; font-size:0.75rem; margin-bottom:10px; border:1px solid #fde68a;">ℹ️ Dữ liệu đã được <b>Tự động chia lại từ đầu</b>. Bấm lưu để chốt.</div>`;
+        else if (isForceAuto) html += `<div style="background:#fffbeb; color:#b45309; padding:6px 10px; border-radius:6px; font-size:0.75rem; margin-bottom:10px; border:1px solid #fde68a;">ℹ️ Dữ liệu đã được <b>Tự động chia lại từ đầu</b> theo Mẫu tháng. Bấm lưu để chốt.</div>`;
+        else if (res.inheritInfo && res.inheritInfo.prevNgay) {
+            const inf = res.inheritInfo;
+            const prevTxt = inf.prevNgay.split('-').reverse().join('/');
+            html += `<div style="background:#eff6ff; color:#1e40af; padding:6px 10px; border-radius:6px; font-size:0.75rem; margin-bottom:10px; border:1px solid #93c5fd;">📋 <b>Kế thừa bố trí giường từ ngày ${esc(prevTxt)}</b> (giữ nguyên <b>${inf.keptStaff}</b> người${inf.newStaff ? ` · vào mới <b>${inf.newStaff}</b>` : ''}${inf.leftStaff ? ` · nghỉ/đổi ca <b>${inf.leftStaff}</b>` : ''}${inf.adjustedBeds ? ` · tự cân chỉnh <b>${inf.adjustedBeds}</b> lượt giường` : ' · không cần đổi giường nào'}). Bấm <b>Lưu cấu hình</b> để chốt hoặc <b>Chia Lại</b> nếu muốn chia lại từ đầu.</div>`;
+        }
         else if (res.isSaved) html += `<div style="background:#f0fdf4; color:#166534; padding:6px 10px; border-radius:6px; font-size:0.75rem; margin-bottom:10px; border:1px solid #bbf7d0;">✅ Bảng giường này <b>đã được tự động chốt và lưu lại</b>. Bạn có thể thay đổi tùy ý.</div>`;
         else html += `<div style="background:#fffbeb; color:#b45309; padding:6px 10px; border-radius:6px; font-size:0.75rem; margin-bottom:10px; border:1px solid #fde68a;">ℹ️ Dữ liệu đã được <b>Tự động chia đều</b>. Bấm lưu để chốt.</div>`;
         
@@ -7574,8 +7608,8 @@ document.getElementById('btnPhanGiuongNgaySave')?.addEventListener('click', asyn
     try {
         const res = await apiFetch('POST', 'save_phan_giuong_ngay', { ngay: document.getElementById('phanGiuongNgayDate').value, data: JSON.stringify(dataToSave), user: loggedUser, token: loggedToken }); 
         btnSave.textContent = res.success ? '✅ Đã lưu' : '❌ Lỗi lưu'; btnSave.style.background = res.success ? '#16a34a' : '#dc2626';
-        alert(res.message);
-    } catch(err) { alert('Lỗi: ' + err.message); } finally { btnSave.disabled = false; setTimeout(() => { btnSave.textContent = '💾 Lưu cấu hình'; btnSave.style.background = ''; }, 1500); }
+        showToast(res.message, res.success ? 'ok' : 'err');
+    } catch(err) { showToast('Lỗi: ' + err.message); } finally { btnSave.disabled = false; setTimeout(() => { btnSave.textContent = '💾 Lưu cấu hình'; btnSave.style.background = ''; }, 1500); }
 });
 
 // ZALO CHỤP HÌNH GỬI ĐIỆN THOẠI
@@ -7657,7 +7691,7 @@ document.getElementById('btnSendZalo')?.addEventListener('click', async () => {
                 }
             }
         }, 'image/png');
-    } catch(err) { alert('Lỗi chụp ảnh: ' + err.message); } 
+    } catch(err) { showToast('Lỗi chụp ảnh: ' + err.message); } 
     finally {
         printHeader.remove();
         headerUI.style.display = origHeaderDisplay;
@@ -7741,8 +7775,8 @@ document.getElementById('btnPhanGiuongThangSave')?.addEventListener('click', asy
     try {
         const res = await apiFetch('POST', 'save_phan_giuong', { thang: document.getElementById('phanGiuongThangThang').value, data: JSON.stringify(dataToSave), user: loggedUser, token: loggedToken });
         btnSave.textContent = res.success ? '✅ Đã lưu' : '❌ Lỗi lưu'; btnSave.style.background = res.success ? '#16a34a' : '#dc2626';
-        alert(res.message);
-    } catch(err) { alert('Lỗi: ' + err.message); } finally { btnSave.disabled = false; setTimeout(() => { btnSave.textContent = '💾 Lưu mẫu'; btnSave.style.background = ''; }, 1500); }
+        showToast(res.message, res.success ? 'ok' : 'err');
+    } catch(err) { showToast('Lỗi: ' + err.message); } finally { btnSave.disabled = false; setTimeout(() => { btnSave.textContent = '💾 Lưu mẫu'; btnSave.style.background = ''; }, 1500); }
 });
 
 // ================= CÁC MODAL TIỆN ÍCH KHÁC =================
@@ -8404,7 +8438,7 @@ async function chupLichGuiZalo(btn, box, width, fileName) {
         const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
         if (!blob) throw new Error('Không tạo được ảnh.');
         xemAnhZalo(blob, fileName);
-    } catch (err) { alert('Lỗi chụp ảnh: ' + err.message); }
+    } catch (err) { showToast('Lỗi chụp ảnh: ' + err.message); }
     finally { box.remove(); btn.disabled = false; btn.innerHTML = oldText; }
 }
 // Xem trước ảnh rồi mới gửi: trình duyệt điện thoại chỉ cho chia sẻ ngay sau một lần bấm
@@ -9479,7 +9513,7 @@ document.getElementById('btnPrintMonth')?.addEventListener('click', async functi
         };
         window.addEventListener('afterprint', cleanup);
         setTimeout(() => window.print(), 100);
-    } catch (e) { alert('Lỗi in bảng chấm công: ' + e.message); }
+    } catch (e) { showToast('Lỗi in bảng chấm công: ' + e.message); }
     finally { btn.disabled = false; btn.textContent = '🖨️ In bảng'; }
 });
 
@@ -9510,7 +9544,7 @@ document.getElementById('btnExportMonthConfirm')?.addEventListener('click', asyn
         const wb = XLSX.utils.book_new();
         monthsData.forEach(m => XLSX.utils.book_append_sheet(wb, buildChamCongSheet(m.year, m.month, m.daysInMonth, m.employees), `Tháng ${m.month}-${m.year}`));
         XLSX.writeFile(wb, `TongHop_ChamCong_${from}_den_${to}.xlsx`); document.getElementById('exportMonthModal').style.display = 'none';
-    } catch(e) { alert("Lỗi xuất Excel: " + e.message); }
+    } catch(e) { showToast("Lỗi xuất Excel: " + e.message); }
     finally { this.disabled = false; this.textContent = '⬇️ Tải Excel'; }
 });
 
@@ -9538,7 +9572,7 @@ async function doLockMonth(lock) {
     if (!confirm(lock ? `Chốt tháng ${mm}/${yy}?\n\nSau khi chốt KHÔNG AI (kể cả Admin) sửa được công tháng này, cho đến khi Admin mở khóa.` : `Mở khóa tháng ${mm}/${yy} để cho sửa công lại?`)) return;
     document.getElementById('btnLockMonth').disabled = document.getElementById('btnUnlockMonth').disabled = true;
     const res = await apiFetch('POST', 'lock_month', { thang, lock: lock ? '1' : '0', user: loggedUser, token: loggedToken });
-    alert(res.message || (res.success ? 'Xong.' : 'Không thực hiện được.'));
+    showToast(res.message || (res.success ? 'Xong.' : 'Không thực hiện được.'), res.success ? 'ok' : 'err');
     Object.keys(monthTrucCache).forEach(k => delete monthTrucCache[k]);
     Object.keys(bcMonthCache).forEach(k => delete bcMonthCache[k]);
     await refreshMonthLockUi();
@@ -10535,7 +10569,7 @@ document.getElementById('btnPrintTruc')?.addEventListener('click', async functio
         };
         window.addEventListener('afterprint', cleanup);
         setTimeout(() => window.print(), 100);
-    } catch (e) { alert('Lỗi in bảng chấm trực: ' + e.message); }
+    } catch (e) { showToast('Lỗi in bảng chấm trực: ' + e.message); }
     finally { btn.disabled = false; btn.textContent = '🖨️ In bảng'; }
 });
 
@@ -10574,7 +10608,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             }
         }
         if(!hasData) showToast("ℹ️ Không có dữ liệu trực.", "warn", 2800); else { XLSX.writeFile(wb, `TongHop_Truc_${from}_den_${to}.xlsx`); document.getElementById('exportTrucModal').style.display = 'none'; }
-    } catch(e) { alert("Lỗi xuất Excel: " + e.message); }
+    } catch(e) { showToast("Lỗi xuất Excel: " + e.message); }
     finally { this.disabled = false; this.textContent = '⬇️ Tải Excel'; }
 });
 
@@ -12119,7 +12153,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             openXepLichModal(perm.defaultNhom || undefined);
         } else {
             syncBtn(true);
-            alert('Tài khoản "' + loggedUser + '" hiện chưa có quyền xếp lịch trực.');
+            showToast('Tài khoản "' + loggedUser + '" hiện chưa có quyền xếp lịch trực.');
         }
     });
     $('xlClose')?.addEventListener('click', () => { if (xl.dirty) { if (!confirm('Lịch chưa lưu, đóng và bỏ thay đổi?')) return; xlClearLocalDraft(); } xl.dirty = false; xl.lastBrushNhom = ''; if ($('xlChotBox')) $('xlChotBox').style.display = 'none'; $('xepLichModal').style.display = 'none'; });
@@ -12491,6 +12525,217 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         }
     }
     $('xlAutoPrevBtn')?.addEventListener('click', autoFillWeekFromPrevious);
+
+    async function autoFillRemainingWeeksInMonth() {
+        if (!xl.canEdit || xl.busy) return;
+        const sg = segs();
+        if (!sg.length) return;
+        const y = +xl.thang.slice(0, 4), m = +xl.thang.slice(5, 7);
+
+        // Xác định các tuần còn trống trong tháng hiện tại (chỉ xét các ngày thuộc tháng hiện tại & chưa chốt khóa)
+        const emptyWeeks = [];
+        sg.forEach((seg, sIdx) => {
+            const unlockedDays = [];
+            let hasShift = false;
+            for (let d = seg[0]; d <= seg[1]; d++) {
+                if (isLocked(d)) continue;
+                unlockedDays.push(d);
+                for (const s of xl.staff) {
+                    const c = String((xl.grid[s.ten] && xl.grid[s.ten][d]) || '').trim();
+                    if (c === '24' || c === 'N' || c === 'D') { hasShift = true; break; }
+                }
+            }
+            if (unlockedDays.length && !hasShift) {
+                emptyWeeks.push({ sIdx, seg, days: unlockedDays });
+            }
+        });
+
+        if (!emptyWeeks.length) {
+            showToast('ℹ️ Tất cả các tuần chưa chốt trong tháng này đều đã có ca trực.', 'info', 3400);
+            say('ℹ️ Không còn tuần trống nào trong tháng ' + p2(m) + '/' + y + ' để tự xếp.');
+            return;
+        }
+
+        const btn = $('xlAutoMonthBtn');
+        if (btn) btn.disabled = true;
+        say('⏳ Đang chuẩn bị dữ liệu để tự xếp các tuần trống trong tháng…');
+        try {
+            const effNhom = xlEffNhom();
+            const prevDt = new Date(y, m - 2, 1);
+            const prevThang = prevDt.getFullYear() + '-' + p2(prevDt.getMonth() + 1);
+            let prevMonthGrid = {};
+            const cachedPrev = xlAdjEntry(prevThang);
+            if (cachedPrev) {
+                prevMonthGrid = cachedPrev.grid || {};
+            } else {
+                const pr = await apiFetch('POST', 'xl_get', { thang: prevThang, nhom: effNhom, user: loggedUser || '', token: loggedToken || '' }).catch(() => null);
+                if (pr && pr.success) {
+                    Object.keys(pr.grid || {}).forEach(t => { prevMonthGrid[t] = Object.assign({}, pr.grid[t]); });
+                }
+            }
+
+            const getCellInPrev = (ten, dNum) => {
+                if (prevMonthGrid[ten] && prevMonthGrid[ten][dNum]) return String(prevMonthGrid[ten][dNum]).trim();
+                const nk = trucNorm(ten);
+                const k = Object.keys(prevMonthGrid).find(x => trucNorm(x) === nk);
+                return k && prevMonthGrid[k] ? String(prevMonthGrid[k][dNum] || '').trim() : '';
+            };
+
+            const getAssignedAt = (iso, ten) => {
+                const th = iso.slice(0, 7), dNum = +iso.slice(8, 10);
+                if (th === xl.thang) return String((xl.grid[ten] && xl.grid[ten][dNum]) || '').trim();
+                if (th === prevThang) return getCellInPrev(ten, dNum);
+                const ad = xlAdjEntry(th);
+                if (ad && ad.grid) return String((ad.grid[ten] && ad.grid[ten][dNum]) || '').trim();
+                return '';
+            };
+
+            const wkLabels = emptyWeeks.map(w => `Tuần ${w.sIdx + 1} (${p2(w.days[0])}–${p2(w.days[w.days.length - 1])}/${p2(m)})`);
+            if (!confirm(`📅 Tự xếp tiếp ${emptyWeeks.length} tuần trống còn lại của tháng ${p2(m)}/${y}?\n• Phạm vi: ${wkLabels.join(', ')}.\n• Giữ nguyên các tuần đã có lịch, ngày đã chốt, ô phép P & lịch dài ngày.\n• Cân bằng đều tổng ca và số ca T7/CN/Lễ cả tháng, tự giãn cách ngày nghỉ & tuyệt đối tránh trực sát ngày liên tiếp.\n• Có thể bấm ↶ Hoàn tác (Ctrl+Z) ngay trong 1 bước nếu cần.`)) {
+                return;
+            }
+
+            pushHist();
+
+            const mainPool = xl.staff.filter(s => !s.hl);
+            const hlPool = xl.staff.filter(s => s.hl);
+            const soLim = Math.max(1, Math.min(6, xl.so || (xl.nhom === 'DD' ? 2 : 1)));
+            const defaultMode = (xl.brush === '12' || xl.brush === '24') ? xl.brush : defaultBrushFor(xl.nhom);
+
+            // Tạo tải hiện có trong tháng + ngày trực gần nhất (tính cả 4 ngày cuối tháng trước)
+            const prevDaysInMonth = new Date(y, m - 1, 0).getDate();
+            const loadMap = {};
+            xl.staff.forEach(s => {
+                const st = empStatsOf(s.ten);
+                let lastIdx = -99;
+                for (let pd = Math.max(1, prevDaysInMonth - 4); pd <= prevDaysInMonth; pd++) {
+                    const c = getCellInPrev(s.ten, pd);
+                    if (c === '24' || c === 'N' || c === 'D') lastIdx = pd - prevDaysInMonth;
+                }
+                for (let d = 1; d <= xl.days; d++) {
+                    const c = String((xl.grid[s.ten] && xl.grid[s.ten][d]) || '').trim();
+                    if (c === '24' || c === 'N' || c === 'D') lastIdx = d;
+                }
+                loadMap[s.ten] = { total: st.totalEquiv || 0, we: st.weLe || 0, lastDay: lastIdx };
+            });
+
+            // Đọc mẫu cấu trúc ca (24 / N / D / HL) theo thứ trong tuần từ đúng thứ của tuần trước (hoặc cấu trúc mặc định theo xl.so & 12h/24h)
+            const getTemplateForIso = (targetIso) => {
+                const refIso = addDaysIso(targetIso, -7);
+                const mainSlots = [], hlSlots = [];
+                xl.staff.forEach(s => {
+                    const ca = getAssignedAt(refIso, s.ten);
+                    if (ca === '24' || ca === 'N' || ca === 'D') {
+                        if (s.hl) hlSlots.push({ prefTen: s.ten, ca: '24' });
+                        else mainSlots.push({ prefTen: s.ten, ca });
+                    }
+                });
+                if (mainSlots.length || hlSlots.length) return { mainSlots, hlSlots };
+                const defMain = [];
+                for (let i = 0; i < soLim; i++) {
+                    if (defaultMode === '24') defMain.push({ prefTen: '', ca: '24' });
+                    else { defMain.push({ prefTen: '', ca: 'N' }); defMain.push({ prefTen: '', ca: 'D' }); }
+                }
+                const defHl = hlPool.length ? [{ prefTen: '', ca: '24' }] : [];
+                return { mainSlots: defMain, hlSlots: defHl };
+            };
+
+            const isEligibleOnDay = (s, dNum, iso, wantCa) => {
+                if (!s) return false;
+                if (s.ckDays && s.ckDays[dNum]) return false;
+                if (dnAt(s.ten, dNum)) return false;
+                if (String((xl.grid[s.ten] && xl.grid[s.ten][dNum]) || '').trim()) return false;
+                const prevCa = getAssignedAt(addDaysIso(iso, -1), s.ten);
+                if (prevCa === '24') return false;
+                if (prevCa === 'D' && (wantCa === '24' || wantCa === 'N')) return false;
+                if (prevCa === 'N' && wantCa === '24') return false;
+                const nextCa = getAssignedAt(addDaysIso(iso, 1), s.ten);
+                if (wantCa === '24' && (nextCa === '24' || nextCa === 'N' || nextCa === 'D')) return false;
+                if (wantCa === 'D' && (nextCa === '24' || nextCa === 'N')) return false;
+                return true;
+            };
+
+            const pickBalancedStaff = (pool, dNum, iso, wantCa, prefTen, isWeOrLe) => {
+                const nonHc = pool.filter(s => !s.ddhc && isEligibleOnDay(s, dNum, iso, wantCa));
+                const cands = nonHc.length ? nonHc : pool.filter(s => isEligibleOnDay(s, dNum, iso, wantCa));
+                if (!cands.length) return null;
+                cands.sort((a, b) => {
+                    const la = loadMap[a.ten] || { total: 0, we: 0, lastDay: -99 };
+                    const lb = loadMap[b.ten] || { total: 0, we: 0, lastDay: -99 };
+                    if (isWeOrLe && la.we !== lb.we) return la.we - lb.we;
+                    if (la.total !== lb.total) return la.total - lb.total;
+                    const gapA = dNum - la.lastDay;
+                    const gapB = dNum - lb.lastDay;
+                    if (gapA !== gapB) return gapB - gapA;
+                    if (prefTen) {
+                        if (a.ten === prefTen && b.ten !== prefTen) return -1;
+                        if (b.ten === prefTen && a.ten !== prefTen) return 1;
+                    }
+                    return a.ten.localeCompare(b.ten, 'vi');
+                });
+                return cands[0];
+            };
+
+            let filledShifts = 0, skippedSlots = 0;
+            emptyWeeks.forEach(w => {
+                w.days.forEach(dNum => {
+                    const iso = xlIso(dNum);
+                    const dk = xlDayKind(iso);
+                    const isWeOrLe = dk === 'we' || dk === 'le';
+                    const tpl = getTemplateForIso(iso);
+
+                    let usedN = 0, usedD = 0;
+                    const daySlots = tpl.mainSlots.slice().sort((a, b) => (a.ca === '24' ? 0 : 1) - (b.ca === '24' ? 0 : 1));
+                    daySlots.forEach(slot => {
+                        const needN = slot.ca === '24' || slot.ca === 'N';
+                        const needD = slot.ca === '24' || slot.ca === 'D';
+                        if ((needN && usedN >= soLim) || (needD && usedD >= soLim)) return;
+                        const chosen = pickBalancedStaff(mainPool, dNum, iso, slot.ca, slot.prefTen, isWeOrLe);
+                        if (chosen) {
+                            xl.grid[chosen.ten] = xl.grid[chosen.ten] || {};
+                            xl.grid[chosen.ten][dNum] = slot.ca;
+                            const weight = slot.ca === '24' ? 1 : 0.5;
+                            loadMap[chosen.ten].total = Math.round((loadMap[chosen.ten].total + weight) * 10) / 10;
+                            if (isWeOrLe) loadMap[chosen.ten].we = Math.round((loadMap[chosen.ten].we + weight) * 10) / 10;
+                            loadMap[chosen.ten].lastDay = dNum;
+                            if (needN) usedN++;
+                            if (needD) usedD++;
+                            filledShifts++;
+                        } else {
+                            skippedSlots++;
+                        }
+                    });
+
+                    if (hlPool.length && tpl.hlSlots.length) {
+                        const chosenHl = pickBalancedStaff(hlPool, dNum, iso, '24', tpl.hlSlots[0].prefTen, isWeOrLe);
+                        if (chosenHl) {
+                            xl.grid[chosenHl.ten] = xl.grid[chosenHl.ten] || {};
+                            xl.grid[chosenHl.ten][dNum] = '24';
+                            loadMap[chosenHl.ten].total = Math.round((loadMap[chosenHl.ten].total + 1) * 10) / 10;
+                            if (isWeOrLe) loadMap[chosenHl.ten].we = Math.round((loadMap[chosenHl.ten].we + 1) * 10) / 10;
+                            loadMap[chosenHl.ten].lastDay = dNum;
+                            filledShifts++;
+                        } else {
+                            skippedSlots++;
+                        }
+                    }
+                });
+            });
+
+            xl.mainDirty = true;
+            xl.dirty = true;
+            updBtns();
+            render();
+            const msg = `✅ Đã tự xếp ${filledShifts} ca cho ${emptyWeeks.length} tuần trống còn lại trong tháng ${p2(m)}/${y}`
+                + (skippedSlots ? ` (${skippedSlots} ca chưa đủ người hợp lệ)` : '')
+                + '. Bấm ↶ Hoàn tác nếu cần.';
+            say(msg);
+            showToast(msg, 'ok', 4200);
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+    $('xlAutoMonthBtn')?.addEventListener('click', autoFillRemainingWeeksInMonth);
     $('xlUndo')?.addEventListener('click', undo);
     $('xlRedo')?.addEventListener('click', redo);
     $('xlClear')?.addEventListener('click', clearAll);
@@ -12821,7 +13066,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     const DN_LOCK_MSG = '🔒 Phép này đã được duyệt — chỉ Admin hoặc người có quyền Duyệt phép mới sửa / xóa được.';
     function dnLoadToForm(rec) {
         if (!rec || !xl.canEdit) return;
-        if (dnLocked(rec)) { alert(DN_LOCK_MSG); return; }
+        if (dnLocked(rec)) { showToast(DN_LOCK_MSG, 'warn', 4200); return; }
         dnOv = {}; dnCalOpen = null;
         $('xlDnEditId').value = rec.id;
         if (![...$('xlDnTen').options].some(o => o.value === rec.ten)) {
@@ -12934,7 +13179,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const rec = xl.daiNgay.find(x => x.id === btn.dataset.id); if (!rec) return;
         if (btn.classList.contains('edit')) { dnLoadToForm(rec); return; }
         if (btn.classList.contains('del')) {
-            if (dnLocked(rec)) { alert(DN_LOCK_MSG); return; }
+            if (dnLocked(rec)) { showToast(DN_LOCK_MSG, 'warn', 4200); return; }
             if (!confirm(`Xóa lịch ${rec.ma} của ${rec.ten} (${xlDmy(rec.tu)} → ${xlDmy(rec.den)})?`)) return;
             btn.disabled = true; btn.textContent = '⏳';
             const r = await apiFetch('POST', 'xl_dn_del', { id: rec.id, nhom: xl.nhom, user: loggedUser || '', token: loggedToken || '' });
@@ -13274,7 +13519,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         return '';
     }
     async function gpOpen() {
-        if (!isLoggedIn()) { alert('Vui lòng đăng nhập để lập giấy phép nghỉ.'); return; }
+        if (!isLoggedIn()) { showToast('Vui lòng đăng nhập để lập giấy phép nghỉ.'); return; }
         const sel = $('gpTen'), msg = $('gpMsg');
         msg.style.color = '#64748b'; msg.textContent = '⏳ Đang tải danh sách nhân viên…';
         $('gpModal').style.display = 'flex';
@@ -13759,7 +14004,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
                     openXepLichModal(perm.defaultNhom || undefined);
                     return;
                 } else {
-                    alert('Tài khoản "' + loggedUser + '" hiện chưa có quyền xếp lịch trực.');
+                    showToast('Tài khoản "' + loggedUser + '" hiện chưa có quyền xếp lịch trực.');
                 }
             }
         }
@@ -14619,7 +14864,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
             if (cfg.dxNgay && x.neuNgay > cfg.dxNgay) loi.push(`đợt này ${x.neuNgay} ngày (tối đa ${cfg.dxNgay} ngày/lần)`);
         }
         if ((parts.includes('P') || parts.includes('DX')) && x.tong) { const cl = x.conHienTai !== undefined ? x.conHienTai : x.con; if (cl <= 0) loi.push(`đã hết phép được dùng đến tháng ${x.thangCT || ''} (còn ${so(cl)}; phép mới ${so(x.tichLuy ?? x.tong)} = tổng/12×${x.thangCT || 12} tháng + phép dồn còn hiệu lực)`); }
-        if (loi.length) alert('⚠️ ' + s.dataset.ten + ': ' + loi.join('; '));
+        if (loi.length) showToast('⚠️ ' + s.dataset.ten + ': ' + loi.join('; '));
     });
     async function load(nam) {
         $('phMsg').textContent = '⏳ Đang tải…'; $('phBody').innerHTML = ''; $('phSave').disabled = true;
@@ -16002,7 +16247,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   function openPrintRepairMinutes(recs) {
     if (!window.ndOpenPrint) return;
     const list = (Array.isArray(recs) ? recs : [recs]).filter(Boolean);
-    if (!list.length) { alert('Chưa chọn phiếu sửa chữa nào để in biên bản.'); return; }
+    if (!list.length) { showToast('Chưa chọn phiếu sửa chữa nào để in biên bản.'); return; }
     const cfg = (() => { try { return JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}'); } catch (e) { return {}; } })();
     const unitName = cfg.orgUnit || 'Khoa Cấp cứu – HSTC – CĐ';
     const allDone = list.every((r) => r.trang_thai === 'Đã sửa xong');
@@ -16910,7 +17155,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 
   // ---- Xuất Excel ----
   function downloadSampleExcel() {
-    if (typeof XLSX === 'undefined') { alert('Thư viện Excel chưa tải xong.'); return; }
+    if (typeof XLSX === 'undefined') { showToast('Thư viện Excel chưa tải xong.'); return; }
     const cf = state.customFields || [];
     const headers = ['Mã máy', 'Tên thiết bị', 'Model', 'Serial', 'Vị trí', 'Tình trạng', 'Chu kỳ (ngày)', 'Lịch vệ sinh', 'Ngày VS cuối', 'Người quản lý', 'Ghi chú'].concat(cf.map((f) => f.label));
     const sampleExtra = (rowMap) => cf.map((f) => (f.key in rowMap ? rowMap[f.key] : ''));
@@ -16923,7 +17168,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'DanhSachMay'); XLSX.writeFile(wb, 'Mau_Danh_Sach_May_Moc.xlsx');
   }
   function exportDevsExcel() {
-    if (typeof XLSX === 'undefined') { alert('Thư viện Excel chưa tải xong.'); return; }
+    if (typeof XLSX === 'undefined') { showToast('Thư viện Excel chưa tải xong.'); return; }
     const cf = state.customFields || [];
     const list = getFilteredList().slice().sort((a, b) => (a.nguoi_phu_trach || 'zzz').localeCompare(b.nguoi_phu_trach || 'zzz', 'vi') || a.ten.localeCompare(b.ten, 'vi'));
     const headers = ['STT', 'Người quản lý', 'Mã máy', 'Tên thiết bị', 'Model', 'Serial', 'Vị trí', 'Tình trạng', 'Chu kỳ (ngày)', 'Lịch vệ sinh', 'Ngày VS cuối', 'Hạn VS kế tiếp', 'Ghi chú'].concat(cf.map((f) => f.label));
@@ -16933,7 +17178,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'MayMoc'); XLSX.writeFile(wb, `DanhSachMayMoc_${todayStr()}.xlsx`);
   }
   function exportRepairsExcel() {
-    if (typeof XLSX === 'undefined') { alert('Thư viện Excel chưa tải xong.'); return; }
+    if (typeof XLSX === 'undefined') { showToast('Thư viện Excel chưa tải xong.'); return; }
     const list = getFilteredRepairs();
     const headers = ['STT', 'Ngày báo', 'Mã máy', 'Tên thiết bị', 'Người quản lý', 'Người báo', 'Mức độ', 'Mô tả lỗi', 'Trạng thái', 'Đơn vị sửa', 'Ngày gửi', 'Ngày xong', 'Nội dung sửa / Linh kiện', 'Chi phí (VNĐ)', 'Người nghiệm thu', 'Ghi chú'];
     const rows = list.map((r, i) => [i + 1, dmy(r.ngay_bao), r.ma, r.ten, r.nguoi_quan_ly, r.nguoi_bao, r.muc_do, r.mo_ta_loi, r.trang_thai, r.don_vi_sua, dmy(r.ngay_gui), dmy(r.ngay_xong), r.noi_dung_sua, Number(r.chi_phi) || 0, r.nguoi_nghiem_thu, r.ghi_chu]);
@@ -16943,7 +17188,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'SuaChuaMay'); XLSX.writeFile(wb, `QuanLySuaChuaMay_${todayStr()}.xlsx`);
   }
   function exportTransfersExcel() {
-    if (typeof XLSX === 'undefined') { alert('Thư viện Excel chưa tải xong.'); return; }
+    if (typeof XLSX === 'undefined') { showToast('Thư viện Excel chưa tải xong.'); return; }
     const list = getFilteredTransfers();
     const headers = ['STT', 'Số phiếu', 'Ngày chuyển', 'Hình thức', 'Khoa nhận', 'Trạng thái', 'Danh sách thiết bị', 'Người giao', 'Người nhận', 'Người ký giao', 'Người ký nhận', 'Lãnh đạo duyệt', 'Dự kiến trả', 'Ngày thu hồi', 'Lý do', 'Ghi chú'];
     const rows = list.map((t, i) => [
@@ -16957,7 +17202,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'DieuChuyenMay'); XLSX.writeFile(wb, `DieuChuyenThietBi_${todayStr()}.xlsx`);
   }
   function exportLogsExcel() {
-    if (typeof XLSX === 'undefined') { alert('Thư viện Excel chưa tải xong.'); return; }
+    if (typeof XLSX === 'undefined') { showToast('Thư viện Excel chưa tải xong.'); return; }
     const list = getFilteredLogs();
     const headers = ['STT', 'Ngày', 'Mã máy', 'Tên thiết bị', 'Người quản lý', 'Loại công việc', 'Kết quả', 'Người thực hiện', 'Ghi chú', 'Ghi lúc'];
     const rows = list.map((r, i) => [i + 1, dmy(r.ngay), r.ma, r.ten, r.nguoi_quan_ly || '', r.loai, r.ket_qua, r.nguoi_thuc_hien, r.ghi_chu, r.tao_luc]);
@@ -17897,7 +18142,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   }
 
   function exportPerPersonExcel(groups, opts) {
-    if (typeof XLSX === 'undefined') return alert('Thư viện Excel (XLSX) chưa sẵn sàng. Vui lòng kiểm tra kết nối mạng.');
+    if (typeof XLSX === 'undefined') return showToast('Thư viện Excel (XLSX) chưa sẵn sàng. Vui lòng kiểm tra kết nối mạng.');
     const o = opts || {};
     const wb = XLSX.utils.book_new();
     // Sheet 1: Tổng hợp
@@ -18015,7 +18260,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   // Nút in A4 + QR theo từng người ngay từ Tab 1 (dữ liệu hiện tại đang lưu trên D1)
   $('eqBtnPrintByMgr')?.addEventListener('click', () => {
     const groups = buildGroupsFromCurrentList();
-    if (!groups.length) return alert('Chưa có thiết bị nào trong danh sách để in.');
+    if (!groups.length) return showToast('Chưa có thiết bị nào trong danh sách để in.');
     const last = getLastAutoAssign();
     const subTitle = (last && last.shiftLabel)
       ? `Phân công hiện hành (${last.shiftLabel} · cập nhật ${last.at || ''})`
@@ -18357,7 +18602,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   $('eqBtnPrint')?.addEventListener('click', function () {
     if (!window.ndOpenPrint) return;
     if (state.tab === 'list') {
-      const list = getFilteredList(); if (!list.length) { alert('Chưa có thiết bị nào để in.'); return; }
+      const list = getFilteredList(); if (!list.length) { showToast('Chưa có thiết bị nào để in.'); return; }
       const cf = state.customFields || [], shownCf = cf.filter((f) => f.show), useCf = shownCf.length ? shownCf : cf.slice(0, 4);
       const selMgrOpt = $('eqFilterMgr').selectedOptions[0];
       const mgrSub = $('eqFilterMgr').value ? ` · ${selMgrOpt.textContent.replace(/^[^\s]+\s/, '')}` : '';
@@ -18386,14 +18631,14 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         const recs = checkedIds.map((id) => (state.repairs || []).find((x) => x.id === id)).filter(Boolean);
         openPrintRepairMinutes(recs); return;
       }
-      const list = getFilteredRepairs(); if (!list.length) { alert('Chưa có phiếu sửa chữa nào để in.'); return; }
+      const list = getFilteredRepairs(); if (!list.length) { showToast('Chưa có phiếu sửa chữa nào để in.'); return; }
       const totalCost = list.reduce((s, r) => s + (Number(r.chi_phi) || 0), 0);
       const rows = list.map((r, i) => `<tr><td class="c">${i + 1}</td><td class="c">${dmy(r.ngay_bao)}</td><td><b>${esc(r.ten)}</b>${r.ma ? ' (' + esc(r.ma) + ')' : ''}${r.nguoi_quan_ly ? `<br><span style="font-size:9pt;">QL: ${esc(r.nguoi_quan_ly)}</span>` : ''}</td><td>${esc(r.mo_ta_loi)}</td><td class="c">${esc(r.trang_thai)}</td><td>${esc(r.don_vi_sua)}</td><td>${esc(r.noi_dung_sua)}</td><td class="c">${dmy(r.ngay_xong)}</td><td style="text-align:right;">${fmtMoney(r.chi_phi) || ''}</td><td>${esc(r.nguoi_nghiem_thu)}</td></tr>`).join('')
         + `<tr><td colspan="8" style="font-weight:bold; text-align:right;">Tổng chi phí sửa chữa (${list.length} phiếu):</td><td style="font-weight:bold; text-align:right;">${totalCost.toLocaleString('vi-VN')}đ</td><td></td></tr>`;
       const bodyHtml = `<table class="nd-tbl nd-compact"><thead><tr><th style="width:26px;">STT</th><th>Ngày báo</th><th>Thiết bị / Người QL</th><th>Mô tả hư hỏng</th><th>Trạng thái</th><th>Đơn vị sửa</th><th>Nội dung sửa chữa</th><th>Ngày xong</th><th>Chi phí</th><th>Nghiệm thu</th></tr></thead><tbody>${rows}</tbody></table>`;
       window.ndOpenPrint({ title: 'SỔ THEO DÕI BÁO HỎNG VÀ SỬA CHỮA TRANG THIẾT BỊ Y TẾ', subtitle: `Tính đến ngày ${dmy(state.today)} (${list.length} phiếu)`, soPrefix: 'SCTB', orient: 'landscape', fileName: `SoSuaChuaThietBi_${todayStr()}`, bodyHtml, qrText: eqBaseUrl() + '#tb-tab-repair', qrLabel: 'Quét QR để mở Sổ quản lý sửa chữa trực tuyến.' });
     } else if (state.tab === 'transfer') {
-      const list = getFilteredTransfers(); if (!list.length) { alert('Chưa có phiếu điều chuyển nào để in.'); return; }
+      const list = getFilteredTransfers(); if (!list.length) { showToast('Chưa có phiếu điều chuyển nào để in.'); return; }
       if (list.length === 1) { if (list[0].trang_thai === 'Đã thu hồi') openPrintReturnMinutes(list[0]); else openPrintTransferMinutes(list[0]); return; }
       const rows = list.map((t, i) => `<tr><td class="c">${i + 1}</td><td class="c">${dmy(t.ngay_chuyen)}${t.so_phieu ? '<br>' + esc(t.so_phieu) : ''}</td><td><b>${esc(t.khoa_nhan)}</b><br><span style="font-size:9pt;">${esc(t.loai)}</span></td><td>${(t.items || []).map((x, k) => `${k + 1}. <b>${esc(x.ten)}</b>${x.ma ? ' (' + esc(x.ma) + ')' : ''}${x.so_luong > 1 ? ' ×' + x.so_luong : ''}`).join('<br>')}</td><td>${esc(t.nguoi_giao)}</td><td>${esc(t.nguoi_nhan)}</td><td class="c">${esc(t.trang_thai)}${t.ngay_tra ? '<br>' + dmy(t.ngay_tra) : ''}</td><td>${esc([t.ly_do, t.ghi_chu].filter(Boolean).join(' · '))}</td></tr>`).join('');
       const bodyHtml = `<table class="nd-tbl nd-compact"><thead><tr><th style="width:26px;">STT</th><th>Ngày / Số phiếu</th><th>Khoa nhận</th><th>Danh sách thiết bị</th><th>Người giao</th><th>Người nhận</th><th>Trạng thái</th><th>Lý do / Ghi chú</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -18403,12 +18648,12 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     } else if (state.tab === 'sched') {
       const fmgr = $('eqSchedFilterMgr').value;
       const active = state.list.filter((d) => d.tinh_trang !== 'Ngưng sử dụng' && d.tinh_trang !== 'Điều chuyển' && matchMgrFilter(d.nguoi_phu_trach, fmgr));
-      if (!active.length) { alert('Chưa có thiết bị nào để in lịch vệ sinh.'); return; }
+      if (!active.length) { showToast('Chưa có thiết bị nào để in lịch vệ sinh.'); return; }
       const rows = active.map((d, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(d.ma)}</td><td><b>${esc(d.ten)}</b></td><td>${esc(d.vi_tri)}</td><td>${esc(d.lich_text || (d.chu_ky ? `Định kỳ ${d.chu_ky} ngày` : ''))}</td><td class="c">${dmy(d.ngay_vs_cuoi)}</td><td class="c">${dmy(d.ngay_vs_tiep)}</td><td>${esc(d.nguoi_phu_trach)}</td><td style="width:70px;"></td></tr>`).join('');
       const bodyHtml = `<table class="nd-tbl"><thead><tr><th style="width:28px;">STT</th><th>Mã máy</th><th>Tên thiết bị</th><th>Vị trí</th><th>Lịch vệ sinh / Chu kỳ</th><th>VS gần nhất</th><th>Hạn kế tiếp</th><th>Người quản lý</th><th>Ký xác nhận</th></tr></thead><tbody>${rows}</tbody></table>` + (state.maintNote ? `<div class="nd-note"><b>Lưu ý:</b> ${esc(state.maintNote)}</div>` : '');
       window.ndOpenPrint({ title: 'LỊCH VỆ SINH VÀ BẢO DƯỠNG TRANG THIẾT BỊ Y TẾ', subtitle: `Áp dụng từ tháng ${todayStr().slice(5, 7)} năm ${todayStr().slice(0, 4)}`, soPrefix: 'LVS', orient: 'landscape', fileName: `LichVeSinhMay_${todayStr()}`, bodyHtml, qrText: eqBaseUrl() + '#tb-tab-sched', qrLabel: 'Quét QR để mở Lịch vệ sinh máy và ký xác nhận trên điện thoại.' });
     } else {
-      const filtered = getFilteredLogs(); if (!filtered.length) { alert('Chưa có dòng nhật ký nào để in.'); return; }
+      const filtered = getFilteredLogs(); if (!filtered.length) { showToast('Chưa có dòng nhật ký nào để in.'); return; }
       const rows = filtered.map((r, i) => `<tr><td class="c">${i + 1}</td><td class="c">${dmy(r.ngay)}</td><td class="c">${esc(r.ma)}</td><td><b>${esc(r.ten)}</b>${r.nguoi_quan_ly ? `<br><span style="font-size:9pt;">QL: ${esc(r.nguoi_quan_ly)}</span>` : ''}</td><td class="c">${esc(r.loai)}</td><td class="c">${esc(r.ket_qua)}</td><td>${esc(r.nguoi_thuc_hien)}</td><td>${esc(r.ghi_chu)}</td></tr>`).join('');
       const ym = $('eqLogMonth').value;
       const bodyHtml = `<table class="nd-tbl"><thead><tr><th style="width:28px;">STT</th><th>Ngày</th><th>Mã máy</th><th>Tên thiết bị / Người QL</th><th>Nội dung</th><th>Kết quả</th><th>Người thực hiện</th><th>Ghi chú</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -18420,7 +18665,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   $('eqBtnZalo')?.addEventListener('click', function () {
     const fmgr = $('eqSchedFilterMgr')?.value || '';
     const active = state.list.filter((d) => d.tinh_trang !== 'Ngưng sử dụng' && d.tinh_trang !== 'Điều chuyển' && matchMgrFilter(d.nguoi_phu_trach, fmgr));
-    if (!active.length) { alert('Chưa có thiết bị nào để chụp lịch vệ sinh.'); return; }
+    if (!active.length) { showToast('Chưa có thiết bị nào để chụp lịch vệ sinh.'); return; }
     const box = document.createElement('div');
     const rowsHtml = active.map((d) => {
       const di = dueInfo(d);
@@ -18469,7 +18714,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 
   function openQrModalItems(items, modalTitle) {
     qrBatchDevs = (items || []).filter(Boolean);
-    if (!qrBatchDevs.length) { alert('Chưa có thiết bị / phiếu nào để tạo mã QR.'); return; }
+    if (!qrBatchDevs.length) { showToast('Chưa có thiết bị / phiếu nào để tạo mã QR.'); return; }
     $('eqQrTitle').textContent = modalTitle || '📱 Mã QR Trang thiết bị & In tem dán máy';
     const isSingle = qrBatchDevs.length === 1;
     qrSingleLink = isSingle ? qrBatchDevs[0].url : '';
@@ -18634,7 +18879,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 
     pendingTbLink = null;
     if (isLoggedIn() && window.myQuyen && !hasPerm('xem_may_moc') && !hasPerm('may_moc')) {
-      alert('🔒 Tài khoản của bạn chưa được cấp quyền sử dụng mục Máy móc & Thiết bị.');
+      showToast('🔒 Tài khoản của bạn chưa được cấp quyền sử dụng mục Máy móc & Thiết bị.');
       return;
     }
     // Chưa đăng nhập vẫn mở xem hồ sơ thiết bị từ mã QR + hiện nút Đăng nhập ngay trên đầu hồ sơ để thao tác
@@ -18642,7 +18887,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     await loadAll();
     if (isLoggedIn() && !state.canLog && !state.canManage) {
       $('eqModal').style.display = 'none';
-      alert('🔒 Tài khoản "' + (loggedUser || '') + '" chưa được cấp quyền sử dụng mục Máy móc & Thiết bị. Liên hệ Admin để được phân quyền.');
+      showToast('🔒 Tài khoản "' + (loggedUser || '') + '" chưa được cấp quyền sử dụng mục Máy móc & Thiết bị. Liên hệ Admin để được phân quyền.');
       return;
     }
     if (kind === 'tab') {
@@ -19112,7 +19357,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   function openPrintRepairStats() {
     if (!window.ndOpenPrint) return;
     const { per, inPeriod, rows, totalCost } = computeRepairStatsData();
-    if (!rows.length) { alert(`Chưa có dữ liệu sửa chữa nào trong kỳ ${per.label} để in báo cáo.`); return; }
+    if (!rows.length) { showToast(`Chưa có dữ liệu sửa chữa nào trong kỳ ${per.label} để in báo cáo.`); return; }
     const cfg = (() => { try { return JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}'); } catch (e) { return {}; } })();
     const unitName = cfg.orgUnit || 'Khoa Cấp cứu – HSTC – CĐ';
     const warnRows = rows.filter((r) => r.recLevel !== 'ok');
@@ -19171,9 +19416,9 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   }
 
   function exportRepairStatsExcel() {
-    if (typeof XLSX === 'undefined') return alert('Thư viện Excel đang tải, vui lòng thử lại.');
+    if (typeof XLSX === 'undefined') return showToast('Thư viện Excel đang tải, vui lòng thử lại.');
     const { per, rows } = computeRepairStatsData();
-    if (!rows.length) return alert('Chưa có dữ liệu thống kê để xuất.');
+    if (!rows.length) return showToast('Chưa có dữ liệu thống kê để xuất.');
     const aoa = [['STT', 'Mã máy', 'Tên thiết bị', 'Model', 'Năm SD', 'Người quản lý', 'Số lần hỏng', 'Lượt khẩn/cao', 'Tổng chi phí (đ)', 'Nguyên giá (đ)', '% Chi phí / Nguyên giá', 'Lần hỏng gần nhất', 'Mô tả lỗi gần nhất', 'Đề xuất']];
     rows.forEach((r, i) => aoa.push([i + 1, r.ma, r.ten, r.model, r.nam_sd, r.nguoi_quan_ly, r.count, r.urgentCount, r.totalCost, r.nguyen_gia || '', r.nguyen_gia > 0 ? r.pct : '', dmy(r.lastDate), r.lastErr, r.recText]));
     const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(aoa);
@@ -19527,7 +19772,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
 
   function openPrintInventoryMinutes(kk) {
     if (!window.ndOpenPrint) return;
-    if (!kk) { alert('Chưa có đợt kiểm kê nào để xuất biên bản.'); return; }
+    if (!kk) { showToast('Chưa có đợt kiểm kê nào để xuất biên bản.'); return; }
     const cfg = (() => { try { return JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}'); } catch (e) { return {}; } })();
     const unitName = cfg.orgUnit || 'Khoa Cấp cứu – HSTC – CĐ';
     const allRows = classifyKkRows(kk);
@@ -19603,8 +19848,8 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   }
 
   function exportInventoryExcel(kk) {
-    if (typeof XLSX === 'undefined') return alert('Thư viện Excel đang tải, vui lòng thử lại.');
-    if (!kk) return alert('Chưa có đợt kiểm kê nào để xuất.');
+    if (typeof XLSX === 'undefined') return showToast('Thư viện Excel đang tải, vui lòng thử lại.');
+    if (!kk) return showToast('Chưa có đợt kiểm kê nào để xuất.');
     const allRows = classifyKkRows(kk);
     const aoa = [['STT', 'Mã TS', 'Tên thiết bị', 'Model', 'Serial', 'Vị trí', 'Người QL', 'Kết quả kiểm kê', 'Thời gian quét', 'Người quét', 'Cách quét', 'Tình trạng thực tế / Ghi chú']];
     allRows.forEach((x, i) => {
@@ -20304,7 +20549,7 @@ window.makeQrImgSrc = function (text, pxSize) {
   $('btnLichTrucPrint')?.addEventListener('click', () => {
     const content = $('lichTrucContent');
     const tbl = content && content.querySelector('.lich-truc-table');
-    if (!tbl) { alert('Lịch trực chưa tải xong hoặc tuần này chưa có dữ liệu.'); return; }
+    if (!tbl) { showToast('Lịch trực chưa tải xong hoặc tuần này chưa có dữ liệu.'); return; }
     const lw = window.__ltLastWeek || {};
     const sub = lw.weekStart && lw.weekEnd ? `Từ ngày ${lw.weekStart} đến ngày ${lw.weekEnd}` : String($('lichTrucWeekText').textContent || '').replace(/[()]/g, '');
     window.ndOpenPrint({
@@ -21201,7 +21446,7 @@ window.makeQrImgSrc = function (text, pxSize) {
       return;
     }
     if (!hasPerm('bao_cao_benh')) {
-      alert('🔒 Tài khoản của bạn chưa được cấp quyền Báo cáo trường hợp bệnh (TT 54). Liên hệ Admin để được phân quyền.');
+      showToast('🔒 Tài khoản của bạn chưa được cấp quyền Báo cáo trường hợp bệnh (TT 54). Liên hệ Admin để được phân quyền.');
       return;
     }
     const modal = $('bcbModal'), fr = $('bcbFrame');
@@ -21302,7 +21547,7 @@ window.makeQrImgSrc = function (text, pxSize) {
     }
     const canEd = hasPerm('thu_chi'), canVw = canEd || hasPerm('xem_thu_chi');
     if (!canVw) {
-      alert('🔒 Tài khoản của bạn chưa được cấp quyền Xem hoặc Sửa Thu chi nội bộ. Liên hệ Admin để được phân quyền.');
+      showToast('🔒 Tài khoản của bạn chưa được cấp quyền Xem hoặc Sửa Thu chi nội bộ. Liên hệ Admin để được phân quyền.');
       return;
     }
     const bdg = $('tcPermBadge');
@@ -21412,7 +21657,7 @@ window.makeQrImgSrc = function (text, pxSize) {
   let loaded = false;
   function openCcddModal(section) {
     if (isLoggedIn() && !hasPerm('cong_cu_dd')) {
-      alert('🔒 Tài khoản của bạn chưa được cấp quyền sử dụng Công cụ tính toán tra cứu. Liên hệ Admin để được phân quyền.');
+      showToast('🔒 Tài khoản của bạn chưa được cấp quyền sử dụng Công cụ tính toán tra cứu. Liên hệ Admin để được phân quyền.');
       return;
     }
     const modal = $('ccddModal'), fr = $('ccddFrame'), ld = $('ccddLoading');
@@ -24142,7 +24387,7 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
       return;
     }
     if (!hasPerm('xem_bb_hop') && !hasPerm('bb_hop')) {
-      alert('🔒 Tài khoản của bạn chưa được cấp quyền Xem / Lập Biên bản họp khoa. Liên hệ Admin để được phân quyền.');
+      showToast('🔒 Tài khoản của bạn chưa được cấp quyền Xem / Lập Biên bản họp khoa. Liên hệ Admin để được phân quyền.');
       return;
     }
     say('');
@@ -24152,7 +24397,7 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
     const hr = await refreshHistoryList('');
     if (!hr) {
       $('bbHopModal').style.display = 'none';
-      alert('🔒 Tài khoản của bạn chưa được cấp quyền Xem / Lập Biên bản họp khoa.');
+      showToast('🔒 Tài khoản của bạn chưa được cấp quyền Xem / Lập Biên bản họp khoa.');
       return;
     }
     const existing = st.list.find((x) => x.thang === curThang && x.loai === 'thuong_ky') || (!st.canEdit && st.list[0]);
@@ -25607,7 +25852,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     st.info = r;
     if (mode === 'cfg' && !r.canConfig) {
       $('qrBcModal').style.display = 'none';
-      alert('🔒 Chỉ Admin hoặc người có quyền Cài đặt mới được tạo & cấu hình Mã QR Báo công. Nhân viên vui lòng quét mã QR dán tại khoa.');
+      showToast('🔒 Chỉ Admin hoặc người có quyền Cài đặt mới được tạo & cấu hình Mã QR Báo công. Nhân viên vui lòng quét mã QR dán tại khoa.');
       return;
     }
     setViewMode(mode);
@@ -25654,7 +25899,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
       if (typeof window.openDevQrScanner === 'function') {
         window.openDevQrScanner();
       } else {
-        alert('📱 Nhân viên vui lòng quét Mã QR Báo công dán tại khoa bằng camera điện thoại.');
+        showToast('📱 Nhân viên vui lòng quét Mã QR Báo công dán tại khoa bằng camera điện thoại.');
       }
       return;
     }
@@ -25748,7 +25993,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   const openPersonalBaoCong = () => {
     if (!isLoggedIn()) { btnOpenLogin?.click(); return; }
     if (!window.myNhanVien || !String(window.myNhanVien).trim()) {
-      alert('⚠️ Tài khoản của bạn chưa được gán tên nhân viên. Liên hệ Admin vào mục Tài khoản để gán tên nhân viên.');
+      showToast('⚠️ Tài khoản của bạn chưa được gán tên nhân viên. Liên hệ Admin vào mục Tài khoản để gán tên nhân viên.');
       return;
     }
     const curPick = (ngayInput && ngayInput.value) || '';
@@ -26954,7 +27199,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     }
     dashAfterSaveMode = !!o.afterSave;
     if (!dashAfterSaveMode && !hasPerm('dashboard') && !isRelayAccount()) {
-      alert('🔒 Tài khoản của bạn chưa được cấp quyền xem Dashboard tổng quan (dành cho Trưởng khoa, ĐDHC, TK trung gian & Admin).');
+      showToast('🔒 Tài khoản của bạn chưa được cấp quyền xem Dashboard tổng quan (dành cho Trưởng khoa, ĐDHC, TK trung gian & Admin).');
       return;
     }
     if ($('dashShareBar')) $('dashShareBar').style.display = 'none';
@@ -27098,7 +27343,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
       });
     } else {
       const w = window.open('', '_blank', 'width=900,height=720');
-      if (!w) return alert('Trình duyệt đang chặn cửa sổ in.');
+      if (!w) return showToast('Trình duyệt đang chặn cửa sổ in.');
       w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Báo cáo tổng quan khoa</title></head><body style="padding:18px;">${bodyHtml}</body></html>`);
       w.document.close();
       setTimeout(() => w.print(), 300);
@@ -29962,7 +30207,7 @@ try {
       return;
     }
     if (!hasPerm('van_ban')) {
-      alert('🔒 Tài khoản của bạn chưa được cấp quyền Danh mục văn bản. Liên hệ Admin để được cấp quyền.');
+      showToast('🔒 Tài khoản của bạn chưa được cấp quyền Danh mục văn bản. Liên hệ Admin để được cấp quyền.');
       return;
     }
     if (!$('vbDocNgay').value) $('vbDocNgay').value = todayStr();
@@ -32901,11 +33146,13 @@ try {
 }
 .kcc-toast {
   pointer-events: auto; cursor: pointer;
-  padding: 9px 14px; border-radius: 10px; font-size: .8rem; font-weight: 800; line-height: 1.38;
+  padding: 9px 14px; border-radius: 10px; font-size: .8rem; font-weight: 800; line-height: 1.4;
   color: #fff; background: #1e293b; border: 1px solid rgba(255,255,255,.18);
   box-shadow: 0 8px 24px rgba(15, 23, 42, .28); max-width: 100%; text-align: center;
+  white-space: pre-line; word-break: break-word;
   animation: kccToastIn .18s ease-out; transition: opacity .2s, transform .2s;
 }
+.kcc-toast.multiline { text-align: left; }
 .kcc-toast.ok { background: #15803d; }
 .kcc-toast.warn { background: #b45309; }
 .kcc-toast.err { background: #b91c1c; }
@@ -34839,29 +35086,7 @@ html.night-mode .zalo-shot * { color-scheme: light; }
 
   // ---- 8. v93 GÓI A: THÔNG BÁO TOAST · CẢNH BÁO MẤT MẠNG · VUỐT NGANG MOBILE · CTRL+S · CHẾ ĐỘ TỐI TRỰC ĐÊM ----
   (function initV93UxPackA() {
-    // 8a. Toast Notification (window.showToast)
-    let toastWrap = $('kccToastWrap');
-    if (!toastWrap) {
-      toastWrap = document.createElement('div');
-      toastWrap.id = 'kccToastWrap';
-      toastWrap.setAttribute('aria-live', 'polite');
-      document.body.appendChild(toastWrap);
-    }
-    window.showToast = function (msg, type, durationMs) {
-      const text = String(msg || '').trim();
-      if (!text) return;
-      const el = document.createElement('div');
-      el.className = 'kcc-toast ' + (type || 'info');
-      el.textContent = text;
-      const dismiss = () => {
-        el.classList.add('hide');
-        setTimeout(() => { try { el.remove(); } catch (e) {} }, 220);
-      };
-      el.addEventListener('click', dismiss);
-      toastWrap.appendChild(el);
-      while (toastWrap.children.length > 3) toastWrap.firstChild.remove();
-      setTimeout(dismiss, Number(durationMs) || 3000);
-    };
+    // 8a. Toast Notification đã khởi tạo sớm ở đầu trang (window.showToast)
 
     // 8b. Thanh cảnh báo mất mạng / khôi phục mạng
     let netBar = $('kccNetBanner');
