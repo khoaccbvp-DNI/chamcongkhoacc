@@ -10565,18 +10565,22 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     };
     const xlRecall = k => { const m = xlRecallMeta(k); return m ? m.v : null; };
 
-    let xlPrefSyncTimer = null;
-    let xlPrefPending = {};
+    const xlPrefTimers = {};
+    const xlPrefPendingByKey = {};
     function syncXlPrefToD1(patch, opts) {
         if (!xl.canEdit || !isLoggedIn()) return Promise.resolve(null);
         const o = opts || {};
-        xlPrefPending = Object.assign({}, xlPrefPending, patch || {});
+        const targetNhom = o.nhom || xlEffNhom();
+        const targetThang = o.thang || xl.thang || $('xlThang')?.value || '';
+        const k = targetNhom + '|' + targetThang;
+        xlPrefPendingByKey[k] = Object.assign({}, xlPrefPendingByKey[k] || {}, patch || {});
         const flush = async () => {
-            const sendPatch = Object.assign({}, xlPrefPending);
-            xlPrefPending = {};
+            const sendPatch = Object.assign({}, xlPrefPendingByKey[k] || {});
+            delete xlPrefPendingByKey[k];
+            delete xlPrefTimers[k];
             const params = {
-                nhom: xlEffNhom(),
-                thang: xl.thang || $('xlThang')?.value || '',
+                nhom: targetNhom,
+                thang: targetThang,
                 user: loggedUser || '',
                 token: loggedToken || '',
             };
@@ -10589,10 +10593,10 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
                 return null;
             }
         };
-        clearTimeout(xlPrefSyncTimer);
+        if (xlPrefTimers[k]) clearTimeout(xlPrefTimers[k]);
         if (o.immediate) return flush();
         return new Promise((resolve) => {
-            xlPrefSyncTimer = setTimeout(() => { flush().then(resolve); }, 260);
+            xlPrefTimers[k] = setTimeout(() => { flush().then(resolve); }, 260);
         });
     }
     function setBrush(ca) {
@@ -10848,7 +10852,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     let xlLoadSeq = 0;
     async function xlLoad(keepSeg) {
         const keep = keepSeg === true;
-        if (xl.dirty && !confirm('Lịch đang sửa chưa lưu, bỏ thay đổi và tải lại?')) { $('xlThang').value = xl.thang; $('xlNhom').value = xl.nhom; return; }
+        if (xl.dirty) { if (!confirm('Lịch đang sửa chưa lưu, bỏ thay đổi và tải lại?')) { $('xlThang').value = xl.thang; $('xlNhom').value = xl.nhom; return; } xlClearLocalDraft(); }
         const seq = ++xlLoadSeq;
         const nwDef = nextWeekTarget();
         xl.thang = $('xlThang').value || nwDef.thang;
@@ -11982,7 +11986,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (tab) {
             const wantDp = tab.dataset.xlDp === '1';
             if (wantDp === !!xl.dp) return;
-            if (xl.dirty && !confirm('Lịch đang sửa chưa lưu, chuyển tab sẽ bỏ thay đổi chưa lưu?')) return;
+            if (xl.dirty) { if (!confirm('Lịch đang sửa chưa lưu, chuyển tab sẽ bỏ thay đổi chưa lưu?')) return; xlClearLocalDraft(); }
             xl.dirty = false; xl.mainDirty = false; xl.dp = wantDp;
             syncXlDpUi();
             xlLoad(true);
@@ -12070,7 +12074,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             alert('Tài khoản "' + loggedUser + '" hiện chưa có quyền xếp lịch trực.');
         }
     });
-    $('xlClose')?.addEventListener('click', () => { if (xl.dirty && !confirm('Lịch chưa lưu, đóng và bỏ thay đổi?')) return; xl.dirty = false; xl.lastBrushNhom = ''; if ($('xlChotBox')) $('xlChotBox').style.display = 'none'; $('xepLichModal').style.display = 'none'; });
+    $('xlClose')?.addEventListener('click', () => { if (xl.dirty) { if (!confirm('Lịch chưa lưu, đóng và bỏ thay đổi?')) return; xlClearLocalDraft(); } xl.dirty = false; xl.lastBrushNhom = ''; if ($('xlChotBox')) $('xlChotBox').style.display = 'none'; $('xepLichModal').style.display = 'none'; });
     $('xlNhom')?.addEventListener('change', () => xlLoad(true));
     $('xlThang')?.addEventListener('change', () => { xl.seg = 0; xl.selDay = 1; xl.goDay = 0; xl.goLast = false; xlLoad(); });
     $('xlPrev')?.addEventListener('click', () => nav(-1));
@@ -12082,10 +12086,37 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         render();
     });
     $('xlSave')?.addEventListener('click', xlSave);
-    $('xlDraftRestore')?.addEventListener('click', () => {
+    window.addEventListener('beforeunload', xlWriteLocalDraftNow);
+    window.addEventListener('pagehide', xlWriteLocalDraftNow);
+
+    $('xlDraftRestore')?.addEventListener('click', async () => {
         if (!xl.canEdit) return;
         const dr = xlReadLocalDraft();
         if (!dr) { if ($('xlDraftBanner')) $('xlDraftBanner').style.display = 'none'; return; }
+        // Tải bổ sung tháng kế bên nếu bản nháp có chỉnh sửa ở tuần vắt qua 2 tháng
+        const missingAdj = Object.keys(dr.adj || {}).filter(th => th && th !== xl.thang && !xlAdjEntry(th));
+        if (missingAdj.length) {
+            const effN = xlEffNhom();
+            await Promise.all(missingAdj.map(th =>
+                apiFetch('POST', 'xl_get', { thang: th, nhom: effN, user: loggedUser || '', token: loggedToken || '' })
+                    .then(r => {
+                        if (r && r.success) {
+                            const g = {}, byN = {}, sByN = {}, staffArr = (r.staff || []).slice();
+                            staffArr.forEach(s => { const nk = trucNorm(s.ten); sByN[nk] = s; byN[nk] = s.ten; });
+                            Object.keys(r.grid || {}).forEach(t => {
+                                const nk = trucNorm(t), canon = byN[nk] || t;
+                                g[canon] = Object.assign({}, g[canon] || {}, r.grid[t]);
+                                if (!byN[nk]) byN[nk] = canon;
+                            });
+                            xlAdjCache[effN + '|' + th] = {
+                                ok: true, loading: false, ts: Date.now(), thang: th, nhom: effN,
+                                days: r.days || 31, so: r.soNguoi || xl.so, staff: staffArr, staffByNorm: sByN,
+                                byNorm: byN, grid: g, daiNgay: r.daiNgay || [], chotRules: r.chotRules || [], dirty: false,
+                            };
+                        }
+                    }).catch(() => {})
+            ));
+        }
         pushHist();
         let applied = 0;
         const staffMap = {};
@@ -12265,7 +12296,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             const loadCount = {};
             xl.staff.forEach(s => {
                 const st = empStatsOf(s.ten);
-                loadCount[s.ten] = { total: st.tot || 0, we: st.weLe || 0 };
+                loadCount[s.ten] = { total: st.totalEquiv || 0, we: st.weLe || 0 };
             });
 
             const getAssignedAt = (iso, ten) => {
@@ -26283,7 +26314,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
         ${toggleHtml}
       </div>
       ${hasAny
-        ? `<div class="dash-trend-svg-wrap"><svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Biểu đồ công suất giường ${n} ngày">${gridSvg}${barsSvg}${polySvg}${nodesSvg}</svg></div>
+        ? `<div class="dash-trend-svg-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Biểu đồ công suất giường ${n} ngày">${gridSvg}${barsSvg}${polySvg}${nodesSvg}</svg></div>
            <div class="dash-trend-legend">
              <span><i style="background:#3b82f6;"></i>Bình thường (&lt;85%)</span>
              <span><i style="background:#f59e0b;"></i>Cao (85–99%)</span>
@@ -26953,6 +26984,13 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     const bodyClone = $('dashBody').cloneNode(true);
     bodyClone.querySelectorAll('.dash-jump, .dash-month-nav, .dash-trend-tabs, .dash-pub-banner').forEach((el) => el.remove());
     bodyClone.querySelectorAll('.dash-miss-card, .dash-miss-chip, .dash-kpi.blink-red, .dash-bang-pill').forEach((el) => { el.style.animation = 'none'; });
+    bodyClone.querySelectorAll('.dash-trend-svg-wrap svg').forEach((svgEl) => {
+      svgEl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      svgEl.setAttribute('width', '910');
+      svgEl.setAttribute('height', '222');
+      svgEl.style.width = '910px';
+      svgEl.style.height = '222px';
+    });
     box.innerHTML = buildDashExportHtml(dashLastData, false) + bodyClone.innerHTML
       + `<div class="zalo-shot-note">Xuất từ Hệ thống điều hành Khoa Cấp cứu · ${esc(dmy(dashLastData.ngay))}</div>`;
     chupLichGuiZalo(this, box, 980, `Dashboard_KhoaCC_${dashLastData.ngay || todayStr()}.png`);
