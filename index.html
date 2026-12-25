@@ -2255,8 +2255,8 @@
                 <button type="button" id="btnLtSearchClear" class="cc-fclear" style="display:none;" title="Xóa tìm kiếm">×</button>
             </div>
             <div class="lt-view-switch" role="tablist" aria-label="Chế độ xem lịch trực">
-                <button type="button" class="lt-vbtn" id="btnLtViewCards" data-lt-view="cards">📱 Theo ngày</button>
                 <button type="button" class="lt-vbtn on" id="btnLtViewTable" data-lt-view="table">📊 Bảng tuần</button>
+                <button type="button" class="lt-vbtn" id="btnLtViewCards" data-lt-view="cards">📱 Theo ngày</button>
             </div>
         </div>
         <div id="lichTrucContent"></div>
@@ -33604,13 +33604,33 @@ try {
   #lichTrucModal { padding: 0 !important; align-items: stretch; }
   #lichTrucModal .lt-modal-shell {
     width: 100vw; max-width: 100vw; height: 100vh; height: 100dvh; max-height: 100dvh;
-    border-radius: 0; padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    border-radius: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
   }
-  .lich-truc-table { min-width: 640px; }
-  .lich-truc-table th, .lich-truc-table td { padding: 5px 4px; font-size: .76rem; }
-  .lt-tools-bar { padding: 5px; gap: 5px; }
+  #lichTrucContent .table-wrapper { overflow-x: hidden; border-radius: 6px; }
+  .lich-truc-table { width: 100% !important; min-width: 0 !important; table-layout: fixed !important; }
+  .lich-truc-table th { padding: 4px 1px !important; font-size: .64rem !important; line-height: 1.15; }
+  .lich-truc-table th span { font-size: .54rem !important; display: block; line-height: 1.1; }
+  .lich-truc-table td { padding: 2px 1px !important; font-size: .63rem !important; vertical-align: middle; }
+  .lich-truc-table td.lt-band { padding: 4px 6px !important; font-size: .68rem !important; }
+  .lich-truc-table .xl-lt {
+    padding: 2px 1px !important; font-size: .62rem !important; line-height: 1.18;
+    border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .lich-truc-table .xl-lt small {
+    font-size: .5rem !important; line-height: 1.08;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .lich-truc-table .xl-sw-mk { font-size: .52rem; }
+  .lt-dn-box { padding: 6px 7px; font-size: .69rem; }
+  .lt-tools-bar { padding: 4px 5px; gap: 4px; }
   .lt-view-switch { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
-  .lt-vbtn { text-align: center; padding: 6px 6px; }
+  .lt-vbtn { text-align: center; padding: 5px 6px; font-size: .72rem; }
+}
+@media (max-width: 390px) {
+  .lich-truc-table th { font-size: .59rem !important; }
+  .lich-truc-table th span { font-size: .49rem !important; }
+  .lich-truc-table .xl-lt { font-size: .57rem !important; padding: 2px 0 !important; }
+  .lich-truc-table .xl-lt small { font-size: .46rem !important; }
 }
 @media (max-width: 640px) {
   #aiDockWrap { left: 8px; bottom: calc(76px + env(safe-area-inset-bottom)); }
@@ -35199,7 +35219,7 @@ html.night-mode .zalo-shot * { color-scheme: light; }
     const btnToday = $('btnLtToday');
     if (!content) return;
 
-    let ltViewMode = window.innerWidth <= 640 ? 'cards' : 'table';
+    let ltViewMode = 'table';
     let ltSelDayIdx = 0;
 
     function syncLtViewMode() {
