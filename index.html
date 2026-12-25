@@ -809,6 +809,7 @@
             </div>
             <button type="button" id="btnTodayMain" class="hdr-today-btn is-today" title="Quay về ngày hôm nay">📍 <span class="ht-txt">Hôm nay</span></button>
         </div>
+        <button id="btnNightMode" type="button" class="btn-login hdr-night-btn" title="Bật/tắt Chế độ Tối cho tua trực đêm (dịu mắt)">🌙</button>
         <button id="btnInboxNotif" type="button" class="btn-login" style="display:none; position:relative; padding:5px 9px; background:rgba(255,255,255,0.2); margin-right:4px;" title="Hộp thư thông báo cá nhân (kết quả duyệt phép, đổi trực, bàn giao quỹ)">🔔<span id="inboxWarnBang" class="ibx-warn-bang" style="display:none;" title="Có ngày chưa báo công / chưa báo giao ban trong tháng">!</span><span id="inboxBadge" style="display:none; position:absolute; top:-4px; right:-4px; min-width:17px; height:17px; padding:0 4px; border-radius:999px; background:#ef4444; color:#fff; font-size:.66rem; font-weight:900; align-items:center; justify-content:center; border:1.5px solid #fff;">0</span></button>
         <button id="btnOpenLogin" class="btn-login hdr-login-btn">👤 <span class="lg-name">Đăng nhập</span></button>
     </div>
@@ -1938,6 +1939,7 @@
                 <input type="date" id="phanGiuongNgayDate" style="color:var(--text); font-weight:700; padding:4px;">
                 <button id="btnPgNextDay" style="color:var(--primary); padding:4px 8px;">▶</button>
             </div>
+            <button type="button" id="btnPgToday" class="btn btn-ghost-light" style="border:1px solid #0f766e; color:#0f766e; padding:5px 9px;" title="Quay về bảng phân giường ngày hôm nay">📍 Hôm nay</button>
             <button id="btnLoadPhanGiuongNgay" class="btn btn-ghost-light" style="border: 1px solid var(--primary); color: var(--primary); padding:5px 10px;">📥 Tải bảng</button>
             <button id="btnForceAutoChia" class="btn btn-green" style="background:#ea580c; display:none; padding:5px 10px;">🔄 Chia Lại</button>
         </div>
@@ -3936,7 +3938,7 @@ document.getElementById('btnDoKey')?.addEventListener('click', async function() 
             checkLoginUI(); document.getElementById('keyModal').style.display = 'none';
             if (ngayInput.value) loadDay(ngayInput.value);
             if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg(); if (window.syncAiFloatVisibility) window.syncAiFloatVisibility();
-            alert('✅ ' + res.message);
+            showToast('✅ ' + res.message, 'ok', 3200);
         } else msg.textContent = res.message;
     } catch (e) { msg.textContent = e.message; }
     finally { this.disabled = false; this.textContent = 'Kích hoạt'; }
@@ -4578,6 +4580,7 @@ function logHistory(action, params, out) {
         else if (action === 'acc_perms_bulk') { try { const arr = JSON.parse(params.targets || '[]'); entry.summary = 'Phân quyền hàng loạt cho ' + arr.length + ' nhân viên'; } catch (e) { entry.summary = 'Phân quyền hàng loạt nhân viên'; } }
         else if (action === 'acc_reset_pw') entry.summary = 'Đặt lại mật khẩu cho ' + (params.target || '');
         else if (action === 'acc_delete') entry.summary = 'Xóa tài khoản ' + (params.target || '');
+        else if (action === 'acc_reset_edit_limit') entry.summary = 'Đặt lại lượt sửa báo công cho ' + (params.target || '') + (params.ngay ? ' (' + params.ngay + ')' : '');
         else if (action === 'change_pw') entry.summary = 'Đổi mật khẩu';
         else if (action === 'add_employee') entry.summary = 'Thêm nhân viên ' + (params.ten || '') + ' (' + (params.chucdanh || '') + ')';
         else if (action === 'edit_employee') entry.summary = 'Sửa nhân viên ' + (params.oldTen || '') + ' → ' + (params.ten || '') + ' (' + (params.chucdanh || '') + ')';
@@ -7428,6 +7431,7 @@ document.getElementById('btnShowPhanGiuongNgay')?.addEventListener('click', () =
 document.getElementById('btnPhanGiuongNgayClose')?.addEventListener('click', () => { document.getElementById('phanGiuongNgayModal').style.display = 'none'; });
 document.getElementById('btnPgPrevDay')?.addEventListener('click', () => { let d = parseNgay(document.getElementById('phanGiuongNgayDate').value || todayStr()); d.setDate(d.getDate() - 1); document.getElementById('phanGiuongNgayDate').value = formatNgayInput(d); loadPhanGiuongNgay(false); });
 document.getElementById('btnPgNextDay')?.addEventListener('click', () => { let d = parseNgay(document.getElementById('phanGiuongNgayDate').value || todayStr()); d.setDate(d.getDate() + 1); document.getElementById('phanGiuongNgayDate').value = formatNgayInput(d); loadPhanGiuongNgay(false); });
+document.getElementById('btnPgToday')?.addEventListener('click', () => { const td = todayStr(); const inp = document.getElementById('phanGiuongNgayDate'); if (inp) inp.value = td; loadPhanGiuongNgay(false); });
 document.getElementById('btnLoadPhanGiuongNgay')?.addEventListener('click', () => loadPhanGiuongNgay(false));
 document.getElementById('btnForceAutoChia')?.addEventListener('click', () => loadPhanGiuongNgay(true));
 
@@ -7613,12 +7617,12 @@ document.getElementById('btnSendZalo')?.addEventListener('click', async () => {
             } else {
                 try {
                     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-                    alert("✅ Đã sao chép ảnh phân giường vào bộ nhớ tạm!\nBạn hãy mở Zalo và nhấn Dán (Ctrl+V) để gửi ảnh.");
+                    showToast("✅ Đã sao chép ảnh phân giường! Mở Zalo và nhấn Dán (Ctrl+V) để gửi.", "ok", 3800);
                 } catch (e) {
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement('a'); a.href = url; a.download = 'PhanGiuong.png'; a.click();
                     URL.revokeObjectURL(url);
-                    alert("✅ Đã tải ảnh phân giường xuống máy!\nBạn hãy kéo thả ảnh vào Zalo để gửi.");
+                    showToast("✅ Đã tải ảnh phân giường xuống máy! Kéo thả ảnh vào Zalo để gửi.", "ok", 3800);
                 }
             }
         }, 'image/png');
@@ -7721,7 +7725,7 @@ document.getElementById('lichTrucDate')?.addEventListener('change', () => loadLi
 document.getElementById('btnCopyLichTrucLink')?.addEventListener('click', () => {
     const url = location.href.split("#")[0].split("?")[0] + "?view=lichtruc";   // địa chỉ TRANG chấm công này + ?view=lichtruc (trước đây dùng nhầm link Apps Script, chỉ ra JSON)
     navigator.clipboard.writeText(url).then(() => {
-        alert("✅ Đã copy link Lịch Trực Độc Lập!\nBạn có thể gửi link này cho người khác hoặc chiếu lên Tivi.");
+        showToast("✅ Đã sao chép link Lịch Trực Độc Lập! Có thể dán gửi Zalo hoặc chiếu TV.", "ok", 3600);
     }).catch(() => {
         prompt("Hãy copy thủ công đường link bên dưới:", url);
     });
@@ -8071,7 +8075,7 @@ document.getElementById('ltDpBar')?.addEventListener('click', async (e) => {
     if (apBtn && isAdminActive()) {
         const ltMon = window.__ltCurrentWeekMon || window.dpWeekMonOfIso(document.getElementById('lichTrucDate')?.value || todayStr());
         const r = await window.toggleDpApplyGroup(apBtn.dataset.dpApply, apBtn, ltMon);
-        if (!r || !r.success) alert('⚠️ ' + ((r && r.message) || 'Không lưu được cấu hình áp Lịch dự phòng.'));
+        if (!r || !r.success) showToast('⚠️ ' + ((r && r.message) || 'Không lưu được cấu hình áp Lịch dự phòng.'), 'err', 3500);
         return;
     }
     const visBtn = e.target.closest('#ltDpToggleVis');
@@ -8086,7 +8090,7 @@ document.getElementById('ltDpBar')?.addEventListener('click', async (e) => {
             window.syncLtDpUi();
             if (window.__ltDpMode) loadLichTrucData();
         } else {
-            alert('⚠️ ' + ((r && r.message) || 'Không lưu được cấu hình ẩn/hiện Lịch dự phòng.'));
+            showToast('⚠️ ' + ((r && r.message) || 'Không lưu được cấu hình ẩn/hiện Lịch dự phòng.'), 'err', 3500);
         }
     }
 });
@@ -8361,7 +8365,11 @@ async function chupLichGuiZalo(btn, box, width, fileName) {
     document.body.appendChild(box);
     try {
         if (typeof html2canvas !== 'function') throw new Error('Chưa tải được thư viện chụp ảnh, kiểm tra mạng rồi tải lại trang.');
-        const canvas = await html2canvas(box, { scale: 2, backgroundColor: '#ffffff', windowWidth: Math.max(1280, width + 80) });
+        const hadNight = document.documentElement.classList.contains('night-mode');
+        if (hadNight) document.documentElement.classList.remove('night-mode');
+        let canvas;
+        try { canvas = await html2canvas(box, { scale: 2, backgroundColor: '#ffffff', windowWidth: Math.max(1280, width + 80) }); }
+        finally { if (hadNight) document.documentElement.classList.add('night-mode'); }
         const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
         if (!blob) throw new Error('Không tạo được ảnh.');
         xemAnhZalo(blob, fileName);
@@ -8395,7 +8403,7 @@ function xemAnhZalo(blob, fileName) {
 }
 document.getElementById('btnLichTrucZalo')?.addEventListener('click', function () {
     const content = document.getElementById('lichTrucContent');
-    if (!content.querySelector('.lich-truc-table')) { alert('Lịch trực chưa tải xong hoặc tuần này không có lịch.'); return; }
+    if (!content.querySelector('.lich-truc-table')) { showToast('ℹ️ Lịch trực chưa tải xong hoặc tuần này không có lịch.', 'warn', 3000); return; }
     const week = document.getElementById('lichTrucWeekText').textContent;
     const box = document.createElement('div');
     box.innerHTML = '<h2></h2>' + content.innerHTML;
@@ -8807,7 +8815,7 @@ window.ND30Sig = (function () {
                             { on: true, pos: 'right', title: 'NGƯỜI CHẤM CÔNG', source: 'auto_cc', name: '' },
                         ];
                     } else if (p === 'add') {
-                        if (c.slots.length >= 5) { alert('Tối đa 5 cột chữ ký trên một hàng.'); return; }
+                        if (c.slots.length >= 5) { showToast('⚠️ Tối đa 5 cột chữ ký trên một hàng.', 'warn', 2800); return; }
                         c.slots.push({ on: true, pos: 'auto', title: 'PHÒNG TCHC', source: 'manual', name: '' });
                     } else if (p === 'reset') {
                         state[profile] = PROFILES[profile].def();
@@ -9424,7 +9432,7 @@ document.getElementById('btnPrintMonth')?.addEventListener('click', async functi
         let d1 = new Date(from + '-01'); const d2 = new Date(to + '-01'); const months = [];
         while (d1 <= d2) { months.push(d1.getFullYear() + '-' + pad(d1.getMonth() + 1)); d1.setMonth(d1.getMonth() + 1); }
         const monthsData = await fetchMonthsForExport(months);
-        if (!monthsData.length) { alert('Không có dữ liệu chấm công.'); return; }
+        if (!monthsData.length) { showToast('ℹ️ Không có dữ liệu chấm công.', 'warn', 2800); return; }
         const unk = findUnknownSymbols(monthsData);
         if (unk.length && !(await showUnknownSymbolsDialog(unk))) return;
         let html = ''; monthsData.forEach(m => { html += buildChamCongPrintHtml(m.year, m.month, m.daysInMonth, m.employees); });
@@ -9465,7 +9473,7 @@ document.getElementById('btnExportMonthConfirm')?.addEventListener('click', asyn
         let d1 = new Date(from + '-01'); let d2 = new Date(to + '-01'); const months = [];
         while (d1 <= d2) { months.push(d1.getFullYear() + '-' + pad(d1.getMonth() + 1)); d1.setMonth(d1.getMonth() + 1); }
         const monthsData = await fetchMonthsForExport(months);
-        if (!monthsData.length) { alert("Không có dữ liệu chấm công."); return; }
+        if (!monthsData.length) { showToast("ℹ️ Không có dữ liệu chấm công.", "warn", 2800); return; }
         const unk = findUnknownSymbols(monthsData);
         if (unk.length && !(await showUnknownSymbolsDialog(unk))) return;
         const wb = XLSX.utils.book_new();
@@ -9494,7 +9502,7 @@ async function refreshMonthLockUi() {
 }
 async function doLockMonth(lock) {
     const thang = document.getElementById('thangLockInput').value; if (!thang) return;
-    if (!isLoggedIn()) { alert('Cần đăng nhập tài khoản để chốt / mở khóa tháng.'); return; }
+    if (!isLoggedIn()) { showToast('🔒 Cần đăng nhập tài khoản để chốt / mở khóa tháng.', 'warn', 3200); return; }
     const [yy, mm] = thang.split('-');
     if (!confirm(lock ? `Chốt tháng ${mm}/${yy}?\n\nSau khi chốt KHÔNG AI (kể cả Admin) sửa được công tháng này, cho đến khi Admin mở khóa.` : `Mở khóa tháng ${mm}/${yy} để cho sửa công lại?`)) return;
     document.getElementById('btnLockMonth').disabled = document.getElementById('btnUnlockMonth').disabled = true;
@@ -10142,7 +10150,7 @@ document.getElementById('btnBcClose')?.addEventListener('click', () => document.
                 maint: null,
             });
         } else {
-            alert('Chưa sẵn sàng mẫu in NĐ 30, hãy dùng nút Tải Excel.');
+            showToast('⚠️ Chưa sẵn sàng mẫu in NĐ 30, hãy dùng nút Tải Excel.', 'warn', 3200);
         }
     }
 
@@ -10483,7 +10491,7 @@ document.getElementById('btnPrintTruc')?.addEventListener('click', async functio
             const h = buildChamTrucPrintHtml(year, month, daysInMonth, res.employees || res.data || []);
             if (h) html += h;
         }
-        if (!html) { alert('Không có dữ liệu trực.'); return; }
+        if (!html) { showToast('ℹ️ Không có dữ liệu trực.', 'warn', 2800); return; }
         document.getElementById('printMonthArea').innerHTML = html;
         document.getElementById('pmPageRule').textContent = '@page { size: A4 landscape; margin: 6mm; }';
         document.documentElement.classList.add('printing-month');
@@ -10534,7 +10542,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
                 XLSX.utils.book_append_sheet(wb, ws, "Truc_" + pad(month) + "_" + year);
             }
         }
-        if(!hasData) alert("Không có dữ liệu trực."); else { XLSX.writeFile(wb, `TongHop_Truc_${from}_den_${to}.xlsx`); document.getElementById('exportTrucModal').style.display = 'none'; }
+        if(!hasData) showToast("ℹ️ Không có dữ liệu trực.", "warn", 2800); else { XLSX.writeFile(wb, `TongHop_Truc_${from}_den_${to}.xlsx`); document.getElementById('exportTrucModal').style.display = 'none'; }
     } catch(e) { alert("Lỗi xuất Excel: " + e.message); }
     finally { this.disabled = false; this.textContent = '⬇️ Tải Excel'; }
 });
@@ -13949,6 +13957,12 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
                 <div style="font-size:0.74rem; margin-bottom:6px;"><b>Quyền xếp lịch trực:</b>
                   <label style="margin-left:6px; cursor:pointer;"><input type="checkbox" class="acc-bs" ${a.role !== 'admin' && has('BS') ? 'checked' : ''}> Bác sĩ</label>
                   <label style="margin-left:6px; cursor:pointer;"><input type="checkbox" class="acc-dd" ${a.role !== 'admin' && has('DD') ? 'checked' : ''}> Điều dưỡng</label></div>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:0.73rem; margin-bottom:6px; padding:4px 7px; background:#fffbeb; border:1px solid #fde68a; border-radius:6px;">
+                  <b style="color:#92400e;">✏️ Lượt sửa báo công/ngày:</b>
+                  <input type="number" class="acc-elimit" min="1" max="99" step="1" placeholder="3" value="${a.editLimit ? a.editLimit : ''}" title="Để trống = mặc định 3 lượt/ngày (nhập 1–99 để cấp riêng cho tài khoản này)" style="width:54px; padding:2px 5px; border:1px solid #fbbf24; border-radius:5px; font-size:0.75rem; font-weight:800; text-align:center;">
+                  <span style="color:#78350f; font-size:0.69rem;">(mặc định 3 · đã dùng <b>${a.editUsedDay || 0}/${a.editLimitEff || 3}</b>)</span>
+                  <button type="button" data-act="reset_edit" style="margin-left:auto; border:1px solid #f59e0b; background:#fff; color:#b45309; border-radius:5px; padding:2px 7px; font-size:0.69rem; font-weight:800; cursor:pointer;" title="Đặt lại lượt sửa về 0 cho ngày đang xem">↺ Reset lượt</button>
+                </div>
               </div>
               <div style="display:flex; gap:6px;">
                 <button type="button" data-act="save" class="btn btn-green" style="flex:1; padding:4px; font-size:0.75rem; background:#7c3aed;">💾 Lưu</button>
@@ -13964,7 +13978,9 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         const role = card.querySelector('.acc-role').value;
         const bsEl = card.querySelector('.acc-bs'), ddEl = card.querySelector('.acc-dd');
         const xl = role === 'admin' ? 'BS,DD' : [(bsEl && bsEl.checked) ? 'BS' : '', (ddEl && ddEl.checked) ? 'DD' : ''].filter(Boolean).join(',');
-        const o = { target: a.user, role, hetHan: card.querySelector('.acc-exp').value || '', xeplich: xl, nhanvien: card.querySelector('.acc-nv').value };
+        const elIn = card.querySelector('.acc-elimit');
+        const editLimit = role === 'admin' ? '' : (elIn ? String(elIn.value || '').trim() : '');
+        const o = { target: a.user, role, hetHan: card.querySelector('.acc-exp').value || '', xeplich: xl, nhanvien: card.querySelector('.acc-nv').value, editLimit };
         if (role === 'admin') o.quyen = QUYEN.map(x => x[0]).join(',');
         else if (card.querySelector('.acc-q')) o.quyen = [...card.querySelectorAll('.acc-q:checked')].map(x => x.dataset.q).join(',');
         else o.quyen = QUYEN_BASIC.map(x => x[0]).join(',');
@@ -13999,7 +14015,8 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     async function load() {
         const box = $('accListBox'); if (!box || typeof isAdminActive !== 'function' || !isAdminActive()) return;
         box.innerHTML = '<div style="text-align:center; color:#64748b; padding:8px;">Đang tải…</div>';
-        const r = await apiFetch('POST', 'acc_list', { user: loggedUser, token: loggedToken });
+        const curDayRef = (typeof ngayInput !== 'undefined' && ngayInput && ngayInput.value) ? ngayInput.value : '';
+        const r = await apiFetch('POST', 'acc_list', { user: loggedUser, token: loggedToken, ngay: curDayRef });
         if (!r || !r.success) {
             const m = (r && r.message) || 'Không tải được danh sách tài khoản.';
             const hint = /không tìm thấy hành động/i.test(m) ? '<br>Máy chủ chưa có chức năng này. Hãy cập nhật lại bản Cloudflare Worker mới nhất.' : '';
@@ -14036,11 +14053,14 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         const act = btn.dataset.act; let r;
         if (act === 'save') {
             const o = collect(card, a);
-            r = await apiFetch('POST', 'acc_update', { user: loggedUser, token: loggedToken, target: o.target, role: o.role, hetHan: o.hetHan, xeplich: o.xeplich, nhanvien: o.nhanvien, quyen: o.quyen });
+            r = await apiFetch('POST', 'acc_update', { user: loggedUser, token: loggedToken, target: o.target, role: o.role, hetHan: o.hetHan, xeplich: o.xeplich, nhanvien: o.nhanvien, quyen: o.quyen, editLimit: o.editLimit });
         } else if (act === 'pw') {
             const np = prompt('Mật khẩu mới cho "' + a.user + '" (tối thiểu 4 ký tự):'); if (np === null) return;
             if (np.length < 4) { say('Mật khẩu mới tối thiểu 4 ký tự.'); return; }
             r = await apiFetch('POST', 'acc_reset_pw', { user: loggedUser, token: loggedToken, target: a.user, newPw: np });
+        } else if (act === 'reset_edit') {
+            const targetDay = (typeof ngayInput !== 'undefined' && ngayInput && ngayInput.value) ? ngayInput.value : todayStr();
+            r = await apiFetch('POST', 'acc_reset_edit_limit', { user: loggedUser, token: loggedToken, target: a.user, ngay: targetDay });
         } else if (act === 'del') {
             if (!confirm('Xóa tài khoản "' + a.user + '"? Không hoàn tác được.')) return;
             r = await apiFetch('POST', 'acc_delete', { user: loggedUser, token: loggedToken, target: a.user });
@@ -14048,7 +14068,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         say((r && r.message) || 'Không có phản hồi', r && r.success);
         if (r && r.success) {
             const others = [...document.querySelectorAll('#accListBox .acc-card[data-dirty="1"]')].filter(c => c !== card).length;
-            if (act === 'save' && others) { const o = collect(card, a); Object.assign(a, { role: o.role, hetHan: o.hetHan, xepLich: o.xeplich, nhanVien: o.nhanvien, quyen: o.quyen }); markDirty(card, false); fillNewAccStaff(); }
+            if (act === 'save' && others) { const o = collect(card, a); Object.assign(a, { role: o.role, hetHan: o.hetHan, xepLich: o.xeplich, nhanVien: o.nhanvien, quyen: o.quyen, editLimit: +o.editLimit || 0, editLimitEff: (+o.editLimit || 3) }); markDirty(card, false); fillNewAccStaff(); }
             else load();
         }
     });
@@ -26160,6 +26180,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
         <button type="button" id="dashBtnZalo" class="dash-btn dash-btn-zalo" title="Chụp báo cáo tổng quan (ngày + tổng tháng) thành ảnh nét gửi Zalo">📸 Gửi Zalo</button>
         <button type="button" id="dashBtnPrint" class="dash-btn" title="In báo cáo tổng quan khoa (ngày + tổng tháng) chuẩn Nghị định 30">🖨️ In báo cáo</button>
         <button type="button" id="dashBtnShare" class="dash-btn" style="display:none;" title="Lấy link chia sẻ Dashboard cho người ngoài xem không cần đăng nhập">🔗 Link xem công khai</button>
+        <button type="button" id="dashBtnNight" class="dash-btn" title="Bật/tắt Chế độ Tối trực đêm">🌙</button>
         <button type="button" id="dashBtnReload" class="dash-btn" title="Tải lại toàn bộ chỉ số từ Cloudflare D1">🔄 Làm mới</button>
         <button type="button" id="dashBtnClose" class="dash-btn" style="background:rgba(0,0,0,.22);">✖ Đóng</button>
       </div>
@@ -26989,7 +27010,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   $('dashBtnToday')?.addEventListener('click', () => loadDashboard(todayStr()));
   $('dashBtnReload')?.addEventListener('click', () => loadDashboard($('dashDate').value));
   $('dashBtnZalo')?.addEventListener('click', function () {
-    if (!dashLastData || !$('dashBody')) { alert('Dashboard chưa tải xong dữ liệu.'); return; }
+    if (!dashLastData || !$('dashBody')) { showToast('⏳ Dashboard chưa tải xong dữ liệu.', 'warn', 2600); return; }
     const box = document.createElement('div');
     const bodyClone = $('dashBody').cloneNode(true);
     bodyClone.querySelectorAll('.dash-jump, .dash-month-nav, .dash-trend-tabs, .dash-pub-banner').forEach((el) => el.remove());
@@ -27007,7 +27028,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   });
 
   $('dashBtnPrint')?.addEventListener('click', () => {
-    if (!dashLastData) { alert('Dashboard chưa tải xong dữ liệu.'); return; }
+    if (!dashLastData) { showToast('⏳ Dashboard chưa tải xong dữ liệu.', 'warn', 2600); return; }
     const d = dashLastData;
     const thLbl = `${d.thang.slice(5)}/${d.thang.slice(0, 4)}`;
     const bodyHtml = buildDashExportHtml(d, true);
@@ -32807,6 +32828,158 @@ try {
   from { opacity: 0; transform: translateY(-3px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* ===== v93 GÓI A: TOAST · CẢNH BÁO MẤT MẠNG · CHẾ ĐỘ TỐI TRỰC ĐÊM (NIGHT MODE) ===== */
+.hdr-night-btn {
+  padding: 5px 8px !important; background: rgba(255,255,255,.18) !important;
+  margin-right: 4px; font-size: .82rem !important; line-height: 1;
+}
+#kccNetBanner {
+  display: none; position: fixed; top: 0; left: 0; right: 0; z-index: 14500;
+  background: linear-gradient(90deg, #b91c1c, #dc2626); color: #fff;
+  padding: 6px 12px; font-size: .78rem; font-weight: 800; text-align: center;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, .25);
+}
+#kccNetBanner.show { display: block; }
+#kccToastWrap {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 15000;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  pointer-events: none; width: min(92vw, 440px);
+}
+.kcc-toast {
+  pointer-events: auto; cursor: pointer;
+  padding: 9px 14px; border-radius: 10px; font-size: .8rem; font-weight: 800; line-height: 1.38;
+  color: #fff; background: #1e293b; border: 1px solid rgba(255,255,255,.18);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .28); max-width: 100%; text-align: center;
+  animation: kccToastIn .18s ease-out; transition: opacity .2s, transform .2s;
+}
+.kcc-toast.ok { background: #15803d; }
+.kcc-toast.warn { background: #b45309; }
+.kcc-toast.err { background: #b91c1c; }
+.kcc-toast.info { background: #1d4ed8; }
+.kcc-toast.hide { opacity: 0; transform: translateY(-6px); }
+@keyframes kccToastIn {
+  from { opacity: 0; transform: translateY(-8px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Chế độ Tối trực đêm (🌙 Night Mode) — dịu mắt cho BS/ĐD trực 22h–6h */
+html.night-mode {
+  --bg: #0b1120;
+  --surface: #162033;
+  --border: #2a3954;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --shadow: 0 2px 6px rgba(0, 0, 0, .42);
+  color-scheme: dark;
+}
+html.night-mode body { background: var(--bg); color: var(--text); }
+html.night-mode .app-header { background: linear-gradient(135deg, #0f172a, #1e3a5f); border-bottom: 1px solid #2a3954; }
+html.night-mode .status-bar,
+html.night-mode .bottom-container,
+html.night-mode .save-bar,
+html.night-mode .bulk-bar,
+html.night-mode .tools-bar,
+html.night-mode .cc-filter-bar,
+html.night-mode .gb-panel,
+html.night-mode .print-modal,
+html.night-mode .limit-popup,
+html.night-mode #dashboardModal .dash-shell,
+html.night-mode #aiChatModal .ai-shell,
+html.night-mode #lunarCalPop {
+  background: #162033 !important; color: #e2e8f0; border-color: #2a3954 !important;
+}
+html.night-mode .dash-body,
+html.night-mode .ai-msgs { background: #0f172a !important; }
+html.night-mode .dash-kpi,
+html.night-mode .dash-card,
+html.night-mode .dash-month-wrap,
+html.night-mode .dash-mcard,
+html.night-mode .dash-trend-box,
+html.night-mode .dash-li,
+html.night-mode .ai-bubble.bot,
+html.night-mode .lt-day-panel,
+html.night-mode .lt-tools-bar,
+html.night-mode .lt-day-strip,
+html.night-mode .xl-day-card {
+  background: #1e293b !important; color: #e2e8f0 !important; border-color: #334155 !important;
+}
+html.night-mode .dash-kpi-val,
+html.night-mode .dash-mcard-big,
+html.night-mode .nv-ten,
+html.night-mode .dash-card-h h4,
+html.night-mode .dash-month-head h4,
+html.night-mode .dash-trend-title { color: #f1f5f9 !important; }
+html.night-mode .dash-kpi-lbl,
+html.night-mode .dash-kpi-sub,
+html.night-mode .dash-mcard-sub,
+html.night-mode .dash-mcard-t,
+html.night-mode .dash-trend-meta,
+html.night-mode .dash-trend-legend { color: #94a3b8 !important; }
+html.night-mode .dash-chip,
+html.night-mode .cc-fchip,
+html.night-mode .tools-gtab,
+html.night-mode .cc-qchip-tgl,
+html.night-mode .nv-qbtn,
+html.night-mode .btn-tool,
+html.night-mode .btn-ghost-light,
+html.night-mode .lt-day-pill,
+html.night-mode .xl-act,
+html.night-mode .xl-b {
+  background: #1e293b !important; color: #e2e8f0 !important; border-color: #3b4c6b !important;
+}
+html.night-mode .cc-fchip.on,
+html.night-mode .tools-gtab.on,
+html.night-mode .lt-day-pill.on,
+html.night-mode .xl-b.on {
+  background: #2563eb !important; color: #fff !important; border-color: #3b82f6 !important;
+}
+html.night-mode .cc-qchip-tgl.on {
+  background: #0f766e !important; color: #fff !important; border-color: #14b8a6 !important;
+}
+html.night-mode .nv-card { background: #162033; border-color: #2a3954; }
+html.night-mode .nv-card.done {
+  background: color-mix(in srgb, var(--card-color, #22c55e) 18%, #162033);
+  border-color: var(--card-color, #22c55e);
+}
+html.night-mode .nv-select,
+html.night-mode input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+html.night-mode select,
+html.night-mode textarea {
+  background: #0f172a !important; color: #f1f5f9 !important; border-color: #334155 !important;
+}
+html.night-mode .nv-card.done .nv-select {
+  background: color-mix(in srgb, var(--card-color, #22c55e) 22%, #0f172a) !important;
+  color: #f8fafc !important;
+}
+html.night-mode .grid-chamcong.cc-qchips-hover .nv-qrow {
+  background: #1e293b !important; border-color: #38bdf8 !important;
+}
+html.night-mode .nv-qhdr { color: #38bdf8 !important; }
+html.night-mode .dash-bar-track { background: #334155 !important; }
+html.night-mode .dash-empty,
+html.night-mode .dash-miss-card.ok {
+  background: #064e3b !important; border-color: #10b981 !important; color: #d1fae5 !important;
+}
+html.night-mode .dash-pub-banner {
+  background: #1e293b !important; border-color: #334155 !important; color: #5eead4 !important;
+}
+html.night-mode .dash-share-bar {
+  background: #1e293b !important; border-color: #3b82f6 !important; color: #e2e8f0 !important;
+}
+html.night-mode .dash-top { background: linear-gradient(135deg, #0f172a, #1e3a8a) !important; }
+html.night-mode .ai-inp-row,
+html.night-mode .ai-quick-row,
+html.night-mode .ai-mode-bar,
+html.night-mode .ai-ctx-bar {
+  background: #162033 !important; border-color: #2a3954 !important; color: #cbd5e1 !important;
+}
+html.night-mode table.lich-truc-table td,
+html.night-mode table.xl-t td { background: #162033; color: #e2e8f0; border-color: #2a3954; }
+html.night-mode table.lich-truc-table th,
+html.night-mode table.xl-t th { border-color: #2a3954; }
+html.night-mode .zalo-shot,
+html.night-mode .zalo-shot * { color-scheme: light; }
 </style>
 
 <div id="aiDockWrap">
@@ -34577,6 +34750,157 @@ try {
     tglBtn?.addEventListener('click', () => {
       const next = qchipMode === 'hover' ? 'always' : (qchipMode === 'always' ? 'off' : 'hover');
       applyQuickChipsMode(next, true);
+    });
+  })();
+
+  // ---- 8. v93 GÓI A: THÔNG BÁO TOAST · CẢNH BÁO MẤT MẠNG · VUỐT NGANG MOBILE · CTRL+S · CHẾ ĐỘ TỐI TRỰC ĐÊM ----
+  (function initV93UxPackA() {
+    // 8a. Toast Notification (window.showToast)
+    let toastWrap = $('kccToastWrap');
+    if (!toastWrap) {
+      toastWrap = document.createElement('div');
+      toastWrap.id = 'kccToastWrap';
+      toastWrap.setAttribute('aria-live', 'polite');
+      document.body.appendChild(toastWrap);
+    }
+    window.showToast = function (msg, type, durationMs) {
+      const text = String(msg || '').trim();
+      if (!text) return;
+      const el = document.createElement('div');
+      el.className = 'kcc-toast ' + (type || 'info');
+      el.textContent = text;
+      const dismiss = () => {
+        el.classList.add('hide');
+        setTimeout(() => { try { el.remove(); } catch (e) {} }, 220);
+      };
+      el.addEventListener('click', dismiss);
+      toastWrap.appendChild(el);
+      while (toastWrap.children.length > 3) toastWrap.firstChild.remove();
+      setTimeout(dismiss, Number(durationMs) || 3000);
+    };
+
+    // 8b. Thanh cảnh báo mất mạng / khôi phục mạng
+    let netBar = $('kccNetBanner');
+    if (!netBar) {
+      netBar = document.createElement('div');
+      netBar.id = 'kccNetBanner';
+      netBar.setAttribute('role', 'alert');
+      netBar.textContent = '📡 Đang mất kết nối mạng — dữ liệu chấm công & lịch trực chưa gửi được lên máy chủ.';
+      document.body.appendChild(netBar);
+    }
+    function syncOnlineBanner(notifyOnline) {
+      const offline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+      netBar.classList.toggle('show', offline);
+      if (!offline && notifyOnline) {
+        window.showToast('🟢 Đã khôi phục kết nối mạng!', 'ok', 2600);
+      }
+    }
+    syncOnlineBanner(false);
+    window.addEventListener('offline', () => syncOnlineBanner(false));
+    window.addEventListener('online', () => syncOnlineBanner(true));
+
+    // 8c. Chế độ Tối cho tua trực đêm (🌙 Night Mode)
+    const NIGHT_KEY = 'kcc_night_mode_v1';
+    function applyNightMode(on, save) {
+      document.documentElement.classList.toggle('night-mode', !!on);
+      ['btnNightMode', 'dashBtnNight'].forEach((id) => {
+        const b = $(id);
+        if (!b) return;
+        b.textContent = on ? '☀️' : '🌙';
+        b.title = on ? 'Chuyển sang giao diện Sáng' : 'Bật Chế độ Tối cho tua trực đêm (dịu mắt)';
+      });
+      if (save) { try { localStorage.setItem(NIGHT_KEY, on ? '1' : '0'); } catch (e) {} }
+    }
+    let initNight = false;
+    try { initNight = localStorage.getItem(NIGHT_KEY) === '1'; } catch (e) {}
+    applyNightMode(initNight, false);
+    ['btnNightMode', 'dashBtnNight'].forEach((id) => {
+      $(id)?.addEventListener('click', () => {
+        const next = !document.documentElement.classList.contains('night-mode');
+        applyNightMode(next, true);
+        window.showToast(next ? '🌙 Đã bật Chế độ Tối trực đêm.' : '☀️ Đã chuyển về giao diện Sáng.', 'info', 2000);
+      });
+    });
+
+    // 8d. Phím tắt Ctrl+S / Cmd+S (lưu Xếp lịch trực hoặc Gửi báo công)
+    document.addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || String(e.key || '').toLowerCase() !== 's') return;
+      const xlModal = $('xepLichModal');
+      if (xlModal && getComputedStyle(xlModal).display === 'flex') {
+        const sv = $('xlSave');
+        if (sv && getComputedStyle(sv).display !== 'none' && !sv.disabled) {
+          e.preventDefault();
+          sv.click();
+        }
+        return;
+      }
+      const anyModalOpen = [...document.querySelectorAll('.print-modal-overlay')].some((ov) => {
+        const st = getComputedStyle(ov);
+        return st.display !== 'none' && st.visibility !== 'hidden';
+      });
+      if (!anyModalOpen) {
+        const saveBtn = $('btnSaveBottom');
+        if (saveBtn && !saveBtn.disabled && getComputedStyle(saveBtn).display !== 'none') {
+          e.preventDefault();
+          saveBtn.click();
+        }
+      }
+    });
+
+    // 8e. Vuốt trái / phải chuyển ngày trên điện thoại (Dashboard · Lịch Trực thẻ ngày · Phân Giường Ngày)
+    function bindHorizontalSwipe(el, opts) {
+      if (!el) return;
+      let sx = 0, sy = 0, tracking = false;
+      el.addEventListener('touchstart', (e) => {
+        if (!e.touches || e.touches.length !== 1) { tracking = false; return; }
+        if (e.target.closest('input, select, textarea, .table-wrapper, .dash-trend-svg-wrap, .cc-fchips, .lt-day-strip')) {
+          tracking = false; return;
+        }
+        if (opts.guard && !opts.guard()) { tracking = false; return; }
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+        tracking = true;
+      }, { passive: true });
+      el.addEventListener('touchend', (e) => {
+        if (!tracking || !e.changedTouches || !e.changedTouches.length) return;
+        tracking = false;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+        if (dx < 0 && opts.onSwipeLeft) opts.onSwipeLeft();
+        else if (dx > 0 && opts.onSwipeRight) opts.onSwipeRight();
+      }, { passive: true });
+    }
+
+    // Swipe trên Dashboard tổng quan (nội bộ & công khai)
+    bindHorizontalSwipe($('dashBody'), {
+      guard: () => $('dashboardModal')?.style.display === 'flex',
+      onSwipeLeft: () => $('dashBtnNextDay')?.click(),
+      onSwipeRight: () => $('dashBtnPrevDay')?.click(),
+    });
+
+    // Swipe trên Lịch Trực chế độ thẻ theo ngày (T2 -> CN -> tuần sau / trước)
+    bindHorizontalSwipe($('lichTrucContent'), {
+      guard: () => $('lichTrucModal')?.style.display === 'flex' && $('lichTrucContent')?.classList.contains('lt-mode-cards'),
+      onSwipeLeft: () => {
+        const pills = [...document.querySelectorAll('#lichTrucContent .lt-day-pill')];
+        const idx = pills.findIndex((p) => p.classList.contains('on'));
+        if (idx >= 0 && idx < pills.length - 1) pills[idx + 1].click();
+        else $('btnNextWeek')?.click();
+      },
+      onSwipeRight: () => {
+        const pills = [...document.querySelectorAll('#lichTrucContent .lt-day-pill')];
+        const idx = pills.findIndex((p) => p.classList.contains('on'));
+        if (idx > 0) pills[idx - 1].click();
+        else $('btnPrevWeek')?.click();
+      },
+    });
+
+    // Swipe trên Phân Giường Ngày
+    bindHorizontalSwipe($('phanGiuongNgayModal'), {
+      guard: () => $('phanGiuongNgayModal')?.style.display === 'flex',
+      onSwipeLeft: () => $('btnPgNextDay')?.click(),
+      onSwipeRight: () => $('btnPgPrevDay')?.click(),
     });
   })();
 })();
