@@ -270,7 +270,7 @@
         
         .nv-card { background:var(--surface); border:1.5px solid var(--border); border-radius:9px; padding:5px 7px; box-shadow:var(--shadow); display:flex; flex-direction:column; justify-content:flex-start; gap:3px; transition:border-color .2s, background .2s; position:relative; overflow:hidden; }
         .nv-card > * { flex-shrink:0; }
-        .nv-card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:transparent; transition:background .2s; }
+        .nv-card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; border-radius:7px 0 0 7px; background:transparent; transition:background .2s; }
         .nv-card.done::before { background: var(--card-color, #22c55e); }
         .nv-card.done { border-color: var(--card-color, #86efac); background: color-mix(in srgb, var(--card-color, #22c55e) 8%, white); }
         
@@ -864,7 +864,7 @@
     <button type="button" class="cc-fchip" data-ccf="HL">🧹 HL</button>
     <button type="button" class="cc-fchip" data-ccf="duty">🔥 Đang trực</button>
   </div>
-  <button type="button" id="ccQuickChipsToggle" class="cc-qchip-tgl on" title="Bật/tắt 4 nút chấm nhanh 1 chạm theo 4 ký hiệu dùng gần nhất của từng nhân viên">⚡ 1 chạm</button>
+  <button type="button" id="ccQuickChipsToggle" class="cc-qchip-tgl on" title="Đổi chế độ gợi ý chấm công 4 ký hiệu gần nhất: Di chuột hiện gợi ý → Luôn hiện → Tắt">⚡ Gợi ý di chuột</button>
   <button type="button" id="ccColToggle" class="cc-col-btn" title="Đổi bố cục 1 cột rộng / 2 cột gọn trên điện thoại">☰ 1 cột</button>
 </div>
 <div class="grid-chamcong" id="gridChamCong"></div></div>
@@ -6451,7 +6451,7 @@ function renderGrid() {
             fragment.appendChild(c); return;
         }
         const kyhieu = row.kyhieu || ''; const info = KY_HIEU[kyhieu]; const color = info ? info.color : '';
-        const card = document.createElement('div'); card.className = 'nv-card' + (kyhieu ? ' done' : '');
+        const card = document.createElement('div'); card.className = 'nv-card' + (kyhieu ? ' done' : '') + (isLocked ? ' cc-card-locked' : '');
         if (color) card.style.setProperty('--card-color', color);
         
         let duHtml = '';
@@ -32749,24 +32749,64 @@ try {
   cursor: pointer; white-space: nowrap; transition: background .15s, color .15s, border-color .15s;
 }
 .cc-qchip-tgl.on { border-color: #14b8a6; background: #f0fdfa; color: #0f766e; }
-.nv-qrow {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 2px;
-}
+.nv-qrow { display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
 .nv-qrow:empty, .grid-chamcong.cc-hide-qchips .nv-qrow { display: none !important; }
+.nv-qhdr {
+  display: none; font-size: .63rem; font-weight: 800; color: #0369a1;
+  align-items: center; justify-content: space-between; gap: 4px; line-height: 1.1;
+}
+.nv-qbtns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .nv-qbtn {
   border: 1.5px solid #cbd5e1; background: #f8fafc; color: #334155;
-  border-radius: 7px; padding: 3px 4px; min-height: 26px; font-size: .72rem; font-weight: 900;
-  cursor: pointer; line-height: 1; text-align: center; transition: all .12s;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border-radius: 7px; padding: 3px 3px; min-height: 26px; font-size: .72rem; font-weight: 900;
+  cursor: pointer; line-height: 1.1; text-align: center; transition: all .12s;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-width: 0; overflow: hidden;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
+.nv-qma { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nv-qlbl { display: none; max-width: 100%; font-size: .55rem; font-weight: 700; opacity: .78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nv-qbtn:hover:not(:disabled) { border-color: var(--qc, #2563eb); color: var(--qc, #2563eb); background: #fff; }
 .nv-qbtn:active:not(:disabled) { transform: scale(.94); }
 .nv-qbtn.on {
   background: var(--qc, #16a34a); border-color: var(--qc, #16a34a); color: #fff;
   box-shadow: 0 1px 4px rgba(15, 23, 42, .16);
 }
+.nv-qbtn.on .nv-qlbl { opacity: .95; }
 .nv-qbtn:disabled { opacity: .42; cursor: default; pointer-events: none; }
+
+/* Chế độ mặc định (hover): gọn gàng, di chuột vào tên/thẻ nhân viên (hoặc chạm tên trên ĐT) bật khung gợi ý nổi */
+.grid-chamcong.cc-qchips-hover .nv-card:not(.cc-card-locked):not(.ck-card) .nv-ten { cursor: pointer; }
+.grid-chamcong.cc-qchips-hover .nv-card.qchip-open:not(.cc-card-locked) {
+  overflow: visible; z-index: 38; border-color: #38bdf8;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, .16);
+}
+.grid-chamcong.cc-qchips-hover .nv-card.qchip-open:not(.cc-card-locked) .nv-ten { color: #0369a1; }
+.grid-chamcong.cc-qchips-hover .nv-qrow {
+  display: none; position: absolute; left: -1.5px; right: -1.5px; top: calc(100% + 2px);
+  margin-top: 0; padding: 6px; background: #fff; border: 1.5px solid #38bdf8;
+  border-radius: 10px; box-shadow: 0 10px 26px rgba(15, 23, 42, .22); z-index: 40;
+}
+.grid-chamcong.cc-qchips-hover .nv-qrow::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px;
+}
+.grid-chamcong.cc-qchips-hover .nv-card.qpop-up .nv-qrow {
+  top: auto; bottom: calc(100% + 2px);
+}
+.grid-chamcong.cc-qchips-hover .nv-card.qpop-up .nv-qrow::before {
+  top: auto; bottom: -10px;
+}
+.grid-chamcong.cc-qchips-hover:not(.pick-mode) .nv-card.qchip-open:not(.cc-card-locked) .nv-qrow {
+  display: flex; animation: qpopFade .12s ease-out;
+}
+.grid-chamcong.cc-qchips-hover .nv-qhdr { display: flex; }
+.grid-chamcong.cc-qchips-hover .nv-qbtn { min-height: 34px; padding: 4px 3px; }
+.grid-chamcong.cc-qchips-hover .nv-qlbl { display: block; }
+.grid-chamcong.cc-qchips-hover.cc-mob-2col .nv-qlbl { display: none; }
+@keyframes qpopFade {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 </style>
 
 <div id="aiDockWrap">
@@ -34305,11 +34345,11 @@ try {
     });
   })();
 
-  // ---- 7. 4 NÚT CHẤM NHANH 1 CHẠM THEO 4 KÝ HIỆU DÙNG GẦN NHẤT CỦA TỪNG NHÂN VIÊN ----
+  // ---- 7. GỢI Ý CHẤM CÔNG KHI DI CHUỘT VÀO TÊN NHÂN VIÊN (4 KÝ HIỆU DÙNG GẦN NHẤT) ----
   (function initNvQuickChips() {
     const grid = $('gridChamCong');
     const tglBtn = $('ccQuickChipsToggle');
-    const PREF_KEY = 'kcc_cc_quick_chips_v1';
+    const PREF_KEY = 'kcc_cc_quick_chips_v2';
     const RECENT_KEY = 'kcc_cc_emp_recent_v1';
     const FALLBACK_CODES = ['+', 'T', 'N', 'P'];
     const empKey = (ten) => normVi(ten).replace(/[^a-z0-9]/g, '');
@@ -34317,6 +34357,9 @@ try {
     let localRecentMap = {};
     const sessionRecentMap = {};
     const serverRecentCache = {};
+    let openQCard = null;
+    let qchipMode = 'hover'; // 'hover' (mặc định) | 'always' | 'off'
+
     try {
       const parsed = JSON.parse(localStorage.getItem(RECENT_KEY) || '{}');
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) localRecentMap = parsed;
@@ -34370,12 +34413,34 @@ try {
       const defs = resolveEmpQuickDefs(ten, currentMa, serverRecent);
       if (!defs.length) return '';
       const dis = locked ? ' disabled' : '';
-      return defs.map((d) => {
+      const btnsHtml = defs.map((d) => {
         const on = currentMa && currentMa === d.ma ? ' on' : '';
         const col = /^#[0-9a-f]{3,8}$/i.test(String(d.color || '')) ? d.color : '#16a34a';
-        return `<button type="button" class="nv-qbtn${on}" data-qma="${esc(d.ma)}" style="--qc:${col};" title="Chấm nhanh ${esc(d.ma)} (${esc(d.label)}) — 1 trong 4 ký hiệu dùng gần nhất · bấm lại để bỏ chọn"${dis}>${esc(d.ma)}</button>`;
+        return `<button type="button" class="nv-qbtn${on}" data-qma="${esc(d.ma)}" style="--qc:${col};" title="Chấm nhanh ${esc(d.ma)} · ${esc(d.label)} (bấm lại để bỏ chọn)"${dis}><span class="nv-qma">${esc(d.ma)}</span><span class="nv-qlbl">${esc(d.label)}</span></button>`;
       }).join('');
+      return `<div class="nv-qhdr"><span>⚡ Gợi ý gần nhất</span><span style="opacity:.7; font-weight:700;">1 chạm</span></div><div class="nv-qbtns">${btnsHtml}</div>`;
     };
+
+    function closeOpenQCard() {
+      if (!openQCard) return;
+      openQCard.classList.remove('qchip-open', 'qpop-up');
+      openQCard = null;
+    }
+
+    function openQCardPopover(card) {
+      if (!grid || !card || qchipMode !== 'hover' || grid.classList.contains('pick-mode')) return;
+      const sel = card.querySelector('.nv-select');
+      const row = card.querySelector('.nv-qrow');
+      if (!sel || sel.disabled || !row || !row.children.length) return;
+      if (openQCard && openQCard !== card) closeOpenQCard();
+      const bc = document.querySelector('.bottom-container');
+      const bcTop = bc ? bc.getBoundingClientRect().top : window.innerHeight;
+      const cr = card.getBoundingClientRect();
+      const flipUp = (cr.bottom + 76 > bcTop) && (cr.top > 96);
+      card.classList.toggle('qpop-up', flipUp);
+      card.classList.add('qchip-open');
+      openQCard = card;
+    }
 
     window.recordEmpRecentCode = function (ten, ma, cardToRefresh) {
       const nk = empKey(ten);
@@ -34420,6 +34485,8 @@ try {
         if (!sel) return;
         const dis = !!sel.disabled;
         const val = sel.value || '';
+        card.classList.toggle('cc-card-locked', dis);
+        if (dis && openQCard === card) closeOpenQCard();
         card.querySelectorAll('.nv-qbtn[data-qma]').forEach((b) => {
           b.disabled = dis;
           b.classList.toggle('on', !!val && b.dataset.qma === val);
@@ -34427,16 +34494,66 @@ try {
       });
     };
 
-    function applyQuickChipsPref(enabled, save) {
-      if (grid) grid.classList.toggle('cc-hide-qchips', !enabled);
-      if (tglBtn) {
-        tglBtn.classList.toggle('on', enabled);
-        tglBtn.textContent = enabled ? '⚡ 1 chạm' : '⚡ 1 chạm (Tắt)';
+    function applyQuickChipsMode(mode, save) {
+      const m = (mode === 'always' || mode === 'off') ? mode : 'hover';
+      qchipMode = m;
+      closeOpenQCard();
+      if (grid) {
+        grid.classList.toggle('cc-qchips-hover', m === 'hover');
+        grid.classList.toggle('cc-qchips-always', m === 'always');
+        grid.classList.toggle('cc-hide-qchips', m === 'off');
       }
-      if (save) { try { localStorage.setItem(PREF_KEY, enabled ? '1' : '0'); } catch (e) {} }
+      if (tglBtn) {
+        tglBtn.classList.toggle('on', m !== 'off');
+        tglBtn.textContent = m === 'hover' ? '⚡ Gợi ý di chuột' : (m === 'always' ? '⚡ Luôn hiện' : '⚡ 1 chạm (Tắt)');
+      }
+      if (save) { try { localStorage.setItem(PREF_KEY, m); } catch (e) {} }
     }
 
     if (grid) {
+      // Desktop: di chuột vào tên (hoặc thẻ nhân viên) bật khung gợi ý nổi; rời khỏi thẻ tự ẩn
+      grid.addEventListener('pointerover', (e) => {
+        if (e.pointerType === 'touch' || qchipMode !== 'hover') return;
+        const card = e.target.closest('.nv-card');
+        if (!card || card.classList.contains('ck-card') || card.classList.contains('cc-card-locked')) return;
+        if (e.target.closest('.nv-truc, .nv-pick')) return;
+        if (openQCard !== card) openQCardPopover(card);
+      });
+      grid.addEventListener('pointerout', (e) => {
+        if (e.pointerType === 'touch' || !openQCard) return;
+        const rel = e.relatedTarget;
+        if (rel && openQCard.contains(rel)) return;
+        closeOpenQCard();
+      });
+      grid.addEventListener('mouseleave', () => closeOpenQCard());
+      grid.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.nv-select')) closeOpenQCard();
+      });
+      // Mobile/cảm ứng: chạm vào tên nhân viên để bật/tắt khung 4 gợi ý gần nhất
+      grid.addEventListener('click', (e) => {
+        if (qchipMode !== 'hover' || grid.classList.contains('pick-mode')) return;
+        const qBtn = e.target.closest('.nv-qbtn[data-qma]');
+        if (qBtn) {
+          if (window.matchMedia && window.matchMedia('(hover: none)').matches) {
+            setTimeout(closeOpenQCard, 150);
+          }
+          return;
+        }
+        const tenEl = e.target.closest('.nv-ten');
+        if (tenEl) {
+          const card = tenEl.closest('.nv-card');
+          if (!card || card.classList.contains('cc-card-locked')) return;
+          if (openQCard === card) closeOpenQCard();
+          else openQCardPopover(card);
+        }
+      });
+      document.addEventListener('click', (e) => {
+        if (openQCard && !openQCard.contains(e.target)) closeOpenQCard();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && openQCard) closeOpenQCard();
+      });
+
       const recByTen = {};
       if (Array.isArray(typeof currentData !== 'undefined' ? currentData : null)) {
         currentData.forEach((r) => { if (r && r.ten && Array.isArray(r.recent)) recByTen[empKey(r.ten)] = r.recent; });
@@ -34444,17 +34561,22 @@ try {
       grid.querySelectorAll('.nv-card').forEach((card) => {
         const row = card.querySelector('.nv-qrow');
         const sel = card.querySelector('.nv-select');
+        if (sel) card.classList.toggle('cc-card-locked', !!sel.disabled);
         if (row && sel && !row.children.length) {
           row.innerHTML = window.buildNvQuickChipsHtml(sel.dataset.ten, sel.value || '', !!sel.disabled, recByTen[empKey(sel.dataset.ten)]);
         }
       });
     }
-    let initOn = true;
-    try { if (localStorage.getItem(PREF_KEY) === '0') initOn = false; } catch (e) {}
-    applyQuickChipsPref(initOn, false);
+
+    let initMode = 'hover';
+    try {
+      const savedMode = localStorage.getItem(PREF_KEY);
+      if (savedMode === 'hover' || savedMode === 'always' || savedMode === 'off') initMode = savedMode;
+    } catch (e) {}
+    applyQuickChipsMode(initMode, false);
     tglBtn?.addEventListener('click', () => {
-      const next = !!(grid && grid.classList.contains('cc-hide-qchips'));
-      applyQuickChipsPref(next, true);
+      const next = qchipMode === 'hover' ? 'always' : (qchipMode === 'always' ? 'off' : 'hover');
+      applyQuickChipsMode(next, true);
     });
   })();
 })();
