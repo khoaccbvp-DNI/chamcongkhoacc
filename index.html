@@ -1087,7 +1087,7 @@
             <button type="button" id="btnAdmOpenQrBc" class="btn" style="width:100%; margin-top:6px; padding:7px; background:#0f766e; color:#fff; font-weight:800;">📱 Cài đặt giờ &amp; In Mã QR Báo công hàng ngày</button>
             <div id="adminAiCfgBox" style="margin-top:10px; padding:10px; border:1.5px solid #818cf8; border-radius:9px; background:#eef2ff; display:none; box-sizing:border-box; max-width:100%; overflow:hidden;">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:6px; border-bottom:1px solid #c7d2fe; padding-bottom:5px; min-width:0;">
-                    <span style="font-weight:800; font-size:0.83rem; color:#3730a3; min-width:0; word-break:break-word;">✨ Trợ lý AI nội bộ (Gemini API / Cloudflare Workers AI)</span>
+                    <span style="font-weight:800; font-size:0.83rem; color:#3730a3; min-width:0; word-break:break-word;">✨ Trợ lý AI nội bộ (OpenRouter / Gemini API / Cloudflare Workers AI)</span>
                     <span id="admAiStatusPill" style="font-size:0.69rem; font-weight:800; padding:2px 8px; border-radius:999px; background:#e2e8f0; color:#475569; max-width:100%; white-space:nowrap;">Đang tắt</span>
                 </div>
                 <div style="display:flex; flex-direction:column; gap:7px; font-size:0.75rem; color:#1e293b; min-width:0;">
@@ -1097,9 +1097,40 @@
                         </label>
                         <label style="display:flex; align-items:center; gap:5px; font-weight:800; color:#1e3a8a; flex-wrap:wrap; min-width:0; max-width:100%;">Nhà cung cấp:
                             <select id="admAiProvider" style="border:1px solid #818cf8; border-radius:6px; padding:4px 8px; font-size:12.5px !important; background:#fff; color:#0f172a; font-weight:800; max-width:100%; min-width:0; box-sizing:border-box;">
+                                <option value="openrouter">🟣 OpenRouter (Nhiều model :free · Không chặn vùng)</option>
                                 <option value="gemini">🔷 Google Gemini API (qua Worker / AI Gateway)</option>
-                                <option value="workers_ai">☁️ Cloudflare Workers AI (Không chặn vùng · Không cần Gemini Key)</option>
+                                <option value="workers_ai">☁️ Cloudflare Workers AI (Chạy nội bộ · Không cần API Key)</option>
                             </select>
+                        </label>
+                    </div>
+
+                    <div id="admAiOpenRouterFields" style="display:none; flex-direction:column; gap:6px; padding:8px; border:1px solid #d8b4fe; border-radius:7px; background:#faf5ff; box-sizing:border-box; min-width:0; max-width:100%;">
+                        <div style="font-size:0.72rem; font-weight:800; color:#6b21a8;">🟣 OpenRouter hỗ trợ nhiều model <code>:free</code> ngữ cảnh dài, không bị lỗi chặn vùng. Lấy key miễn phí tại <b>openrouter.ai/keys</b> (không cần thẻ).</div>
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:7px; min-width:0;">
+                            <label style="display:flex; flex-direction:column; gap:2px; font-weight:700; color:#581c87; min-width:0;">OpenRouter API Key (hoặc OpenAI-compatible Key)
+                                <input type="password" id="admAiOrApiKey" placeholder="Dán sk-or-v1-... (để trống = giữ nguyên key cũ)" style="width:100%; box-sizing:border-box; min-width:0; border:1px solid #c084fc; border-radius:6px; padding:5px 8px; font-size:13px !important; background:#fff;">
+                            </label>
+                            <label style="display:flex; flex-direction:column; gap:2px; font-weight:700; color:#581c87; min-width:0;">Model OpenRouter (khuyên dùng openrouter/free hoặc đuôi :free)
+                                <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap; min-width:0;">
+                                    <input type="text" id="admAiOrModel" list="admAiOrModelList" value="openrouter/free" placeholder="VD: openrouter/free" style="flex:1 1 130px; min-width:0; box-sizing:border-box; border:1px solid #c084fc; border-radius:6px; padding:5px 7px; font-size:13px !important; background:#fff;">
+                                    <datalist id="admAiOrModelList">
+                                        <option value="openrouter/free" label="⭐ openrouter/free (Tự chọn model miễn phí tốt nhất)"></option>
+                                        <option value="meta-llama/llama-3.3-70b-instruct:free" label="Llama 3.3 70B (:free · Tiếng Việt tốt)"></option>
+                                        <option value="google/gemma-3-27b-it:free" label="Google Gemma 3 27B (:free · Nhanh)"></option>
+                                        <option value="qwen/qwen3-32b:free" label="Qwen 3 32B (:free · Suy luận &amp; tính toán)"></option>
+                                        <option value="mistralai/mistral-small-3.1-24b-instruct:free" label="Mistral Small 3.1 24B (:free · Tóm tắt VB)"></option>
+                                    </datalist>
+                                    <button type="button" id="btnAdmAiFetchOrModels" class="btn-ghost-light" style="flex-shrink:0; border:1px solid #a855f7; color:#6b21a8; background:#fff; padding:5px 8px; font-size:0.72rem; font-weight:800; white-space:nowrap;" title="Tải danh sách model :free mới nhất từ OpenRouter">🔄 Lấy :free mới nhất</button>
+                                </div>
+                            </label>
+                        </div>
+                        <label style="display:flex; flex-direction:column; gap:2px; font-weight:700; color:#581c87; min-width:0;">API Base URL (Để trống = mặc định https://openrouter.ai/api/v1 · có thể đổi sang Groq / Mistral / OpenAI-compatible)
+                            <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap; min-width:0;">
+                                <input type="url" id="admAiOrBaseUrl" placeholder="Để trống = https://openrouter.ai/api/v1" style="flex:1 1 200px; min-width:0; box-sizing:border-box; border:1px solid #c084fc; border-radius:6px; padding:5px 8px; font-size:12.5px !important; background:#fff;">
+                                <button type="button" class="btn-ghost-light adm-or-preset" data-or-url="" data-or-model="openrouter/free" style="flex-shrink:0; border:1px solid #c084fc; color:#6b21a8; background:#fff; padding:4px 7px; font-size:0.69rem; font-weight:800;">OpenRouter</button>
+                                <button type="button" class="btn-ghost-light adm-or-preset" data-or-url="https://api.groq.com/openai/v1" data-or-model="llama-3.3-70b-versatile" style="flex-shrink:0; border:1px solid #cbd5e1; color:#334155; background:#fff; padding:4px 7px; font-size:0.69rem; font-weight:800;">Groq</button>
+                                <button type="button" class="btn-ghost-light adm-or-preset" data-or-url="https://api.mistral.ai/v1" data-or-model="mistral-small-latest" style="flex-shrink:0; border:1px solid #cbd5e1; color:#334155; background:#fff; padding:4px 7px; font-size:0.69rem; font-weight:800;">Mistral</button>
+                            </div>
                         </label>
                     </div>
 
@@ -1132,13 +1163,10 @@
                                 </div>
                             </label>
                         </div>
-                        <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:#0f766e; cursor:pointer;">
-                            <input type="checkbox" id="admAiFallbackWai"> ☁️ Tự dự phòng sang Cloudflare Workers AI nếu Gemini gặp lỗi chặn vùng / hết hạn mức
-                        </label>
                     </div>
 
                     <div id="admAiWorkersFields" style="display:none; flex-direction:column; gap:6px; padding:8px; border:1px solid #5eead4; border-radius:7px; background:#f0fdfa; box-sizing:border-box; min-width:0; max-width:100%;">
-                        <div id="admAiWaiBindNote" style="font-size:0.72rem; font-weight:800; color:#0f766e;">☁️ Cloudflare Workers AI chạy trực tiếp trên Worker của bạn — không cần Gemini API Key và không bị chặn vùng HTTP 400.</div>
+                        <div id="admAiWaiBindNote" style="font-size:0.72rem; font-weight:800; color:#0f766e;">☁️ Cloudflare Workers AI chạy trực tiếp trên Worker của bạn — không cần API Key và không bị chặn vùng HTTP 400.</div>
                         <label style="display:flex; flex-direction:column; gap:2px; font-weight:700; color:#134e4a; min-width:0;">Model Cloudflare Workers AI (chọn hoặc gõ mã @cf/...)
                             <input type="text" id="admAiWorkersModel" list="admAiWorkersModelList" value="@cf/meta/llama-3.3-70b-instruct-fp8-fast" placeholder="VD: @cf/meta/llama-3.3-70b-instruct-fp8-fast" style="width:100%; box-sizing:border-box; min-width:0; border:1px solid #5eead4; border-radius:6px; padding:5px 8px; font-size:13px !important; background:#fff;">
                             <datalist id="admAiWorkersModelList">
@@ -1150,6 +1178,12 @@
                         </label>
                     </div>
 
+                    <div id="admAiFallbackWaiWrap" style="display:flex; align-items:center;">
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:#0f766e; cursor:pointer;">
+                            <input type="checkbox" id="admAiFallbackWai"> ☁️ Tự dự phòng sang Cloudflare Workers AI nếu OpenRouter / Gemini gặp lỗi hoặc chạm hạn mức
+                        </label>
+                    </div>
+
                     <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
                         <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700; cursor:pointer;"><input type="checkbox" id="admAiAdminOnly"> 🔒 Chỉ Admin mới thấy &amp; dùng AI</label>
                         <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700; cursor:pointer;"><input type="checkbox" id="admAiAllowSearch" checked> 🔍 Tra cứu &amp; tính toán D1 (công, trực, phép, giường, thiết bị, CME)</label>
@@ -1157,11 +1191,12 @@
                         <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700; cursor:pointer;"><input type="checkbox" id="admAiAllowFinance" checked> 💰 Tra cứu &amp; tính Thu chi (theo quyền)</label>
                         <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700; cursor:pointer;"><input type="checkbox" id="admAiAllowHtml" checked> 🌐 Đọc HTML màn hình &amp; kho công cụ web (QĐ 162, Thông tư, Chẩn đoán ĐD)</label>
                     </div>
-                    <div id="admAiKeyHint" style="font-size:0.7rem; color:#475569; line-height:1.4; word-break:break-word;">API Key &amp; AI Gateway Token chạy qua Cloudflare Worker, không lộ ra trình duyệt và tự loại khỏi mọi file sao lưu. AI luôn tôn trọng phân quyền từng tài khoản và tuyệt đối không truy cập bảng báo cáo định danh bệnh nhân.</div>
+                    <div id="admAiKeyHint" style="font-size:0.7rem; color:#475569; line-height:1.4; word-break:break-word;">Mọi API Key chạy qua Cloudflare Worker, không lộ ra trình duyệt và tự loại khỏi mọi file sao lưu. AI luôn tôn trọng phân quyền từng tài khoản và tuyệt đối không truy cập bảng báo cáo định danh bệnh nhân.</div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap; min-width:0;">
                         <button type="button" id="btnAdmAiSave" class="btn btn-green" style="flex:1 1 180px; background:#4338ca; padding:6px;">💾 Lưu &amp; Áp dụng AI</button>
                         <button type="button" id="btnAdmAiTest" class="btn-ghost-light" style="flex-shrink:0; border:1px solid #818cf8; color:#3730a3; background:#fff; padding:6px 10px; font-weight:800;">🧪 Kiểm tra kết nối</button>
                         <button type="button" id="btnAdmAiClearKey" class="btn-ghost-light" style="display:none; flex-shrink:0; border:1px solid #fca5a5; color:#b91c1c; background:#fef2f2; padding:6px 9px; font-weight:800;">🗑️ Xóa Gemini Key</button>
+                        <button type="button" id="btnAdmAiClearOrKey" class="btn-ghost-light" style="display:none; flex-shrink:0; border:1px solid #fca5a5; color:#b91c1c; background:#fef2f2; padding:6px 9px; font-weight:800;">🗑️ Xóa OpenRouter Key</button>
                     </div>
                     <div id="admAiMsg" style="font-size:0.74rem; font-weight:800; min-height:1.1em; word-break:break-word;"></div>
                 </div>
@@ -31133,8 +31168,10 @@ try {
 
   function formatAiModelBadge(provider, model) {
     if (!model) return '';
-    const shortM = String(model).replace(/^@cf\/[^/]+\//i, '');
-    return provider === 'workers_ai' ? ('☁️ Workers AI · ' + shortM) : ('⚡ ' + shortM);
+    const shortM = String(model).replace(/^@cf\/[^/]+\//i, '').replace(/^[^/]+\//, '');
+    if (provider === 'workers_ai') return '☁️ Workers AI · ' + shortM;
+    if (provider === 'openrouter') return '🟣 OpenRouter · ' + (model === 'openrouter/free' ? 'free' : shortM);
+    return '⚡ ' + shortM;
   }
 
   function setAiPublicStatus(st) {
@@ -31145,17 +31182,31 @@ try {
   window.setAiPublicStatus = setAiPublicStatus;
   if (window.__pendingAiStatus) { setAiPublicStatus(window.__pendingAiStatus); delete window.__pendingAiStatus; }
 
-  // ---- Phần cài đặt Admin: hỗ trợ Google Gemini API (kèm AI Gateway Token) & Cloudflare Workers AI ----
+  // ---- Phần cài đặt Admin: hỗ trợ OpenRouter (nhiều model :free), Google Gemini API & Cloudflare Workers AI ----
   let admAiLastCfg = null;
+  let orModelsFetchedOnce = false;
+
+  function getSelectedAdmAiProvider() {
+    const v = $('admAiProvider')?.value;
+    if (v === 'workers_ai' || v === 'openrouter') return v;
+    return 'gemini';
+  }
 
   function syncAdmAiProviderUi() {
-    const prov = $('admAiProvider')?.value === 'workers_ai' ? 'workers_ai' : 'gemini';
-    const gBox = $('admAiGeminiFields'), wBox = $('admAiWorkersFields');
+    const prov = getSelectedAdmAiProvider();
+    const gBox = $('admAiGeminiFields'), oBox = $('admAiOpenRouterFields'), wBox = $('admAiWorkersFields');
+    const fbWrap = $('admAiFallbackWaiWrap');
     if (gBox) gBox.style.display = prov === 'gemini' ? 'flex' : 'none';
+    if (oBox) oBox.style.display = prov === 'openrouter' ? 'flex' : 'none';
     if (wBox) wBox.style.display = prov === 'workers_ai' ? 'flex' : 'none';
+    if (fbWrap) fbWrap.style.display = prov === 'workers_ai' ? 'none' : 'flex';
     if ($('btnAdmAiClearKey')) {
-      const showClr = prov === 'gemini' && admAiLastCfg && !admAiLastCfg.envKeySet && admAiLastCfg.hasApiKey;
-      $('btnAdmAiClearKey').style.display = showClr ? '' : 'none';
+      const showClrG = prov === 'gemini' && admAiLastCfg && !admAiLastCfg.envKeySet && admAiLastCfg.hasApiKey;
+      $('btnAdmAiClearKey').style.display = showClrG ? '' : 'none';
+    }
+    if ($('btnAdmAiClearOrKey')) {
+      const showClrOr = prov === 'openrouter' && admAiLastCfg && !admAiLastCfg.envOpenrouterKeySet && admAiLastCfg.hasOpenrouterKey;
+      $('btnAdmAiClearOrKey').style.display = showClrOr ? '' : 'none';
     }
   }
 
@@ -31163,6 +31214,20 @@ try {
     const inp = $('admAiModel'), dl = $('admAiModelList');
     if (!inp) return;
     const cur = selectedId || inp.value || 'gemini-3.5-flash-lite';
+    if (dl && Array.isArray(modelsList) && modelsList.length) {
+      dl.innerHTML = modelsList.map((m, i) => {
+        const id = typeof m === 'string' ? m : m.id;
+        const lbl = typeof m === 'string' ? m : (m.label || m.id);
+        return `<option value="${esc(id)}" label="${esc(i === 0 ? '⭐ ' + lbl : lbl)}"></option>`;
+      }).join('');
+    }
+    inp.value = cur;
+  }
+
+  function populateAdmOrModels(modelsList, selectedId) {
+    const inp = $('admAiOrModel'), dl = $('admAiOrModelList');
+    if (!inp) return;
+    const cur = selectedId || inp.value || 'openrouter/free';
     if (dl && Array.isArray(modelsList) && modelsList.length) {
       dl.innerHTML = modelsList.map((m, i) => {
         const id = typeof m === 'string' ? m : m.id;
@@ -31214,10 +31279,36 @@ try {
     }
   }
 
-  function renderAdmAiCfg(cfg, workersModels) {
+  async function fetchLatestOpenRouterModels(silent, autoPickRecommended) {
+    if (!isAdminActive()) return;
+    const btn = $('btnAdmAiFetchOrModels'), msg = $('admAiMsg');
+    const old = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
+    try {
+      const r = await apiFetch('POST', 'ai_models', {
+        user: loggedUser, token: loggedToken,
+        provider: 'openrouter',
+        openrouterApiKey: ($('admAiOrApiKey')?.value || '').trim(),
+        openrouterBaseUrl: ($('admAiOrBaseUrl')?.value || '').trim(),
+      });
+      if (!r || !r.success || !Array.isArray(r.models)) {
+        if (!silent && msg) { msg.style.color = '#b91c1c'; msg.textContent = '⚠️ ' + ((r && r.message) || 'Không tải được danh sách model OpenRouter.'); }
+        return;
+      }
+      const curVal = $('admAiOrModel')?.value || '';
+      const pick = (autoPickRecommended || !r.models.some((m) => m.id === curVal)) ? r.recommended : curVal;
+      populateAdmOrModels(r.models, pick);
+      orModelsFetchedOnce = true;
+      if (!silent && msg) { msg.style.color = '#15803d'; msg.textContent = '✅ ' + r.message; }
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = old; }
+    }
+  }
+
+  function renderAdmAiCfg(cfg, workersModels, openrouterModels) {
     if (!cfg) return;
     admAiLastCfg = cfg;
-    const prov = cfg.provider === 'workers_ai' ? 'workers_ai' : 'gemini';
+    const prov = cfg.provider === 'workers_ai' ? 'workers_ai' : (cfg.provider === 'openrouter' ? 'openrouter' : 'gemini');
     if ($('admAiEnabled')) $('admAiEnabled').checked = !!cfg.enabled;
     if ($('admAiProvider')) $('admAiProvider').value = prov;
     if ($('admAiAdminOnly')) $('admAiAdminOnly').checked = !!cfg.adminOnly;
@@ -31227,14 +31318,23 @@ try {
     if ($('admAiAllowHtml')) $('admAiAllowHtml').checked = cfg.allowHtml !== false;
     if ($('admAiFallbackWai')) $('admAiFallbackWai').checked = !!cfg.fallbackWorkersAi;
     populateAdmAiModels(null, cfg.model || 'gemini-3.5-flash-lite');
+    populateAdmOrModels(openrouterModels || null, cfg.openrouterModel || 'openrouter/free');
     populateAdmWaiModels(workersModels || null, cfg.workersModel || '@cf/meta/llama-3.3-70b-instruct-fp8-fast');
     if ($('admAiBaseUrl')) $('admAiBaseUrl').value = cfg.baseUrl || '';
+    if ($('admAiOrBaseUrl')) $('admAiOrBaseUrl').value = cfg.openrouterBaseUrl || '';
     if ($('admAiApiKey')) {
       $('admAiApiKey').value = '';
       $('admAiApiKey').disabled = !!cfg.envKeySet;
       $('admAiApiKey').placeholder = cfg.envKeySet
         ? '🔒 Đang dùng Worker Secret GEMINI_API_KEY'
         : (cfg.hasApiKey ? '•••••••• (Đã lưu key · nhập mới để thay)' : 'Dán AIza... từ Google AI Studio');
+    }
+    if ($('admAiOrApiKey')) {
+      $('admAiOrApiKey').value = '';
+      $('admAiOrApiKey').disabled = !!cfg.envOpenrouterKeySet;
+      $('admAiOrApiKey').placeholder = cfg.envOpenrouterKeySet
+        ? '🔒 Đang dùng Worker Secret OPENROUTER_API_KEY'
+        : (cfg.hasOpenrouterKey ? '•••••••• (Đã lưu OpenRouter Key · nhập mới để thay)' : 'Dán sk-or-v1-... từ openrouter.ai/keys');
     }
     if ($('admAiGatewayToken')) {
       $('admAiGatewayToken').value = '';
@@ -31248,7 +31348,7 @@ try {
     if (wNote) {
       if (cfg.hasWorkersAiBinding) {
         wNote.style.color = '#065f46';
-        wNote.innerHTML = '✅ <b>Worker đã gắn binding Workers AI (env.AI)</b> — sẵn sàng chạy không bị chặn vùng và không cần Gemini API Key.';
+        wNote.innerHTML = '✅ <b>Worker đã gắn binding Workers AI (env.AI)</b> — sẵn sàng chạy không bị chặn vùng và không cần API Key.';
       } else {
         wNote.style.color = '#b45309';
         wNote.innerHTML = '⚠️ <b>Worker chưa gắn binding Workers AI</b>: hãy thêm <code>[ai]</code> + <code>binding = "AI"</code> vào <code>worker/wrangler.toml</code> (hoặc Cloudflare Dashboard → Worker → Settings → Bindings → Add Workers AI tên <code>AI</code>) rồi deploy lại.';
@@ -31257,12 +31357,12 @@ try {
     syncAdmAiProviderUi();
     const pill = $('admAiStatusPill');
     if (pill) {
-      const modeTxt = prov === 'workers_ai' ? 'Workers AI' : 'Gemini';
+      const modeTxt = prov === 'workers_ai' ? 'Workers AI' : (prov === 'openrouter' ? 'OpenRouter' : 'Gemini');
       if (cfg.enabled && cfg.configured) {
         pill.textContent = `🟢 Đang bật · ${modeTxt}` + (cfg.adminOnly ? ' (Chỉ Admin)' : '');
         pill.style.background = '#dcfce7'; pill.style.color = '#166534';
       } else if (cfg.enabled) {
-        pill.textContent = prov === 'workers_ai' ? '🟡 Bật · Thiếu binding AI' : '🟡 Bật · Thiếu API Key';
+        pill.textContent = prov === 'workers_ai' ? '🟡 Bật · Thiếu binding AI' : `🟡 Bật · Thiếu ${modeTxt} Key`;
         pill.style.background = '#fef3c7'; pill.style.color = '#92400e';
       } else {
         pill.textContent = '⚪ Đang tắt';
@@ -31271,7 +31371,7 @@ try {
     }
     setAiPublicStatus({
       enabled: !!cfg.enabled, adminOnly: !!cfg.adminOnly, provider: prov, configured: !!cfg.configured,
-      model: cfg.activeModel || (prov === 'workers_ai' ? cfg.workersModel : cfg.model) || 'gemini-3.5-flash-lite',
+      model: cfg.activeModel || (prov === 'workers_ai' ? cfg.workersModel : (prov === 'openrouter' ? cfg.openrouterModel : cfg.model)) || 'openrouter/free',
       allowDocs: cfg.allowDocs !== false, allowSearch: cfg.allowSearch !== false,
       allowFinance: cfg.allowFinance !== false, allowHtml: cfg.allowHtml !== false,
     });
@@ -31284,8 +31384,9 @@ try {
     try {
       const r = await apiFetch('POST', 'ai_cfg_get', { user: loggedUser, token: loggedToken });
       if (r && r.success && r.cfg) {
-        renderAdmAiCfg(r.cfg, r.workersModels);
-        if (r.cfg.provider !== 'workers_ai' && r.cfg.hasApiKey && !aiModelsFetchedOnce) fetchLatestGeminiModels(true, false);
+        renderAdmAiCfg(r.cfg, r.workersModels, r.openrouterModels);
+        if (r.cfg.provider === 'gemini' && r.cfg.hasApiKey && !aiModelsFetchedOnce) fetchLatestGeminiModels(true, false);
+        if (r.cfg.provider === 'openrouter' && !orModelsFetchedOnce) fetchLatestOpenRouterModels(true, false);
       }
     } catch (e) {}
   }
@@ -31300,14 +31401,18 @@ try {
     try {
       const payload = {
         enabled: !!$('admAiEnabled')?.checked,
-        provider: $('admAiProvider')?.value === 'workers_ai' ? 'workers_ai' : 'gemini',
+        provider: getSelectedAdmAiProvider(),
         adminOnly: !!$('admAiAdminOnly')?.checked,
         model: ($('admAiModel')?.value || 'gemini-3.5-flash-lite').trim(),
+        openrouterModel: ($('admAiOrModel')?.value || 'openrouter/free').trim(),
+        openrouterApiKey: o.clearOrKey ? '' : ($('admAiOrApiKey')?.value || '').trim(),
+        openrouterBaseUrl: ($('admAiOrBaseUrl')?.value || '').trim(),
         workersModel: ($('admAiWorkersModel')?.value || '@cf/meta/llama-3.3-70b-instruct-fp8-fast').trim(),
         apiKey: o.clearKey ? '' : ($('admAiApiKey')?.value || '').trim(),
         baseUrl: ($('admAiBaseUrl')?.value || '').trim(),
         gatewayToken: o.clearGwToken ? '' : ($('admAiGatewayToken')?.value || '').trim(),
         clearApiKey: !!o.clearKey,
+        clearOpenrouterKey: !!o.clearOrKey,
         clearGatewayToken: !!o.clearGwToken,
         fallbackWorkersAi: !!$('admAiFallbackWai')?.checked,
         allowSearch: !!$('admAiAllowSearch')?.checked,
@@ -31327,12 +31432,26 @@ try {
     }
   }
 
-  $('admAiProvider')?.addEventListener('change', syncAdmAiProviderUi);
+  $('admAiProvider')?.addEventListener('change', () => {
+    syncAdmAiProviderUi();
+    if (getSelectedAdmAiProvider() === 'openrouter' && !orModelsFetchedOnce) fetchLatestOpenRouterModels(true, false);
+  });
+  document.querySelectorAll('#adminAiCfgBox .adm-or-preset').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if ($('admAiOrBaseUrl')) $('admAiOrBaseUrl').value = btn.dataset.orUrl || '';
+      if ($('admAiOrModel') && btn.dataset.orModel) $('admAiOrModel').value = btn.dataset.orModel;
+    });
+  });
   $('btnAdmAiFetchModels')?.addEventListener('click', () => fetchLatestGeminiModels(false, true));
+  $('btnAdmAiFetchOrModels')?.addEventListener('click', () => fetchLatestOpenRouterModels(false, true));
   $('btnAdmAiSave')?.addEventListener('click', () => saveAiAdminCfg({}));
   $('btnAdmAiClearKey')?.addEventListener('click', () => {
     if (!confirm('Xóa Gemini API Key đang lưu trên Cloudflare D1?')) return;
     saveAiAdminCfg({ clearKey: true });
+  });
+  $('btnAdmAiClearOrKey')?.addEventListener('click', () => {
+    if (!confirm('Xóa OpenRouter API Key đang lưu trên Cloudflare D1?')) return;
+    saveAiAdminCfg({ clearOrKey: true });
   });
   $('btnAdmAiClearGwToken')?.addEventListener('click', () => {
     if (!confirm('Xóa AI Gateway Token (cf-aig-authorization) đang lưu trên Cloudflare D1?')) return;
@@ -31340,13 +31459,15 @@ try {
   });
   $('btnAdmAiTest')?.addEventListener('click', async function () {
     const msg = $('admAiMsg'), old = this.textContent;
-    const prov = $('admAiProvider')?.value === 'workers_ai' ? 'workers_ai' : 'gemini';
+    const prov = getSelectedAdmAiProvider();
     this.disabled = true; this.textContent = '⏳ Đang thử...';
     if (msg) {
       msg.style.color = '#3730a3';
       msg.textContent = prov === 'workers_ai'
         ? '⏳ Đang kiểm tra kết nối Cloudflare Workers AI (env.AI)...'
-        : '⏳ Đang kiểm tra kết nối tới Google Gemini API qua Worker...';
+        : (prov === 'openrouter'
+          ? '⏳ Đang kiểm tra kết nối tới OpenRouter API qua Worker...'
+          : '⏳ Đang kiểm tra kết nối tới Google Gemini API qua Worker...');
     }
     try {
       const r = await apiFetch('POST', 'ai_test', {
@@ -31354,6 +31475,9 @@ try {
         provider: prov,
         apiKey: ($('admAiApiKey')?.value || '').trim(),
         model: ($('admAiModel')?.value || 'gemini-3.5-flash-lite').trim(),
+        openrouterApiKey: ($('admAiOrApiKey')?.value || '').trim(),
+        openrouterModel: ($('admAiOrModel')?.value || 'openrouter/free').trim(),
+        openrouterBaseUrl: ($('admAiOrBaseUrl')?.value || '').trim(),
         workersModel: ($('admAiWorkersModel')?.value || '@cf/meta/llama-3.3-70b-instruct-fp8-fast').trim(),
         baseUrl: ($('admAiBaseUrl')?.value || '').trim(),
         gatewayToken: ($('admAiGatewayToken')?.value || '').trim(),
@@ -31362,6 +31486,8 @@ try {
         if (prov === 'gemini') {
           if (Array.isArray(r.models) && r.models.length) populateAdmAiModels(r.models, r.model);
           else if (r.model) populateAdmAiModels(null, r.model);
+        } else if (prov === 'openrouter') {
+          if (r.model) populateAdmOrModels(null, r.model);
         } else if (r.model) {
           populateAdmWaiModels(null, r.model);
         }
