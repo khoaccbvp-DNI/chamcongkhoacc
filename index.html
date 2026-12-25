@@ -882,6 +882,7 @@
             <option value="all">Tất cả (ghi đè)</option>
         </select>
         <button id="btnBulkApply" type="button">Áp dụng</button>
+        <button id="btnBulkUndo" class="btn-clear" type="button" style="display:none; color:#b45309; border-color:#fcd34d; background:#fffbeb;" title="Hoàn tác thao tác chấm nhanh gần nhất (1 bước)">↩️ Hoàn tác</button>
         <button id="btnPickMode" class="btn-clear" type="button" title="Bật/tắt ô tích chọn trên từng nhân viên">☑ Tích chọn</button>
         <button id="btnPickAll" class="btn-clear pick-only" type="button">☑ Chọn tất cả</button>
         <button id="btnPickNone" class="btn-clear pick-only" type="button">✖ Bỏ chọn</button>
@@ -2099,6 +2100,7 @@
                     <button type="button" class="xl-b" data-ca="">🧽 Xóa</button>
                 </span>
                 <span class="xl-brush-act">
+                    <button type="button" id="xlAutoPrevBtn" class="xl-act xl-act-auto" title="Tự xếp ca cho tuần đang xem theo logic &amp; cấu trúc từ tuần trước (tự né ngày khóa/nghỉ/trực liên tiếp)">📋<span class="xl-act-txt"> Tự xếp từ tuần trước</span></button>
                     <button type="button" id="xlUndo" class="xl-act" title="Hoàn tác (Ctrl+Z)">↶<span class="xl-act-txt"> Hoàn tác</span></button>
                     <button type="button" id="xlRedo" class="xl-act" title="Làm lại (Ctrl+Y)">↷<span class="xl-act-txt"> Làm lại</span></button>
                     <button type="button" id="xlClear" class="xl-act xl-act-del" title="Xóa các ca đang hiển thị">🗑️<span class="xl-act-txt"> Xóa hết</span></button>
@@ -2108,6 +2110,13 @@
                 <summary>💡 Hướng dẫn chọn ca nhanh</summary>
                 <div class="xl-help-body">Ca 12h: bấm ô trống = ☀️ Ngày (đầy thì sang 🌙 Đêm) · bấm lại ô đã chọn: Ngày → Đêm → xóa · mỗi tua (ngày / đêm) tối đa theo “Số người/tua”; người 24h chiếm 1 chỗ ở cả hai tua · 🏖️ <b>Phép (P)</b>: bấm từng ô lẻ · <b>📋 Dài ngày</b> (góc trên): nhập <b>Từ ngày → Đến ngày</b> cho <b>Tăng cường, Hậu sản, Phép, Đi học, Công tác…</b> (tự hiện trên Xếp lịch, Lịch trực và tự điền vào Chấm công ngày thường) · <b>ĐDHC</b> đã được đưa vào tab Điều dưỡng để xếp khi cần.</div>
             </details>
+        </div>
+        <div id="xlDraftBanner" class="xl-draft-banner" style="display:none;">
+            <span id="xlDraftText">💾 Tìm thấy bản nháp chưa lưu trên máy này.</span>
+            <span class="xl-draft-acts">
+                <button type="button" id="xlDraftRestore" class="btn btn-green" style="padding:3px 9px; font-size:.73rem; background:#0f766e;">♻️ Khôi phục nháp</button>
+                <button type="button" id="xlDraftDiscard" class="btn-ghost-light" style="padding:3px 8px; font-size:.73rem; border:1px solid #fca5a5; color:#b91c1c; background:#fff;">🗑️ Xóa nháp</button>
+            </span>
         </div>
         <div id="xlBalanceBar" class="xl-bal-bar"></div>
         <div id="xlSwapNoteBar" class="xl-swap-note-bar" style="display:none;"></div>
@@ -2501,6 +2510,10 @@
 .xl-act { border:1.5px solid var(--border); background:#fff; padding:6px 10px; border-radius:7px; font-weight:800; font-size:0.78rem; cursor:pointer; min-height:34px; }
 .xl-act:disabled { opacity:.38; cursor:default; }
 .xl-act-del { color:#dc2626; border-color:#fca5a5; }
+.xl-act-auto { color:#0f766e; border-color:#5eead4; background:#f0fdfa; }
+.xl-act-auto:hover { background:#ccfbf1; }
+.xl-draft-banner { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin:0 0 6px; padding:6px 10px; border:1.5px solid #fcd34d; background:#fffbeb; border-radius:8px; font-size:.75rem; color:#92400e; flex-shrink:0; }
+.xl-draft-acts { display:inline-flex; align-items:center; gap:5px; flex-shrink:0; }
 .xl-help { width:100%; text-align:center; }
 .xl-help > summary { list-style:none; cursor:pointer; font-size:0.72rem; font-weight:700; color:#64748b; display:inline-block; padding:1px 8px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0; }
 .xl-help > summary::-webkit-details-marker { display:none; }
@@ -4900,6 +4913,7 @@ ngayInput?.addEventListener('change', async () => {
     updateDateDisplay(ngayInput.value); await loadDay(ngayInput.value); });
 
 async function loadDay(ngay) {
+    if (typeof clearBulkUndo === 'function') clearBulkUndo();
     loadedDay = ngay;
     gridCC.innerHTML = ''; document.getElementById('saveFooter').classList.remove('visible'); document.getElementById('bulkBar').classList.remove('visible');
     sheetInfo.innerHTML = ''; setMsg(loadMessage, '⏳ Đang tải...', 'msg-loading'); autoFilled = {}; trucSched = { day: '', map: null, list: [], swaps: [], xlSo: null, adjDuty: null }; trucBar('', ''); dutyWarnBar('');
@@ -7036,6 +7050,41 @@ document.getElementById('btnPickNone')?.addEventListener('click', () => setAllPi
 function syncBulkBar() { document.getElementById('bulkBar').classList.toggle('locked', isLocked); }
 function setSelectValue(s, v) { if (s.value !== v) { s.value = v; s.dispatchEvent(new Event('change')); } }
 
+let bulkUndoSnap = null;
+function clearBulkUndo() {
+    bulkUndoSnap = null;
+    const ub = document.getElementById('btnBulkUndo');
+    if (ub) ub.style.display = 'none';
+}
+function captureBulkUndo(targets, label) {
+    if (!targets || !targets.length) return;
+    const prevVals = new Map();
+    targets.forEach(s => { if (s && s.dataset.ten) prevVals.set(s.dataset.ten, s.value); });
+    bulkUndoSnap = { day: ngayInput.value || loadedDay || '', label: label || 'chấm nhanh', prevVals };
+    const ub = document.getElementById('btnBulkUndo');
+    if (ub) {
+        ub.style.display = '';
+        ub.title = `Hoàn tác: ${bulkUndoSnap.label} (${prevVals.size} người)`;
+    }
+}
+document.getElementById('btnBulkUndo')?.addEventListener('click', () => {
+    if (isLocked) return setMsg(saveMessage, lockedMessage(), 'msg-error');
+    if (!bulkUndoSnap || bulkUndoSnap.day !== (ngayInput.value || loadedDay || '')) {
+        clearBulkUndo();
+        return setMsg(saveMessage, 'ℹ️ Không có thao tác chấm nhanh nào để hoàn tác.', 'msg-loading');
+    }
+    let restored = 0;
+    gridCC.querySelectorAll('.nv-select').forEach(s => {
+        if (bulkUndoSnap.prevVals.has(s.dataset.ten)) {
+            setSelectValue(s, bulkUndoSnap.prevVals.get(s.dataset.ten));
+            restored++;
+        }
+    });
+    const lbl = bulkUndoSnap.label;
+    clearBulkUndo();
+    setMsg(saveMessage, `↩️ Đã hoàn tác "${lbl}" (${restored} người).`, 'msg-success');
+});
+
 document.getElementById('btnBulkApply')?.addEventListener('click', () => {
     if (isLocked) return setMsg(saveMessage, lockedMessage(), 'msg-error');
     const kh = document.getElementById('bulkKyHieu').value; const scope = document.getElementById('bulkScope').value;
@@ -7045,9 +7094,10 @@ document.getElementById('btnBulkApply')?.addEventListener('click', () => {
     targets = targets.filter(s => s.value !== kh);
     if (!targets.length) return setMsg(saveMessage, 'ℹ️ Không có ai cần áp dụng.', 'msg-loading');
     if (scope === 'all' && !confirm(`Ghi đè ký hiệu "${kh || 'chưa chấm'}" cho ${targets.length} người?`)) return;
+    captureBulkUndo(targets, `Áp "${kh || 'trống'}" (${scope})`);
     targets.forEach(s => setSelectValue(s, kh));
     if (scope === 'picked') setAllPicks(false);
-    setMsg(saveMessage, `✅ Đã áp dụng cho ${targets.length} người. Nhớ bấm "Gửi báo công".`, 'msg-success');
+    setMsg(saveMessage, `✅ Đã áp dụng cho ${targets.length} người. Bấm "↩️ Hoàn tác" nếu nhầm · Nhớ bấm "Gửi báo công".`, 'msg-success');
 });
 
 document.getElementById('btnCopyPrevDay')?.addEventListener('click', async function() {
@@ -7068,9 +7118,11 @@ document.getElementById('btnCopyPrevDay')?.addEventListener('click', async funct
             return ma;
         };
         const prev = {}; (res.data || []).forEach(r => { if (KY_HIEU[r.kyhieu]) prev[r.ten] = mapCopied(r.kyhieu); });
-        let n = 0;
-        gridCC.querySelectorAll('.nv-select').forEach(s => { if (!s.value && prev[s.dataset.ten]) { setSelectValue(s, prev[s.dataset.ten]); n++; } });
-        setMsg(saveMessage, n ? `✅ Đã chép ${n} người từ ${pad(d.getDate())}/${pad(d.getMonth()+1)}. Nhớ bấm "Gửi báo công".` : 'ℹ️ Không có gì để chép (hôm qua trống hoặc mọi người đã được chấm).', n ? 'msg-success' : 'msg-loading');
+        const targets = [...gridCC.querySelectorAll('.nv-select')].filter(s => !s.value && prev[s.dataset.ten]);
+        if (targets.length) captureBulkUndo(targets, `Chép ngày ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`);
+        targets.forEach(s => setSelectValue(s, prev[s.dataset.ten]));
+        const n = targets.length;
+        setMsg(saveMessage, n ? `✅ Đã chép ${n} người từ ${pad(d.getDate())}/${pad(d.getMonth()+1)}. Bấm "↩️ Hoàn tác" nếu nhầm.` : 'ℹ️ Không có gì để chép (hôm qua trống hoặc mọi người đã được chấm).', n ? 'msg-success' : 'msg-loading');
     } finally { this.disabled = false; }
 });
 
@@ -7150,7 +7202,7 @@ btnSaveBottom?.addEventListener('click', async () => {
         const res = await apiFetch('POST', 'save', { ngay: ngayInput.value, entries: JSON.stringify(entries), device: getDeviceId(), user: loggedUser, token: loggedToken });
         const cleanResMsg = plainMsg(res && res.message);
         if (res.success) { 
-            isLocked = true; document.querySelectorAll('.nv-select').forEach(s => s.disabled = true); if (typeof window.syncNvQuickChipsLock === 'function') window.syncNvQuickChipsLock(); syncBulkBar();
+            isLocked = true; clearBulkUndo(); document.querySelectorAll('.nv-select').forEach(s => s.disabled = true); if (typeof window.syncNvQuickChipsLock === 'function') window.syncNvQuickChipsLock(); syncBulkBar();
             const _ymSaved = ngayInput.value.slice(0, 7); delete monthDataCache[_ymSaved]; delete monthTrucCache[_ymSaved]; if (typeof bcMonthCache === 'object') delete bcMonthCache[_ymSaved];
             const gbDay = ngayInput.value;
             const skipGb = !canGB || gbDay > todayStr();
@@ -10569,6 +10621,67 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             }
         });
     }
+    let xlDraftSaveTimer = null;
+    const xlDraftKey = (thangOpt, effNhomOpt) => `kcc_xl_draft_v1_${thangOpt || xl.thang}_${effNhomOpt || xlEffNhom()}`;
+    function xlWriteLocalDraftNow() {
+        if (!xl.canEdit || !xl.dirty || !xl.thang) return;
+        try {
+            const adj = {};
+            Object.keys(xlAdjCache).forEach(k => {
+                const e = xlAdjCache[k];
+                if (e && e.ok && e.dirty && e.nhom === xlEffNhom()) adj[e.thang] = e.grid || {};
+            });
+            const payload = { ts: Date.now(), thang: xl.thang, nhom: xlEffNhom(), so: xl.so, grid: xl.grid || {}, adj };
+            localStorage.setItem(xlDraftKey(), JSON.stringify(payload));
+        } catch (e) {}
+    }
+    function xlScheduleLocalDraft() {
+        clearTimeout(xlDraftSaveTimer);
+        if (!xl.canEdit || !xl.dirty || !xl.thang) return;
+        xlDraftSaveTimer = setTimeout(xlWriteLocalDraftNow, 300);
+    }
+    function xlClearLocalDraft(thangOpt, effNhomOpt) {
+        clearTimeout(xlDraftSaveTimer);
+        try { localStorage.removeItem(xlDraftKey(thangOpt, effNhomOpt)); } catch (e) {}
+        if ($('xlDraftBanner')) $('xlDraftBanner').style.display = 'none';
+    }
+    function xlReadLocalDraft() {
+        if (!xl.thang) return null;
+        try {
+            const raw = localStorage.getItem(xlDraftKey());
+            if (!raw) return null;
+            const d = JSON.parse(raw);
+            if (!d || typeof d !== 'object' || !d.grid || d.thang !== xl.thang || d.nhom !== xlEffNhom()) return null;
+            return d;
+        } catch (e) { return null; }
+    }
+    function xlGridsDiffer(a, b) {
+        const names = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
+        for (const nm of names) {
+            const ga = (a && a[nm]) || {}, gb = (b && b[nm]) || {};
+            const days = new Set([...Object.keys(ga), ...Object.keys(gb)]);
+            for (const d of days) {
+                if (String(ga[d] || '') !== String(gb[d] || '')) return true;
+            }
+        }
+        return false;
+    }
+    function xlCheckLocalDraftBanner() {
+        const bar = $('xlDraftBanner'), txt = $('xlDraftText');
+        if (!bar) return;
+        if (!xl.canEdit) { bar.style.display = 'none'; return; }
+        const dr = xlReadLocalDraft();
+        if (!dr || (!xlGridsDiffer(dr.grid, xl.grid) && !Object.keys(dr.adj || {}).length)) {
+            if (dr) xlClearLocalDraft();
+            bar.style.display = 'none';
+            return;
+        }
+        const dt = new Date(dr.ts || Date.now());
+        const tStr = `${p2(dt.getHours())}:${p2(dt.getMinutes())} ${p2(dt.getDate())}/${p2(dt.getMonth() + 1)}`;
+        if (txt) txt.innerHTML = `💾 Tìm thấy <b>bản nháp chưa lưu trên máy</b> (tự lưu lúc <b>${esc(tStr)}</b>) — bấm khôi phục để tiếp tục xếp.`;
+        bar.style.display = 'flex';
+    }
+
     function updBtns() {
         if ($('xlUndo')) $('xlUndo').disabled = !hist.u.length;
         if ($('xlRedo')) $('xlRedo').disabled = !hist.r.length;
@@ -10577,6 +10690,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             sv.classList.toggle('dirty', !!xl.dirty);
             sv.textContent = xl.dp ? (xl.dirty ? '💾 Lưu Lịch dự phòng ●' : '💾 Lưu Lịch dự phòng') : (xl.dirty ? '💾 Lưu thay đổi ●' : '💾 Lưu lịch trực');
         }
+        if (xl.dirty) xlScheduleLocalDraft();
     }
     function pushHist() { hist.u.push(snap()); if (hist.u.length > 100) hist.u.shift(); hist.r = []; updBtns(); }
     function undo() { if (!hist.u.length) { say('Không còn thao tác để hoàn tác', true); return; } hist.r.push(snap()); restoreSnap(hist.u.pop()); xl.dirty = true; say('↶ Đã hoàn tác'); render(); updBtns(); }
@@ -10773,6 +10887,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             box.style.display = '';
             box.open = false;
         } else box.style.display = 'none';
+        xlCheckLocalDraftBanner();
         render();
     }
 
@@ -11661,7 +11776,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             if (x.ad) x.ad.dirty = false;
         });
         if (!errList.length) {
-            xl.dirty = false; updBtns();
+            xl.dirty = false; xlClearLocalDraft(); updBtns();
             const monthsTxt = okList.map(x => x.thang.slice(5, 7) + '/' + x.thang.slice(0, 4)).join(' & ');
             say('✅ Đã lưu ' + (xl.dp ? 'Lịch dự phòng' : 'lịch trực') + ' (Tháng ' + monthsTxt + ')');
             Object.keys(xlAdjCache).forEach(k => delete xlAdjCache[k]);
@@ -11900,6 +12015,336 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         render();
     });
     $('xlSave')?.addEventListener('click', xlSave);
+    $('xlDraftRestore')?.addEventListener('click', () => {
+        if (!xl.canEdit) return;
+        const dr = xlReadLocalDraft();
+        if (!dr) { if ($('xlDraftBanner')) $('xlDraftBanner').style.display = 'none'; return; }
+        pushHist();
+        let applied = 0;
+        const staffMap = {};
+        xl.staff.forEach(s => { staffMap[s.ten] = s; });
+        Object.keys(dr.grid || {}).forEach(ten => {
+            const sObj = staffMap[ten];
+            const srcRow = dr.grid[ten] || {};
+            const dstRow = xl.grid[ten] = xl.grid[ten] || {};
+            for (let d = 1; d <= xl.days; d++) {
+                if (isLocked(d)) continue;
+                if (sObj && sObj.ckDays && sObj.ckDays[d]) continue;
+                const val = String(srcRow[d] || '').trim();
+                if (String(dstRow[d] || '') !== val) {
+                    if (val) dstRow[d] = val; else delete dstRow[d];
+                    applied++;
+                }
+            }
+        });
+        Object.entries(dr.adj || {}).forEach(([adjThang, adjGrid]) => {
+            const ad = xlAdjEntry(adjThang);
+            if (!ad) return;
+            Object.keys(adjGrid || {}).forEach(ten => {
+                const srcRow = adjGrid[ten] || {};
+                const dstRow = ad.grid[ten] = ad.grid[ten] || {};
+                Object.keys(srcRow).forEach(dStr => {
+                    const dNum = +dStr;
+                    if (!dNum || adjIsLocked(ad, { thang: adjThang, d: dNum, iso: adjThang + '-' + p2(dNum) })) return;
+                    const val = String(srcRow[dStr] || '').trim();
+                    if (String(dstRow[dNum] || '') !== val) {
+                        if (val) dstRow[dNum] = val; else delete dstRow[dNum];
+                        ad.dirty = true; applied++;
+                    }
+                });
+            });
+        });
+        xl.mainDirty = true;
+        xl.dirty = true;
+        if ($('xlDraftBanner')) $('xlDraftBanner').style.display = 'none';
+        updBtns();
+        render();
+        say(`♻️ Đã khôi phục bản nháp trên máy (${applied} ô thay đổi · giữ nguyên ngày đã chốt). Nhớ bấm "💾 Lưu"!`);
+    });
+    $('xlDraftDiscard')?.addEventListener('click', () => {
+        if (!confirm('Xóa bản nháp chưa lưu trên máy này?')) return;
+        xlClearLocalDraft();
+        say('🗑️ Đã xóa bản nháp trên máy.');
+    });
+
+    async function autoFillWeekFromPrevious() {
+        if (!xl.canEdit || xl.busy) return;
+        const sg = segs();
+        const seg = sg[Math.min(xl.seg || 0, Math.max(0, sg.length - 1))];
+        if (!seg) return;
+        const wk = xlWeekDays(seg);
+        if (!wk || !wk.length) return;
+        const curMon = wk[0].iso, curSun = wk[wk.length - 1].iso;
+        const prevDays = [];
+        for (let i = 0; i < 7; i++) {
+            const iso = addDaysIso(curMon, i - 7);
+            prevDays.push({ iso, thang: iso.slice(0, 7), d: +iso.slice(8, 10) });
+        }
+        const needMonths = [...new Set([...wk.map(o => o.thang), ...prevDays.map(o => o.thang)])];
+        const effNhom = xlEffNhom();
+        const monthGridMap = {};
+        monthGridMap[xl.thang] = xl.grid || {};
+
+        const btn = $('xlAutoPrevBtn');
+        if (btn) btn.disabled = true;
+        say('⏳ Đang đọc dữ liệu tuần trước để tự xếp lịch…');
+        try {
+            const toFetch = [];
+            needMonths.forEach(th => {
+                if (th === xl.thang) return;
+                const cached = xlAdjEntry(th);
+                if (cached) { monthGridMap[th] = cached.grid || {}; return; }
+                toFetch.push(th);
+            });
+            if (toFetch.length) {
+                const fetched = await Promise.all(toFetch.map(th =>
+                    apiFetch('POST', 'xl_get', { thang: th, nhom: effNhom, user: loggedUser || '', token: loggedToken || '' })
+                        .then(r => ({ th, r })).catch(() => ({ th, r: null }))
+                ));
+                fetched.forEach(({ th, r }) => {
+                    if (r && r.success) {
+                        const g = {};
+                        Object.keys(r.grid || {}).forEach(t => { g[t] = Object.assign({}, r.grid[t]); });
+                        monthGridMap[th] = g;
+                        if (!xlAdjEntry(th) && wk.some(o => o.thang === th)) {
+                            const byN = {}, sByN = {}, staffArr = (r.staff || []).slice();
+                            staffArr.forEach(s => { const nk = trucNorm(s.ten); sByN[nk] = s; byN[nk] = s.ten; });
+                            xlAdjCache[effNhom + '|' + th] = {
+                                ok: true, loading: false, ts: Date.now(), thang: th, nhom: effNhom,
+                                days: r.days || 31, so: r.soNguoi || xl.so, staff: staffArr, staffByNorm: sByN,
+                                byNorm: byN, grid: g, daiNgay: r.daiNgay || [], chotRules: r.chotRules || [], dirty: false,
+                            };
+                        }
+                    }
+                });
+            }
+
+            const prevRangeLbl = `${prevDays[0].iso.slice(8, 10)}/${prevDays[0].iso.slice(5, 7)}–${prevDays[6].iso.slice(8, 10)}/${prevDays[6].iso.slice(5, 7)}`;
+            const curRangeLbl = `${curMon.slice(8, 10)}/${curMon.slice(5, 7)}–${curSun.slice(8, 10)}/${curSun.slice(5, 7)}`;
+
+            // Kiểm tra tuần trước có ca nào không
+            const getCellInMap = (th, ten, dNum) => {
+                const g = monthGridMap[th] || {};
+                if (g[ten] && g[ten][dNum]) return String(g[ten][dNum]).trim();
+                const nk = trucNorm(ten);
+                const k = Object.keys(g).find(x => trucNorm(x) === nk);
+                return k && g[k] ? String(g[k][dNum] || '').trim() : '';
+            };
+
+            let prevTotalShifts = 0;
+            const prevSlotsByIdx = prevDays.map(po => {
+                const mainSlots = [], hlSlots = [];
+                xl.staff.forEach(s => {
+                    const ca = getCellInMap(po.thang, s.ten, po.d);
+                    if (ca === '24' || ca === 'N' || ca === 'D') {
+                        prevTotalShifts++;
+                        if (s.hl) hlSlots.push({ prefTen: s.ten, ca: '24' });
+                        else mainSlots.push({ prefTen: s.ten, ca });
+                    }
+                });
+                return { mainSlots, hlSlots };
+            });
+
+            if (!prevTotalShifts) {
+                say(`⚠️ Tuần trước (${prevRangeLbl}) chưa có ca trực nào để tự xếp.`, true);
+                return;
+            }
+
+            // Kiểm tra tuần hiện tại có ca chưa khóa hay không
+            const unlockedTargetDays = wk.filter(o => {
+                if (!o.adj) return !isLocked(o.d);
+                const ad = xlAdjEntry(o.thang);
+                return ad ? !adjIsLocked(ad, o) : false;
+            });
+            if (!unlockedTargetDays.length) {
+                say(`🔒 Tất cả các ngày trong tuần ${curRangeLbl} đều đã chốt khóa.`, true);
+                return;
+            }
+
+            const existingUnlockedShifts = unlockedTargetDays.reduce((acc, o) => {
+                const g = o.adj ? (xlAdjEntry(o.thang)?.grid || {}) : (xl.grid || {});
+                xl.staff.forEach(s => {
+                    const c = (g[s.ten] && g[s.ten][o.d]) || '';
+                    if (c === '24' || c === 'N' || c === 'D') acc++;
+                });
+                return acc;
+            }, 0);
+
+            const overwriteMsg = existingUnlockedShifts > 0
+                ? `\n\nTuần ${curRangeLbl} hiện đã có ${existingUnlockedShifts} ca (sẽ được thay thế trên các ngày chưa chốt; giữ nguyên phép P & lịch dài ngày).`
+                : '';
+            if (!confirm(`📋 Tự xếp lịch tuần ${curRangeLbl} theo logic tuần trước (${prevRangeLbl})?\n• Ưu tiên giữ đúng nhịp tua tuần trước nếu nhân sự đủ điều kiện.\n• Tự động đổi người thay thế nếu gặp nghỉ phép, đi học, chuyển khoa hoặc trực sát ngày liên tiếp (kể cả CN tuần trước → T2 tuần này).\n• Có thể bấm ↶ Hoàn tác (Ctrl+Z) ngay nếu cần.${overwriteMsg}`)) {
+                return;
+            }
+
+            pushHist();
+
+            // Xóa các ca trực (24/N/D) trên ngày chưa chốt của tuần đích (giữ nguyên P)
+            unlockedTargetDays.forEach(o => {
+                const ad = o.adj ? xlAdjEntry(o.thang) : null;
+                const g = o.adj ? (ad ? ad.grid : null) : xl.grid;
+                if (!g) return;
+                xl.staff.forEach(s => {
+                    const cur = g[s.ten] && g[s.ten][o.d];
+                    if (cur === '24' || cur === 'N' || cur === 'D') {
+                        delete g[s.ten][o.d];
+                        if (o.adj && ad) ad.dirty = true;
+                        else xl.mainDirty = true;
+                    }
+                });
+            });
+
+            // Đếm tải hiện tại trong tháng để cân bằng người thay thế
+            const loadCount = {};
+            xl.staff.forEach(s => {
+                const st = empStatsOf(s.ten);
+                loadCount[s.ten] = { total: st.tot || 0, we: st.weLe || 0 };
+            });
+
+            const getAssignedAt = (iso, ten) => {
+                const th = iso.slice(0, 7), dNum = +iso.slice(8, 10);
+                if (th === xl.thang) return String((xl.grid[ten] && xl.grid[ten][dNum]) || '');
+                const ad = xlAdjEntry(th);
+                if (ad && ad.grid) return String((ad.grid[ten] && ad.grid[ten][dNum]) || '');
+                return getCellInMap(th, ten, dNum);
+            };
+
+            const isStaffEligible = (s, o, wantCa) => {
+                if (!s) return false;
+                if (o.adj) {
+                    const ad = xlAdjEntry(o.thang);
+                    if (!ad) return false;
+                    const sAdj = ad.staffByNorm && ad.staffByNorm[trucNorm(s.ten)];
+                    if (sAdj && sAdj.ckDays && sAdj.ckDays[o.d]) return false;
+                    if (adjDnAt(ad, s.ten, o.iso)) return false;
+                    const cur = String(adjGetCell(ad, s.ten, o.d) || '');
+                    if (cur) return false;
+                } else {
+                    if (s.ckDays && s.ckDays[o.d]) return false;
+                    if (dnAt(s.ten, o.d)) return false;
+                    const cur = String((xl.grid[s.ten] && xl.grid[s.ten][o.d]) || '');
+                    if (cur) return false;
+                }
+                // Tránh trực sát ngày liên tiếp: nếu hôm trước trực 24h hoặc Đêm -> không xếp 24h hoặc Ngày; nếu hôm trước trực 24h -> không xếp Đêm
+                const prevIso = addDaysIso(o.iso, -1);
+                const prevCa = getAssignedAt(prevIso, s.ten);
+                if (prevCa === '24') return false;
+                if (prevCa === 'D' && (wantCa === '24' || wantCa === 'N')) return false;
+                if (prevCa === 'N' && wantCa === '24') return false;
+                // Tránh xung đột với ngày hôm sau (nếu ngày hôm sau đã có ca khóa sẵn)
+                const nextIso = addDaysIso(o.iso, 1);
+                const nextCa = getAssignedAt(nextIso, s.ten);
+                if (wantCa === '24' && (nextCa === '24' || nextCa === 'N' || nextCa === 'D')) return false;
+                if (wantCa === 'D' && (nextCa === '24' || nextCa === 'N')) return false;
+                return true;
+            };
+
+            const writeCell = (s, o, ca) => {
+                if (o.adj) {
+                    const ad = xlAdjEntry(o.thang);
+                    if (!ad) return;
+                    const canon = (ad.byNorm && ad.byNorm[trucNorm(s.ten)]) || s.ten;
+                    ad.grid[canon] = ad.grid[canon] || {};
+                    ad.grid[canon][o.d] = ca;
+                    ad.dirty = true;
+                } else {
+                    xl.grid[s.ten] = xl.grid[s.ten] || {};
+                    xl.grid[s.ten][o.d] = ca;
+                    xl.mainDirty = true;
+                }
+                const w = ca === '24' ? 1 : 0.5;
+                loadCount[s.ten].total += w;
+                const dk = xlDayKind(o.iso);
+                if (dk === 'we' || dk === 'le') loadCount[s.ten].we += w;
+            };
+
+            const mainPool = xl.staff.filter(s => !s.hl);
+            const hlPool = xl.staff.filter(s => s.hl);
+            let filledCount = 0, rotatedCount = 0, skippedSlots = 0;
+
+            wk.forEach((o, dayIdx) => {
+                const locked = o.adj ? (xlAdjEntry(o.thang) ? adjIsLocked(xlAdjEntry(o.thang), o) : true) : isLocked(o.d);
+                if (locked) return;
+                const tpl = prevSlotsByIdx[dayIdx] || { mainSlots: [], hlSlots: [] };
+                const soLim = o.adj ? (xlAdjEntry(o.thang)?.so || xl.so) : xl.so;
+                const dk = xlDayKind(o.iso);
+                const isWeOrLe = dk === 'we' || dk === 'le';
+
+                // 1) Xếp nhóm chính (BS hoặc ĐD)
+                let usedN = 0, usedD = 0;
+                const daySlots = tpl.mainSlots.slice().sort((a, b) => (a.ca === '24' ? 0 : 1) - (b.ca === '24' ? 0 : 1));
+                daySlots.forEach(slot => {
+                    const needN = slot.ca === '24' || slot.ca === 'N';
+                    const needD = slot.ca === '24' || slot.ca === 'D';
+                    if ((needN && usedN >= soLim) || (needD && usedD >= soLim)) return;
+
+                    let chosen = mainPool.find(s => s.ten === slot.prefTen && isStaffEligible(s, o, slot.ca));
+                    let wasRotated = false;
+                    if (!chosen) {
+                        const cands = mainPool.filter(s => !s.ddhc && isStaffEligible(s, o, slot.ca));
+                        const fallbackCands = cands.length ? cands : mainPool.filter(s => isStaffEligible(s, o, slot.ca));
+                        fallbackCands.sort((a, b) => {
+                            const la = loadCount[a.ten] || { total: 0, we: 0 };
+                            const lb = loadCount[b.ten] || { total: 0, we: 0 };
+                            if (isWeOrLe && la.we !== lb.we) return la.we - lb.we;
+                            if (la.total !== lb.total) return la.total - lb.total;
+                            return a.ten.localeCompare(b.ten, 'vi');
+                        });
+                        chosen = fallbackCands[0] || null;
+                        wasRotated = !!chosen;
+                    }
+                    if (chosen) {
+                        writeCell(chosen, o, slot.ca);
+                        if (needN) usedN++;
+                        if (needD) usedD++;
+                        filledCount++;
+                        if (wasRotated) rotatedCount++;
+                    } else {
+                        skippedSlots++;
+                    }
+                });
+
+                // 2) Xếp Hộ lý (nếu nhóm ĐD có Hộ lý)
+                if (hlPool.length && tpl.hlSlots.length) {
+                    const hlSlot = tpl.hlSlots[0];
+                    let chosenHl = hlPool.find(s => s.ten === hlSlot.prefTen && isStaffEligible(s, o, '24'));
+                    let wasRotHl = false;
+                    if (!chosenHl) {
+                        const cands = hlPool.filter(s => isStaffEligible(s, o, '24'));
+                        cands.sort((a, b) => {
+                            const la = loadCount[a.ten] || { total: 0, we: 0 };
+                            const lb = loadCount[b.ten] || { total: 0, we: 0 };
+                            if (isWeOrLe && la.we !== lb.we) return la.we - lb.we;
+                            if (la.total !== lb.total) return la.total - lb.total;
+                            return a.ten.localeCompare(b.ten, 'vi');
+                        });
+                        chosenHl = cands[0] || null;
+                        wasRotHl = !!chosenHl;
+                    }
+                    if (chosenHl) {
+                        writeCell(chosenHl, o, '24');
+                        filledCount++;
+                        if (wasRotHl) rotatedCount++;
+                    } else {
+                        skippedSlots++;
+                    }
+                }
+            });
+
+            xl.dirty = true;
+            updBtns();
+            render();
+            say(
+                `✅ Đã tự xếp ${filledCount} ca cho tuần ${curRangeLbl} từ tuần trước`
+                + (rotatedCount ? ` (tự xoay người thay thế ${rotatedCount} ca để tránh nghỉ/trực liên tiếp)` : '')
+                + (skippedSlots ? ` · ${skippedSlots} ca chưa đủ người hợp lệ` : '')
+                + '. Bấm ↶ Hoàn tác nếu cần.'
+            );
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+    $('xlAutoPrevBtn')?.addEventListener('click', autoFillWeekFromPrevious);
     $('xlUndo')?.addEventListener('click', undo);
     $('xlRedo')?.addEventListener('click', redo);
     $('xlClear')?.addEventListener('click', clearAll);
@@ -25489,6 +25934,19 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 .dash-cs-1 { background: #dc2626; }
 .dash-cs-2 { background: #f59e0b; }
 .dash-cs-3 { background: #16a34a; }
+.dash-btn-zalo { background: #0068ff; border-color: #93c5fd; }
+.dash-btn-zalo:hover { background: #0052cc; }
+.dash-trend-box { margin-top: 2px; padding: 9px 10px 7px; background: #f8fafc; border: 1px solid #dbeafe; border-radius: 10px; display: flex; flex-direction: column; gap: 5px; }
+.dash-trend-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.dash-trend-title { font-size: .77rem; font-weight: 900; color: #1e3a8a; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.dash-trend-meta { font-size: .71rem; font-weight: 700; color: #475569; }
+.dash-trend-tabs { display: inline-flex; background: #e2e8f0; border-radius: 7px; padding: 2px; gap: 2px; flex-shrink: 0; }
+.dash-ttab { border: none; background: transparent; color: #334155; padding: 2px 8px; border-radius: 5px; font-size: .7rem; font-weight: 800; cursor: pointer; }
+.dash-ttab.on { background: #1d4ed8; color: #fff; }
+.dash-trend-svg-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.dash-trend-svg-wrap svg { display: block; min-width: 440px; }
+.dash-trend-legend { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .69rem; font-weight: 700; color: #475569; }
+.dash-trend-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
 .dash-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
 .dash-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 11px; padding: 11px 13px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
 .dash-card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; padding-bottom: 7px; }
@@ -25555,6 +26013,8 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
           <button type="button" id="dashBtnNextDay" class="dash-nav-btn" title="Ngày hôm sau (→)">▶</button>
         </div>
         <button type="button" id="dashBtnToday" class="dash-btn" title="Quay về ngày hôm nay">📍 Hôm nay</button>
+        <button type="button" id="dashBtnZalo" class="dash-btn dash-btn-zalo" title="Chụp báo cáo tổng quan (ngày + tổng tháng) thành ảnh nét gửi Zalo">📸 Gửi Zalo</button>
+        <button type="button" id="dashBtnPrint" class="dash-btn" title="In báo cáo tổng quan khoa (ngày + tổng tháng) chuẩn Nghị định 30">🖨️ In báo cáo</button>
         <button type="button" id="dashBtnShare" class="dash-btn" style="display:none;" title="Lấy link chia sẻ Dashboard cho người ngoài xem không cần đăng nhập">🔗 Link xem công khai</button>
         <button type="button" id="dashBtnReload" class="dash-btn" title="Tải lại toàn bộ chỉ số từ Cloudflare D1">🔄 Làm mới</button>
         <button type="button" id="dashBtnClose" class="dash-btn" style="background:rgba(0,0,0,.22);">✖ Đóng</button>
@@ -25628,6 +26088,199 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   let dashLastShareCfg = null;
   let dashLastIsAdmin = false;
   let dashShareBtnTimer = null;
+  let dashLastData = null;
+  let dashTrendDays = window.innerWidth <= 520 ? 7 : 14;
+
+  function buildBedTrendSvgHtml(trend14, totalBeds, activeIso, daysCount, interactive) {
+    const raw = Array.isArray(trend14) ? trend14 : [];
+    const n = daysCount === 7 ? 7 : 14;
+    const pts = raw.slice(-n);
+    if (!pts.length) return '';
+    const hasAny = pts.some((p) => p.hasData);
+    const maxPct = Math.max(115, ...pts.map((p) => (p.hasData ? (Number(p.occupancyPct) || 0) : 0))) + 8;
+    const peak = pts.filter((p) => p.hasData).sort((a, b) => (b.occupancyPct - a.occupancyPct) || (b.hien_dien - a.hien_dien))[0] || null;
+    const overCount = pts.filter((p) => p.hasData && p.occupancyPct >= 100).length;
+
+    const W = 680, H = 166, padL = 34, padR = 14, padT = 22, padB = 34;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const step = plotW / pts.length;
+    const barW = Math.max(14, Math.min(30, step * 0.54));
+    const yOf = (pct) => padT + plotH - (Math.max(0, Math.min(maxPct, pct)) / maxPct) * plotH;
+    const y100 = yOf(100);
+    const y50 = yOf(50);
+
+    let gridSvg = `
+      <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#cbd5e1" stroke-width="1"/>
+      <line x1="${padL}" y1="${y50.toFixed(1)}" x2="${W - padR}" y2="${y50.toFixed(1)}" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>
+      <line x1="${padL}" y1="${y100.toFixed(1)}" x2="${W - padR}" y2="${y100.toFixed(1)}" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="5,4"/>
+      <text x="${padL - 4}" y="${(y100 + 3).toFixed(1)}" text-anchor="end" font-size="9.5" font-weight="800" fill="#dc2626">100%</text>
+      <text x="${padL - 4}" y="${(y50 + 3).toFixed(1)}" text-anchor="end" font-size="9" font-weight="700" fill="#64748b">50%</text>
+      <text x="${padL - 4}" y="${(padT + plotH + 3).toFixed(1)}" text-anchor="end" font-size="9" font-weight="700" fill="#64748b">0%</text>
+    `;
+
+    let barsSvg = '';
+    const lineCoords = [];
+    let nodesSvg = '';
+
+    pts.forEach((p, idx) => {
+      const cx = padL + step * idx + step / 2;
+      const isCur = p.ngay === activeIso;
+      const lbl = dm(p.ngay);
+      const clickAttr = interactive ? ` data-dash-trend-day="${escAttr(p.ngay)}" style="cursor:pointer;"` : '';
+      const tip = p.hasData
+        ? `${dmy(p.ngay)}: ${p.hien_dien}/${totalBeds} giường (${p.occupancyPct}%) · Vào +${p.tong_nhap} · Ra -${p.tong_ra} · CS I: ${p.cs1}`
+        : `${dmy(p.ngay)}: Chưa có số liệu giao ban`;
+
+      if (isCur) {
+        barsSvg += `<rect x="${(cx - step * 0.44).toFixed(1)}" y="${padT - 4}" width="${(step * 0.88).toFixed(1)}" height="${plotH + 8}" rx="6" fill="#dbeafe" opacity="0.55"/>`;
+      }
+
+      if (p.hasData) {
+        const yTop = yOf(p.occupancyPct);
+        const hBar = Math.max(3, padT + plotH - yTop);
+        const fill = p.occupancyPct >= 100 ? '#ef4444' : (p.occupancyPct >= 85 ? '#f59e0b' : '#3b82f6');
+        barsSvg += `<g${clickAttr}><title>${esc(tip)}</title>
+          <rect x="${(cx - barW / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${hBar.toFixed(1)}" rx="4" fill="${fill}" opacity="${isCur ? '0.96' : '0.78'}"/>
+          <text x="${cx.toFixed(1)}" y="${Math.max(12, yTop - 5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${p.occupancyPct >= 100 ? '#b91c1c' : '#1e3a8a'}">${Math.round(p.occupancyPct)}%</text>
+        </g>`;
+        lineCoords.push(`${cx.toFixed(1)},${yTop.toFixed(1)}`);
+        nodesSvg += `<circle cx="${cx.toFixed(1)}" cy="${yTop.toFixed(1)}" r="${isCur ? 4.2 : 3}" fill="#ffffff" stroke="${fill}" stroke-width="2" pointer-events="none"/>`;
+      } else {
+        barsSvg += `<g${clickAttr}><title>${esc(tip)}</title>
+          <rect x="${(cx - barW / 2).toFixed(1)}" y="${(padT + plotH - 6).toFixed(1)}" width="${barW.toFixed(1)}" height="6" rx="2" fill="#e2e8f0"/>
+          <text x="${cx.toFixed(1)}" y="${(padT + plotH - 9).toFixed(1)}" text-anchor="middle" font-size="8.5" fill="#94a3b8">—</text>
+        </g>`;
+      }
+
+      barsSvg += `<text x="${cx.toFixed(1)}" y="${H - 16}" text-anchor="middle" font-size="${n === 7 ? '10.5' : '9'}" font-weight="${isCur ? '900' : '700'}" fill="${isCur ? '#1d4ed8' : '#475569'}"${clickAttr}>${esc(lbl)}</text>`;
+      if (p.hasData) {
+        barsSvg += `<text x="${cx.toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#64748b">${p.hien_dien} BN</text>`;
+      }
+    });
+
+    const polySvg = lineCoords.length >= 2
+      ? `<polyline fill="none" stroke="#1e3a8a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" points="${lineCoords.join(' ')}" pointer-events="none"/>`
+      : '';
+
+    const summaryPill = peak
+      ? `Đỉnh ${n} ngày: <b style="color:${peak.occupancyPct >= 100 ? '#dc2626' : '#1d4ed8'};">${peak.occupancyPct}%</b> (${peak.hien_dien}/${totalBeds} BN · ${dm(peak.ngay)})${overCount ? ` · <b style="color:#dc2626;">${overCount} ngày ≥100%</b>` : ''}`
+      : 'Chưa có số liệu giao ban trong khoảng ngày này';
+
+    const toggleHtml = interactive
+      ? `<div class="dash-trend-tabs">
+          <button type="button" class="dash-ttab${n === 7 ? ' on' : ''}" data-dash-trend-days="7">7 ngày</button>
+          <button type="button" class="dash-ttab${n === 14 ? ' on' : ''}" data-dash-trend-days="14">14 ngày</button>
+        </div>`
+      : '';
+
+    return `<div class="dash-trend-box">
+      <div class="dash-trend-head">
+        <div class="dash-trend-title">📈 Biểu đồ công suất giường ${n} ngày gần nhất <span class="dash-trend-meta">(${summaryPill})</span></div>
+        ${toggleHtml}
+      </div>
+      ${hasAny
+        ? `<div class="dash-trend-svg-wrap"><svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Biểu đồ công suất giường ${n} ngày">${gridSvg}${barsSvg}${polySvg}${nodesSvg}</svg></div>
+           <div class="dash-trend-legend">
+             <span><i style="background:#3b82f6;"></i>Bình thường (&lt;85%)</span>
+             <span><i style="background:#f59e0b;"></i>Cao (85–99%)</span>
+             <span><i style="background:#ef4444;"></i>Quá tải (≥100%)</span>
+             <span style="margin-left:auto; color:#64748b;">${interactive ? 'Bấm vào cột ngày để xem chi tiết ngày đó' : `Chỉ tiêu: ${totalBeds} giường`}</span>
+           </div>`
+        : '<div style="font-size:.74rem; color:#64748b; padding:8px 0; text-align:center;">Chưa có dữ liệu giao ban trong ' + n + ' ngày gần nhất.</div>'}
+    </div>`;
+  }
+
+  function buildDashExportHtml(d, forPrint) {
+    const att = d.attendance || {};
+    const ac = att.counts || {};
+    const gb = d.giaoban || {};
+    const mon = d.monthly || null;
+    const mGb = (mon && mon.giaoban) || {};
+    const mAtt = (mon && mon.attendance) || {};
+    const mOps = (mon && mon.ops) || {};
+    const eq = d.equipment;
+    const bcb = d.bcb;
+    const fund = d.fund;
+    const app = d.approvals || {};
+    const thLbl = mon ? `${mon.thang.slice(5)}/${mon.thang.slice(0, 4)}` : `${d.thang.slice(5)}/${d.thang.slice(0, 4)}`;
+    const totCs = (mGb.cs1 || 0) + (mGb.cs2 || 0) + (mGb.cs3 || 0);
+    const pCs1 = totCs ? Math.round((mGb.cs1 / totCs) * 100) : 0;
+    const pCs2 = totCs ? Math.round((mGb.cs2 / totCs) * 100) : 0;
+    const pCs3 = totCs ? Math.max(0, 100 - pCs1 - pCs2) : 0;
+    const trendSvg = (mon && mon.bedTrend14) ? buildBedTrendSvgHtml(mon.bedTrend14, gb.totalBeds || 20, d.ngay, dashTrendDays, false) : '';
+
+    if (forPrint) {
+      return `
+        <div style="font-family:'Times New Roman',serif; font-size:12.5pt; line-height:1.45; color:#000;">
+          <p style="margin:0 0 8pt;"><b>I. TÌNH HÌNH TRONG NGÀY ${esc(dmy(d.ngay))}</b> (cập nhật lúc ${esc(d.nowTime || '')})</p>
+          <table style="width:100%; border-collapse:collapse; margin-bottom:10pt; font-size:11.5pt;">
+            <thead><tr style="background:#f1f5f9;">
+              <th style="border:1px solid #334155; padding:5px;">Hạng mục</th>
+              <th style="border:1px solid #334155; padding:5px;">Chỉ số ngày ${esc(dmy(d.ngay))}</th>
+              <th style="border:1px solid #334155; padding:5px;">Ghi chú chi tiết</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <td style="border:1px solid #334155; padding:5px;"><b>Quân số báo công</b></td>
+                <td style="border:1px solid #334155; padding:5px; text-align:center;"><b>${ac.marked || 0} / ${ac.total || 0}</b></td>
+                <td style="border:1px solid #334155; padding:5px;">Đi làm: ${ac.lam || 0} · Trực: ${ac.truc || 0} · Nghỉ bù: ${ac.bu || 0} · Phép: ${ac.phep || 0}${ac.benh ? ' · Bệnh: ' + ac.benh : ''}${ac.hoc ? ' · Học: ' + ac.hoc : ''}${ac.unmarked ? ' · Chưa chấm: ' + ac.unmarked : ''}</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #334155; padding:5px;"><b>Giao ban &amp; Giường bệnh</b></td>
+                <td style="border:1px solid #334155; padding:5px; text-align:center;"><b>${gb.hasData ? `${gb.hien_dien}/${gb.totalBeds} (${gb.occupancyPct}%)` : 'Chưa gửi'}</b></td>
+                <td style="border:1px solid #334155; padding:5px;">${gb.hasData ? `Cũ: ${gb.benh_cu} · Vào: +${gb.tong_nhap} (NV ${gb.nhap_vien}, CT ${gb.chuyen_toi}) · Ra: -${gb.tong_ra} (XV ${gb.xuat_vien}${gb.chuyen_khoa ? ', CK ' + gb.chuyen_khoa : ''}${gb.chuyen_tuyen ? ', CTuyến ' + gb.chuyen_tuyen : ''}${gb.tu_vong ? ', TV ' + gb.tu_vong : ''}) · CS I/II/III: ${gb.cs1}/${gb.cs2}/${gb.cs3}` : 'Chưa có báo cáo giao ban ngày này'}</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #334155; padding:5px;"><b>Tua trực ngày</b></td>
+                <td style="border:1px solid #334155; padding:5px; text-align:center;"><b>${(att.dutyList || []).length} người</b></td>
+                <td style="border:1px solid #334155; padding:5px;">${(att.dutyList || []).length ? att.dutyList.map((u) => `${esc(u.ten)} (${esc(u.ma)})`).join(', ') : 'Chưa ghi nhận'}</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #334155; padding:5px;"><b>Chờ duyệt &amp; Chuyên môn</b></td>
+                <td style="border:1px solid #334155; padding:5px; text-align:center;">Phép: ${app.pendingLeavesCount || 0} · Đổi trực: ${app.pendingSwapsCount || 0}</td>
+                <td style="border:1px solid #334155; padding:5px;">${bcb ? `TT 54 chưa gửi: ${bcb.unsentCount} ca (quá 24h: ${bcb.overdue24hCount})` : ''}${bcb && eq ? ' · ' : ''}${eq ? `Thiết bị (${eq.total} máy): hư hỏng ${eq.brokenCount}, phiếu sửa mở ${eq.openRepairCount}, quá hạn VS ${eq.vsOverdueCount}` : ''}${fund ? ` · Tồn quỹ: ${money(fund.balance)}` : ''}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p style="margin:8pt 0 6pt;"><b>II. TỔNG HỢP THÁNG ${esc(thLbl)}</b> (${mGb.daysReported || 0}/${(mon && (mon.daysElapsed || mon.daysInMonth)) || 0} ngày có báo cáo giao ban)</p>
+          <table style="width:100%; border-collapse:collapse; margin-bottom:10pt; font-size:11.5pt;">
+            <tbody>
+              <tr>
+                <td style="border:1px solid #334155; padding:5px; width:28%;"><b>Công suất giường TB tháng</b></td>
+                <td style="border:1px solid #334155; padding:5px;"><b>${mGb.daysReported ? `${fmtN(mGb.avgHienDien)}/${mGb.totalBeds} BN (${mGb.avgOccupancyPct}%)` : '—'}</b> · Tổng ngày-giường: <b>${(mGb.sumHienDien || 0).toLocaleString('vi-VN')}</b>${mGb.daysReported ? ` · Cao nhất: ${mGb.maxHienDien} (${dm(mGb.maxHienDienDay)}) · Thấp nhất: ${mGb.minHienDien} (${dm(mGb.minHienDienDay)})` : ''}</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #334155; padding:5px;"><b>Lưu lượng bệnh nhân tháng</b></td>
+                <td style="border:1px solid #334155; padding:5px;">Vào khoa: <b>+${mGb.tong_nhap || 0}</b> (Nhập viện ${mGb.nhap_vien || 0}, Chuyển tới ${mGb.chuyen_toi || 0}) · Ra khoa: <b>-${mGb.tong_ra || 0}</b> (Xuất viện ${mGb.xuat_vien || 0}, C.khoa ${mGb.chuyen_khoa || 0}, C.tuyến ${mGb.chuyen_tuyen || 0}, Xin về ${mGb.xin_ve || 0}, Tử vong ${mGb.tu_vong || 0})</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #334155; padding:5px;"><b>Phân loại Chăm sóc tháng</b></td>
+                <td style="border:1px solid #334155; padding:5px;">Tổng ${totCs.toLocaleString('vi-VN')} lượt — CS I: <b>${mGb.cs1 || 0}</b> (${pCs1}%, TB ${fmtN(mGb.avgCs1)}/ngày) · CS II: <b>${mGb.cs2 || 0}</b> (${pCs2}%, TB ${fmtN(mGb.avgCs2)}/ngày) · CS III: <b>${mGb.cs3 || 0}</b> (${pCs3}%, TB ${fmtN(mGb.avgCs3)}/ngày)</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #334155; padding:5px;"><b>Quân số &amp; Hoạt động tháng</b></td>
+                <td style="border:1px solid #334155; padding:5px;">Quân số: <b>${mAtt.rosterTotal || 0}</b> · Tổng công lương: <b>${fmtN(mAtt.congLuong)}</b> · Lượt trực: <b>${mAtt.luotTruc || 0}</b> (Lễ ${fmtN(mAtt.trucLe)}) · Phép: <b>${fmtN(mAtt.luotPhep)}</b> · Nghỉ bù: <b>${mAtt.luotBu || 0}</b>${eq ? ` · VS thiết bị: ${mOps.vsDoneCount || 0} lượt · Sự cố: ${mOps.scReportedCount || 0}` : ''}${bcb ? ` · TT 54 tháng: ${mOps.bcbMonthCount || 0} ca` : ''}${mOps.thuMonth !== null && mOps.thuMonth !== undefined ? ` · Thu/Chi tháng: +${money(mOps.thuMonth)} / -${money(mOps.chiMonth)}` : ''}</td>
+              </tr>
+            </tbody>
+          </table>
+          ${trendSvg ? `<div style="margin-top:6pt; page-break-inside:avoid;">${trendSvg}</div>` : ''}
+        </div>`;
+    }
+
+    // Bản ảnh chụp gọn đẹp gửi Zalo (giữ bố cục Dashboard trực quan, loại nút tương tác)
+    return `
+      <div style="background:linear-gradient(135deg,#1e3a8a,#0369a1); color:#fff; padding:12px 15px; border-radius:11px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div>
+          <div style="font-size:1.05rem; font-weight:900;">📊 BÁO CÁO TỔNG QUAN ${esc(d.orgUnit || 'KHOA CẤP CỨU - HSTC - CĐ')}</div>
+          <div style="font-size:.78rem; opacity:.92; margin-top:2px;">${esc(d.orgParent || 'BỆNH VIỆN PHỔI ĐỒNG NAI')} · Ngày ${esc(dmy(d.ngay))} (cập nhật ${esc(d.nowTime || '')})</div>
+        </div>
+        <div style="text-align:right; font-size:.76rem; font-weight:800; background:rgba(255,255,255,.18); padding:5px 10px; border-radius:8px;">
+          Tháng ${esc(thLbl)}<br>Công suất TB: ${mGb.daysReported ? mGb.avgOccupancyPct + '%' : '—'}
+        </div>
+      </div>`;
+  }
 
   function buildShareUrl(token) {
     const base = location.href.split('#')[0].split('?')[0];
@@ -25739,6 +26392,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   }
 
   function renderDashboard(d) {
+    dashLastData = d || null;
     const body = $('dashBody'); if (!body) return;
     const isPub = !!d.isPublic;
     if ($('dashMetaTime')) {
@@ -25887,6 +26541,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
             <div class="dash-mcard-sub">${eq ? `VS thiết bị: <b>${mOps.vsDoneCount || 0}</b> lượt · Sự cố: <b>${mOps.scReportedCount || 0}</b>${mOps.scCostMonth ? ' (' + money(mOps.scCostMonth) + ')' : ''}` : ''}${bcb ? `${eq ? ' · ' : ''}TT 54 tháng: <b>${mOps.bcbMonthCount || 0}</b> ca` : ''}${mOps.thuMonth !== null && mOps.thuMonth !== undefined ? `<br>Quỹ tháng: <b style="color:#15803d;">+${money(mOps.thuMonth)}</b> · <b style="color:#b91c1c;">-${money(mOps.chiMonth)}</b>` : ''}</div>
           </div>
         </div>
+        ${buildBedTrendSvgHtml(mon.bedTrend14, mGb.totalBeds || gb.totalBeds || 20, d.ngay, dashTrendDays, true)}
       </div>`;
     }
 
@@ -26189,6 +26844,42 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   $('dashBtnNextDay')?.addEventListener('click', () => loadDashboard(shiftIsoDate($('dashDate')?.value, 1)));
   $('dashBtnToday')?.addEventListener('click', () => loadDashboard(todayStr()));
   $('dashBtnReload')?.addEventListener('click', () => loadDashboard($('dashDate').value));
+  $('dashBtnZalo')?.addEventListener('click', function () {
+    if (!dashLastData || !$('dashBody')) { alert('Dashboard chưa tải xong dữ liệu.'); return; }
+    const box = document.createElement('div');
+    const bodyClone = $('dashBody').cloneNode(true);
+    bodyClone.querySelectorAll('.dash-jump, .dash-month-nav, .dash-trend-tabs, .dash-pub-banner').forEach((el) => el.remove());
+    bodyClone.querySelectorAll('.dash-miss-card, .dash-miss-chip, .dash-kpi.blink-red, .dash-bang-pill').forEach((el) => { el.style.animation = 'none'; });
+    box.innerHTML = buildDashExportHtml(dashLastData, false) + bodyClone.innerHTML
+      + `<div class="zalo-shot-note">Xuất từ Hệ thống điều hành Khoa Cấp cứu · ${esc(dmy(dashLastData.ngay))}</div>`;
+    chupLichGuiZalo(this, box, 980, `Dashboard_KhoaCC_${dashLastData.ngay || todayStr()}.png`);
+  });
+
+  $('dashBtnPrint')?.addEventListener('click', () => {
+    if (!dashLastData) { alert('Dashboard chưa tải xong dữ liệu.'); return; }
+    const d = dashLastData;
+    const thLbl = `${d.thang.slice(5)}/${d.thang.slice(0, 4)}`;
+    const bodyHtml = buildDashExportHtml(d, true);
+    if (typeof window.ndOpenPrint === 'function') {
+      window.ndOpenPrint({
+        title: 'BÁO CÁO TỔNG QUAN ĐIỀU HÀNH KHOA',
+        subtitle: `Ngày ${dmy(d.ngay)} & Tổng hợp tháng ${thLbl}`,
+        soPrefix: 'BCTQ',
+        docDate: d.ngay || todayStr(),
+        orient: 'portrait',
+        fileName: `BaoCao_TongQuan_KhoaCC_${d.ngay || todayStr()}`,
+        bodyHtml,
+        maint: null,
+      });
+    } else {
+      const w = window.open('', '_blank', 'width=900,height=720');
+      if (!w) return alert('Trình duyệt đang chặn cửa sổ in.');
+      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Báo cáo tổng quan khoa</title></head><body style="padding:18px;">${bodyHtml}</body></html>`);
+      w.document.close();
+      setTimeout(() => w.print(), 300);
+    }
+  });
+
   $('dashBtnShare')?.addEventListener('click', toggleShareBar);
   $('dashBtnSaveShare')?.addEventListener('click', () => saveShareCfg(false));
   $('dashBtnRegenShare')?.addEventListener('click', () => saveShareCfg(true));
@@ -26205,6 +26896,21 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   });
 
   $('dashBody')?.addEventListener('click', async (e) => {
+    const tDaysBtn = e.target.closest('[data-dash-trend-days]');
+    if (tDaysBtn) {
+      const nextN = parseInt(tDaysBtn.dataset.dashTrendDays, 10) === 7 ? 7 : 14;
+      if (nextN !== dashTrendDays && dashLastData) {
+        dashTrendDays = nextN;
+        renderDashboard(dashLastData);
+      }
+      return;
+    }
+    const tDayEl = e.target.closest('[data-dash-trend-day]');
+    if (tDayEl) {
+      const targetIso = tDayEl.dataset.dashTrendDay;
+      if (targetIso && /^\d{4}-\d{2}-\d{2}$/.test(targetIso)) loadDashboard(targetIso);
+      return;
+    }
     const mShift = e.target.closest('[data-dash-mshift]');
     if (mShift) {
       const dmStep = parseInt(mShift.dataset.dashMshift, 10) || 0;
