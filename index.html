@@ -349,12 +349,6 @@
         .pin-row-chks label.on-f { background:#ccfbf1; color:#0f766e; }
         .lunar-tag { font-size:.77rem; font-weight:700; color:#e0f2fe; opacity:.95; margin-left:4px; white-space:nowrap; }
         @media (max-width: 720px) { .pin-cfg-grid { grid-template-columns:1fr; } .main-quick-bar { flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; } .main-quick-bar::-webkit-scrollbar { display:none; } }
-        @media (max-width: 640px) {
-            .save-bar .pinned-tools-bar { order:5; flex:1 0 100%; flex-wrap:nowrap; overflow-x:auto; padding-top:3px; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
-            .save-bar .pinned-tools-bar::-webkit-scrollbar { display:none; }
-            .pinned-tool-btn { flex:0 0 auto; max-width:none; padding:5px 9px; font-size:.72rem; }
-            .save-bar #saveMessage { max-width:100%; white-space:normal; }
-        }
         .btn-month-footer { padding:6px 10px; background:#0284c7; color:#fff; border:none; border-radius:7px; font-size:.76rem; font-weight:700; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:3px; transition:opacity .15s, transform .12s; }
         .btn-month-footer:hover { opacity:.9; }
         .btn-month-footer:active { transform:scale(0.97); }
@@ -376,9 +370,12 @@
             .save-bar .btn-month-footer, .save-bar .btn-print-footer { padding:7px 8px; font-size:.75rem; }
             .save-bar .btn-save-big { padding:7px 11px; font-size:.79rem; }
             .save-bar .save-count { order:3; font-size:.73rem; }
-            .save-bar #saveMessage { order:4; font-size:.74rem; text-align:right; }
+            .save-bar #saveMessage { order:4; font-size:.74rem; text-align:right; max-width:100%; white-space:normal; }
             .save-bar #btnFooterBulkUndo { order:4; }
             .save-bar #saveMessage:empty { display:none; }
+            .save-bar .pinned-tools-bar { order:5; flex:1 0 100%; flex-wrap:nowrap; overflow-x:auto; padding-top:3px; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+            .save-bar .pinned-tools-bar::-webkit-scrollbar { display:none; }
+            .pinned-tool-btn { flex:0 0 auto; max-width:none; padding:5px 9px; font-size:.72rem; }
         }
         @media (max-width: 400px) {
             .save-bar #btnToggleTools .tt-txt { display:none; }
@@ -521,7 +518,7 @@
             .pg-input-wrapper input { padding: 8px 4px; }
         }
         
-        .print-modal-small { max-width: 360px; max-height: auto; }
+        .print-modal-small { max-width: 360px; }
         .tool-bc { color:#7c3aed; background:#f5f3ff; border-color:#ddd6fe; }
         .bc-controls { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center; margin-bottom:10px; }
         .bc-controls select, .bc-controls input { padding:6px 8px; border:1.5px solid var(--border); border-radius:8px; font-size:.85rem; font-weight:600; background:#f8fafc; color:var(--text); }
@@ -1332,11 +1329,17 @@
                         <div id="admZaloChatsList" style="display:none; flex-direction:column; gap:4px; padding:6px; border:1px dashed #38bdf8; border-radius:6px; background:#f8fafc;"></div>
 
                         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:7px;">
-                            <label style="display:flex; flex-direction:column; gap:2px; font-weight:700; min-width:0;">Chat ID Nhóm / DS nhận chung khoa
+                            <label style="display:flex; flex-direction:column; gap:2px; font-weight:700; min-width:0;">👥 Chat ID Nhóm / DS nhận chung khoa
                                 <input type="text" id="admZaloGroupId" placeholder="Nhập 1 hoặc nhiều Chat ID, cách nhau dấu phẩy (,)" style="width:100%; box-sizing:border-box; border:1px solid #7dd3fc; border-radius:6px; padding:5px 8px; font-size:13px !important; background:#fff;">
                             </label>
-                            <label style="display:flex; flex-direction:column; gap:2px; font-weight:700; min-width:0;">Chat ID Lãnh đạo / ĐDHC (Duyệt &amp; Sự kiện)
+                            <label style="display:flex; flex-direction:column; gap:2px; font-weight:700; min-width:0;">👔 Chat ID Lãnh đạo / ĐDHC (Duyệt &amp; Sự kiện)
                                 <input type="text" id="admZaloAdminId" placeholder="Nhiều Chat ID cách nhau dấu phẩy (trống = dùng DS khoa)" style="width:100%; box-sizing:border-box; border:1px solid #7dd3fc; border-radius:6px; padding:5px 8px; font-size:13px !important; background:#fff;">
+                            </label>
+                            <label style="display:flex; flex-direction:column; gap:2px; font-weight:700; min-width:0; color:#1e40af;">👨‍⚕️ Chat ID Người sắp lịch Bác sĩ (Báo chốt lịch BS)
+                                <input type="text" id="admZaloBsSchedId" placeholder="Chat ID người xếp lịch BS (trống = tự tìm TK xếp lịch BS / LĐ)" style="width:100%; box-sizing:border-box; border:1px solid #93c5fd; border-radius:6px; padding:5px 8px; font-size:13px !important; background:#eff6ff;">
+                            </label>
+                            <label style="display:flex; flex-direction:column; gap:2px; font-weight:700; min-width:0; color:#0f766e;">👩‍⚕️ Chat ID Người sắp lịch ĐD &amp; HL (Báo chốt lịch ĐD/HL)
+                                <input type="text" id="admZaloDdSchedId" placeholder="Chat ID người xếp lịch ĐD &amp; HL (trống = tự tìm TK xếp lịch ĐD / LĐ)" style="width:100%; box-sizing:border-box; border:1px solid #5eead4; border-radius:6px; padding:5px 8px; font-size:13px !important; background:#f0fdfa;">
                             </label>
                         </div>
                         <label style="display:flex; flex-direction:column; gap:2px; font-weight:700; min-width:0;">Đường dẫn web công khai (tự gắn link Dashboard &amp; Lịch trực vào tin nhắn)
@@ -1359,12 +1362,16 @@
                                 <option value="giaoban">📊 Mẫu Giao ban &amp; Công suất</option>
                                 <option value="remind">⏰ Mẫu Nhắc thiếu công/GB</option>
                                 <option value="equip">🩺 Mẫu Cảnh báo Thiết bị</option>
-                                <option value="fri_lock">⏳ Mẫu Nhắc chốt lịch T6</option>
+                                <option value="fri_lock_bs">👨‍⚕️ Mẫu Nhắc chốt lịch Bác sĩ</option>
+                                <option value="fri_lock_dd">👩‍⚕️ Mẫu Nhắc chốt lịch ĐD &amp; HL</option>
+                                <option value="fri_lock">⏳ Mẫu Nhắc chốt lịch (Cả BS &amp; ĐD/HL)</option>
                                 <option value="sun_week">📅 Mẫu Lịch trực cả tuần</option>
                             </select>
                             <select id="admZaloTestTarget" style="border:1px solid #7dd3fc; border-radius:6px; padding:5px 7px; font-size:12.5px !important; font-weight:700; background:#fff;">
                                 <option value="admin">→ Lãnh đạo/ĐDHC</option>
                                 <option value="group">→ Nhóm chung khoa</option>
+                                <option value="sched_bs">→ Người sắp lịch BS</option>
+                                <option value="sched_dd">→ Người sắp lịch ĐD &amp; HL</option>
                             </select>
                             <button type="button" id="btnAdmZaloTestSend" class="btn-ghost-light" style="border:1px solid #0284c7; color:#0369a1; background:#fff; padding:6px 10px; font-weight:800;">📨 Gửi thử ngay</button>
                         </div>
@@ -1390,6 +1397,8 @@
                                 <select id="admZaloPhotoTarget" style="border:1px solid #5eead4; border-radius:6px; padding:4px 6px; font-size:12.5px !important; font-weight:700; background:#fff;">
                                     <option value="group">👥 Nhóm / DS chung khoa</option>
                                     <option value="admin">👔 Lãnh đạo / ĐDHC</option>
+                                    <option value="sched_bs">👨‍⚕️ Người sắp lịch Bác sĩ</option>
+                                    <option value="sched_dd">👩‍⚕️ Người sắp lịch ĐD &amp; HL</option>
                                     <option value="custom">🎯 Nhập Chat ID riêng…</option>
                                 </select>
                             </label>
@@ -1436,7 +1445,8 @@
                             <button type="button" class="zsc-preset-btn" data-zpreset="giaoban">+ Giao ban</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="remind">+ Nhắc công/GB</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="equip">+ Thiết bị</button>
-                            <button type="button" class="zsc-preset-btn" data-zpreset="fri_lock">+ Chốt lịch T6</button>
+                            <button type="button" class="zsc-preset-btn" data-zpreset="fri_lock_bs">+ Chốt lịch BS</button>
+                            <button type="button" class="zsc-preset-btn" data-zpreset="fri_lock_dd">+ Chốt lịch ĐD &amp; HL</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="sun_week">+ Lịch trực tuần</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="img_lich_truc" style="border-color:#5eead4; background:#f0fdfa; color:#0f766e;">🖼️ Ảnh Lịch trực tuần</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="img_phan_giuong" style="border-color:#5eead4; background:#f0fdfa; color:#0f766e;">🖼️ Ảnh Phân giường</button>
@@ -22458,204 +22468,6 @@ window.makeQrImgSrc = function (text, pxSize) {
   maybeShowFirstRunPopup();
 })();
 </script>
-<style id="modalTopXStyle">
-.print-modal, .limit-popup { position: relative; }
-.modal-x-btn {
-  width: 30px; height: 30px; padding: 0 !important;
-  border-radius: 50%; border: 1.5px solid #cbd5e1;
-  background: rgba(255,255,255,.96); color: #475569;
-  font-size: .92rem; font-weight: 800; line-height: 1;
-  display: inline-flex; align-items: center; justify-content: center;
-  cursor: pointer; flex-shrink: 0;
-  box-shadow: 0 2px 6px rgba(15,23,42,.12);
-  transition: background .15s, color .15s, border-color .15s, transform .1s;
-}
-.modal-x-btn:hover { background: #fee2e2; color: #dc2626; border-color: #fca5a5; }
-.modal-x-btn:active { transform: scale(.94); }
-.modal-x-sticky {
-  position: sticky; top: 0; align-self: flex-end;
-  margin: -4px -6px -26px 0; z-index: 60;
-}
-.limit-popup > .modal-x-abs {
-  position: absolute; top: 8px; right: 8px; z-index: 60;
-}
-.print-modal.has-top-x-sticky > h3:first-of-type {
-  padding-left: 34px; padding-right: 34px;
-}
-.modal-bottom-close-hidden { display: none !important; }
-.modal-actions-empty { display: none !important; }
-@media (max-width: 600px) {
-  .modal-x-btn { width: 32px; height: 32px; font-size: .96rem; }
-  .modal-x-sticky { margin: -2px -2px -28px 0; }
-}
-</style>
-
-<script>
-// ================= NÚT ✖ ĐÓNG Ở GÓC TRÊN CÙNG CHO TẤT CẢ CÁC BẢNG / HỘP THOẠI =================
-(function () {
-  const isStandaloneLT = ['lichtruc', 'dashboard'].includes(new URLSearchParams(location.search).get('view') || '');
-
-  const INLINE_TARGETS = {
-    xepLichModal: '.xl-head-acts',
-    eqModal: '.eq-head > div',
-    bulkAccModal: '.ba-modal > div:first-child',
-  };
-
-  const CLOSE_BTN_BY_MODAL = {
-    loginModal: 'btnCloseLoginModal',
-    bulkAccModal: 'btnCloseBulkAcc',
-    bulkPermModal: 'btnCloseBulkPerm',
-    phanGiuongNgayModal: 'btnPhanGiuongNgayClose',
-    phanGiuongThangModal: 'btnPhanGiuongThangClose',
-    lichTrucModal: 'btnLichTrucClose',
-    xepLichModal: 'xlClose',
-    gpModal: 'gpClose',
-    xlDnModal: 'xlDnClose',
-    xlSwapModal: 'xlSwapClose',
-    bbHopModal: 'bbhBtnClose',
-    vanBanModal: 'vbBtnClose',
-    vbViewerModal: 'vbvBtnClose',
-    aiChatModal: 'aiBtnClose',
-    bbhYearTdModal: 'ytdBtnClose',
-    qrBcModal: 'qbcBtnClose',
-    inboxModal: 'ibxBtnClose',
-    dashboardModal: 'dashBtnClose',
-    cloudBackupModal: 'cbBtnCancel',
-    lanScriptModal: 'lsBtnClose',
-    nhatKyModal: 'btnNkClose',
-    exportMonthModal: 'btnExportMonthCancel',
-    tbModal: 'tbClose',
-    baoCaoModal: 'btnBcClose',
-    gbReportModal: 'btnGbrClose',
-    exportTrucModal: 'btnExportTrucCancel',
-    printModal: 'btnPrintCancel',
-    buDetailModal: 'btnBuDetClose',
-    eqModal: 'eqClose',
-    eqViewModal: 'eqViewClose',
-    eqQrScanModal: 'eqQrScanClose',
-    eqFormModal: 'eqFCancel',
-    eqAssignModal: 'eqAssignCancel',
-    eqAutoAssignModal: 'eqAutoCancel',
-    eqReturnModal: 'eqRetCancel',
-    eqKkSessionModal: 'eqKkFCancel',
-    eqTransferModal: 'eqDcCancel',
-    eqRepairModal: 'eqScCancel',
-    eqFieldsModal: 'eqFieldsCancel',
-    eqLogModal: 'eqLCancel',
-    eqImportModal: 'eqImpCancel',
-    eqQrModal: 'eqQrClose',
-    ndPrintModal: 'ndCancel',
-    pwaHelpModal: 'btnPwaHelpClose',
-  };
-
-  const ALREADY_HAS_TOP_X = new Set([
-    'xlDnModal', 'gbReportModal', 'monthViewModal', 'buDetailModal', 'buNegWarnModal',
-    'bcbModal', 'tcModal', 'ccddModal', 'pwaWelcomeModal',
-  ]);
-
-  function findBottomCloseBtn(overlay, modalId) {
-    const knownId = CLOSE_BTN_BY_MODAL[modalId];
-    if (knownId) {
-      const b = document.getElementById(knownId);
-      if (b && overlay.contains(b)) return b;
-    }
-    const actions = overlay.querySelector('.print-modal-actions');
-    if (actions) {
-      const btns = [...actions.querySelectorAll('button')];
-      const match = btns.find((b) => /^(đóng|hủy|đã hiểu)$/i.test(String(b.textContent || '').trim()));
-      if (match) return match;
-    }
-    const lp = overlay.querySelector('.limit-popup');
-    if (lp) {
-      const b = lp.querySelector('button');
-      if (b && /^(đã hiểu|đóng|tuyệt vời)$/i.test(String(b.textContent || '').trim())) return b;
-    }
-    return null;
-  }
-
-  function hideEmptyActionsBar(overlay) {
-    overlay.querySelectorAll('.print-modal-actions').forEach((bar) => {
-      const visibleBtns = [...bar.querySelectorAll('button, a')].filter((el) => {
-        if (el.closest('.modal-bottom-close-hidden')) return false;
-        if (el.classList.contains('modal-bottom-close-hidden')) return false;
-        return true;
-      });
-      if (visibleBtns.length === 0) bar.classList.add('modal-actions-empty');
-    });
-  }
-
-  function triggerModalClose(overlay, bottomBtn) {
-    if (bottomBtn) {
-      bottomBtn.click();
-      return;
-    }
-    overlay.style.display = 'none';
-  }
-
-  function enhanceAllModals() {
-    document.querySelectorAll('.print-modal-overlay').forEach((overlay) => {
-      const modalId = overlay.id || '';
-      if (isStandaloneLT && (modalId === 'lichTrucModal' || modalId === 'dashboardModal')) return;
-      const box = overlay.querySelector('.print-modal, .limit-popup');
-      if (!box) return;
-      const bottomBtn = findBottomCloseBtn(overlay, modalId);
-
-      // Ẩn nút Đóng/Hủy ở dưới cùng (giữ nguyên trong DOM để bảo toàn mọi sự kiện đóng cũ)
-      if (bottomBtn && !['limitModal', 'successPopup'].includes(modalId)) {
-        bottomBtn.classList.add('modal-bottom-close-hidden');
-        hideEmptyActionsBar(overlay);
-      }
-
-      if (ALREADY_HAS_TOP_X.has(modalId) || box.querySelector('.modal-x-btn')) return;
-
-      const xBtn = document.createElement('button');
-      xBtn.type = 'button';
-      xBtn.textContent = '✖';
-      xBtn.title = 'Đóng bảng này (Esc)';
-      xBtn.setAttribute('aria-label', 'Đóng');
-      xBtn.setAttribute('data-html2canvas-ignore', 'true');
-      xBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        triggerModalClose(overlay, bottomBtn);
-      });
-
-      const inlineSel = INLINE_TARGETS[modalId];
-      const inlineHost = inlineSel ? box.querySelector(inlineSel) : null;
-      if (inlineHost) {
-        xBtn.className = 'modal-x-btn modal-x-inline';
-        inlineHost.appendChild(xBtn);
-      } else if (box.classList.contains('limit-popup')) {
-        xBtn.className = 'modal-x-btn modal-x-abs';
-        box.insertBefore(xBtn, box.firstChild);
-      } else {
-        xBtn.className = 'modal-x-btn modal-x-sticky';
-        box.classList.add('has-top-x-sticky');
-        box.insertBefore(xBtn, box.firstChild);
-      }
-    });
-  }
-
-  enhanceAllModals();
-
-  // Nhấn phím Esc để đóng nhanh bảng đang mở ở lớp trên cùng (chặn đóng ở chế độ xem độc lập Lịch trực / Dashboard công khai)
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    const openList = [...document.querySelectorAll('.print-modal-overlay')].filter((ov) => {
-      if (isStandaloneLT && (ov.id === 'lichTrucModal' || ov.id === 'dashboardModal')) return false;
-      if (ov.classList.contains('dash-public-standalone')) return false;
-      const st = getComputedStyle(ov);
-      return st.display !== 'none' && st.visibility !== 'hidden';
-    });
-    if (!openList.length) return;
-    openList.sort((a, b) => (parseInt(getComputedStyle(b).zIndex, 10) || 0) - (parseInt(getComputedStyle(a).zIndex, 10) || 0));
-    const topOv = openList[0];
-    const xBtn = topOv.querySelector('.modal-x-btn, #dashBtnClose, #bbhBtnClose, #vbBtnClose, #vbvBtnClose, #ibxBtnClose, #qbcBtnClose, #cbBtnCancel, #lsBtnClose, #ytdBtnClose, #xlDnCloseTop, #btnGbrCloseTop, #mvCloseTop, #btnBuDetCloseTop, #btnBuNegCloseTop, #bcbBtnClose, #tcBtnClose, #ccddBtnClose, #pwaWelcomeX');
-    if (xBtn) xBtn.click();
-  });
-})();
-</script>
-
-
 <style id="lunarCalStyle">
 #lunarCalPop {
   position: fixed;
@@ -33600,32 +33412,6 @@ try {
   .xl-t tbody tr:hover td.cD { background: #c7d2fe; }
   .xl-t tbody tr:hover td.c24 { background: #fca5a5; }
 }
-@media (max-width: 680px) {
-  #lichTrucModal { padding: 0 !important; align-items: stretch; }
-  #lichTrucModal .lt-modal-shell {
-    width: 100vw; max-width: 100vw; height: 100vh; height: 100dvh; max-height: 100dvh;
-    border-radius: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-  }
-  #lichTrucContent .table-wrapper { overflow-x: hidden; border-radius: 6px; }
-  .lich-truc-table { width: 100% !important; min-width: 0 !important; table-layout: fixed !important; }
-  .lich-truc-table th { padding: 4px 1px !important; font-size: .64rem !important; line-height: 1.15; }
-  .lich-truc-table th span { font-size: .54rem !important; display: block; line-height: 1.1; }
-  .lich-truc-table td { padding: 2px 1px !important; font-size: .63rem !important; vertical-align: middle; }
-  .lich-truc-table td.lt-band { padding: 4px 6px !important; font-size: .68rem !important; }
-  .lich-truc-table .xl-lt {
-    padding: 2px 1px !important; font-size: .62rem !important; line-height: 1.18;
-    border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .lich-truc-table .xl-lt small {
-    font-size: .5rem !important; line-height: 1.08;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .lich-truc-table .xl-sw-mk { font-size: .52rem; }
-  .lt-dn-box { padding: 6px 7px; font-size: .69rem; }
-  .lt-tools-bar { padding: 4px 5px; gap: 4px; }
-  .lt-view-switch { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
-  .lt-vbtn { text-align: center; padding: 5px 6px; font-size: .72rem; }
-}
 @media (max-width: 390px) {
   .lich-truc-table th { font-size: .59rem !important; }
   .lich-truc-table th span { font-size: .49rem !important; }
@@ -34016,15 +33802,12 @@ html.night-mode .zalo-shot * { color-scheme: light; }
   max-width: calc(100vw - 16px);
   max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
-.kcc-modal-x {
-  position: sticky;
-  top: 0;
-  align-self: flex-end;
-  margin-bottom: -32px;
-  z-index: 45;
+.kcc-modal-x,
+.modal-x-btn {
   flex-shrink: 0;
   width: 32px;
   height: 32px;
+  padding: 0 !important;
   border-radius: 999px;
   border: 1.5px solid #cbd5e1;
   background: rgba(255, 255, 255, .96);
@@ -34039,13 +33822,26 @@ html.night-mode .zalo-shot * { color-scheme: light; }
   box-shadow: 0 2px 8px rgba(15, 23, 42, .16);
   transition: background .15s, color .15s, border-color .15s, transform .1s;
 }
+.kcc-modal-x {
+  position: sticky;
+  top: 0;
+  align-self: flex-end;
+  margin-bottom: -32px;
+  z-index: 45;
+}
 .kcc-modal-x:hover,
-.kcc-modal-x:active {
+.modal-x-btn:hover {
   background: #fee2e2;
   color: #dc2626;
   border-color: #fca5a5;
 }
-.kcc-modal-x:active { transform: scale(.94); }
+.kcc-modal-x:active,
+.modal-x-btn:active {
+  background: #fee2e2;
+  color: #dc2626;
+  border-color: #fca5a5;
+  transform: scale(.94);
+}
 .kcc-modal-x.kcc-modal-x-abs {
   position: absolute;
   top: 8px;
@@ -34061,13 +33857,16 @@ html.night-mode .zalo-shot * { color-scheme: light; }
 .print-modal.has-kcc-x > h3:first-of-type {
   padding-right: 40px;
 }
-html.night-mode .kcc-modal-x {
+html.night-mode .kcc-modal-x,
+html.night-mode .modal-x-btn {
   background: rgba(30, 41, 59, .96) !important;
   color: #e2e8f0 !important;
   border-color: #475569 !important;
 }
 html.night-mode .kcc-modal-x:hover,
-html.night-mode .kcc-modal-x:active {
+html.night-mode .kcc-modal-x:active,
+html.night-mode .modal-x-btn:hover,
+html.night-mode .modal-x-btn:active {
   background: #7f1d1d !important;
   color: #fecaca !important;
   border-color: #ef4444 !important;
@@ -34111,7 +33910,6 @@ html.night-mode .kcc-modal-x:active {
   #vbViewerModal .vbv-shell,
   #bulkPermModal .bp-modal,
   #bulkAccModal .ba-modal,
-  #lichTrucModal .lt-modal-shell,
   #phanGiuongNgayModal .print-modal,
   #phanGiuongThangModal .print-modal {
     height: calc(100dvh - 8px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
@@ -34124,6 +33922,30 @@ html.night-mode .kcc-modal-x:active {
     display: flex;
     flex-direction: column;
   }
+  #lichTrucModal { padding: 0 !important; align-items: stretch; }
+  #lichTrucModal .lt-modal-shell {
+    width: 100vw !important; max-width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important;
+    border-radius: 0; padding: max(6px, env(safe-area-inset-top)) 4px calc(6px + env(safe-area-inset-bottom)); overflow: hidden;
+  }
+  #lichTrucContent .table-wrapper { overflow-x: hidden; border-radius: 6px; }
+  .lich-truc-table { width: 100% !important; min-width: 0 !important; table-layout: fixed !important; }
+  .lich-truc-table th { padding: 4px 1px !important; font-size: .64rem !important; line-height: 1.15; }
+  .lich-truc-table th span { font-size: .54rem !important; display: block; line-height: 1.1; }
+  .lich-truc-table td { padding: 2px 1px !important; font-size: .63rem !important; vertical-align: middle; }
+  .lich-truc-table td.lt-band { padding: 4px 6px !important; font-size: .68rem !important; }
+  .lich-truc-table .xl-lt {
+    padding: 2px 1px !important; font-size: .62rem !important; line-height: 1.18;
+    border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .lich-truc-table .xl-lt small {
+    font-size: .5rem !important; line-height: 1.08;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .lich-truc-table .xl-sw-mk { font-size: .52rem; }
+  .lt-dn-box { padding: 6px 7px; font-size: .69rem; }
+  .lt-tools-bar { padding: 4px 5px; gap: 4px; }
+  .lt-view-switch { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .lt-vbtn { text-align: center; padding: 5px 6px; font-size: .72rem; }
   .print-modal-actions {
     flex-wrap: wrap;
     gap: 6px;
@@ -36071,6 +35893,9 @@ html.night-mode .kcc-modal-x:active {
     const whInfoEl = $('admZaloWhInfo');
     const chatsBox = $('admZaloChatsList');
     const lastEl = $('admZaloLastInfo');
+    let lastKnownChatsCache = [];
+    let adminSchedCache = [];
+    let mySchedCache = [];
     const sayZ = (text, isErr) => {
       if (!msgEl) return;
       msgEl.textContent = text || '';
@@ -36103,8 +35928,10 @@ html.night-mode .kcc-modal-x:active {
         <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; font-size:0.72rem; padding:4px 6px; border:1px solid #cbd5e1; border-radius:6px; background:#fff;">
           <span style="min-width:0; word-break:break-all;"><b>${ch.type === 'GROUP' ? '👥 Nhóm' : '👤 Cá nhân'}:</b> ${esc(ch.title)} · <code>${esc(ch.chatId)}</code>${ch.lastText ? ` <i style="color:#64748b;">("${esc(ch.lastText)}")</i>` : ''}${ch.at ? ` <span style="font-size:0.65rem; color:#94a3b8;">(${esc(ch.at)})</span>` : ''}</span>
           <span style="display:inline-flex; gap:4px; flex-shrink:0;">
-            <button type="button" data-zpick="group" data-zid="${escAttr(ch.chatId)}" style="border:1px solid #0284c7; background:#e0f2fe; color:#0369a1; border-radius:5px; padding:2px 7px; font-size:0.69rem; font-weight:800; cursor:pointer;">+ DS khoa</button>
-            <button type="button" data-zpick="admin" data-zid="${escAttr(ch.chatId)}" style="border:1px solid #0f766e; background:#f0fdfa; color:#0f766e; border-radius:5px; padding:2px 7px; font-size:0.69rem; font-weight:800; cursor:pointer;">+ Lãnh đạo</button>
+            <button type="button" data-zpick="group" data-zid="${escAttr(ch.chatId)}" style="border:1px solid #0284c7; background:#e0f2fe; color:#0369a1; border-radius:5px; padding:2px 6px; font-size:0.68rem; font-weight:800; cursor:pointer;">+ DS khoa</button>
+            <button type="button" data-zpick="admin" data-zid="${escAttr(ch.chatId)}" style="border:1px solid #475569; background:#f1f5f9; color:#334155; border-radius:5px; padding:2px 6px; font-size:0.68rem; font-weight:800; cursor:pointer;">+ Lãnh đạo</button>
+            <button type="button" data-zpick="sched_bs" data-zid="${escAttr(ch.chatId)}" style="border:1px solid #2563eb; background:#eff6ff; color:#1d4ed8; border-radius:5px; padding:2px 6px; font-size:0.68rem; font-weight:800; cursor:pointer;">+ Sắp lịch BS</button>
+            <button type="button" data-zpick="sched_dd" data-zid="${escAttr(ch.chatId)}" style="border:1px solid #0f766e; background:#f0fdfa; color:#0f766e; border-radius:5px; padding:2px 6px; font-size:0.68rem; font-weight:800; cursor:pointer;">+ Sắp lịch ĐD/HL</button>
           </span>
         </div>`).join('');
     }
@@ -36121,19 +35948,20 @@ html.night-mode .kcc-modal-x:active {
       if ($('btnAdmZaloClearToken')) $('btnAdmZaloClearToken').style.display = (cfg.hasToken && !cfg.tokenFromEnv) ? '' : 'none';
       if ($('admZaloGroupId')) $('admZaloGroupId').value = cfg.groupChatId || '';
       if ($('admZaloAdminId')) $('admZaloAdminId').value = cfg.adminChatId || '';
+      if ($('admZaloBsSchedId')) $('admZaloBsSchedId').value = cfg.bsSchedChatId || '';
+      if ($('admZaloDdSchedId')) $('admZaloDdSchedId').value = cfg.ddSchedChatId || '';
       if ($('admZaloWebUrl')) {
         const defUrl = (location.origin && location.origin !== 'null') ? (location.origin + location.pathname.replace(/\/index\.html$/i, '')).replace(/\/+$/, '') : '';
         $('admZaloWebUrl').value = cfg.webUrl || defUrl;
       }
-      // Lịch gửi cố định cũ đã bỏ — dùng mục Lịch gửi tùy chỉnh bên dưới
       if ($('admZaloEvLeave')) $('admZaloEvLeave').checked = cfg.evLeave !== false;
       if ($('admZaloEvSwap')) $('admZaloEvSwap').checked = cfg.evSwap !== false;
       if ($('admZaloEvEquip')) $('admZaloEvEquip').checked = cfg.evEquipBroken !== false;
       if ($('admZaloEvBcb24h')) $('admZaloEvBcb24h').checked = cfg.evBcb24h !== false;
 
       if (pillEl) {
-        const active = !!(cfg.enabled && cfg.hasToken && (cfg.groupChatId || cfg.adminChatId));
-        const cntSum = (cfg.groupCount || 0) + (cfg.adminCount || 0);
+        const active = !!(cfg.enabled && cfg.hasToken && (cfg.groupChatId || cfg.adminChatId || cfg.bsSchedChatId || cfg.ddSchedChatId));
+        const cntSum = (cfg.groupCount || 0) + (cfg.adminCount || 0) + (cfg.bsSchedCount || 0) + (cfg.ddSchedCount || 0);
         pillEl.textContent = active
           ? (`🟢 Đang bật${cntSum ? ' (' + cntSum + ' đích)' : ''}`)
           : (cfg.hasToken ? '🟡 Đã có Token · Đang tắt' : 'Đang tắt');
@@ -36160,8 +35988,16 @@ html.night-mode .kcc-modal-x:active {
       if (!adm) return;
       try {
         const r = await apiFetch('POST', 'zalo_cfg_get', { user: loggedUser || '', token: loggedToken || '' });
-        if (r && r.success && r.cfg) renderZaloCfg(r.cfg, r.last, r.knownChats);
+        if (r && r.success && r.cfg) {
+          lastKnownChatsCache = Array.isArray(r.knownChats) ? r.knownChats : [];
+          renderZaloCfg(r.cfg, r.last, r.knownChats);
+          if (whInfoEl && r.whDebug && r.whDebug.at) {
+            const dbg = r.whDebug;
+            whInfoEl.innerHTML += `<br><span style="font-size:0.67rem; color:${dbg.ok ? '#0369a1' : '#dc2626'};">📡 Webhook nhận gần nhất (${esc(dbg.at)}): ${dbg.ok ? `✅ ${esc(dbg.title || dbg.chatId || 'OK')} (${esc(dbg.text || '')})` : esc(dbg.note || 'Lỗi')}</span>`;
+          }
+        }
       } catch (e) {}
+      loadAdminCustomSchedules();
     }
     window.loadZaloAdminCfg = loadZaloAdminCfg;
 
@@ -36179,13 +36015,9 @@ html.night-mode .kcc-modal-x:active {
           clearToken: !!o.clearToken,
           groupChatId: ($('admZaloGroupId')?.value || '').trim(),
           adminChatId: ($('admZaloAdminId')?.value || '').trim(),
+          bsSchedChatId: ($('admZaloBsSchedId')?.value || '').trim(),
+          ddSchedChatId: ($('admZaloDdSchedId')?.value || '').trim(),
           webUrl: ($('admZaloWebUrl')?.value || '').trim(),
-          schedMorning: false,
-          schedGiaoban: false,
-          schedRemind: false,
-          schedEquip: false,
-          schedFriLock: false,
-          schedSunWeek: false,
           evLeave: !!$('admZaloEvLeave')?.checked,
           evSwap: !!$('admZaloEvSwap')?.checked,
           evEquipBroken: !!$('admZaloEvEquip')?.checked,
@@ -36303,26 +36135,44 @@ html.night-mode .kcc-modal-x:active {
       const btn = e.target.closest('button[data-zpick][data-zid]');
       if (!btn) return;
       const cid = btn.dataset.zid || '';
-      const isGrp = btn.dataset.zpick === 'group';
-      const dst = isGrp ? $('admZaloGroupId') : $('admZaloAdminId');
-      if (dst) {
-        const res = appendChatIdUnique(dst, cid);
-        const lbl = isGrp ? 'DS nhận chung khoa' : 'Lãnh đạo / ĐDHC';
+      const pk = btn.dataset.zpick || 'group';
+      const dstMap = {
+        group: { el: $('admZaloGroupId'), lbl: 'DS nhận chung khoa' },
+        admin: { el: $('admZaloAdminId'), lbl: 'Lãnh đạo / ĐDHC' },
+        sched_bs: { el: $('admZaloBsSchedId'), lbl: 'Người sắp lịch Bác sĩ' },
+        sched_dd: { el: $('admZaloDdSchedId'), lbl: 'Người sắp lịch ĐD & HL' },
+      };
+      const pickInfo = dstMap[pk] || dstMap.group;
+      if (pickInfo && pickInfo.el) {
+        const res = appendChatIdUnique(pickInfo.el, cid);
         showToast(
           res.added
-            ? `✅ Đã thêm Chat ID vào ${lbl} (hiện có ${res.total} đích). Nhớ bấm Lưu!`
-            : `ℹ️ Chat ID này đã có sẵn trong ${lbl}.`,
+            ? `✅ Đã thêm Chat ID vào ${pickInfo.lbl} (hiện có ${res.total} đích). Nhớ bấm Lưu!`
+            : `ℹ️ Chat ID này đã có sẵn trong ${pickInfo.lbl}.`,
           res.added ? 'ok' : 'info',
           2800
         );
       }
     });
 
+    $('admZaloTestTpl')?.addEventListener('change', function () {
+      const tgtEl = $('admZaloTestTarget');
+      if (!tgtEl) return;
+      if (this.value === 'fri_lock_bs') tgtEl.value = 'sched_bs';
+      else if (this.value === 'fri_lock_dd') tgtEl.value = 'sched_dd';
+    });
+
     $('btnAdmZaloTestSend')?.addEventListener('click', async function () {
       if (!isAdminActive()) return;
       const target = $('admZaloTestTarget')?.value || 'admin';
       const tpl = $('admZaloTestTpl')?.value || 'test';
-      const cid = target === 'group' ? ($('admZaloGroupId')?.value || '').trim() : ($('admZaloAdminId')?.value || '').trim();
+      const cid = target === 'group'
+        ? ($('admZaloGroupId')?.value || '').trim()
+        : (target === 'sched_bs'
+            ? ($('admZaloBsSchedId')?.value || '').trim()
+            : (target === 'sched_dd'
+                ? ($('admZaloDdSchedId')?.value || '').trim()
+                : ($('admZaloAdminId')?.value || '').trim()));
       this.disabled = true; sayZ('⏳ Đang tổng hợp dữ liệu & gửi thử qua Zalo Bot…');
       try {
         const r = await apiFetch('POST', 'zalo_test_send', {
@@ -36347,7 +36197,9 @@ html.night-mode .kcc-modal-x:active {
       giaoban: '📊 Tóm tắt Giao ban & Công suất giường',
       remind: '⏰ Nhắc thiếu báo công / giao ban',
       equip: '🩺 Cảnh báo Máy móc & Vệ sinh / TT 54',
-      fri_lock: '⏳ Nhắc chốt lịch trực tuần sau',
+      fri_lock_bs: '👨‍⚕️ Nhắc chốt lịch trực Bác sĩ (tuần sau)',
+      fri_lock_dd: '👩‍⚕️ Nhắc chốt lịch trực Điều dưỡng & Hộ lý (tuần sau)',
+      fri_lock: '⏳ Nhắc chốt lịch trực (Cả BS & ĐD/HL)',
       sun_week: '📅 Lịch trực cả tuần',
       my_duty_today: '👤 Nhắc ca trực hôm nay (cá nhân)',
       my_duty_tomorrow: '🔔 Nhắc trước ca trực ngày mai (cá nhân)',
@@ -36367,36 +36219,14 @@ html.night-mode .kcc-modal-x:active {
       ev_gb_any: '📊 Ngay sau khi gửi Báo cáo Giao ban',
       ev_pg_saved: '🛏️ Ngay sau khi lưu Phân giường ngày',
       ev_xl_saved: '📅 Ngay sau khi lưu Xếp lịch trực',
+      ev_chot_bs: '👨‍⚕️ Khi Admin cài / đổi mốc chốt lịch Bác sĩ',
+      ev_chot_dd: '👩‍⚕️ Khi Admin cài / đổi mốc chốt lịch ĐD & HL',
       ev_swap_new: '🔁 Ngay khi có Đề xuất / Đổi lịch trực',
       ev_leave_new: '🏖️ Ngay khi có Đơn xin nghỉ phép mới',
       ev_equip_broken: '🛠️ Ngay khi có Báo hỏng thiết bị mới',
       ev_swap_my: '👤 Khi lịch trực của tôi vừa đổi / được duyệt',
     };
     const ZSC_DOW_NAMES = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-    let lastKnownChatsCache = [];
-    let adminSchedCache = [];
-    let mySchedCache = [];
-
-    // Cập nhật hiển thị debug Webhook & cache knownChats mỗi lần tải cấu hình Admin
-    const origLoadZaloAdminCfg = window.loadZaloAdminCfg;
-    window.loadZaloAdminCfg = async function () {
-      const adm = typeof isAdminActive === 'function' && isAdminActive();
-      box.style.display = adm ? 'block' : 'none';
-      if (!adm) return;
-      try {
-        const r = await apiFetch('POST', 'zalo_cfg_get', { user: loggedUser || '', token: loggedToken || '' });
-        if (r && r.success && r.cfg) {
-          lastKnownChatsCache = Array.isArray(r.knownChats) ? r.knownChats : [];
-          renderZaloCfg(r.cfg, r.last, r.knownChats);
-          if (whInfoEl && r.whDebug && r.whDebug.at) {
-            const dbg = r.whDebug;
-            whInfoEl.innerHTML += `<br><span style="font-size:0.67rem; color:${dbg.ok ? '#0369a1' : '#dc2626'};">📡 Webhook nhận gần nhất (${esc(dbg.at)}): ${dbg.ok ? `✅ ${esc(dbg.title || dbg.chatId || 'OK')} (${esc(dbg.text || '')})` : esc(dbg.note || 'Lỗi')}</span>`;
-          }
-        }
-      } catch (e) {}
-      loadAdminCustomSchedules();
-    };
-
     function fmtRepeatSummary(sc) {
       const r = sc.repeat || 'once';
       if (r === 'event') {
@@ -36434,6 +36264,8 @@ html.night-mode .kcc-modal-x:active {
         return `👤 Cá nhân (${sc.ownerName || sc.ownerUser || 'tôi'})`;
       }
       if (sc.targetType === 'admin') return '👔 Lãnh đạo / ĐDHC';
+      if (sc.targetType === 'sched_bs') return '👨‍⚕️ Người sắp lịch Bác sĩ';
+      if (sc.targetType === 'sched_dd') return '👩‍⚕️ Người sắp lịch ĐD & HL';
       if (sc.targetType === 'custom_ids') {
         const n = String(sc.targetChatIds || '').split(',').map((s) => s.trim()).filter(Boolean).length;
         return `🎯 Cá nhân/ID riêng (${n} đích${sc.targetStaffName ? ' · ' + sc.targetStaffName : ''})`;
@@ -36486,11 +36318,11 @@ html.night-mode .kcc-modal-x:active {
       };
 
       const tplKeys = isPersonal
-        ? ['my_duty_today', 'my_duty_tomorrow', 'my_duty_week', 'img_lich_truc', 'img_custom_card', 'img_url', 'custom', 'morning', 'sun_week']
-        : ['img_lich_truc', 'img_phan_giuong', 'img_giao_ban', 'img_custom_card', 'img_url', 'custom', 'morning', 'giaoban', 'remind', 'equip', 'fri_lock', 'sun_week', 'my_duty_today', 'my_duty_tomorrow', 'my_duty_week'];
+        ? ['my_duty_today', 'my_duty_tomorrow', 'my_duty_week', 'fri_lock_bs', 'fri_lock_dd', 'img_lich_truc', 'img_custom_card', 'img_url', 'custom', 'morning', 'sun_week']
+        : ['img_lich_truc', 'img_phan_giuong', 'img_giao_ban', 'img_custom_card', 'img_url', 'custom', 'morning', 'giaoban', 'remind', 'equip', 'fri_lock_bs', 'fri_lock_dd', 'fri_lock', 'sun_week', 'my_duty_today', 'my_duty_tomorrow', 'my_duty_week'];
       const evKeys = isPersonal
         ? ['ev_swap_my', 'ev_xl_saved']
-        : ['ev_bc_sot', 'ev_gb_err', 'ev_doi_truc', 'ev_bc_any', 'ev_gb_any', 'ev_pg_saved', 'ev_xl_saved', 'ev_swap_new', 'ev_leave_new', 'ev_equip_broken'];
+        : ['ev_bc_sot', 'ev_gb_err', 'ev_doi_truc', 'ev_chot_bs', 'ev_chot_dd', 'ev_bc_any', 'ev_gb_any', 'ev_pg_saved', 'ev_xl_saved', 'ev_swap_new', 'ev_leave_new', 'ev_equip_broken'];
       const isEvInit = it.repeat === 'event';
       const evChecked = Array.isArray(it.eventTriggers) ? it.eventTriggers : [];
 
@@ -36525,6 +36357,8 @@ html.night-mode .kcc-modal-x:active {
               <select class="zsc-f-target" style="border:1px solid #93c5fd; border-radius:6px; padding:4px 6px; font-size:12.5px !important; font-weight:700; background:#fff;">
                 <option value="group" ${it.targetType === 'group' ? 'selected' : ''}>👥 Nhóm / DS chung khoa</option>
                 <option value="admin" ${it.targetType === 'admin' ? 'selected' : ''}>👔 Lãnh đạo / ĐDHC</option>
+                <option value="sched_bs" ${it.targetType === 'sched_bs' ? 'selected' : ''}>👨‍⚕️ Người sắp lịch Bác sĩ</option>
+                <option value="sched_dd" ${it.targetType === 'sched_dd' ? 'selected' : ''}>👩‍⚕️ Người sắp lịch ĐD &amp; HL</option>
                 <option value="custom_ids" ${it.targetType === 'custom_ids' ? 'selected' : ''}>🎯 Cá nhân / Chat ID riêng…</option>
               </select>
             </label>
@@ -36634,6 +36468,12 @@ html.night-mode .kcc-modal-x:active {
         if (lbl) lbl.innerHTML = (isImg ? (v === 'img_custom_card' ? 'Nội dung in lên thẻ ảnh (bắt buộc)' : 'Chú thích kèm theo ảnh (tùy chọn)') : 'Nội dung tin nhắn tự soạn') + ' <span style="font-weight:400; color:#64748b;">(biến: <code>{ngay}</code>, <code>{thu}</code>, <code>{khoa}</code>, <code>{nguoi_gui}</code>, <code>{chitiet}</code>)</span>';
         const sw = form.querySelector('.zsc-f-staff-wrap');
         if (sw) sw.style.display = v.startsWith('my_duty_') ? 'flex' : 'none';
+        const tgtSel = form.querySelector('.zsc-f-target');
+        if (tgtSel && (v === 'fri_lock_bs' || v === 'fri_lock_dd')) {
+          tgtSel.value = v === 'fri_lock_bs' ? 'sched_bs' : 'sched_dd';
+          const cw2 = form.querySelector('.zsc-f-cids-wrap');
+          if (cw2) cw2.style.display = 'none';
+        }
       });
       form.querySelector('.zsc-f-target')?.addEventListener('change', function () {
         const w = form.querySelector('.zsc-f-cids-wrap');
@@ -36765,7 +36605,9 @@ html.night-mode .kcc-modal-x:active {
       giaoban: { title: 'Tóm tắt Giao ban & Công suất giường', template: 'giaoban', targetType: 'group', repeat: 'daily', times: ['07:30'] },
       remind: { title: 'Nhắc thiếu báo công / giao ban', template: 'remind', targetType: 'admin', repeat: 'weekly', daysOfWeek: [1, 2, 3, 4, 5], times: ['08:30'] },
       equip: { title: 'Cảnh báo Máy móc & Vệ sinh', template: 'equip', targetType: 'admin', repeat: 'daily', times: ['16:00'] },
-      fri_lock: { title: 'Nhắc chốt lịch trực tuần sau', template: 'fri_lock', targetType: 'admin', repeat: 'weekly', daysOfWeek: [5], times: ['10:00'] },
+      fri_lock_bs: { title: 'Nhắc chốt lịch trực Bác sĩ tuần sau', template: 'fri_lock_bs', targetType: 'sched_bs', repeat: 'weekly', daysOfWeek: [5], times: ['10:00'] },
+      fri_lock_dd: { title: 'Nhắc chốt lịch trực ĐD & HL tuần sau', template: 'fri_lock_dd', targetType: 'sched_dd', repeat: 'weekly', daysOfWeek: [5], times: ['10:00'] },
+      fri_lock: { title: 'Nhắc chốt lịch trực tuần sau (Cả BS & ĐD)', template: 'fri_lock', targetType: 'admin', repeat: 'weekly', daysOfWeek: [5], times: ['10:00'] },
       sun_week: { title: 'Gửi Lịch trực cả tuần mới', template: 'sun_week', targetType: 'group', repeat: 'weekly', daysOfWeek: [0], times: ['19:00'] },
       img_lich_truc: { title: 'Gửi ảnh Lịch trực tuần (tự tạo)', template: 'img_lich_truc', targetType: 'group', repeat: 'weekly', daysOfWeek: [0], times: ['19:00'] },
       img_phan_giuong: { title: 'Gửi ảnh Phân giường ngày (tự tạo)', template: 'img_phan_giuong', targetType: 'group', repeat: 'daily', times: ['07:00'] },
@@ -37096,7 +36938,8 @@ html.night-mode .kcc-modal-x:active {
       { title: '📱 Cài đặt giờ & In Mã QR Báo công hàng ngày', tab: 'settings', tag: 'Cài đặt khoa', target: 'btnAdmOpenQrBc', kw: 'qr bao cong in ma qr gio' },
       { title: '🤖 Cấu hình Trợ lý AI (OpenRouter / Gemini / Workers AI)', tab: 'ai', tag: 'Trợ lý AI', target: 'adminAiCfgBox', kw: 'ai tro ly gemini openrouter workers api key model' },
       { title: '📨 Kết nối Zalo Bot Creator, Token, Webhook & Chat ID', tab: 'zalo', tag: 'Zalo Bot', target: 'admZaloBox', kw: 'zalo bot token webhook chat id gui thu su kien' },
-      { title: '🗓️ Lịch gửi Zalo tùy chỉnh (ngày, nhiều giờ, lặp lại)', tab: 'zalo', tag: 'Zalo Bot', target: 'admZaloSchedSection', kw: 'lich gui zalo tuy chinh lap lai gio ngay hen gio' },
+      { title: '🖼️ Gửi ảnh qua Zalo Bot ngay (Lịch trực, Phân giường, Giao ban, URL, File)', tab: 'zalo', tag: 'Zalo Bot', target: 'admZaloPhotoBox', kw: 'gui anh zalo bot hinh lich truc phan giuong giao ban url file' },
+      { title: '🗓️ Lịch gửi Zalo tùy chỉnh (ngày, nhiều giờ, lặp lại, chốt lịch BS/ĐD)', tab: 'zalo', tag: 'Zalo Bot', target: 'admZaloSchedSection', kw: 'lich gui zalo tuy chinh lap lai gio ngay hen gio chot lich bs dd bac si dieu duong tuc thi bao cong sot giao ban sai' },
       { title: '🏷️ Ký hiệu chấm công, Ngày lễ & Dư tháng trước', tab: 'catalog', tag: 'Danh mục', target: 'admPane_catalog', kw: 'danh muc ky hieu cham cong ngay le nghi bu du thang truoc' },
       { title: '👥 Thêm / Sửa / Xóa nhân viên & Chuyển khoa', tab: 'emp', tag: 'Nhân viên', target: 'admPane_emp', kw: 'nhan vien them sua xoa chuyen khoa' },
       { title: '🏖️ Duyệt đơn nghỉ phép & Quản lý phép năm', tab: 'leave', tag: 'Nghỉ phép', target: 'admPane_leave', kw: 'nghi phep duyet don phep nam' },
@@ -37219,9 +37062,10 @@ html.night-mode .kcc-modal-x:active {
 
     // Các modal có thanh header riêng ở đầu -> gắn nút ✕ gọn gàng ngay cuối thanh header để không che nút chức năng
     const INLINE_HEADER_TARGETS = {
-      xepLichModal: '.xl-head',
-      eqModal: '.eq-head',
+      xepLichModal: '.xl-head-acts',
+      eqModal: '.eq-head > div',
       bulkPermModal: '.bp-head',
+      bulkAccModal: '.ba-modal > div:first-child',
     };
 
     const standaloneView = (() => {
@@ -37231,7 +37075,7 @@ html.night-mode .kcc-modal-x:active {
     function closeOverlayCleanly(overlay) {
       if (!overlay) return;
       const mid = overlay.id || '';
-      if ((mid === 'lichTrucModal' && standaloneView === 'lichtruc') || (mid === 'dashboardModal' && standaloneView === 'dashboard')) {
+      if ((mid === 'lichTrucModal' && standaloneView === 'lichtruc') || (mid === 'dashboardModal' && (standaloneView === 'dashboard' || overlay.classList.contains('dash-public-standalone')))) {
         return;
       }
       const mappedId = CLOSE_BTN_MAP[mid];
@@ -37295,7 +37139,7 @@ html.night-mode .kcc-modal-x:active {
         const st = getComputedStyle(ov);
         if (st.display === 'none' || st.visibility === 'hidden') return false;
         if (ov.id === 'lichTrucModal' && standaloneView === 'lichtruc') return false;
-        if (ov.id === 'dashboardModal' && standaloneView === 'dashboard') return false;
+        if (ov.id === 'dashboardModal' && (standaloneView === 'dashboard' || ov.classList.contains('dash-public-standalone'))) return false;
         return true;
       });
       if (!openOverlays.length) return;
