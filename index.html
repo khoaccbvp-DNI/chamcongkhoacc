@@ -25488,10 +25488,46 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   let dashPublicMode = false;
   let dashPublicKey = '';
   let dashLastShareCfg = null;
+  let dashLastIsAdmin = false;
+  let dashShareBtnTimer = null;
 
   function buildShareUrl(token) {
     const base = location.href.split('#')[0].split('?')[0];
     return `${base}?view=dashboard&k=${encodeURIComponent(token || '')}`;
+  }
+
+  async function copyShareTextSmart(url) {
+    if (!url) return false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(url);
+        return true;
+      }
+    } catch (e) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if (ok) return true;
+    } catch (e) {}
+    prompt('Sao chép thủ công link Dashboard công khai bên dưới:', url);
+    return false;
+  }
+
+  function flashShareBtnLabel(text, durationMs) {
+    const btn = $('dashBtnShare');
+    if (!btn) return;
+    clearTimeout(dashShareBtnTimer);
+    btn.textContent = text;
+    dashShareBtnTimer = setTimeout(() => {
+      btn.textContent = '🔗 Link xem công khai';
+    }, durationMs || 2200);
   }
 
   function closeDash() {
@@ -25502,12 +25538,16 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 
   function syncShareBarUi(cfg, isAdm) {
     dashLastShareCfg = cfg || null;
+    dashLastIsAdmin = !!isAdm;
     const pill = $('dashShareStatusPill');
     const urlInp = $('dashShareUrlInput');
     const admRow = $('dashShareAdminRow');
     const btnShare = $('dashBtnShare');
     if (btnShare && !dashPublicMode) {
       btnShare.classList.toggle('share-on', !!(cfg && cfg.enabled && cfg.token));
+      btnShare.title = dashLastIsAdmin
+        ? 'Cài đặt & lấy link chia sẻ Dashboard cho người ngoài xem không cần đăng nhập'
+        : 'Bấm để tự động sao chép link Dashboard công khai gửi người ngoài xem';
     }
     if (pill) {
       if (cfg && cfg.enabled && cfg.token) {
@@ -25524,7 +25564,8 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     }
     if ($('dashShareEnabledChk')) $('dashShareEnabledChk').checked = !!(cfg && cfg.enabled);
     if ($('dashShareFundChk')) $('dashShareFundChk').checked = !!(cfg && cfg.includeFund);
-    if (admRow) admRow.style.display = isAdm ? 'flex' : 'none';
+    if (admRow) admRow.style.display = dashLastIsAdmin ? 'flex' : 'none';
+    if (!dashLastIsAdmin && $('dashShareBar')) $('dashShareBar').style.display = 'none';
   }
 
   function jumpTo(action) {
@@ -25928,6 +25969,36 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 
   async function toggleShareBar() {
     if (dashPublicMode) return;
+    const isAdmNow = dashLastIsAdmin || (typeof isAdminActive === 'function' && isAdminActive());
+    // Tài khoản ngoài Admin: bấm nút là tự động sao chép link ngay, không mở thanh cài đặt
+    if (!isAdmNow) {
+      if ($('dashShareBar')) $('dashShareBar').style.display = 'none';
+      if (dashLastShareCfg && dashLastShareCfg.token) {
+        if (!dashLastShareCfg.enabled) {
+          flashShareBtnLabel('⚠️ Admin đang tắt link', 2400);
+          return;
+        }
+        const ok = await copyShareTextSmart(buildShareUrl(dashLastShareCfg.token));
+        if (ok) flashShareBtnLabel('✅ Đã sao chép link!', 2200);
+        return;
+      }
+      flashShareBtnLabel('⏳ Đang lấy link...', 4000);
+      const r = await apiFetch('POST', 'dash_share_cfg', { op: 'ensure', user: loggedUser || '', token: loggedToken || '' });
+      if (!r || !r.success || !r.cfg) {
+        flashShareBtnLabel('⚠️ Không lấy được link', 2400);
+        return;
+      }
+      syncShareBarUi(r.cfg, !!r.isAdmin);
+      if (!r.cfg.enabled || !r.cfg.token) {
+        flashShareBtnLabel('⚠️ Admin đang tắt link', 2400);
+        return;
+      }
+      const ok = await copyShareTextSmart(buildShareUrl(r.cfg.token));
+      if (ok) flashShareBtnLabel('✅ Đã sao chép link!', 2200);
+      return;
+    }
+
+    // Tài khoản Admin: mở/đóng thanh quản lý link chia sẻ (Bật/tắt, kèm Thu chi, Đổi mã mới, Sao chép)
     const bar = $('dashShareBar');
     if (!bar) return;
     const opening = bar.style.display !== 'flex';
@@ -25983,15 +26054,12 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   $('dashBtnShare')?.addEventListener('click', toggleShareBar);
   $('dashBtnSaveShare')?.addEventListener('click', () => saveShareCfg(false));
   $('dashBtnRegenShare')?.addEventListener('click', () => saveShareCfg(true));
-  $('dashBtnCopyShare')?.addEventListener('click', () => {
+  $('dashBtnCopyShare')?.addEventListener('click', async () => {
     const url = ($('dashShareUrlInput')?.value || '').trim();
     const msg = $('dashShareMsg');
     if (!url) { if (msg) { msg.style.color = '#b91c1c'; msg.textContent = '⚠️ Chưa có link để sao chép.'; } return; }
-    navigator.clipboard.writeText(url).then(() => {
-      if (msg) { msg.style.color = '#15803d'; msg.textContent = '✅ Đã sao chép link Dashboard công khai! Có thể dán gửi Zalo/Email ngay.'; }
-    }).catch(() => {
-      prompt('Sao chép thủ công link Dashboard công khai bên dưới:', url);
-    });
+    const ok = await copyShareTextSmart(url);
+    if (ok && msg) { msg.style.color = '#15803d'; msg.textContent = '✅ Đã sao chép link Dashboard công khai! Có thể dán gửi Zalo/Email ngay.'; }
   });
   $('dashBtnOpenShare')?.addEventListener('click', () => {
     const url = ($('dashShareUrlInput')?.value || '').trim();
