@@ -892,7 +892,7 @@
     </div>
     <div class="save-bar" id="saveFooter">
         <button class="btn-tools-toggle" id="btnToggleTools" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="toolsBar" title="Mở menu công cụ"><span class="tt-ic">🛠️</span><span class="tt-txt">Công cụ</span><span class="tt-arr">▲</span></button>
-        <span class="save-count" id="saveCount"></span><div class="pinned-tools-bar" id="pinnedToolsBar" aria-label="Công cụ ghim nhanh"></div><span id="saveMessage"></span>
+        <span class="save-count" id="saveCount"></span><div class="pinned-tools-bar" id="pinnedToolsBar" aria-label="Công cụ ghim nhanh"></div><span id="saveMessage"></span><button id="btnFooterBulkUndo" type="button" style="display:none; border:1px solid #fbbf24; background:#fffbeb; color:#b45309; border-radius:7px; padding:4px 8px; font-size:.73rem; font-weight:800; cursor:pointer; white-space:nowrap; flex-shrink:0;" title="Hoàn tác thao tác chấm nhanh vừa thực hiện (1 bước)">↩️ Hoàn tác</button>
         <div class="save-actions">
             <button class="btn-self-bc-footer" id="btnSelfBcFooter" type="button" title="Báo công cá nhân cho chính nhân viên được gán vào tài khoản đang đăng nhập">✍️ <span class="bf-full">Báo công cá nhân</span><span class="bf-short">Báo công</span></button>
             <button class="btn-month-footer" id="btnViewMonthAll" type="button" title="Xem bảng chấm công cả tháng của tất cả nhân viên">📅 <span class="bf-full">Xem công tháng</span><span class="bf-short">Công tháng</span></button>
@@ -1466,6 +1466,10 @@
                     <option value="unassigned">Chưa gán NV</option>
                     <option value="assigned">Đã gán NV</option>
                 </select>
+            </div>
+            <div id="accSharedEditBar" style="display:none; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:6px; padding:5px 8px; background:#eff6ff; border:1px solid #93c5fd; border-radius:7px; font-size:0.73rem; color:#1e3a8a;">
+                <span id="accSharedEditTxt">🔒 Lượt sửa báo công chung: <b>0/3</b></span>
+                <button type="button" id="btnResetSharedEdit" style="border:1px solid #2563eb; background:#fff; color:#1d4ed8; border-radius:5px; padding:2px 8px; font-size:0.7rem; font-weight:800; cursor:pointer;" title="Đặt lại 3 lượt sửa báo công chung của cả khoa về 0/3 cho ngày đang xem">↺ Reset 3 lượt chung</button>
             </div>
             <div id="accListBox" style="max-height:46vh; overflow-y:auto;"></div>
         </div>
@@ -7062,23 +7066,28 @@ function syncBulkBar() { document.getElementById('bulkBar').classList.toggle('lo
 function setSelectValue(s, v) { if (s.value !== v) { s.value = v; s.dispatchEvent(new Event('change')); } }
 
 let bulkUndoSnap = null;
+function syncBulkUndoBtns() {
+    const show = !!(bulkUndoSnap && bulkUndoSnap.day === (ngayInput.value || loadedDay || ''));
+    const tip = show ? `Hoàn tác: ${bulkUndoSnap.label} (${bulkUndoSnap.prevVals.size} người)` : 'Hoàn tác thao tác chấm nhanh gần nhất (1 bước)';
+    ['btnBulkUndo', 'btnFooterBulkUndo'].forEach(id => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        b.style.display = show ? '' : 'none';
+        b.title = tip;
+    });
+}
 function clearBulkUndo() {
     bulkUndoSnap = null;
-    const ub = document.getElementById('btnBulkUndo');
-    if (ub) ub.style.display = 'none';
+    syncBulkUndoBtns();
 }
 function captureBulkUndo(targets, label) {
     if (!targets || !targets.length) return;
     const prevVals = new Map();
     targets.forEach(s => { if (s && s.dataset.ten) prevVals.set(s.dataset.ten, s.value); });
     bulkUndoSnap = { day: ngayInput.value || loadedDay || '', label: label || 'chấm nhanh', prevVals };
-    const ub = document.getElementById('btnBulkUndo');
-    if (ub) {
-        ub.style.display = '';
-        ub.title = `Hoàn tác: ${bulkUndoSnap.label} (${prevVals.size} người)`;
-    }
+    syncBulkUndoBtns();
 }
-document.getElementById('btnBulkUndo')?.addEventListener('click', () => {
+function performBulkUndo() {
     if (isLocked) return setMsg(saveMessage, lockedMessage(), 'msg-error');
     if (!bulkUndoSnap || bulkUndoSnap.day !== (ngayInput.value || loadedDay || '')) {
         clearBulkUndo();
@@ -7094,7 +7103,9 @@ document.getElementById('btnBulkUndo')?.addEventListener('click', () => {
     const lbl = bulkUndoSnap.label;
     clearBulkUndo();
     setMsg(saveMessage, `↩️ Đã hoàn tác "${lbl}" (${restored} người).`, 'msg-success');
-});
+}
+document.getElementById('btnBulkUndo')?.addEventListener('click', performBulkUndo);
+document.getElementById('btnFooterBulkUndo')?.addEventListener('click', performBulkUndo);
 
 document.getElementById('btnBulkApply')?.addEventListener('click', () => {
     if (isLocked) return setMsg(saveMessage, lockedMessage(), 'msg-error');
@@ -7108,6 +7119,7 @@ document.getElementById('btnBulkApply')?.addEventListener('click', () => {
     captureBulkUndo(targets, `Áp "${kh || 'trống'}" (${scope})`);
     targets.forEach(s => setSelectValue(s, kh));
     if (scope === 'picked') setAllPicks(false);
+    setBulkHidden(true);
     setMsg(saveMessage, `✅ Đã áp dụng cho ${targets.length} người. Bấm "↩️ Hoàn tác" nếu nhầm · Nhớ bấm "Gửi báo công".`, 'msg-success');
 });
 
@@ -7133,6 +7145,7 @@ document.getElementById('btnCopyPrevDay')?.addEventListener('click', async funct
         if (targets.length) captureBulkUndo(targets, `Chép ngày ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`);
         targets.forEach(s => setSelectValue(s, prev[s.dataset.ten]));
         const n = targets.length;
+        if (n > 0) setBulkHidden(true);
         setMsg(saveMessage, n ? `✅ Đã chép ${n} người từ ${pad(d.getDate())}/${pad(d.getMonth()+1)}. Bấm "↩️ Hoàn tác" nếu nhầm.` : 'ℹ️ Không có gì để chép (hôm qua trống hoặc mọi người đã được chấm).', n ? 'msg-success' : 'msg-loading');
     } finally { this.disabled = false; }
 });
@@ -7213,7 +7226,7 @@ btnSaveBottom?.addEventListener('click', async () => {
         const res = await apiFetch('POST', 'save', { ngay: ngayInput.value, entries: JSON.stringify(entries), device: getDeviceId(), user: loggedUser, token: loggedToken });
         const cleanResMsg = plainMsg(res && res.message);
         if (res.success) { 
-            isLocked = true; clearBulkUndo(); document.querySelectorAll('.nv-select').forEach(s => s.disabled = true); if (typeof window.syncNvQuickChipsLock === 'function') window.syncNvQuickChipsLock(); syncBulkBar();
+            isLocked = true; clearBulkUndo(); setBulkHidden(true); document.querySelectorAll('.nv-select').forEach(s => s.disabled = true); if (typeof window.syncNvQuickChipsLock === 'function') window.syncNvQuickChipsLock(); syncBulkBar();
             const _ymSaved = ngayInput.value.slice(0, 7); delete monthDataCache[_ymSaved]; delete monthTrucCache[_ymSaved]; if (typeof bcMonthCache === 'object') delete bcMonthCache[_ymSaved];
             const gbDay = ngayInput.value;
             const skipGb = !canGB || gbDay > todayStr();
@@ -7254,8 +7267,16 @@ btnSaveBottom?.addEventListener('click', async () => {
             const dtTxt = (res.doiTruc && res.doiTruc.length) ? ` 🔄 Đổi trực so với lịch: ${res.doiTruc.map(x => trucShort(x.ten) + ' [' + (x.loai || ((x.lich || '—') + '→' + x.thuc)) + ']').join('; ')}.` : '';
             setMsg(saveMessage, '✅ ' + cleanResMsg + dtTxt + (skipGb ? '' : ' · ⏳ đang đẩy báo cáo...'), 'msg-success');
             if (!res.isAdmin && res.toiDa) {
-                const con = Math.max(0, res.toiDa - res.luotSua);
-                alert(`⚠️ Đã dùng ${res.luotSua}/${res.toiDa} lần sửa bảng công ngày ${ngayInput.value.split('-').reverse().join('/')}.\n` + (con > 0 ? `Còn ${con} lần. Hãy kiểm tra kỹ trước khi gửi lần sau.` : `ĐÃ HẾT LƯỢT — muốn sửa thêm phải liên hệ Admin.`));
+                const sUsed = Number(res.sharedUsed ?? res.luotSua ?? 0), sMax = Number(res.sharedMax || 3);
+                const eUsed = Number(res.extraUsed || 0), eMax = Number(res.extraMax || 0);
+                const conShared = Math.max(0, sMax - sUsed);
+                const conExtra = Math.max(0, eMax - eUsed);
+                const con = conShared + conExtra;
+                const dTxt = ngayInput.value.split('-').reverse().join('/');
+                const detailLine = eMax > 0
+                    ? `Lượt chung cả khoa: ${sUsed}/${sMax} · Lượt cấp thêm riêng: ${eUsed}/${eMax} (Tổng ${res.luotSua}/${res.toiDa}).`
+                    : `Lượt sửa chung cả khoa ngày ${dTxt}: ${sUsed}/${sMax}.`;
+                alert(`⚠️ ${detailLine}\n` + (con > 0 ? `Còn ${con} lượt${eMax > 0 ? ` (chung: ${conShared}, riêng: ${conExtra})` : ''}. Hãy kiểm tra kỹ trước khi gửi lần sau.` : `ĐÃ HẾT LƯỢT — muốn sửa thêm phải liên hệ Admin.`));
             }
             gbPromise.then(gbRes => {
                 if (gbRes && gbRes.skipped) { setMsg(saveMessage, '✅ ' + cleanResMsg + dtTxt, 'msg-success'); return; }
@@ -13958,10 +13979,10 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
                   <label style="margin-left:6px; cursor:pointer;"><input type="checkbox" class="acc-bs" ${a.role !== 'admin' && has('BS') ? 'checked' : ''}> Bác sĩ</label>
                   <label style="margin-left:6px; cursor:pointer;"><input type="checkbox" class="acc-dd" ${a.role !== 'admin' && has('DD') ? 'checked' : ''}> Điều dưỡng</label></div>
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:0.73rem; margin-bottom:6px; padding:4px 7px; background:#fffbeb; border:1px solid #fde68a; border-radius:6px;">
-                  <b style="color:#92400e;">✏️ Lượt sửa báo công/ngày:</b>
-                  <input type="number" class="acc-elimit" min="1" max="99" step="1" placeholder="3" value="${a.editLimit ? a.editLimit : ''}" title="Để trống = mặc định 3 lượt/ngày (nhập 1–99 để cấp riêng cho tài khoản này)" style="width:54px; padding:2px 5px; border:1px solid #fbbf24; border-radius:5px; font-size:0.75rem; font-weight:800; text-align:center;">
-                  <span style="color:#78350f; font-size:0.69rem;">(mặc định 3 · đã dùng <b>${a.editUsedDay || 0}/${a.editLimitEff || 3}</b>)</span>
-                  <button type="button" data-act="reset_edit" style="margin-left:auto; border:1px solid #f59e0b; background:#fff; color:#b45309; border-radius:5px; padding:2px 7px; font-size:0.69rem; font-weight:800; cursor:pointer;" title="Đặt lại lượt sửa về 0 cho ngày đang xem">↺ Reset lượt</button>
+                  <b style="color:#92400e;">➕ Cấp thêm lượt sửa (sau 3 lượt chung):</b>
+                  <input type="number" class="acc-ebonus" min="0" max="99" step="1" placeholder="0" value="${a.editBonus ? a.editBonus : ''}" title="Nhập số lượt cấp thêm sau khi cả khoa dùng hết 3 lượt chung (0 hoặc để trống = không cấp thêm)" style="width:52px; padding:2px 5px; border:1px solid #fbbf24; border-radius:5px; font-size:0.75rem; font-weight:800; text-align:center;">
+                  <span style="color:#78350f; font-size:0.69rem;">(tổng 3+${a.editBonus || 0}=<b>${a.editTotalMax || 3}</b> · riêng <b>${a.editExtraUsed || 0}/${a.editBonus || 0}</b>)</span>
+                  ${(a.editBonus > 0 || a.editExtraUsed > 0) ? '<button type="button" data-act="reset_edit" style="margin-left:auto; border:1px solid #f59e0b; background:#fff; color:#b45309; border-radius:5px; padding:2px 7px; font-size:0.69rem; font-weight:800; cursor:pointer;" title="Đặt lại lượt sửa cấp thêm riêng của tài khoản này về 0">↺ Reset riêng</button>' : ''}
                 </div>
               </div>
               <div style="display:flex; gap:6px;">
@@ -13978,9 +13999,9 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         const role = card.querySelector('.acc-role').value;
         const bsEl = card.querySelector('.acc-bs'), ddEl = card.querySelector('.acc-dd');
         const xl = role === 'admin' ? 'BS,DD' : [(bsEl && bsEl.checked) ? 'BS' : '', (ddEl && ddEl.checked) ? 'DD' : ''].filter(Boolean).join(',');
-        const elIn = card.querySelector('.acc-elimit');
-        const editLimit = role === 'admin' ? '' : (elIn ? String(elIn.value || '').trim() : '');
-        const o = { target: a.user, role, hetHan: card.querySelector('.acc-exp').value || '', xeplich: xl, nhanvien: card.querySelector('.acc-nv').value, editLimit };
+        const elIn = card.querySelector('.acc-ebonus');
+        const editBonus = role === 'admin' ? '' : (elIn ? String(elIn.value || '').trim() : '');
+        const o = { target: a.user, role, hetHan: card.querySelector('.acc-exp').value || '', xeplich: xl, nhanvien: card.querySelector('.acc-nv').value, editBonus };
         if (role === 'admin') o.quyen = QUYEN.map(x => x[0]).join(',');
         else if (card.querySelector('.acc-q')) o.quyen = [...card.querySelectorAll('.acc-q:checked')].map(x => x.dataset.q).join(',');
         else o.quyen = QUYEN_BASIC.map(x => x[0]).join(',');
@@ -14023,6 +14044,16 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
             box.innerHTML = '<div style="color:#dc2626; font-size:0.78rem; padding:8px; line-height:1.5;">⚠️ ' + esc(m) + hint + '</div>'; say(m); return;
         }
         list = r.accounts || []; me = r.me || loggedUser;
+        const shBar = $('accSharedEditBar'), shTxt = $('accSharedEditTxt');
+        if (shBar && shTxt) {
+            const dLbl = r.editLimitDay ? r.editLimitDay.split('-').reverse().join('/') : '';
+            const sUsed = Number(r.sharedEditUsed || 0), sMax = Number(r.sharedEditLimit || 3);
+            shBar.style.display = 'flex';
+            shBar.style.background = sUsed >= sMax ? '#fef2f2' : '#eff6ff';
+            shBar.style.borderColor = sUsed >= sMax ? '#fca5a5' : '#93c5fd';
+            shBar.style.color = sUsed >= sMax ? '#991b1b' : '#1e3a8a';
+            shTxt.innerHTML = `🔒 Lượt sửa báo công <b>chung cả khoa</b> (${esc(dLbl)}): <b>${sUsed}/${sMax}</b>${sUsed >= sMax ? ' · Đã hết lượt chung' : ''}`;
+        }
         try {
             const rs = await apiFetch('POST', 'acc_staff', { user: loggedUser, token: loggedToken, ngay: (typeof ngayInput !== 'undefined' && ngayInput && ngayInput.value) ? ngayInput.value : '' });
             staff = (rs && rs.success && rs.staff) || [];
@@ -14053,14 +14084,14 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         const act = btn.dataset.act; let r;
         if (act === 'save') {
             const o = collect(card, a);
-            r = await apiFetch('POST', 'acc_update', { user: loggedUser, token: loggedToken, target: o.target, role: o.role, hetHan: o.hetHan, xeplich: o.xeplich, nhanvien: o.nhanvien, quyen: o.quyen, editLimit: o.editLimit });
+            r = await apiFetch('POST', 'acc_update', { user: loggedUser, token: loggedToken, target: o.target, role: o.role, hetHan: o.hetHan, xeplich: o.xeplich, nhanvien: o.nhanvien, quyen: o.quyen, editBonus: o.editBonus });
         } else if (act === 'pw') {
             const np = prompt('Mật khẩu mới cho "' + a.user + '" (tối thiểu 4 ký tự):'); if (np === null) return;
             if (np.length < 4) { say('Mật khẩu mới tối thiểu 4 ký tự.'); return; }
             r = await apiFetch('POST', 'acc_reset_pw', { user: loggedUser, token: loggedToken, target: a.user, newPw: np });
         } else if (act === 'reset_edit') {
             const targetDay = (typeof ngayInput !== 'undefined' && ngayInput && ngayInput.value) ? ngayInput.value : todayStr();
-            r = await apiFetch('POST', 'acc_reset_edit_limit', { user: loggedUser, token: loggedToken, target: a.user, ngay: targetDay });
+            r = await apiFetch('POST', 'acc_reset_edit_limit', { user: loggedUser, token: loggedToken, scope: 'user', target: a.user, ngay: targetDay });
         } else if (act === 'del') {
             if (!confirm('Xóa tài khoản "' + a.user + '"? Không hoàn tác được.')) return;
             r = await apiFetch('POST', 'acc_delete', { user: loggedUser, token: loggedToken, target: a.user });
@@ -14068,11 +14099,19 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         say((r && r.message) || 'Không có phản hồi', r && r.success);
         if (r && r.success) {
             const others = [...document.querySelectorAll('#accListBox .acc-card[data-dirty="1"]')].filter(c => c !== card).length;
-            if (act === 'save' && others) { const o = collect(card, a); Object.assign(a, { role: o.role, hetHan: o.hetHan, xepLich: o.xeplich, nhanVien: o.nhanvien, quyen: o.quyen, editLimit: +o.editLimit || 0, editLimitEff: (+o.editLimit || 3) }); markDirty(card, false); fillNewAccStaff(); }
+            if (act === 'save' && others) { const o = collect(card, a); Object.assign(a, { role: o.role, hetHan: o.hetHan, xepLich: o.xeplich, nhanVien: o.nhanvien, quyen: o.quyen, editBonus: Math.max(0, parseInt(o.editBonus, 10) || 0), editTotalMax: 3 + Math.max(0, parseInt(o.editBonus, 10) || 0) }); markDirty(card, false); fillNewAccStaff(); }
             else load();
         }
     });
     $('btnAccReload')?.addEventListener('click', load);
+    $('btnResetSharedEdit')?.addEventListener('click', async function () {
+        const targetDay = (typeof ngayInput !== 'undefined' && ngayInput && ngayInput.value) ? ngayInput.value : todayStr();
+        this.disabled = true;
+        const r = await apiFetch('POST', 'acc_reset_edit_limit', { user: loggedUser, token: loggedToken, scope: 'shared', ngay: targetDay });
+        this.disabled = false;
+        say((r && r.message) || 'Không có phản hồi', r && r.success);
+        if (r && r.success) load();
+    });
     window.accLoad = load;   // showAdminTab('acc') gọi hàm này mỗi lần mở tab
 
     // ================= TẠO TÀI KHOẢN HÀNG LOẠT TỪ DANH SÁCH NHÂN VIÊN TRONG KHOA =================
