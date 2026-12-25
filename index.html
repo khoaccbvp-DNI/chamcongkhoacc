@@ -6639,6 +6639,9 @@ function renderGrid() {
                 }
                 selEl.value = nextVal;
                 selEl.dispatchEvent(new Event('change'));
+                if (typeof window.closeNvQuickPopoverAfterPick === 'function') {
+                    window.closeNvQuickPopoverAfterPick(card);
+                }
                 return;
             }
             if (!gridCC.classList.contains('pick-mode') || e.target.closest('select, .nv-pick, .nv-truc, .nv-qrow')) return;
@@ -6652,6 +6655,9 @@ function renderGrid() {
                 window.recordEmpRecentCode(this.dataset.ten, this.value, card);
             } else {
                 card.querySelectorAll('.nv-qbtn[data-qma]').forEach(b => b.classList.toggle('on', b.dataset.qma === this.value && !!this.value));
+            }
+            if (ev && ev.isTrusted && typeof window.closeNvQuickPopover === 'function') {
+                window.closeNvQuickPopover();
             }
             updateCount(); refreshDoiTruc(); updateTrucBadgeFor(this.dataset.ten);
         });
@@ -34963,6 +34969,8 @@ html.night-mode .zalo-shot * { color-scheme: light; }
     const sessionRecentMap = {};
     const serverRecentCache = {};
     let openQCard = null;
+    let suppressHoverCard = null;
+    let closeQTimer = null;
     let qchipMode = 'hover'; // 'hover' (mặc định) | 'always' | 'off'
 
     try {
@@ -35027,14 +35035,29 @@ html.night-mode .zalo-shot * { color-scheme: light; }
     };
 
     function closeOpenQCard() {
+      if (closeQTimer) { clearTimeout(closeQTimer); closeQTimer = null; }
       if (!openQCard) return;
       openQCard.classList.remove('qchip-open', 'qpop-up');
       openQCard = null;
     }
     window.closeNvQuickPopover = closeOpenQCard;
+    window.closeNvQuickPopoverAfterPick = function (card) {
+      if (qchipMode !== 'hover') return;
+      if (card) suppressHoverCard = card;
+      if (closeQTimer) clearTimeout(closeQTimer);
+      closeQTimer = setTimeout(() => {
+        closeQTimer = null;
+        if (openQCard) {
+          openQCard.classList.remove('qchip-open', 'qpop-up');
+          openQCard = null;
+        }
+        if (card) card.classList.remove('qchip-open', 'qpop-up');
+      }, 95);
+    };
 
     function openQCardPopover(card) {
       if (!grid || !card || qchipMode !== 'hover' || grid.classList.contains('pick-mode')) return;
+      if (closeQTimer) { clearTimeout(closeQTimer); closeQTimer = null; }
       const sel = card.querySelector('.nv-select');
       const row = card.querySelector('.nv-qrow');
       if (!sel || sel.disabled || !row || !row.children.length) return;
@@ -35122,33 +35145,30 @@ html.night-mode .zalo-shot * { color-scheme: light; }
         if (e.pointerType === 'touch' || qchipMode !== 'hover') return;
         const card = e.target.closest('.nv-card');
         if (!card || card.classList.contains('ck-card') || card.classList.contains('cc-card-locked')) return;
+        if (card === suppressHoverCard) return;
         if (e.target.closest('.nv-truc, .nv-pick')) return;
         if (openQCard !== card) openQCardPopover(card);
       });
       grid.addEventListener('pointerout', (e) => {
-        if (e.pointerType === 'touch' || !openQCard) return;
+        if (e.pointerType === 'touch') return;
         const rel = e.relatedTarget;
+        if (suppressHoverCard && (!rel || !suppressHoverCard.contains(rel))) suppressHoverCard = null;
+        if (!openQCard) return;
         if (rel && openQCard.contains(rel)) return;
         closeOpenQCard();
       });
-      grid.addEventListener('mouseleave', () => closeOpenQCard());
-      grid.addEventListener('mousedown', (e) => {
+      grid.addEventListener('mouseleave', () => { suppressHoverCard = null; closeOpenQCard(); });
+      grid.addEventListener('pointerdown', (e) => {
         if (e.target.closest('.nv-select')) closeOpenQCard();
       });
-      // Mobile/cảm ứng: chạm vào tên nhân viên để bật/tắt khung 4 gợi ý gần nhất
+      // Mobile/cảm ứng: chạm vào tên nhân viên để bật/tắt khung 4 gợi ý gần nhất; chấm xong tự thu gọn ngay
       grid.addEventListener('click', (e) => {
         if (qchipMode !== 'hover' || grid.classList.contains('pick-mode')) return;
-        const qBtn = e.target.closest('.nv-qbtn[data-qma]');
-        if (qBtn) {
-          if (window.matchMedia && window.matchMedia('(hover: none)').matches) {
-            setTimeout(closeOpenQCard, 150);
-          }
-          return;
-        }
         const tenEl = e.target.closest('.nv-ten');
         if (tenEl) {
           const card = tenEl.closest('.nv-card');
           if (!card || card.classList.contains('cc-card-locked')) return;
+          suppressHoverCard = null;
           if (openQCard === card) closeOpenQCard();
           else openQCardPopover(card);
         }
