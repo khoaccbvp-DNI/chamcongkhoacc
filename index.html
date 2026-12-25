@@ -807,6 +807,7 @@
                 <button type="button" id="btnNgayPick" class="ngay-pick-btn" title="Chọn ngày (Lịch Dương &amp; Âm Việt Nam)"><span id="ngayPickTxt">--/--/----</span> <span class="ngay-pick-ic">📅</span></button>
                 <button id="btnNextDay" title="Ngày hôm sau">▶</button>
             </div>
+            <button type="button" id="btnTodayMain" class="hdr-today-btn is-today" title="Quay về ngày hôm nay">📍 <span class="ht-txt">Hôm nay</span></button>
         </div>
         <button id="btnInboxNotif" type="button" class="btn-login" style="display:none; position:relative; padding:5px 9px; background:rgba(255,255,255,0.2); margin-right:4px;" title="Hộp thư thông báo cá nhân (kết quả duyệt phép, đổi trực, bàn giao quỹ)">🔔<span id="inboxWarnBang" class="ibx-warn-bang" style="display:none;" title="Có ngày chưa báo công / chưa báo giao ban trong tháng">!</span><span id="inboxBadge" style="display:none; position:absolute; top:-4px; right:-4px; min-width:17px; height:17px; padding:0 4px; border-radius:999px; background:#ef4444; color:#fff; font-size:.66rem; font-weight:900; align-items:center; justify-content:center; border:1.5px solid #fff;">0</span></button>
         <button id="btnOpenLogin" class="btn-login hdr-login-btn">👤 <span class="lg-name">Đăng nhập</span></button>
@@ -863,6 +864,7 @@
     <button type="button" class="cc-fchip" data-ccf="HL">🧹 HL</button>
     <button type="button" class="cc-fchip" data-ccf="duty">🔥 Đang trực</button>
   </div>
+  <button type="button" id="ccQuickChipsToggle" class="cc-qchip-tgl on" title="Bật/tắt hàng nút chấm nhanh 1 chạm (+ · T · N · P) ngay trên từng thẻ nhân viên">⚡ 1 chạm</button>
   <button type="button" id="ccColToggle" class="cc-col-btn" title="Đổi bố cục 1 cột rộng / 2 cột gọn trên điện thoại">☰ 1 cột</button>
 </div>
 <div class="grid-chamcong" id="gridChamCong"></div></div>
@@ -902,35 +904,55 @@
     <div class="tools-bar collapsed" id="toolsBar" role="menu" aria-label="Menu công cụ">
         <div class="tools-dropup-head"><span>🛠️ Công cụ</span><span class="tools-dropup-acts"><button type="button" class="tools-sort-btn" id="btnSortToolsMenu" title="Kéo thả sắp xếp thứ tự các nút trong menu">⇄ Sắp xếp</button><button type="button" class="tools-dropup-close" id="btnCloseToolsMenu" title="Đóng menu">✕</button></span></div>
         <div class="tools-sort-hint" id="toolsSortHint"><span>⠿ Kéo thả các nút để đổi thứ tự</span><button type="button" id="btnResetToolsOrder" style="border:1px solid #93c5fd; background:#fff; color:#1d4ed8; border-radius:5px; padding:1px 7px; font-size:.68rem; font-weight:800; cursor:pointer;">↺ Mặc định</button></div>
-        <button class="btn-tool" id="btnShowDashboard" type="button" style="color:#1e3a8a; background:#dbeafe; border-color:#60a5fa; font-weight:900;" title="Dashboard tổng quan 1 màn hình trong ngày cho Trưởng khoa &amp; ĐDHC">📊 Dashboard tổng quan</button>
-        <button class="btn-tool tool-qk" id="btnToggleBulk" type="button" title="Hiện/ẩn thanh chấm nhanh">⚡ Chấm nhanh</button>
-        <button class="btn-tool" id="btnThongBao" type="button" style="display:none; color:#b45309; background:#fffbeb; border-color:#fde68a;" title="Phát thông báo chạy trên màn hình">📢 Thông báo</button>
-        <button class="btn-tool tool-lt" id="btnShowLichTruc" type="button">📅 Lịch Trực</button>
-        <button class="btn-tool" id="btnHeaderXepLich" type="button" style="display:none; color:#6d28d9; background:#f5f3ff; border-color:#ddd6fe;" title="Mở Xếp lịch trực Bác sĩ / Điều dưỡng">🗓️ Xếp lịch trực</button>
-        <button class="btn-tool tool-pg-day" id="btnShowPhanGiuongNgay" type="button">🛏️ Phân Giường Ngày</button>
-        <button class="btn-tool tool-pg-month" id="btnShowPhanGiuongThang" type="button">🗓️ Mẫu PG Tháng</button>
-        <button class="btn-tool tool-xt" id="btnShowExportTruc" type="button">🏥 Xuất Trực</button>
-        <button class="btn-tool tool-xm" id="btnShowExportMonth" type="button">📅 Xuất Tháng</button>
-        <button class="btn-tool tool-bc" id="btnShowBaoCao" type="button">📊 Báo cáo công</button>
-        <button class="btn-tool tool-bc" id="btnShowGbReport" type="button" style="color:#0369a1; background:#e0f2fe; border-color:#7dd3fc;">📈 BC Giao ban</button>
-        <button class="btn-tool" id="btnShowBienBanHop" type="button" style="color:#1e40af; background:#eff6ff; border-color:#93c5fd;" title="Lập, lưu, in A4 &amp; xuất Word Biên bản họp khoa chuẩn Nghị định 30/2020/NĐ-CP">📑 Biên bản họp khoa</button>
-        <button class="btn-tool" id="btnShowVanBan" type="button" style="color:#0f766e; background:#f0fdfa; border-color:#5eead4; font-weight:800;" title="Danh mục mẫu văn bản — thêm nhiều mẫu khác nhau, điền nhanh, lưu D1, in A4 &amp; xuất Word chuẩn NĐ 30">📄 Danh mục văn bản</button>
-        <button class="btn-tool tool-tb" id="btnShowThietBi" type="button" style="color:#0369a1; background:#e0f2fe; border-color:#7dd3fc;">🩺 Máy móc &amp; VS</button>
-        <button class="btn-tool" id="btnScanQrDev" type="button" style="color:#0284c7; background:#f0f9ff; border-color:#38bdf8; font-weight:800;" title="Mở camera quét mã QR (Báo công hàng ngày hoặc thiết bị)">📷 Quét QR</button>
-        <button class="btn-tool" id="btnBaoCongCaNhan" type="button" style="color:#15803d; background:#f0fdf4; border-color:#86efac; font-weight:800;" title="Tự báo công cho chính nhân viên gắn với tài khoản đang đăng nhập">✍️ Báo công cá nhân</button>
-        <button class="btn-tool" id="btnQrBaoCong" type="button" style="color:#0f766e; background:#f0fdfa; border-color:#5eead4; font-weight:800;" title="Admin cài đặt khung giờ, hiển thị &amp; in Mã QR Báo công hàng ngày dán tại khoa">📱 Tạo QR Báo công</button>
-        <button class="btn-tool" id="btnShowBaoCaoBenh" type="button" style="color:#be123c; background:#fff1f2; border-color:#fecdd3;" title="Báo cáo trường hợp bệnh theo Thông tư 54/2015/TT-BYT">🦠 Báo cáo bệnh</button>
-        <button class="btn-tool" id="btnShowThuChi" type="button" style="color:#b91c1c; background:#fef2f2; border-color:#fca5a5;" title="Quản lý Thu chi nội bộ khoa, Gửi tiết kiệm &amp; Bàn giao quỹ (Cloudflare D1)">💰 Thu chi nội bộ</button>
-        <a class="btn-tool tool-in" id="btnPhep" href="#" style="display:none">🏖️ Phép năm</a>
-        <a class="btn-tool tool-in" id="btnGiayPhep" href="#" style="display:none">📝 Giấy phép nghỉ</a>
-        <button class="btn-tool tool-in" id="btnShowNhatKy" type="button" title="Ai sửa ký hiệu nào, lúc nào, từ gì sang gì">📜 Nhật ký</button>
-        <button class="btn-tool" id="btnPwaInstall" type="button" style="display:none; color:#0f766e; background:#f0fdfa; border-color:#99f6e4;" title="Thêm ứng dụng ra màn hình chính điện thoại để mở toàn màn hình">📲 Cài ứng dụng</button>
-        <button class="btn-tool tool-cc" id="btnCcTraCuu" type="button" data-ccdd-sub="tracuu" title="Tra cứu QĐ 162, TT 51 phản vệ kèm máy tính liều adrenalin">🔎 Tra cứu</button>
-        <button class="btn-tool tool-cc" id="btnCcCongCu" type="button" data-ccdd-sub="congcu" title="Thang điểm lâm sàng (NEWS 2, GCS, RASS, Morse, Braden...), khí dung, truyền dịch">🧮 Công cụ tính</button>
-        <button class="btn-tool tool-cc" id="btnCcChanDoan" type="button" data-ccdd-sub="chandoan" title="Chẩn đoán điều dưỡng theo ICD-10 (75 bệnh, 93 chẩn đoán)">📋 Chẩn đoán ĐD</button>
-        <button class="btn-tool tool-cc" id="btnCcOnTap" type="button" data-ccdd-sub="ontap" title="Ôn tập đề cương Điều dưỡng &amp; trắc nghiệm văn bản pháp quy">📚 Ôn tập</button>
-        <button class="btn-tool tool-cc" id="btnCcCme" type="button" data-ccdd-sub="cme" title="Quản lý đào tạo liên tục (CME) trên Cloudflare D1">🎓 Quản lý CME</button>
-        <button class="btn-tool tool-cc" id="btnCcBieuMau" type="button" data-ccdd-sub="bieumau" title="Kho biểu mẫu Word, Excel, PDF xem &amp; in nhanh">🖨️ Biểu mẫu in</button>
+        <div class="tools-search-row" id="toolsSearchRow">
+            <div class="tools-search-wrap">
+                <input type="search" id="toolsSearchInput" placeholder="🔍 Tìm nhanh công cụ (VD: lịch trực, phép, văn bản, QR...)" autocomplete="off">
+                <button type="button" id="toolsSearchClear" class="cc-fclear" style="display:none;" title="Xóa tìm kiếm">×</button>
+            </div>
+        </div>
+        <div class="tools-grp-tabs" id="toolsGroupTabs" role="tablist" aria-label="Nhóm công cụ">
+            <button type="button" class="tools-gtab on" data-tgrp-tab="all">Tất cả</button>
+            <button type="button" class="tools-gtab" data-tgrp-tab="cc">📋 Chấm công</button>
+            <button type="button" class="tools-gtab" data-tgrp-tab="truc">📅 Trực &amp; Phép</button>
+            <button type="button" class="tools-gtab" data-tgrp-tab="cm">🩺 Thiết bị &amp; CM</button>
+            <button type="button" class="tools-gtab" data-tgrp-tab="vb">📄 VB &amp; Quỹ</button>
+            <button type="button" class="tools-gtab" data-tgrp-tab="dd">🎓 Công cụ ĐD</button>
+        </div>
+        <div id="toolsEmptyMsg" class="tools-empty-msg" style="display:none;">Không tìm thấy công cụ phù hợp.</div>
+        <!-- Nhóm 1: Chấm công & Giao ban -->
+        <button class="btn-tool" id="btnShowDashboard" data-tgrp="cc" type="button" style="color:#1e3a8a; background:#dbeafe; border-color:#60a5fa; font-weight:900;" title="Dashboard tổng quan 1 màn hình trong ngày cho Trưởng khoa &amp; ĐDHC">📊 Dashboard tổng quan</button>
+        <button class="btn-tool tool-qk" id="btnToggleBulk" data-tgrp="cc" type="button" title="Hiện/ẩn thanh chấm nhanh">⚡ Chấm nhanh</button>
+        <button class="btn-tool" id="btnBaoCongCaNhan" data-tgrp="cc" type="button" style="color:#15803d; background:#f0fdf4; border-color:#86efac; font-weight:800;" title="Tự báo công cho chính nhân viên gắn với tài khoản đang đăng nhập">✍️ Báo công cá nhân</button>
+        <button class="btn-tool" id="btnScanQrDev" data-tgrp="cc" type="button" style="color:#0284c7; background:#f0f9ff; border-color:#38bdf8; font-weight:800;" title="Mở camera quét mã QR (Báo công hàng ngày hoặc thiết bị)">📷 Quét QR</button>
+        <button class="btn-tool" id="btnQrBaoCong" data-tgrp="cc" type="button" style="color:#0f766e; background:#f0fdfa; border-color:#5eead4; font-weight:800;" title="Admin cài đặt khung giờ, hiển thị &amp; in Mã QR Báo công hàng ngày dán tại khoa">📱 Tạo QR Báo công</button>
+        <button class="btn-tool tool-pg-day" id="btnShowPhanGiuongNgay" data-tgrp="cc" type="button">🛏️ Phân Giường Ngày</button>
+        <button class="btn-tool tool-pg-month" id="btnShowPhanGiuongThang" data-tgrp="cc" type="button">🗓️ Mẫu PG Tháng</button>
+        <button class="btn-tool tool-bc" id="btnShowBaoCao" data-tgrp="cc" type="button">📊 Báo cáo công</button>
+        <button class="btn-tool tool-bc" id="btnShowGbReport" data-tgrp="cc" type="button" style="color:#0369a1; background:#e0f2fe; border-color:#7dd3fc;">📈 BC Giao ban</button>
+        <button class="btn-tool tool-xm" id="btnShowExportMonth" data-tgrp="cc" type="button">📅 Xuất Tháng</button>
+        <button class="btn-tool" id="btnThongBao" data-tgrp="cc" type="button" style="display:none; color:#b45309; background:#fffbeb; border-color:#fde68a;" title="Phát thông báo chạy trên màn hình">📢 Thông báo</button>
+        <!-- Nhóm 2: Lịch trực & Phép -->
+        <button class="btn-tool tool-lt" id="btnShowLichTruc" data-tgrp="truc" type="button">📅 Lịch Trực</button>
+        <button class="btn-tool" id="btnHeaderXepLich" data-tgrp="truc" type="button" style="display:none; color:#6d28d9; background:#f5f3ff; border-color:#ddd6fe;" title="Mở Xếp lịch trực Bác sĩ / Điều dưỡng">🗓️ Xếp lịch trực</button>
+        <button class="btn-tool tool-xt" id="btnShowExportTruc" data-tgrp="truc" type="button">🏥 Xuất Trực</button>
+        <a class="btn-tool tool-in" id="btnPhep" data-tgrp="truc" href="#" style="display:none">🏖️ Phép năm</a>
+        <a class="btn-tool tool-in" id="btnGiayPhep" data-tgrp="truc" href="#" style="display:none">📝 Giấy phép nghỉ</a>
+        <!-- Nhóm 3: Thiết bị & Chuyên môn -->
+        <button class="btn-tool tool-tb" id="btnShowThietBi" data-tgrp="cm" type="button" style="color:#0369a1; background:#e0f2fe; border-color:#7dd3fc;">🩺 Máy móc &amp; VS</button>
+        <button class="btn-tool" id="btnShowBaoCaoBenh" data-tgrp="cm" type="button" style="color:#be123c; background:#fff1f2; border-color:#fecdd3;" title="Báo cáo trường hợp bệnh theo Thông tư 54/2015/TT-BYT">🦠 Báo cáo bệnh</button>
+        <button class="btn-tool tool-in" id="btnShowNhatKy" data-tgrp="cm" type="button" title="Ai sửa ký hiệu nào, lúc nào, từ gì sang gì">📜 Nhật ký</button>
+        <button class="btn-tool" id="btnPwaInstall" data-tgrp="cm" type="button" style="display:none; color:#0f766e; background:#f0fdfa; border-color:#99f6e4;" title="Thêm ứng dụng ra màn hình chính điện thoại để mở toàn màn hình">📲 Cài ứng dụng</button>
+        <!-- Nhóm 4: Văn bản & Quỹ -->
+        <button class="btn-tool" id="btnShowVanBan" data-tgrp="vb" type="button" style="color:#0f766e; background:#f0fdfa; border-color:#5eead4; font-weight:800;" title="Danh mục mẫu văn bản — thêm nhiều mẫu khác nhau, điền nhanh, lưu D1, in A4 &amp; xuất Word chuẩn NĐ 30">📄 Danh mục văn bản</button>
+        <button class="btn-tool" id="btnShowBienBanHop" data-tgrp="vb" type="button" style="color:#1e40af; background:#eff6ff; border-color:#93c5fd;" title="Lập, lưu, in A4 &amp; xuất Word Biên bản họp khoa chuẩn Nghị định 30/2020/NĐ-CP">📑 Biên bản họp khoa</button>
+        <button class="btn-tool" id="btnShowThuChi" data-tgrp="vb" type="button" style="color:#b91c1c; background:#fef2f2; border-color:#fca5a5;" title="Quản lý Thu chi nội bộ khoa, Gửi tiết kiệm &amp; Bàn giao quỹ (Cloudflare D1)">💰 Thu chi nội bộ</button>
+        <!-- Nhóm 5: Công cụ Điều dưỡng -->
+        <button class="btn-tool tool-cc" id="btnCcTraCuu" data-tgrp="dd" type="button" data-ccdd-sub="tracuu" title="Tra cứu QĐ 162, TT 51 phản vệ kèm máy tính liều adrenalin">🔎 Tra cứu</button>
+        <button class="btn-tool tool-cc" id="btnCcCongCu" data-tgrp="dd" type="button" data-ccdd-sub="congcu" title="Thang điểm lâm sàng (NEWS 2, GCS, RASS, Morse, Braden...), khí dung, truyền dịch">🧮 Công cụ tính</button>
+        <button class="btn-tool tool-cc" id="btnCcChanDoan" data-tgrp="dd" type="button" data-ccdd-sub="chandoan" title="Chẩn đoán điều dưỡng theo ICD-10 (75 bệnh, 93 chẩn đoán)">📋 Chẩn đoán ĐD</button>
+        <button class="btn-tool tool-cc" id="btnCcOnTap" data-tgrp="dd" type="button" data-ccdd-sub="ontap" title="Ôn tập đề cương Điều dưỡng &amp; trắc nghiệm văn bản pháp quy">📚 Ôn tập</button>
+        <button class="btn-tool tool-cc" id="btnCcCme" data-tgrp="dd" type="button" data-ccdd-sub="cme" title="Quản lý đào tạo liên tục (CME) trên Cloudflare D1">🎓 Quản lý CME</button>
+        <button class="btn-tool tool-cc" id="btnCcBieuMau" data-tgrp="dd" type="button" data-ccdd-sub="bieumau" title="Kho biểu mẫu Word, Excel, PDF xem &amp; in nhanh">🖨️ Biểu mẫu in</button>
     </div>
 </div>
 
@@ -3558,6 +3580,7 @@ function applyToolsBarOrder(orderList, forceOverride) {
     ordered.forEach(id => { if (map[id]) { bar.appendChild(map[id]); delete map[id]; } });
     DEFAULT_TOOLS_ORDER.forEach(id => { if (map[id]) { bar.appendChild(map[id]); delete map[id]; } });
     Object.values(map).forEach(el => bar.appendChild(el));
+    if (typeof window.syncToolsMenuView === 'function') window.syncToolsMenuView();
 }
 
 function handlePinnedToolClick(e) {
@@ -3593,6 +3616,7 @@ document.getElementById('btnSortToolsMenu')?.addEventListener('click', (e) => {
     bar.classList.toggle('sorting', on);
     btn.classList.toggle('on', on);
     btn.textContent = on ? '✓ Xong' : '⇄ Sắp xếp';
+    if (typeof window.syncToolsMenuView === 'function') window.syncToolsMenuView();
 });
 document.getElementById('btnResetToolsOrder')?.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -3813,7 +3837,7 @@ async function applyQuyen() {
     // Đồng bộ lại trạng thái khóa lưới chấm công & tự động điền lịch trực khi my_perms trả về sau init()
     if (typeof loadedDay !== 'undefined' && loadedDay && Array.isArray(currentData) && currentData.length) {
         const _canCC = hasPerm('cham_cong'), _canGB = hasPerm('giao_ban');
-        document.querySelectorAll('.nv-select').forEach(s => { s.disabled = isLocked || monthLockedNow || !_canCC; });
+        document.querySelectorAll('.nv-select').forEach(s => { s.disabled = isLocked || monthLockedNow || !_canCC; }); if (typeof window.syncNvQuickChipsLock === 'function') window.syncNvQuickChipsLock();
         if (typeof btnSaveBottom !== 'undefined' && btnSaveBottom) {
             btnSaveBottom.disabled = monthLockedNow;
             btnSaveBottom.textContent = monthLockedNow ? '🔒 Tháng đã chốt' : (!isLoggedIn() ? '👤 Đăng nhập để chấm công' : (!_canCC && _canGB ? (isLocked ? '✏️ Sửa giao ban' : '📋 Gửi giao ban') : (isLocked ? '✏️ Bấm để sửa' : 'Gửi báo công')));
@@ -4824,6 +4848,12 @@ function solarToLunarVN(dd, mm, yy) {
 }
 
 function updateDateDisplay(s) {
+    const btnTd = document.getElementById('btnTodayMain');
+    if (btnTd) {
+        const onToday = !s || s === todayStr();
+        btnTd.classList.toggle('is-today', onToday);
+        btnTd.title = onToday ? 'Đang xem ngày hôm nay' : 'Bấm để quay nhanh về ngày hôm nay';
+    }
     if (!s) { dateDisplay.textContent = ''; dateDisplay.title = ''; return; }
     const d = parseNgay(s);
     let text = `${THU[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
@@ -4857,6 +4887,12 @@ document.getElementById('btnNextDay')?.addEventListener('click', async () => {
     if (!confirmLeaveDay()) return;
     let d = parseNgay(ngayInput.value || todayStr()); d.setDate(d.getDate() + 1);
     ngayInput.value = formatNgayInput(d); updateDateDisplay(ngayInput.value); await loadDay(ngayInput.value);
+});
+document.getElementById('btnTodayMain')?.addEventListener('click', async () => {
+    const td = todayStr();
+    if (ngayInput.value === td && loadedDay === td) return;
+    if (!confirmLeaveDay()) return;
+    ngayInput.value = td; updateDateDisplay(td); await loadDay(td);
 });
 
 ngayInput?.addEventListener('change', async () => {
@@ -4976,7 +5012,11 @@ function gbRecalc() {
     else if (d.cs === d.hien_dien) { hint.textContent = `✓ Hiện diện ${ctt} = CS I + II + III.`; hint.className = 'gb-hint ok'; }
     else { hint.textContent = `⚠️ Hiện diện tự tính = ${d.hien_dien} (${ctt}) nhưng CS I + II + III = ${d.cs}. Kiểm tra lại.`; hint.className = 'gb-hint warn'; }
     { const over = !!gbOverCS(); ['cs1', 'cs2', 'cs3'].forEach(n => gbEl(n).classList.toggle('gb-err', over)); }
-    document.getElementById('gbSum').textContent = (flow || csAny) ? `Hiện diện: ${d.hien_dien}` + (csAny ? ` (I:${d.cs1} · II:${d.cs2} · III:${d.cs3})` : '') : '';
+    const vaoTong = (d.nhap_vien || 0) + (d.chuyen_toi || 0);
+    const raTong = d.ra || 0;
+    const flowPart = flow ? ` · Vào +${vaoTong} · Ra -${raTong}` : '';
+    const csPart = csAny ? ` · CS I:${d.cs1} · II:${d.cs2} · III:${d.cs3}` : '';
+    document.getElementById('gbSum').textContent = (flow || csAny) ? (`Hiện diện: ${d.hien_dien}` + flowPart + csPart) : 'Chạm để mở nhập giao ban';
 }
 function gbApplyLock() {
     const lock = !isLoggedIn() || monthLockedNow || (isLocked && !gbPushFailed);
@@ -5474,7 +5514,7 @@ function processDayData(data, sheetName, sheetGid, isLocked24h, lockInfo) {
     
     // Đã bỏ tính năng khóa sau 24h
     const _canCC = hasPerm('cham_cong'), _canGB = hasPerm('giao_ban');
-    if (!_canCC) document.querySelectorAll('.nv-select').forEach(s => { s.disabled = true; });
+    if (!_canCC) document.querySelectorAll('.nv-select').forEach(s => { s.disabled = true; }); if (typeof window.syncNvQuickChipsLock === 'function') window.syncNvQuickChipsLock();
     btnSaveBottom.disabled = monthLockedNow;
     btnSaveBottom.textContent = monthLockedNow ? '🔒 Tháng đã chốt' : (!isLoggedIn() ? '👤 Đăng nhập để chấm công' : (!_canCC && _canGB ? (isLocked ? '✏️ Sửa giao ban' : '📋 Gửi giao ban') : (isLocked ? '✏️ Bấm để sửa' : 'Gửi báo công')));
     gbApplyLock(); gbOnDayLoaded();
@@ -6087,7 +6127,7 @@ document.getElementById('btnBuNegUnlock')?.addEventListener('click', function ()
     const pg = document.getElementById('phanGiuongNgayModal'); if (pg) pg.style.display = 'none';
     if (!monthLockedNow && hasPerm('cham_cong') && isLocked) {
         isLocked = false;
-        document.querySelectorAll('.nv-select').forEach(s => { s.disabled = false; });
+        document.querySelectorAll('.nv-select').forEach(s => { s.disabled = false; }); if (typeof window.syncNvQuickChipsLock === 'function') window.syncNvQuickChipsLock();
         syncBulkBar(); gbApplyLock();
         btnSaveBottom.textContent = 'Gửi báo công';
         setMsg(saveMessage, '✏️ Đã mở khóa bảng công để sửa lại ngày nghỉ bù.', 'msg-loading');
@@ -6426,7 +6466,8 @@ function renderGrid() {
               <option value=""${!kyhieu?' selected':''}>— Chưa chấm —</option>
               ${Object.values(KY_HIEU).map(i => `<option value="${escAttr(i.ma)}"${i.ma===kyhieu?' selected':''}>${esc(i.ma)} · ${esc(i.label)}</option>`).join('')}
             </select>
-          </div>`;
+          </div>
+          <div class="nv-qrow" aria-label="Chấm nhanh 1 chạm">${typeof window.buildNvQuickChipsHtml === 'function' ? window.buildNvQuickChipsHtml(kyhieu, isLocked) : ''}</div>`;
           
         const pick = card.querySelector('.nv-pick');
         pick.addEventListener('change', function() { card.classList.toggle('picked', this.checked); updatePickCount(); });
@@ -6435,13 +6476,25 @@ function renderGrid() {
             openBuDetailModal(row.ten);
         });
         card.addEventListener('click', e => {
-            if (!gridCC.classList.contains('pick-mode') || e.target.closest('select, .nv-pick, .nv-truc')) return;
+            const qBtn = e.target.closest('.nv-qbtn[data-qma]');
+            if (qBtn) {
+                e.stopPropagation();
+                const selEl = card.querySelector('.nv-select');
+                if (!selEl || selEl.disabled) return;
+                const ma = qBtn.dataset.qma || '';
+                const nextVal = selEl.value === ma ? '' : ma;
+                selEl.value = nextVal;
+                selEl.dispatchEvent(new Event('change'));
+                return;
+            }
+            if (!gridCC.classList.contains('pick-mode') || e.target.closest('select, .nv-pick, .nv-truc, .nv-qrow')) return;
             pick.checked = !pick.checked; pick.dispatchEvent(new Event('change'));
         });
         card.querySelector('select').addEventListener('change', function() {
             const c = KY_HIEU[this.value]?.color;
             if (c) { card.classList.add('done'); card.style.setProperty('--card-color', c); } 
             else { card.classList.remove('done'); card.style.removeProperty('--card-color'); }
+            card.querySelectorAll('.nv-qbtn[data-qma]').forEach(b => b.classList.toggle('on', b.dataset.qma === this.value && !!this.value));
             updateCount(); refreshDoiTruc(); updateTrucBadgeFor(this.dataset.ten);
         });
         fragment.appendChild(card);
@@ -6931,6 +6984,7 @@ function setToolsOpen(open) {
         b.setAttribute('aria-expanded', open ? 'true' : 'false');
         b.title = open ? 'Đóng menu công cụ' : 'Mở menu công cụ';
     });
+    if (open && typeof window.onToolsMenuOpened === 'function') window.onToolsMenuOpened();
     syncBottomPadding();
 }
 ['btnToggleTools', 'btnToggleToolsMini'].forEach(id => {
@@ -7028,7 +7082,7 @@ btnSaveBottom?.addEventListener('click', async () => {
     if (!canCC && !canGB) return setMsg(saveMessage, '⚠️ Tài khoản của bạn chưa được cấp quyền Chấm công hoặc Giao ban.', 'msg-error');
     if (isLocked) {
         isLocked = false;
-        if (canCC) document.querySelectorAll('.nv-select').forEach(s => s.disabled = false);
+        if (canCC) document.querySelectorAll('.nv-select').forEach(s => s.disabled = false); if (typeof window.syncNvQuickChipsLock === 'function') window.syncNvQuickChipsLock();
         syncBulkBar(); gbApplyLock();
         btnSaveBottom.textContent = (!canCC && canGB) ? '📋 Gửi giao ban' : 'Gửi báo công';
         if (canCC && loadedDay && typeof applyTrucSchedule === 'function') applyTrucSchedule(loadedDay, false);
@@ -7096,7 +7150,7 @@ btnSaveBottom?.addEventListener('click', async () => {
         const res = await apiFetch('POST', 'save', { ngay: ngayInput.value, entries: JSON.stringify(entries), device: getDeviceId(), user: loggedUser, token: loggedToken });
         const cleanResMsg = plainMsg(res && res.message);
         if (res.success) { 
-            isLocked = true; document.querySelectorAll('.nv-select').forEach(s => s.disabled = true); syncBulkBar();
+            isLocked = true; document.querySelectorAll('.nv-select').forEach(s => s.disabled = true); if (typeof window.syncNvQuickChipsLock === 'function') window.syncNvQuickChipsLock(); syncBulkBar();
             const _ymSaved = ngayInput.value.slice(0, 7); delete monthDataCache[_ymSaved]; delete monthTrucCache[_ymSaved]; if (typeof bcMonthCache === 'object') delete bcMonthCache[_ymSaved];
             const gbDay = ngayInput.value;
             const skipGb = !canGB || gbDay > todayStr();
@@ -21262,7 +21316,7 @@ window.makeQrImgSrc = function (text, pxSize) {
   function enhanceAllModals() {
     document.querySelectorAll('.print-modal-overlay').forEach((overlay) => {
       const modalId = overlay.id || '';
-      if (isStandaloneLT && modalId === 'lichTrucModal') return;
+      if (isStandaloneLT && (modalId === 'lichTrucModal' || modalId === 'dashboardModal')) return;
       const box = overlay.querySelector('.print-modal, .limit-popup');
       if (!box) return;
       const bottomBtn = findBottomCloseBtn(overlay, modalId);
@@ -21304,18 +21358,19 @@ window.makeQrImgSrc = function (text, pxSize) {
 
   enhanceAllModals();
 
-  // Nhấn phím Esc để đóng nhanh bảng đang mở ở lớp trên cùng
+  // Nhấn phím Esc để đóng nhanh bảng đang mở ở lớp trên cùng (chặn đóng ở chế độ xem độc lập Lịch trực / Dashboard công khai)
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     const openList = [...document.querySelectorAll('.print-modal-overlay')].filter((ov) => {
-      if (isStandaloneLT && ov.id === 'lichTrucModal') return false;
+      if (isStandaloneLT && (ov.id === 'lichTrucModal' || ov.id === 'dashboardModal')) return false;
+      if (ov.classList.contains('dash-public-standalone')) return false;
       const st = getComputedStyle(ov);
       return st.display !== 'none' && st.visibility !== 'hidden';
     });
     if (!openList.length) return;
     openList.sort((a, b) => (parseInt(getComputedStyle(b).zIndex, 10) || 0) - (parseInt(getComputedStyle(a).zIndex, 10) || 0));
     const topOv = openList[0];
-    const xBtn = topOv.querySelector('.modal-x-btn, #xlDnCloseTop, #btnGbrCloseTop, #mvCloseTop, #btnBuDetCloseTop, #btnBuNegCloseTop, #bcbBtnClose, #tcBtnClose, #ccddBtnClose, #pwaWelcomeX');
+    const xBtn = topOv.querySelector('.modal-x-btn, #dashBtnClose, #bbhBtnClose, #vbBtnClose, #vbvBtnClose, #ibxBtnClose, #qbcBtnClose, #cbBtnCancel, #lsBtnClose, #ytdBtnClose, #xlDnCloseTop, #btnGbrCloseTop, #mvCloseTop, #btnBuDetCloseTop, #btnBuNegCloseTop, #bcbBtnClose, #tcBtnClose, #ccddBtnClose, #pwaWelcomeX');
     if (xBtn) xBtn.click();
   });
 })();
@@ -25353,7 +25408,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
       }
       if (kind === 'gb') {
         const p = $('gbPanel');
-        if (p) setTimeout(() => p.scrollIntoView({ behavior: 'smooth', block: 'center' }), 180);
+        if (p) { p.open = true; setTimeout(() => p.scrollIntoView({ behavior: 'smooth', block: 'center' }), 180); }
       }
       return;
     }
@@ -25665,7 +25720,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
     }
     if (action === 'gb') {
       const p = $('gbPanel');
-      if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      if (p) { p.open = true; p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
       return;
     }
     if (action === 'pg') {
@@ -31769,7 +31824,91 @@ try {
   .xl-search-wrap { max-width: none; }
   .xl-ca-btn { min-width: 42px; height: 40px; font-size: .78rem; }
   .xl-day-card { padding: 8px 9px; }
+  .hdr-today-btn { padding: 5px 7px; font-size: .74rem; }
+  .hdr-today-btn .ht-txt { display: none; }
+  .nv-qbtn { min-height: 30px; font-size: .74rem; }
+  .grid-chamcong.cc-mob-2col .nv-qbtn { min-height: 27px; font-size: .7rem; padding: 2px 3px; }
+  .tools-bar { max-height: min(82dvh, 560px); }
 }
+
+/* ===== v91: GIAO DIỆN GỌN & THAO TÁC NHANH (HÔM NAY · GIAO BAN MOBILE · MENU CÔNG CỤ · CHẤM 1 CHẠM) ===== */
+.hdr-today-btn {
+  border: 1.5px solid #fde047; background: #f59e0b; color: #fff;
+  border-radius: 7px; padding: 5px 9px; font-size: .76rem; font-weight: 800;
+  cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, .18); transition: opacity .15s, background .15s, transform .1s;
+}
+.hdr-today-btn:hover { background: #d97706; }
+.hdr-today-btn:active { transform: scale(.96); }
+.hdr-today-btn.is-today {
+  border-color: rgba(255,255,255,.35); background: rgba(255,255,255,.16);
+  color: rgba(255,255,255,.88); box-shadow: none;
+}
+
+.gb-panel > summary::before {
+  content: '▸'; display: inline-block; font-size: .82rem; color: #1d4ed8;
+  transition: transform .16s; flex-shrink: 0;
+}
+.gb-panel[open] > summary::before { transform: rotate(90deg); }
+
+.tools-search-row { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; }
+.tools-search-wrap { position: relative; flex: 1 1 auto; min-width: 0; }
+.tools-search-wrap input {
+  width: 100%; border: 1.5px solid #cbd5e1; border-radius: 8px;
+  padding: 5px 26px 5px 9px; font-size: 13px !important; font-weight: 600;
+  color: #0f172a; background: #f8fafc; outline: none;
+}
+.tools-search-wrap input:focus { border-color: #2563eb; background: #fff; }
+.tools-grp-tabs {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 4px;
+  overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px;
+}
+.tools-grp-tabs::-webkit-scrollbar { display: none; }
+.tools-gtab {
+  flex: 0 0 auto; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155;
+  border-radius: 999px; padding: 3px 9px; font-size: .7rem; font-weight: 800;
+  cursor: pointer; white-space: nowrap; transition: background .14s, color .14s, border-color .14s;
+}
+.tools-gtab:hover { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
+.tools-gtab.on { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.tools-grp-hdr {
+  grid-column: 1 / -1; font-size: .68rem; font-weight: 900; color: #475569;
+  text-transform: uppercase; letter-spacing: .3px; padding: 4px 2px 1px;
+  border-bottom: 1px dashed #cbd5e1; margin-top: 2px;
+}
+.tools-empty-msg {
+  grid-column: 1 / -1; text-align: center; padding: 14px 8px;
+  font-size: .78rem; font-weight: 700; color: #64748b;
+}
+.btn-tool.tool-filtered-out { display: none !important; }
+.tools-bar.sorting .tools-search-row,
+.tools-bar.sorting .tools-grp-tabs,
+.tools-bar.sorting .tools-grp-hdr,
+.tools-bar.sorting .tools-empty-msg { display: none !important; }
+
+.cc-qchip-tgl {
+  flex-shrink: 0; border: 1px solid #cbd5e1; background: #f8fafc; color: #475569;
+  border-radius: 8px; padding: 4px 9px; font-size: .72rem; font-weight: 800;
+  cursor: pointer; white-space: nowrap; transition: background .15s, color .15s, border-color .15s;
+}
+.cc-qchip-tgl.on { border-color: #14b8a6; background: #f0fdfa; color: #0f766e; }
+.nv-qrow {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 2px;
+}
+.nv-qrow:empty, .grid-chamcong.cc-hide-qchips .nv-qrow { display: none !important; }
+.nv-qbtn {
+  border: 1.5px solid #cbd5e1; background: #f8fafc; color: #334155;
+  border-radius: 7px; padding: 3px 4px; min-height: 26px; font-size: .72rem; font-weight: 900;
+  cursor: pointer; line-height: 1; text-align: center; transition: all .12s;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.nv-qbtn:hover:not(:disabled) { border-color: var(--qc, #2563eb); color: var(--qc, #2563eb); background: #fff; }
+.nv-qbtn:active:not(:disabled) { transform: scale(.94); }
+.nv-qbtn.on {
+  background: var(--qc, #16a34a); border-color: var(--qc, #16a34a); color: #fff;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, .16);
+}
+.nv-qbtn:disabled { opacity: .42; cursor: default; pointer-events: none; }
 </style>
 
 <div id="aiDockWrap">
@@ -33164,6 +33303,208 @@ try {
       inp.value = '';
       window.applyXlStaffFilter();
       inp.focus();
+    });
+  })();
+  // ---- 5. TỰ THU GỌN KHUNG GIAO BAN (#gbPanel) TRÊN ĐIỆN THOẠI ----
+  (function initMobileGbPanelCollapse() {
+    const gb = $('gbPanel');
+    if (!gb) return;
+    const GB_PREF_KEY = 'kcc_gb_mob_open_v1';
+    let userSet = '';
+    try { userSet = sessionStorage.getItem(GB_PREF_KEY) || ''; } catch (e) {}
+    if (window.innerWidth <= 768) {
+      gb.open = userSet === '1';
+    }
+    gb.addEventListener('toggle', () => {
+      if (window.innerWidth <= 768) {
+        try { sessionStorage.setItem(GB_PREF_KEY, gb.open ? '1' : '0'); } catch (e) {}
+      }
+    });
+  })();
+
+  // ---- 6. PHÂN NHÓM + TÌM NHANH TRONG MENU CÔNG CỤ (#toolsBar) ----
+  (function initToolsBarGroupsAndSearch() {
+    const bar = $('toolsBar');
+    const searchEl = $('toolsSearchInput');
+    const clearEl = $('toolsSearchClear');
+    const tabsEl = $('toolsGroupTabs');
+    const emptyEl = $('toolsEmptyMsg');
+    if (!bar || !tabsEl) return;
+
+    const GRP_TITLES = {
+      cc: '📋 Chấm công & Giao ban',
+      truc: '📅 Lịch trực & Phép',
+      cm: '🩺 Thiết bị & Chuyên môn',
+      vb: '📄 Văn bản & Quỹ',
+      dd: '🎓 Công cụ Điều dưỡng',
+    };
+    let activeGrp = 'all';
+
+    function isBaseVisible(btn) {
+      if (!btn) return false;
+      const had = btn.classList.contains('tool-filtered-out');
+      if (had) btn.classList.remove('tool-filtered-out');
+      const visible = window.getComputedStyle(btn).display !== 'none';
+      if (had) btn.classList.add('tool-filtered-out');
+      return visible;
+    }
+
+    function hasCustomToolsOrder() {
+      try {
+        if (typeof getMyOrderPref === 'function' && (getMyOrderPref('tools') || []).length) return true;
+        if (typeof toolsOrderKhoa !== 'undefined' && Array.isArray(toolsOrderKhoa) && toolsOrderKhoa.length) return true;
+      } catch (e) {}
+      return false;
+    }
+
+    window.syncToolsMenuView = function () {
+      bar.querySelectorAll('.tools-grp-hdr').forEach((h) => h.remove());
+      const btns = Array.from(bar.querySelectorAll(':scope > .btn-tool'));
+      const sorting = bar.classList.contains('sorting');
+
+      if (sorting) {
+        btns.forEach((b) => b.classList.remove('tool-filtered-out'));
+        if (emptyEl) emptyEl.style.display = 'none';
+        return;
+      }
+
+      const q = normVi(searchEl?.value || '');
+      if (clearEl) clearEl.style.display = q ? '' : 'none';
+
+      const grpVisibleCount = { cc: 0, truc: 0, cm: 0, vb: 0, dd: 0 };
+      const baseVis = new Map();
+      btns.forEach((b) => {
+        const v = isBaseVisible(b);
+        baseVis.set(b, v);
+        const g = b.dataset.tgrp || 'cc';
+        if (v && grpVisibleCount[g] !== undefined) grpVisibleCount[g]++;
+      });
+
+      tabsEl.querySelectorAll('.tools-gtab[data-tgrp-tab]').forEach((tab) => {
+        const g = tab.dataset.tgrpTab;
+        if (g === 'all') { tab.style.display = ''; return; }
+        tab.style.display = (grpVisibleCount[g] || 0) > 0 ? '' : 'none';
+      });
+      if (activeGrp !== 'all' && !(grpVisibleCount[activeGrp] > 0)) {
+        activeGrp = 'all';
+        tabsEl.querySelectorAll('.tools-gtab').forEach((t) => t.classList.toggle('on', t.dataset.tgrpTab === 'all'));
+      }
+
+      let shownCount = 0;
+      const shownBtns = [];
+      btns.forEach((b) => {
+        const g = b.dataset.tgrp || 'cc';
+        const matchGrp = activeGrp === 'all' || g === activeGrp;
+        const hay = normVi((b.textContent || '') + ' ' + (b.title || '') + ' ' + (GRP_TITLES[g] || ''));
+        const matchQ = !q || hay.includes(q);
+        const ok = matchGrp && matchQ;
+        b.classList.toggle('tool-filtered-out', !ok);
+        if (ok && baseVis.get(b)) {
+          shownCount++;
+          shownBtns.push(b);
+        }
+      });
+
+      if (emptyEl) emptyEl.style.display = shownCount === 0 ? '' : 'none';
+
+      if (activeGrp === 'all' && !q && !hasCustomToolsOrder()) {
+        const seenGrps = new Set();
+        shownBtns.forEach((b) => {
+          const g = b.dataset.tgrp || 'cc';
+          if (seenGrps.has(g) || !GRP_TITLES[g]) return;
+          seenGrps.add(g);
+          const hdr = document.createElement('div');
+          hdr.className = 'tools-grp-hdr';
+          hdr.textContent = GRP_TITLES[g];
+          bar.insertBefore(hdr, b);
+        });
+      }
+    };
+
+    window.onToolsMenuOpened = function () {
+      if (searchEl && searchEl.value) searchEl.value = '';
+      window.syncToolsMenuView();
+      if (searchEl && window.innerWidth > 768) {
+        setTimeout(() => { try { searchEl.focus(); } catch (e) {} }, 40);
+      }
+    };
+
+    tabsEl.addEventListener('click', (e) => {
+      const tab = e.target.closest('.tools-gtab[data-tgrp-tab]');
+      if (!tab) return;
+      e.stopPropagation();
+      activeGrp = tab.dataset.tgrpTab || 'all';
+      tabsEl.querySelectorAll('.tools-gtab').forEach((t) => t.classList.toggle('on', t === tab));
+      window.syncToolsMenuView();
+    });
+    searchEl?.addEventListener('input', () => window.syncToolsMenuView());
+    searchEl?.addEventListener('click', (e) => e.stopPropagation());
+    clearEl?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (searchEl) searchEl.value = '';
+      window.syncToolsMenuView();
+      searchEl?.focus();
+    });
+  })();
+
+  // ---- 7. NÚT CHẤM NHANH 1 CHẠM (+ · T · N · P) TRÊN TỪNG THẺ NHÂN VIÊN ----
+  (function initNvQuickChips() {
+    const grid = $('gridChamCong');
+    const tglBtn = $('ccQuickChipsToggle');
+    const PREF_KEY = 'kcc_cc_quick_chips_v1';
+    const QUICK_CODES = ['+', 'T', 'N', 'P'];
+
+    function resolveQuickDefs() {
+      const kh = (typeof KY_HIEU === 'object' && KY_HIEU) ? KY_HIEU : {};
+      const entries = Object.values(kh).filter((x) => x && x.ma);
+      const out = [];
+      QUICK_CODES.forEach((want) => {
+        const hit = kh[want] || entries.find((i) => String(i.ma || '').trim().toUpperCase() === want);
+        if (hit) out.push({ ma: hit.ma, label: hit.label || hit.ma, color: hit.color || '#16a34a' });
+      });
+      return out;
+    }
+
+    window.buildNvQuickChipsHtml = function (currentMa, locked) {
+      const defs = resolveQuickDefs();
+      if (!defs.length) return '';
+      const dis = locked ? ' disabled' : '';
+      return defs.map((d) => {
+        const on = currentMa && currentMa === d.ma ? ' on' : '';
+        const col = /^#[0-9a-f]{3,8}$/i.test(String(d.color || '')) ? d.color : '#16a34a';
+        return `<button type="button" class="nv-qbtn${on}" data-qma="${esc(d.ma)}" style="--qc:${col};" title="Chấm nhanh ${esc(d.ma)} (${esc(d.label)}) — bấm lại để bỏ chọn"${dis}>${esc(d.ma)}</button>`;
+      }).join('');
+    };
+
+    window.syncNvQuickChipsLock = function () {
+      if (!grid) return;
+      grid.querySelectorAll('.nv-card').forEach((card) => {
+        const sel = card.querySelector('.nv-select');
+        if (!sel) return;
+        const dis = !!sel.disabled;
+        const val = sel.value || '';
+        card.querySelectorAll('.nv-qbtn[data-qma]').forEach((b) => {
+          b.disabled = dis;
+          b.classList.toggle('on', !!val && b.dataset.qma === val);
+        });
+      });
+    };
+
+    function applyQuickChipsPref(enabled, save) {
+      if (grid) grid.classList.toggle('cc-hide-qchips', !enabled);
+      if (tglBtn) {
+        tglBtn.classList.toggle('on', enabled);
+        tglBtn.textContent = enabled ? '⚡ 1 chạm' : '⚡ 1 chạm (Tắt)';
+      }
+      if (save) { try { localStorage.setItem(PREF_KEY, enabled ? '1' : '0'); } catch (e) {} }
+    }
+
+    let initOn = true;
+    try { if (localStorage.getItem(PREF_KEY) === '0') initOn = false; } catch (e) {}
+    applyQuickChipsPref(initOn, false);
+    tglBtn?.addEventListener('click', () => {
+      const next = !!(grid && grid.classList.contains('cc-hide-qchips'));
+      applyQuickChipsPref(next, true);
     });
   })();
 })();
