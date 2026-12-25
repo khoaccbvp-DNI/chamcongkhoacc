@@ -31269,7 +31269,7 @@ try {
 </style>
 
 <div id="aiDockWrap">
-  <button type="button" id="btnAiFloat" title="Bấm để mở Trợ lý AI · Giữ &amp; kéo để di chuyển tùy ý · Nhấn đúp để về góc mặc định"><span class="ai-drag-grip" aria-hidden="true">⋮⋮</span>
+  <button type="button" id="btnAiFloat" title="Bấm để mở Trợ lý AI · Giữ &amp; kéo để di chuyển tùy ý · Chuột phải để về góc mặc định"><span class="ai-drag-grip" aria-hidden="true">⋮⋮</span>
     <span class="ai-med-ico" aria-hidden="true">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
         <rect x="9.5" y="3" width="5" height="18" rx="1.5" fill="#ffffff"/>
@@ -32275,44 +32275,58 @@ try {
       modal.style.bottom = 'auto';
     };
 
+    let activePointerId = null;
     dock.addEventListener('pointerdown', (e) => {
       if (e.button !== undefined && e.button !== 0) return;
       dragging = true;
       moved = false;
+      activePointerId = e.pointerId;
       startX = e.clientX;
       startY = e.clientY;
       const r = dock.getBoundingClientRect();
       origL = r.left;
       origT = r.top;
-      dock.classList.add('dragging');
-      try { dock.setPointerCapture(e.pointerId); } catch (err) {}
+      // Chỉ gọi setPointerCapture sau khi thực sự kéo >= 6px để click mở chat trên #btnAiFloat luôn hoạt động chuẩn
     });
-    dock.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging || (activePointerId !== null && e.pointerId !== activePointerId)) return;
       const dx = e.clientX - startX, dy = e.clientY - startY;
-      if (!moved && Math.hypot(dx, dy) >= 6) moved = true;
+      if (!moved && Math.hypot(dx, dy) >= 6) {
+        moved = true;
+        dock.classList.add('dragging');
+        try { dock.setPointerCapture(e.pointerId); } catch (err) {}
+      }
       if (moved) applyDockPos(origL + dx, origT + dy, false);
     });
     const finishDockDrag = (e) => {
-      if (!dragging) return;
+      if (!dragging || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+      const wasMoved = moved;
       dragging = false;
+      moved = false;
+      activePointerId = null;
       dock.classList.remove('dragging');
-      try { dock.releasePointerCapture(e.pointerId); } catch (err) {}
-      if (moved) {
+      if (wasMoved) {
+        try {
+          if (!dock.hasPointerCapture || dock.hasPointerCapture(e.pointerId)) dock.releasePointerCapture(e.pointerId);
+        } catch (err) {}
         const r = dock.getBoundingClientRect();
         applyDockPos(r.left, r.top, true);
         dock.dataset.justDragged = String(Date.now());
       }
     };
-    dock.addEventListener('pointerup', finishDockDrag);
-    dock.addEventListener('pointercancel', finishDockDrag);
+    window.addEventListener('pointerup', finishDockDrag);
+    window.addEventListener('pointercancel', finishDockDrag);
     dock.addEventListener('click', (e) => {
       if (Date.now() - Number(dock.dataset.justDragged || 0) < 260) {
         e.preventDefault();
         e.stopPropagation();
       }
     }, true);
-    dock.addEventListener('dblclick', (e) => {
+    dock.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      resetDockDefault(true);
+    });
+    dock.querySelector('.ai-drag-grip')?.addEventListener('dblclick', (e) => {
       e.preventDefault();
       e.stopPropagation();
       resetDockDefault(true);
@@ -32322,32 +32336,46 @@ try {
     // Cho phép kéo thanh tiêu đề khung chat trên Desktop để tránh che bảng chấm công / xếp lịch
     const head = modal?.querySelector('.ai-head');
     if (head && modal) {
-      let mDrag = false, mSx = 0, mSy = 0, mOl = 0, mOt = 0;
+      let mDrag = false, mMoved = false, mPid = null, mSx = 0, mSy = 0, mOl = 0, mOt = 0;
       head.addEventListener('pointerdown', (e) => {
         if (window.innerWidth <= 640 || e.target.closest('button')) return;
         mDrag = true;
+        mMoved = false;
+        mPid = e.pointerId;
         mSx = e.clientX;
         mSy = e.clientY;
         const r = modal.getBoundingClientRect();
         mOl = r.left;
         mOt = r.top;
-        try { head.setPointerCapture(e.pointerId); } catch (err) {}
       });
-      head.addEventListener('pointermove', (e) => {
-        if (!mDrag) return;
-        const p = clampPos(modal, mOl + (e.clientX - mSx), mOt + (e.clientY - mSy), 400, 520);
+      window.addEventListener('pointermove', (e) => {
+        if (!mDrag || (mPid !== null && e.pointerId !== mPid)) return;
+        const dx = e.clientX - mSx, dy = e.clientY - mSy;
+        if (!mMoved && Math.hypot(dx, dy) >= 4) {
+          mMoved = true;
+          try { head.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        if (!mMoved) return;
+        const p = clampPos(modal, mOl + dx, mOt + dy, 400, 520);
         modal.style.left = p.left + 'px';
         modal.style.top = p.top + 'px';
         modal.style.right = 'auto';
         modal.style.bottom = 'auto';
       });
       const stopMDrag = (e) => {
-        if (!mDrag) return;
+        if (!mDrag || (mPid !== null && e.pointerId !== mPid)) return;
+        const wasMoved = mMoved;
         mDrag = false;
-        try { head.releasePointerCapture(e.pointerId); } catch (err) {}
+        mMoved = false;
+        mPid = null;
+        if (wasMoved) {
+          try {
+            if (!head.hasPointerCapture || head.hasPointerCapture(e.pointerId)) head.releasePointerCapture(e.pointerId);
+          } catch (err) {}
+        }
       };
-      head.addEventListener('pointerup', stopMDrag);
-      head.addEventListener('pointercancel', stopMDrag);
+      window.addEventListener('pointerup', stopMDrag);
+      window.addEventListener('pointercancel', stopMDrag);
     }
 
     const origSyncFloat = window.syncAiFloatVisibility;
