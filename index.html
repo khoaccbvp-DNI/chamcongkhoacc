@@ -6848,9 +6848,8 @@ async function applyTrucSchedule(day, forceFill) {
     }).length;
 
     const miss = res.list.filter(x => !names.has(trucNorm(x.ten)));
-    if (res.dpApply && typeof res.dpApply === 'object') {
-        window.__dpApply = { bs: !!res.dpApply.bs, dd: !!res.dpApply.dd, hl: !!res.dpApply.hl };
-        if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi();
+    if (res.dpApplyWeeks && typeof window.setDpApplyWeeks === 'function') {
+        window.setDpApplyWeeks(res.dpApplyWeeks);
     }
     let html = '';
     const dpGrps = [];
@@ -6860,7 +6859,8 @@ async function applyTrucSchedule(day, forceFill) {
         if (res.dpApply.hl) dpGrps.push('Hộ lý');
     }
     if (dpGrps.length) {
-        html += `<div style="color:#92400e; font-weight:800;">🛡️ Đang áp <b>Lịch dự phòng</b> vào chấm công cho: <b>${esc(dpGrps.join(', '))}</b></div>`;
+        const wkLbl = (typeof window.dpWeekRangeText === 'function' && res.dpWeek) ? (' tuần ' + window.dpWeekRangeText(res.dpWeek)) : '';
+        html += `<div style="color:#92400e; font-weight:800;">🛡️ Đang áp <b>Lịch dự phòng${esc(wkLbl)}</b> vào chấm công cho: <b>${esc(dpGrps.join(', '))}</b></div>`;
     }
     if (canEditCC && remainingEmptySched > 0) {
         html += `<div><button type="button" id="btnTrucFillNow" onclick="applyTrucSchedule('${escAttr(day)}', true)" style="padding:2px 9px; border:1px solid #0284c7; background:#0284c7; color:#fff; border-radius:6px; font-size:.73rem; font-weight:800; cursor:pointer;">📅 Điền theo lịch trực (${remainingEmptySched})</button></div>`;
@@ -7633,10 +7633,11 @@ async function loadLichTrucData() {
         isLtDp ? Promise.resolve(null) : apiFetch('GET', 'doitruc', { date: dateVal }).catch(() => null),
         apiFetch(loggedToken ? 'POST' : 'GET', 'xl_tuan', xlTuanParams).catch(() => null)
     ]);
+    window.__ltCurrentWeekMon = weekMon;
     if (res && typeof res.ltDpShow === 'boolean') window.__ltDpShow = res.ltDpShow;
     if (xlw0 && typeof xlw0.ltDpShow === 'boolean') window.__ltDpShow = xlw0.ltDpShow;
-    if (res && res.dpApply) window.__dpApply = { bs: !!res.dpApply.bs, dd: !!res.dpApply.dd, hl: !!res.dpApply.hl };
-    if (xlw0 && xlw0.dpApply) window.__dpApply = { bs: !!xlw0.dpApply.bs, dd: !!xlw0.dpApply.dd, hl: !!xlw0.dpApply.hl };
+    if (res && res.dpApplyWeeks && typeof window.setDpApplyWeeks === 'function') window.setDpApplyWeeks(res.dpApplyWeeks, true);
+    if (xlw0 && xlw0.dpApplyWeeks && typeof window.setDpApplyWeeks === 'function') window.setDpApplyWeeks(xlw0.dpApplyWeeks, true);
     if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi();
     if (isLtDp && !window.__ltDpShow && !isAdminActive()) {
         window.__ltDpMode = false;
@@ -7814,13 +7815,55 @@ async function loadLichTrucData() {
     if (typeof window.enhanceLichTrucUi === 'function') window.enhanceLichTrucUi(res.headers, ltTodayCol, weekendCols);
 }
 
-// ===== TAB ẨN LỊCH DỰ PHÒNG TRONG LỊCH TRỰC & ÁP LỊCH DỰ PHÒNG VÀO CHẤM CÔNG (BS / ĐD / HL) =====
+// ===== TAB ẨN LỊCH DỰ PHÒNG & ÁP LỊCH DỰ PHÒNG THEO TỪNG TUẦN (BS / ĐD / HL) =====
 window.__ltDpMode = false;
 window.__ltDpShow = false;
-window.__dpApply = { bs: false, dd: false, hl: false };
+window.__ltCurrentWeekMon = '';
+window.__dpApplyWeeks = {};
 
-window.dpApplySummaryText = function (ap) {
-    const a = ap || window.__dpApply || {};
+window.dpWeekMonOfIso = function (iso) {
+    const s = String(iso || '').trim().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+    const d = new Date(s + 'T00:00:00');
+    const dw = d.getDay();
+    d.setDate(d.getDate() - dw + (dw === 0 ? -6 : 1));
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+};
+
+window.dpWeekRangeText = function (monIso) {
+    const m = window.dpWeekMonOfIso(monIso);
+    if (!m) return '';
+    const d = new Date(m + 'T00:00:00');
+    d.setDate(d.getDate() + 6);
+    const sun = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    return `${m.slice(8, 10)}/${m.slice(5, 7)}–${sun.slice(8, 10)}/${sun.slice(5, 7)}`;
+};
+
+window.setDpApplyWeeks = function (mapObj, skipSync) {
+    const clean = {};
+    if (mapObj && typeof mapObj === 'object' && !Array.isArray(mapObj)) {
+        Object.entries(mapObj).forEach(([k, v]) => {
+            const mon = window.dpWeekMonOfIso(k);
+            if (!mon || !v || typeof v !== 'object') return;
+            const e = { bs: !!v.bs, dd: !!v.dd, hl: !!v.hl };
+            if (e.bs || e.dd || e.hl) clean[mon] = e;
+        });
+    }
+    window.__dpApplyWeeks = clean;
+    if (!skipSync) {
+        if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi();
+        if (typeof window.syncXlDpUiExternal === 'function') window.syncXlDpUiExternal();
+    }
+};
+
+window.getDpApplyForWeek = function (isoOrMon) {
+    const mon = window.dpWeekMonOfIso(isoOrMon || todayStr());
+    const e = (mon && window.__dpApplyWeeks && window.__dpApplyWeeks[mon]) || {};
+    return { week: mon, bs: !!e.bs, dd: !!e.dd, hl: !!e.hl };
+};
+
+window.dpApplySummaryText = function (apOrWeek) {
+    const a = (typeof apOrWeek === 'string') ? window.getDpApplyForWeek(apOrWeek) : (apOrWeek || { bs: false, dd: false, hl: false });
     const list = [];
     if (a.bs) list.push('Bác sĩ');
     if (a.dd) list.push('Điều dưỡng');
@@ -7828,12 +7871,19 @@ window.dpApplySummaryText = function (ap) {
     return list.join(', ');
 };
 
-window.renderDpApplyRow = function (rowId, roId, isDpTabOn, adm) {
+window.renderDpApplyRow = function (rowId, roId, isDpTabOn, adm, weekIso) {
     const row = document.getElementById(rowId); if (!row) return;
-    const ap = window.__dpApply || { bs: false, dd: false, hl: false };
+    const mon = window.dpWeekMonOfIso(weekIso || window.__ltCurrentWeekMon || todayStr());
+    const ap = window.getDpApplyForWeek(mon);
     const anyOn = !!(ap.bs || ap.dd || ap.hl);
     const showRow = (adm && (isDpTabOn || anyOn)) || (!adm && isDpTabOn && anyOn);
     row.style.display = showRow ? 'flex' : 'none';
+    row.dataset.dpWeek = mon;
+    const lbl = row.querySelector('.xl-dp-apply-lbl');
+    if (lbl) {
+        const wkTxt = window.dpWeekRangeText(mon);
+        lbl.textContent = wkTxt ? `⚡ Áp Lịch dự phòng tuần ${wkTxt}:` : '⚡ Áp Lịch dự phòng tuần này:';
+    }
     const defs = { bs: ['👨‍⚕️ BS', ap.bs], dd: ['👩‍⚕️ ĐD', ap.dd], hl: ['🧹 HL', ap.hl] };
     row.querySelectorAll('.xl-dp-apply-btn[data-dp-apply]').forEach(btn => {
         const k = btn.dataset.dpApply;
@@ -7845,20 +7895,21 @@ window.renderDpApplyRow = function (rowId, roId, isDpTabOn, adm) {
     const ro = document.getElementById(roId);
     if (ro) {
         ro.style.display = (!adm && anyOn) ? '' : 'none';
-        ro.textContent = anyOn ? ('Đang áp cho: ' + window.dpApplySummaryText(ap)) : '';
+        ro.textContent = anyOn ? (`Đang áp tuần ${window.dpWeekRangeText(mon)}: ` + window.dpApplySummaryText(ap)) : '';
     }
 };
 
-window.toggleDpApplyGroup = async function (grpKey, btnEl) {
+window.toggleDpApplyGroup = async function (grpKey, btnEl, weekIso) {
     if (!isAdminActive()) return null;
-    const cur = window.__dpApply || { bs: false, dd: false, hl: false };
+    const mon = window.dpWeekMonOfIso(weekIso || btnEl?.closest('.xl-dp-apply-row')?.dataset?.dpWeek || window.__ltCurrentWeekMon || todayStr());
+    const cur = window.getDpApplyForWeek(mon);
     const nextVal = !cur[grpKey];
     const paramKey = grpKey === 'bs' ? 'dp_apply_bs' : (grpKey === 'dd' ? 'dp_apply_dd' : 'dp_apply_hl');
     if (btnEl) btnEl.disabled = true;
-    const r = await apiFetch('POST', 'xl_dp_cfg', { [paramKey]: nextVal ? '1' : '0', user: loggedUser || '', token: loggedToken || '' });
+    const r = await apiFetch('POST', 'xl_dp_cfg', { [paramKey]: nextVal ? '1' : '0', week: mon, user: loggedUser || '', token: loggedToken || '' });
     if (btnEl) btnEl.disabled = false;
     if (r && r.success) {
-        if (r.dpApply) window.__dpApply = { bs: !!r.dpApply.bs, dd: !!r.dpApply.dd, hl: !!r.dpApply.hl };
+        if (r.dpApplyWeeks) window.setDpApplyWeeks(r.dpApplyWeeks, true);
         if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi();
         if (typeof window.syncXlDpUiExternal === 'function') window.syncXlDpUiExternal();
         if (loadedDay && typeof applyTrucSchedule === 'function') applyTrucSchedule(loadedDay);
@@ -7886,7 +7937,9 @@ window.syncLtDpUi = function () {
         visBtn.classList.toggle('shown', !!window.__ltDpShow);
         visBtn.classList.toggle('hidden-st', !window.__ltDpShow);
     }
-    window.renderDpApplyRow('ltDpApplyRow', 'ltDpApplyRo', !!window.__ltDpMode, adm);
+    const ltDateVal = document.getElementById('lichTrucDate')?.value || todayStr();
+    const curMon = window.__ltCurrentWeekMon || window.dpWeekMonOfIso(ltDateVal);
+    window.renderDpApplyRow('ltDpApplyRow', 'ltDpApplyRo', !!window.__ltDpMode, adm, curMon);
 };
 
 document.getElementById('ltDpBar')?.addEventListener('click', async (e) => {
@@ -7901,7 +7954,8 @@ document.getElementById('ltDpBar')?.addEventListener('click', async (e) => {
     }
     const apBtn = e.target.closest('.xl-dp-apply-btn[data-dp-apply]');
     if (apBtn && isAdminActive()) {
-        const r = await window.toggleDpApplyGroup(apBtn.dataset.dpApply, apBtn);
+        const ltMon = window.__ltCurrentWeekMon || window.dpWeekMonOfIso(document.getElementById('lichTrucDate')?.value || todayStr());
+        const r = await window.toggleDpApplyGroup(apBtn.dataset.dpApply, apBtn, ltMon);
         if (!r || !r.success) alert('⚠️ ' + ((r && r.message) || 'Không lưu được cấu hình áp Lịch dự phòng.'));
         return;
     }
@@ -7913,7 +7967,7 @@ document.getElementById('ltDpBar')?.addEventListener('click', async (e) => {
         visBtn.disabled = false;
         if (r && r.success) {
             window.__ltDpShow = !!r.ltDpShow;
-            if (r.dpApply) window.__dpApply = { bs: !!r.dpApply.bs, dd: !!r.dpApply.dd, hl: !!r.dpApply.hl };
+            if (r.dpApplyWeeks) window.setDpApplyWeeks(r.dpApplyWeeks, true);
             window.syncLtDpUi();
             if (window.__ltDpMode) loadLichTrucData();
         } else {
@@ -10585,7 +10639,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (seq !== xlLoadSeq) return;
         if (r && typeof r.xlDpShow === 'boolean') xl.xlDpShow = r.xlDpShow;
         if (r && typeof r.ltDpShow === 'boolean') { window.__ltDpShow = r.ltDpShow; if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi(); }
-        if (r && r.dpApply) { window.__dpApply = { bs: !!r.dpApply.bs, dd: !!r.dpApply.dd, hl: !!r.dpApply.hl }; if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi(); }
+        if (r && r.dpApplyWeeks && typeof window.setDpApplyWeeks === 'function') { window.setDpApplyWeeks(r.dpApplyWeeks, true); if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi(); }
         if (r && r.hidden && xl.dp) {
             xl.dp = false;
             syncXlDpUi();
@@ -11096,13 +11150,30 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             const w0 = ext.pre[0], w1 = ext.post[ext.post.length - 1];
             wt.textContent = 'Tuần ' + (xl.seg + 1) + ': ' + (w0 || w1 ? `${p2(w0 ? w0.d : from)}/${p2(w0 ? w0.m : m)}–${p2(w1 ? w1.d : to)}/${p2(w1 ? w1.m : m)}` : p2(from) + '–' + p2(to) + '/' + p2(m));
         }
+        const curXlWeekMon = getXlCurrentWeekMon();
+        syncXlDpUi(curXlWeekMon);
         const lkEl = $('xlLock');
         if (xl.dp) {
-            const apTxt = typeof window.dpApplySummaryText === 'function' ? window.dpApplySummaryText() : '';
+            const curWkTxt = typeof window.dpWeekRangeText === 'function' ? window.dpWeekRangeText(curXlWeekMon) : curXlWeekMon;
+            const apTxt = typeof window.dpApplySummaryText === 'function' ? window.dpApplySummaryText(curXlWeekMon) : '';
+            const activeWeekBadges = Object.entries(window.__dpApplyWeeks || {})
+                .sort((a, b) => a[0].localeCompare(b[0]))
+                .map(([mon, v]) => {
+                    const g = [];
+                    if (v.bs) g.push('BS');
+                    if (v.dd) g.push('ĐD');
+                    if (v.hl) g.push('HL');
+                    return g.length ? `${window.dpWeekRangeText(mon)} (${g.join(',')})` : '';
+                })
+                .filter(Boolean);
+            const activeListNote = activeWeekBadges.length
+                ? `<br><span style="font-size:.7rem; color:#0f766e;">📌 Các tuần đang áp DP: <b>${esc(activeWeekBadges.join(' · '))}</b></span>`
+                : '';
             lkEl.style.color = apTxt ? '#15803d' : '#92400e';
-            lkEl.innerHTML = apTxt
-                ? `<span>⚡ <b>Lịch dự phòng</b> đang bật áp vào chấm công cho: <b>${esc(apTxt)}</b> · không khóa theo mốc chốt tuần.</span>`
-                : '<span>🛡️ <b>Lịch dự phòng</b> lưu độc lập — hiện chưa bật áp vào chấm công (Admin có thể bật riêng cho BS / ĐD / HL ở thanh trên).</span>';
+            lkEl.innerHTML = (apTxt
+                ? `<span>⚡ <b>Tuần ${esc(curWkTxt)}</b> đang bật áp <b>Lịch dự phòng</b> vào chấm công cho: <b>${esc(apTxt)}</b> (chỉ có tác dụng trong tuần này).</span>`
+                : `<span>🛡️ <b>Lịch dự phòng</b> lưu độc lập — <b>tuần ${esc(curWkTxt)}</b> hiện chưa bật áp vào chấm công (bật tuần nào chỉ áp tuần đó).</span>`)
+                + activeListNote;
             if ($('xlChotBox')) $('xlChotBox').style.display = 'none';
         } else {
         const adminBtn = xl.isAdmin ? ' <button type="button" id="xlChotToggle" class="xl-lock-btn">⚙️ Cài giờ chốt</button>' : '';
@@ -11631,7 +11702,18 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         }
         return perm;
     }
-    function syncXlDpUi() {
+    function getXlCurrentWeekMon() {
+        if (xl.view === 'ngay' && xl.selIso && /^\d{4}-\d{2}-\d{2}$/.test(xl.selIso)) {
+            return window.dpWeekMonOfIso(xl.selIso);
+        }
+        if (xl.thang && xl.days) {
+            const sg = segs();
+            const seg = sg[Math.min(xl.seg || 0, Math.max(0, sg.length - 1))];
+            if (seg && seg[0]) return window.dpWeekMonOfIso(xlIso(seg[0]));
+        }
+        return window.dpWeekMonOfIso(todayStr());
+    }
+    function syncXlDpUi(weekMonOpt) {
         const wrap = $('xlModeTabsWrap'); if (!wrap) return;
         const adm = !!xl.isAdmin || isAdminActive();
         const showWrap = adm || !!xl.xlDpShow;
@@ -11652,7 +11734,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         }
         const cpBtn = $('xlDpCopyMain');
         if (cpBtn) cpBtn.style.display = (xl.dp && xl.canEdit) ? '' : 'none';
-        if (typeof window.renderDpApplyRow === 'function') window.renderDpApplyRow('xlDpApplyRow', 'xlDpApplyRo', !!xl.dp, adm);
+        const targetMon = weekMonOpt || getXlCurrentWeekMon();
+        if (typeof window.renderDpApplyRow === 'function') window.renderDpApplyRow('xlDpApplyRow', 'xlDpApplyRo', !!xl.dp, adm, targetMon);
     }
     window.syncXlDpUiExternal = function () {
         syncXlDpUi();
@@ -11671,7 +11754,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         }
         const apBtn = e.target.closest('.xl-dp-apply-btn[data-dp-apply]');
         if (apBtn && isAdminActive()) {
-            const r = await window.toggleDpApplyGroup(apBtn.dataset.dpApply, apBtn);
+            const r = await window.toggleDpApplyGroup(apBtn.dataset.dpApply, apBtn, getXlCurrentWeekMon());
             if (r && r.success) say('✅ ' + r.message);
             else say('⚠️ ' + ((r && r.message) || 'Không lưu được cấu hình áp Lịch dự phòng.'), true);
             return;
