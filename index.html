@@ -265,7 +265,7 @@
         .msg-error   { background:#fee2e2; color:#991b1b; }
         .msg-success { background:#dcfce7; color:#14532d; }
         
-        .main-content { padding:6px 8px 66px; }
+        .main-content { padding:6px 8px calc(80px + env(safe-area-inset-bottom)); }
         .grid-chamcong { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(170px,100%),1fr)); gap:5px; align-items:stretch; grid-auto-rows:auto; }
         
         .nv-card { background:var(--surface); border:1.5px solid var(--border); border-radius:9px; padding:5px 7px; box-shadow:var(--shadow); display:flex; flex-direction:column; justify-content:flex-start; gap:3px; transition:border-color .2s, background .2s; position:relative; overflow:hidden; }
@@ -323,7 +323,7 @@
         .select-wrap::after { content:''; position:absolute; top:50%; right:10px; width:4px; height:4px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:translateY(-65%) rotate(45deg); pointer-events:none; }
         .nv-card.done .nv-select { border-color: var(--card-color, #16a34a); background: color-mix(in srgb, var(--card-color, #16a34a) 10%, white); color: var(--card-color, #16a34a); }
         
-        .bottom-container { position:fixed; bottom:0; left:0; right:0; z-index:100; background:#fff; box-shadow:0 -4px 15px rgba(0,0,0,0.08); display:flex; flex-direction:column; }
+        .bottom-container { position:fixed; bottom:0; left:0; right:0; z-index:100; background:#fff; box-shadow:0 -4px 15px rgba(0,0,0,0.08); display:flex; flex-direction:column; padding-bottom:env(safe-area-inset-bottom); }
         .save-bar { padding:5px 8px; border-bottom:1px solid var(--border); display:none; align-items:center; justify-content:space-between; gap:5px; background:var(--surface); }
         .save-bar.visible { display:flex; }
         .save-count { font-size:.73rem; color:var(--muted); font-weight:700; white-space:nowrap; flex-shrink:0; }
@@ -6955,7 +6955,7 @@ document.getElementById('btnToggleBulk')?.addEventListener('click', () => setBul
 setBulkHidden(true);   // mặc định ẩn thanh chấm nhanh cùng các công cụ bên dưới
 document.getElementById('btnPickMode')?.addEventListener('click', () => setPickMode(!isPickMode()));
 document.getElementById('bulkScope')?.addEventListener('change', function() { if (this.value === 'picked' && !isPickMode()) setPickMode(true); else if (this.value !== 'picked' && isPickMode()) setPickMode(false); });
-function setAllPicks(v) { gridCC.querySelectorAll('.nv-pick').forEach(cb => { cb.checked = v; cb.closest('.nv-card').classList.toggle('picked', v); }); updatePickCount(); }
+function setAllPicks(v) { gridCC.querySelectorAll('.nv-pick').forEach(cb => { const card = cb.closest('.nv-card'); if (v && card.classList.contains('cc-hidden')) return; cb.checked = v; card.classList.toggle('picked', v); }); updatePickCount(); }
 document.getElementById('btnPickAll')?.addEventListener('click', () => setAllPicks(true));
 document.getElementById('btnPickNone')?.addEventListener('click', () => setAllPicks(false));
 function syncBulkBar() { document.getElementById('bulkBar').classList.toggle('locked', isLocked); }
@@ -7665,12 +7665,12 @@ async function loadLichTrucData() {
     const nCols = res.headers.length;
     let html = (isLtDp ? `<div class="xl-dp-banner">🛡️ LỊCH TRỰC DỰ PHÒNG${!window.__ltDpShow ? ' (đang ẩn — chỉ Admin nhìn thấy)' : ''}</div>` : '') + `<div class="table-wrapper"><table class="lich-truc-table"><thead><tr>`;
     const ltTodayIso = todayStr();
-    const ltHdrIsos = [];
+    const ltWeekIsos = [];
     for (let i = 0; i < 7; i++) {
         const d0 = new Date(weekMon + 'T00:00:00'); d0.setDate(d0.getDate() + i);
-        ltHdrIsos.push(d0.getFullYear() + '-' + pad(d0.getMonth() + 1) + '-' + pad(d0.getDate()));
+        ltWeekIsos.push(d0.getFullYear() + '-' + pad(d0.getMonth() + 1) + '-' + pad(d0.getDate()));
     }
-    const ltTodayCol = ltHdrIsos.indexOf(ltTodayIso);
+    const ltTodayCol = ltWeekIsos.indexOf(ltTodayIso);
     let weekendCols = []; res.headers.forEach((h, i) => { if (h.startsWith('T7') || h.startsWith('CN')) weekendCols.push(i); let parts = String(h).split(' ('); const isTd = i === ltTodayCol; html += `<th class="${(h.startsWith('T7')||h.startsWith('CN') ? 'weekend-header' : '') + (isTd ? ' lt-today-th' : '')}">${esc(parts[0])}${isTd ? ' •' : ''}${parts[1] ? '<br><span style="font-size:0.65rem; font-weight:normal;">(' + esc(parts[1]) + '</span>' : ''}</th>`; });
     html += '</tr></thead><tbody>';
 
@@ -7678,11 +7678,6 @@ async function loadLichTrucData() {
     let bsHtml = '';
     const xlOk = !!(xlw && xlw.success && Array.isArray(xlw.bs));
     const CA_TXT = { N: 'Ngày', D: 'Đêm', '24': '24h', P: 'Phép' };
-    const ltWeekIsos = [];
-    for (let i = 0; i < 7; i++) {
-        const d0 = new Date(weekMon + 'T00:00:00'); d0.setDate(d0.getDate() + i);
-        ltWeekIsos.push(d0.getFullYear() + '-' + pad(d0.getMonth() + 1) + '-' + pad(d0.getDate()));
-    }
     const ltSwaps = (xlw && xlw.success && Array.isArray(xlw.swaps)) ? xlw.swaps : [];
     const ltSwapCellMap = {};
     const fmtSwD = (s) => (s && s.length === 10 ? s.slice(8, 10) + '/' + s.slice(5, 7) : s);
@@ -7795,7 +7790,7 @@ async function loadLichTrucData() {
             if (tr.children.length === nCols && tr.children[ltTodayCol]) tr.children[ltTodayCol].classList.add('lt-today-td');
         });
     }
-    if (typeof window.enhanceLichTrucUi === 'function') window.enhanceLichTrucUi(res.headers, ltHdrIsos, ltTodayCol, weekendCols);
+    if (typeof window.enhanceLichTrucUi === 'function') window.enhanceLichTrucUi(res.headers, ltTodayCol, weekendCols);
 }
 
 // ===== TAB ẨN LỊCH DỰ PHÒNG TRONG LỊCH TRỰC & ÁP LỊCH DỰ PHÒNG VÀO CHẤM CÔNG (BS / ĐD / HL) =====
@@ -30957,7 +30952,11 @@ try {
 #aiDockWrap {
   position: fixed; left: 12px; bottom: 72px; z-index: 265;
   display: none; align-items: center; gap: 6px;
+  touch-action: none; user-select: none; -webkit-user-select: none;
 }
+#aiDockWrap.dragging { opacity: .94; z-index: 520; }
+#aiDockWrap.dragging #btnAiFloat { cursor: grabbing; transform: scale(1.05); box-shadow: 0 12px 28px rgba(15, 118, 110, .48); }
+.ai-drag-grip { font-size: .78rem; letter-spacing: -2px; opacity: .72; margin-right: -2px; cursor: grab; line-height: 1; }
 #btnAiFloat {
   display: inline-flex; align-items: center; gap: 7px;
   border: 1.5px solid rgba(255,255,255,.7);
@@ -30984,7 +30983,7 @@ try {
   width: 7px; height: 7px; border-radius: 50%; background: #16a34a; display: inline-block;
 }
 
-/* Cửa sổ chat nhỏ gọn bên dưới bên tay trái (không che toàn màn hình, vẫn tương tác web bình thường) */
+/* Cửa sổ chat nhỏ gọn (không che toàn màn hình, vẫn tương tác web bình thường) */
 #aiChatModal {
   position: fixed; left: 12px; bottom: 72px; z-index: 485;
   display: none; pointer-events: auto;
@@ -31005,7 +31004,9 @@ try {
 .ai-head {
   display: flex; align-items: center; justify-content: space-between; gap: 6px;
   padding: 8px 10px; background: linear-gradient(135deg, #0f766e, #1e3a8a); color: #fff; flex-shrink: 0;
+  cursor: move; user-select: none; -webkit-user-select: none; touch-action: none;
 }
+.ai-head button { cursor: pointer; }
 .ai-head-l { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .ai-head h3 { margin: 0; font-size: .86rem; color: #fff; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ai-hbtn {
@@ -31087,22 +31088,8 @@ try {
   border-radius: 8px; padding: 8px 12px; font-size: .78rem; font-weight: 800; cursor: pointer; flex-shrink: 0;
 }
 .ai-send-btn:disabled { opacity: .55; cursor: not-allowed; }
-#aiDockWrap { touch-action: none; user-select: none; -webkit-user-select: none; }
-#aiDockWrap.dragging { opacity: .94; z-index: 520; }
-#aiDockWrap.dragging #btnAiFloat { cursor: grabbing; transform: scale(1.05); box-shadow: 0 12px 28px rgba(15, 118, 110, .48); }
-.ai-drag-grip { font-size: .78rem; letter-spacing: -2px; opacity: .72; margin-right: -2px; cursor: grab; line-height: 1; }
-.ai-head { cursor: move; user-select: none; -webkit-user-select: none; touch-action: none; }
-.ai-head button { cursor: pointer; }
-@media (max-width: 640px) {
-  #aiDockWrap { left: 8px; bottom: calc(76px + env(safe-area-inset-bottom)); }
-  #btnAiFloat { padding: 7px 11px 7px 7px; font-size: .76rem; }
-  #aiChatModal { left: 8px; right: 8px; bottom: calc(70px + env(safe-area-inset-bottom)); width: auto; height: min(520px, calc(100dvh - 104px)); }
-  .ai-head { cursor: default; touch-action: auto; }
-}
 
 /* ===== v89: TỐI ƯU GIAO DIỆN MOBILE & DESKTOP (CHẤM CÔNG · XEM LỊCH TRỰC · XẾP LỊCH TRỰC) ===== */
-.main-content { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
-.bottom-container { padding-bottom: env(safe-area-inset-bottom); }
 .nv-card:hover { box-shadow: 0 3px 10px rgba(15, 23, 42, .1); border-color: #93c5fd; }
 .nv-card.cc-hidden { display: none !important; }
 
@@ -31148,28 +31135,6 @@ try {
 .cc-col-btn {
   display: none; flex-shrink: 0; border: 1px solid #93c5fd; background: #eff6ff; color: #1d4ed8;
   border-radius: 8px; padding: 5px 9px; font-size: .73rem; font-weight: 800; cursor: pointer; white-space: nowrap;
-}
-
-@media (max-width: 640px) {
-  .cc-filter-bar { padding: 5px 6px; gap: 5px; }
-  .cc-fsearch-wrap { flex: 1 1 140px; max-width: none; }
-  .cc-col-btn { display: inline-flex; align-items: center; gap: 3px; }
-  .cc-fchips { flex: 1 0 100%; padding-bottom: 1px; }
-  .cc-fchip { padding: 5px 10px; font-size: .74rem; }
-  .nv-card { padding: 7px 8px; gap: 5px; }
-  .nv-ten { font-size: .86rem; }
-  .nv-select { min-height: 38px; padding: 6px 24px 6px 10px; font-size: 14px !important; }
-  .grid-chamcong.cc-mob-1col { grid-template-columns: 1fr !important; }
-  .grid-chamcong.cc-mob-2col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-  .grid-chamcong.cc-mob-2col .nv-card { padding: 6px 6px; }
-  .grid-chamcong.cc-mob-2col .nv-ten { font-size: .78rem; }
-  .grid-chamcong.cc-mob-2col .nv-select { min-height: 34px; font-size: 13px !important; padding: 4px 20px 4px 7px; }
-  .gb-row.r15 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 5px 4px; }
-  .gb-row.r15 .gb-f.gb-tt { grid-column: span 4 !important; }
-  .gb-f label { font-size: .64rem; }
-  .gb-f input:not([type=hidden]) { height: 30px !important; font-size: 14px !important; }
-  .gb-tt-row select, .gb-tt-row input.gb-tt-n, .gb-tt-row button { height: 28px !important; }
-  .gb-foot button { padding: 5px 9px; font-size: .73rem; }
 }
 
 /* Xem Lịch Trực (#lichTrucModal) tối ưu Desktop + Mobile */
@@ -31231,6 +31196,23 @@ try {
 }
 .lt-day-chips .xl-lt small { display: inline; font-size: .7rem; opacity: .9; background: rgba(255,255,255,.55); padding: 1px 5px; border-radius: 5px; }
 .lt-raw-chip { background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
+
+/* Xếp Lịch Trực (#xepLichModal) tối ưu Desktop + Mobile */
+.xl-t th.xl-today-th { background: #0f766e !important; box-shadow: inset 0 -3px 0 #fde047; }
+.xl-t td.xl-today-td { box-shadow: inset 1.5px 0 0 #14b8a6, inset -1.5px 0 0 #14b8a6; }
+.xl-search-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; flex-shrink: 0; }
+.xl-search-wrap { position: relative; flex: 1 1 200px; max-width: 320px; }
+.xl-search-cnt { font-size: .72rem; font-weight: 800; color: #475569; white-space: nowrap; }
+.xl-row-hidden { display: none !important; }
+
+@media (min-width: 960px) {
+  #xepLichModal .xl-modal { max-width: 1380px; width: 98vw; height: 95vh; max-height: 95vh; }
+  .xl-t tbody tr:hover td { background: #f8fafc; }
+  .xl-t tbody tr:hover td.nm { background: #eff6ff; }
+  .xl-t tbody tr:hover td.cN { background: #fde68a; }
+  .xl-t tbody tr:hover td.cD { background: #c7d2fe; }
+  .xl-t tbody tr:hover td.c24 { background: #fca5a5; }
+}
 @media (max-width: 680px) {
   #lichTrucModal { padding: 0 !important; align-items: stretch; }
   #lichTrucModal .lt-modal-shell {
@@ -31243,25 +31225,30 @@ try {
   .lt-view-switch { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
   .lt-vbtn { text-align: center; padding: 6px 6px; }
 }
-
-/* Xếp Lịch Trực (#xepLichModal) tối ưu Desktop + Mobile */
-@media (min-width: 960px) {
-  #xepLichModal .xl-modal { max-width: 1380px; width: 98vw; height: 95vh; max-height: 95vh; }
-  .xl-t tbody tr:hover td { background: #f8fafc; }
-  .xl-t tbody tr:hover td.nm { background: #eff6ff; }
-  .xl-t tbody tr:hover td.cN { background: #fde68a; }
-  .xl-t tbody tr:hover td.cD { background: #c7d2fe; }
-  .xl-t tbody tr:hover td.c24 { background: #fca5a5; }
-}
-.xl-t th.xl-today-th { background: #0f766e !important; box-shadow: inset 0 -3px 0 #fde047; }
-.xl-t td.xl-today-td { box-shadow: inset 1.5px 0 0 #14b8a6, inset -1.5px 0 0 #14b8a6; }
-.xl-search-bar {
-  display: flex; align-items: center; gap: 8px; margin-bottom: 5px; flex-shrink: 0;
-}
-.xl-search-wrap { position: relative; flex: 1 1 200px; max-width: 320px; }
-.xl-search-cnt { font-size: .72rem; font-weight: 800; color: #475569; white-space: nowrap; }
-.xl-row-hidden { display: none !important; }
 @media (max-width: 640px) {
+  #aiDockWrap { left: 8px; bottom: calc(76px + env(safe-area-inset-bottom)); }
+  #btnAiFloat { padding: 7px 11px 7px 7px; font-size: .76rem; }
+  #aiChatModal { left: 8px; right: 8px; bottom: calc(70px + env(safe-area-inset-bottom)); width: auto; height: min(520px, calc(100dvh - 104px)); }
+  .ai-head { cursor: default; touch-action: auto; }
+  .cc-filter-bar { padding: 5px 6px; gap: 5px; }
+  .cc-fsearch-wrap { flex: 1 1 140px; max-width: none; }
+  .cc-col-btn { display: inline-flex; align-items: center; gap: 3px; }
+  .cc-fchips { flex: 1 0 100%; padding-bottom: 1px; }
+  .cc-fchip { padding: 5px 10px; font-size: .74rem; }
+  .nv-card { padding: 7px 8px; gap: 5px; }
+  .nv-ten { font-size: .86rem; }
+  .nv-select { min-height: 38px; padding: 6px 24px 6px 10px; font-size: 14px !important; }
+  .grid-chamcong.cc-mob-1col { grid-template-columns: 1fr !important; }
+  .grid-chamcong.cc-mob-2col { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .grid-chamcong.cc-mob-2col .nv-card { padding: 6px 6px; }
+  .grid-chamcong.cc-mob-2col .nv-ten { font-size: .78rem; }
+  .grid-chamcong.cc-mob-2col .nv-select { min-height: 34px; font-size: 13px !important; padding: 4px 20px 4px 7px; }
+  .gb-row.r15 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 5px 4px; }
+  .gb-row.r15 .gb-f.gb-tt { grid-column: span 4 !important; }
+  .gb-f label { font-size: .64rem; }
+  .gb-f input:not([type=hidden]) { height: 30px !important; font-size: 14px !important; }
+  .gb-tt-row select, .gb-tt-row input.gb-tt-n, .gb-tt-row button { height: 28px !important; }
+  .gb-foot button { padding: 5px 9px; font-size: .73rem; }
   .xl-search-wrap { max-width: none; }
   .xl-ca-btn { min-width: 42px; height: 40px; font-size: .78rem; }
   .xl-day-card { padding: 8px 9px; }
@@ -31397,7 +31384,10 @@ try {
     const show = canUseAiNow();
     const dock = $('aiDockWrap');
     const isOpen = $('aiChatModal') && $('aiChatModal').style.display === 'block';
-    if (dock) dock.style.display = (show && !isOpen) ? 'inline-flex' : 'none';
+    if (dock) {
+      dock.style.display = (show && !isOpen) ? 'inline-flex' : 'none';
+      if (show && !isOpen && typeof window.restoreAiDockPos === 'function') window.restoreAiDockPos();
+    }
     document.querySelectorAll('.ai-only-btn').forEach((b) => { b.style.display = show ? '' : 'none'; });
     if (!show && $('aiChatModal') && $('aiChatModal').style.display !== 'none') {
       $('aiChatModal').style.display = 'none';
@@ -32186,6 +32176,7 @@ try {
 // ================= v89: KÉO THẢ NÚT TRỢ LÝ AI + TỐI ƯU MOBILE/DESKTOP (CHẤM CÔNG · LỊCH TRỰC · XẾP LỊCH) =================
 (function () {
   const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const normVi = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
 
   // ---- 1. KÉO THẢ TỰ DO NÚT TRỢ LÝ AI (#aiDockWrap) & CỬA SỔ CHAT (#aiChatModal) ----
@@ -32378,11 +32369,7 @@ try {
       window.addEventListener('pointercancel', stopMDrag);
     }
 
-    const origSyncFloat = window.syncAiFloatVisibility;
-    window.syncAiFloatVisibility = function () {
-      if (typeof origSyncFloat === 'function') origSyncFloat();
-      if (dock.style.display !== 'none') restoreDockPos();
-    };
+    window.restoreAiDockPos = restoreDockPos;
     window.addEventListener('resize', () => {
       if (dock.style.display !== 'none') restoreDockPos();
       if (modal && modal.style.display === 'block') {
@@ -32467,9 +32454,6 @@ try {
       const next = grid.classList.contains('cc-mob-2col') ? 1 : 2;
       applyMobCols(next, true);
     });
-    window.addEventListener('resize', () => {
-      if (typeof fitGridColumns === 'function') fitGridColumns();
-    });
   })();
 
   // ---- 3. TỐI ƯU XEM LỊCH TRỰC (#lichTrucModal): THẺ THEO NGÀY + TÌM TÊN + TUẦN NÀY ----
@@ -32535,7 +32519,7 @@ try {
       });
     }
 
-    window.enhanceLichTrucUi = function (headers, hdrIsos, todayCol, weekendCols) {
+    window.enhanceLichTrucUi = function (headers, todayCol, weekendCols) {
       const tbl = content.querySelector('.lich-truc-table');
       if (!tbl || !Array.isArray(headers) || !headers.length) return;
       const nCols = headers.length;
@@ -32570,7 +32554,7 @@ try {
         const dt = parts[1] ? parts[1].replace(/\)$/, '') : '';
         const isWk = (weekendCols || []).includes(i);
         const isTd = i === todayCol;
-        stripHtml += `<button type="button" class="lt-day-pill${isWk ? ' wk' : ''}${isTd ? ' today' : ''}" data-day-idx="${i}"><span class="lt-dp-dow">${dow}</span><span class="lt-dp-dt">${dt}</span></button>`;
+        stripHtml += `<button type="button" class="lt-day-pill${isWk ? ' wk' : ''}${isTd ? ' today' : ''}" data-day-idx="${i}"><span class="lt-dp-dow">${esc(dow)}</span><span class="lt-dp-dt">${esc(dt)}</span></button>`;
       });
       stripHtml += '</div>';
 
@@ -32583,9 +32567,9 @@ try {
           const chips = items.length
             ? items.map((itemHtml) => (itemHtml.includes('xl-lt') ? itemHtml : `<span class="lt-raw-chip">${itemHtml}</span>`)).join('')
             : '<span style="font-size:.76rem;color:#94a3b8;font-style:italic;">Không có lịch</span>';
-          body += `<div class="lt-day-grp"><div class="lt-day-grp-t">${g.title} (${items.length})</div><div class="lt-day-chips">${chips}</div></div>`;
+          body += `<div class="lt-day-grp"><div class="lt-day-grp-t">${esc(g.title)} (${items.length})</div><div class="lt-day-chips">${chips}</div></div>`;
         });
-        panelsHtml += `<div class="lt-day-panel" data-day-idx="${i}" style="display:none;"><div class="lt-day-panel-head"><span>${h}${isTd ? ' · Hôm nay' : ''}</span></div>${body || '<div style="padding:14px;text-align:center;color:#64748b;">Chưa có lịch trực.</div>'}</div>`;
+        panelsHtml += `<div class="lt-day-panel" data-day-idx="${i}" style="display:none;"><div class="lt-day-panel-head"><span>${esc(h)}${isTd ? ' · Hôm nay' : ''}</span></div>${body || '<div style="padding:14px;text-align:center;color:#64748b;">Chưa có lịch trực.</div>'}</div>`;
       });
 
       mc.innerHTML = stripHtml + panelsHtml;
