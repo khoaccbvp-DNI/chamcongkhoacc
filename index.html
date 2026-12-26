@@ -5003,7 +5003,7 @@ function getDeviceId() {
 }
 function logHistory(action, params, out) {
     try {
-        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts', 'tb_list', 'xl_get', 'xl_swap_list', 'inbox', 'qr_bc_info', 'bb_hop_list', 'bb_hop_get', 'bb_hop_auto', 'bb_hop_year_td', 'dept_dashboard', 'ui_order_save', 'cloud_backup_cfg_get', 'vb_mau_list', 'vb_soan_list', 'vb_soan_file_get', 'vb_drive_status', 'ai_cfg_get', 'ai_models', 'ai_chat', 'ai_test', 'zalo_cfg_get', 'zalo_get_me', 'zalo_get_updates', 'zalo_known_chats', 'zalo_test_send', 'zalo_sched_list', 'zalo_sched_test', 'zalo_img_preview_url']);
+        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts', 'tb_list', 'xl_get', 'xl_swap_list', 'inbox', 'qr_bc_info', 'bb_hop_list', 'bb_hop_get', 'bb_hop_auto', 'bb_hop_year_td', 'dept_dashboard', 'ui_order_save', 'cloud_backup_cfg_get', 'vb_mau_list', 'vb_soan_list', 'vb_soan_file_get', 'vb_drive_status', 'ai_cfg_get', 'ai_models', 'ai_chat', 'ai_test', 'ai_vb_edit', 'zalo_cfg_get', 'zalo_get_me', 'zalo_get_updates', 'zalo_known_chats', 'zalo_test_send', 'zalo_sched_list', 'zalo_sched_test', 'zalo_img_preview_url']);
         if (readOnly.has(action) || params.tb || (action === 'pc' && params.op === 'list') || (action === 'phep' && params.op !== 'save')) return;
         const isLoginAct = action === 'login' || action === 'redeem_key';
         const authUser = isLoginAct ? ((out && out.user) || params.user || '') : (isLoggedIn() ? loggedUser : '');
@@ -28874,7 +28874,7 @@ try {
 .vb-prev-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 12px; display: flex; justify-content: center; align-items: flex-start; }
 .vb-prev-stage { position: relative; flex-shrink: 0; }
 .vb-a4-sheet { width: 794px; min-height: 1123px; background: #fff; color: #000; font-family: 'Times New Roman', Times, serif; font-size: 13.5pt; line-height: 1.45; padding: 76px 57px 76px 113px; box-shadow: 0 4px 18px rgba(15,23,42,.22); border-radius: 2px; box-sizing: border-box; transform-origin: top left; }
-.vb-a4-sheet p { margin: 4px 0; text-align: justify; }
+.vb-a4-sheet p { margin: 6pt 0; text-align: justify; }
 .vb-a4-sheet table.vb-nd-hdr { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
 .vb-a4-sheet table.vb-nd-hdr td { vertical-align: top; text-align: center; padding: 0 4px; }
 .vb-a4-sheet table.vb-tbl-md { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
@@ -29111,10 +29111,43 @@ try {
               <div class="vb-sec-list" id="vbSecToggles"></div>
             </div>
 
+            <div class="vb-card ai-only-btn" id="vbAiEditorCard" style="display:none; background:#f5f3ff; border-color:#c4b5fd;">
+              <div class="vb-card-h" style="margin-bottom:5px;">
+                <span style="color:#5b21b6;">✨ Trợ lý AI biên tập &amp; chuẩn hóa văn bản trực tiếp</span>
+                <button type="button" id="vbAiUndoBtn" class="vb-sbtn" style="display:none;border-color:#f59e0b;background:#fffbeb;color:#b45309;" title="Khôi phục nguyên văn bản trước khi AI áp dụng sửa đổi">↩️ Hoàn tác bản trước AI</button>
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;">
+                <button type="button" class="vb-sbtn blu" data-vb-ai="nd30" style="background:#ede9fe;border-color:#a78bfa;color:#5b21b6;" title="AI tự rà soát chính tả, dấu câu (;, ., ./.), Kính gửi, Nơi nhận và thể thức NĐ 30">⚖️ AI Chuẩn hóa NĐ 30</button>
+                <button type="button" class="vb-sbtn" data-vb-ai="formal" style="border-color:#c4b5fd;color:#4c1d95;background:#fff;">✍️ Văn phong hành chính</button>
+                <button type="button" class="vb-sbtn" data-vb-ai="concise" style="border-color:#c4b5fd;color:#4c1d95;background:#fff;">✂️ Rút gọn súc tích</button>
+                <button type="button" class="vb-sbtn" data-vb-ai="draft" style="border-color:#c4b5fd;color:#4c1d95;background:#fff;">📝 Soạn nháp theo lệnh</button>
+              </div>
+              <div style="display:flex;gap:5px;align-items:center;">
+                <input type="text" id="vbAiPromptInput" placeholder="Nhập yêu cầu cho AI (VD: Soạn tờ trình xin 2 máy bơm tiêm điện, hoặc viết lại mục II...)" style="flex:1;min-width:0;border:1px solid #a78bfa;border-radius:6px;padding:5px 8px;font-size:12.5px !important;background:#fff;color:#0f172a;">
+                <button type="button" id="vbBtnAiRun" class="vb-sbtn pri" style="background:linear-gradient(135deg,#6366f1,#7c3aed);border-color:#6366f1;white-space:nowrap;">✨ Nhờ AI sửa</button>
+              </div>
+              <div id="vbAiStatus" style="font-size:.71rem;font-weight:700;color:#5b21b6;margin-top:4px;min-height:1em;"></div>
+              <div id="vbAiPreviewBox" style="display:none;margin-top:6px;padding:8px 9px;border:1.5px solid #8b5cf6;border-radius:8px;background:#fff;font-size:.74rem;line-height:1.45;color:#1e293b;">
+                <div id="vbAiPrevSummary" style="font-weight:800;color:#4c1d95;margin-bottom:4px;"></div>
+                <ul id="vbAiPrevChanges" style="margin:0 0 6px 16px;padding:0;color:#334155;"></ul>
+                <details style="margin-bottom:7px;">
+                  <summary style="cursor:pointer;font-weight:800;color:#0369a1;font-size:.72rem;">👁️ Xem chi tiết nội dung AI đề xuất</summary>
+                  <pre id="vbAiPrevText" style="margin:5px 0 0;padding:7px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;white-space:pre-wrap;font-family:inherit;font-size:.72rem;max-height:200px;overflow:auto;"></pre>
+                </details>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" id="vbBtnAiApply" class="vb-sbtn pri" style="background:#16a34a;border-color:#16a34a;">✅ Áp dụng vào văn bản</button>
+                  <button type="button" id="vbBtnAiDiscard" class="vb-sbtn">✖ Bỏ qua</button>
+                </div>
+              </div>
+            </div>
+
             <div class="vb-card">
               <div class="vb-card-h">
                 <span>2. Thông tin thể thức &amp; Nội dung văn bản</span>
-                <span id="vbEditModeTag" style="font-size:.7rem;color:#64748b;font-weight:700;">Văn bản mới</span>
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  <button type="button" id="vbBtnDocNormalizeNd30" class="vb-sbtn blu" title="Tự chuẩn hóa nhanh dấu câu (;, ., ./.), ngày 01-09, tháng 01-02 và in hoa tiêu đề theo NĐ 30">⚖️ Chuẩn hóa NĐ 30</button>
+                  <span id="vbEditModeTag" style="font-size:.7rem;color:#64748b;font-weight:700;">Văn bản mới</span>
+                </div>
               </div>
               <div class="vb-grid3">
                 <label class="vb-f">Nhóm văn bản
@@ -29122,7 +29155,8 @@ try {
                 </label>
                 <label class="vb-f">Thể thức trình bày
                   <select id="vbDocTheThuc">
-                    <option value="nd30">Chuẩn NĐ 30 đầy đủ (Cơ quan + Số)</option>
+                    <option value="nd30">Chuẩn NĐ 30 đầy đủ (Tờ trình, Báo cáo, TB...)</option>
+                    <option value="cong_van">Công văn hành chính (Trích yếu dưới Số · Mẫu 1.5)</option>
                     <option value="don_gian">Đơn / Giấy cá nhân (Chỉ Quốc hiệu)</option>
                   </select>
                 </label>
@@ -29232,6 +29266,7 @@ try {
                 <label class="vb-f">Thể thức
                   <select id="vbTplTheThuc">
                     <option value="nd30">Chuẩn NĐ 30 đầy đủ</option>
+                    <option value="cong_van">Công văn hành chính (Trích yếu dưới Số)</option>
                     <option value="don_gian">Đơn / Giấy cá nhân</option>
                   </select>
                 </label>
@@ -29371,6 +29406,7 @@ try {
         <button type="button" id="vbvBtnExcel" class="vb-tbtn" style="background:#15803d;">📊 Xuất Excel</button>
         <button type="button" id="vbvBtnEditCompose" class="vb-tbtn" style="background:#d97706;">✏️ Sửa dạng văn bản</button>
         <button type="button" id="vbvBtnAiSum" class="vb-tbtn ai-only-btn" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);display:none;" title="Nhờ Trợ lý AI tóm tắt tài liệu đang mở">✨ Tóm tắt AI</button>
+        <button type="button" id="vbvBtnAiEdit" class="vb-tbtn ai-only-btn" style="background:linear-gradient(135deg,#7c3aed,#db2777);display:none;" title="Đưa văn bản này sang khung soạn thảo để AI sửa &amp; chuẩn hóa NĐ 30 trực tiếp">✨ AI sửa bản này</button>
         <button type="button" id="vbvBtnClose" class="vb-tbtn" style="background:rgba(0,0,0,.25);">✖ Đóng</button>
       </div>
     </div>
@@ -29400,6 +29436,7 @@ try {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const GROUPS_DEF = ['Tờ trình', 'Báo cáo', 'Đề nghị / Dự trù', 'Công văn', 'Thông báo', 'Biên bản', 'Giấy xác nhận', 'Kế hoạch', 'Khác'];
+  const normTheThuc = (v) => { const s = String(v || '').trim(); return (s === 'don_gian' || s === 'cong_van') ? s : 'nd30'; };
   const AUTO_VARS = new Set(['ngay', 'thang', 'nam', 'khoa', 'benh_vien', 'dia_danh', 'nguoi_lap']);
   const VAR_LABELS = {
     ve_viec: 'Về việc / Nội dung chính',
@@ -30022,7 +30059,7 @@ try {
     const ngay = $('vbDocNgay')?.value || todayStr();
     if (!$('vbDocNgay').value) $('vbDocNgay').value = todayStr();
     $('vbDocNhom').value = tpl.nhom || 'Khác';
-    $('vbDocTheThuc').value = tpl.the_thuc === 'don_gian' ? 'don_gian' : 'nd30';
+    $('vbDocTheThuc').value = normTheThuc(tpl.the_thuc);
     $('vbDocSo').value = tpl.so_mau || '';
     $('vbDocTieuDe').value = tpl.tieu_de || tpl.ten.toUpperCase();
     $('vbDocChucDanhKy').value = tpl.chuc_danh_ky || '';
@@ -30042,7 +30079,7 @@ try {
       mau_id: activeTpl ? activeTpl.id : '',
       ten_mau: activeTpl ? activeTpl.ten : '',
       nhom: $('vbDocNhom')?.value || 'Khác',
-      the_thuc: $('vbDocTheThuc')?.value === 'don_gian' ? 'don_gian' : 'nd30',
+      the_thuc: normTheThuc($('vbDocTheThuc')?.value),
       so_vb: ($('vbDocSo')?.value || '').trim(),
       ngay_vb: $('vbDocNgay')?.value || todayStr(),
       tieu_de: ($('vbDocTieuDe')?.value || '').trim(),
@@ -30107,11 +30144,11 @@ try {
       const isHeading = /^(?:[IVXLC]+\.\s+\S|Phần\s+(?:[IVXLC]+|\d+)[.:)\-–\s]|Điều\s+\d+[.:)\-–\s]|Mục\s+\d+[.:)\-–\s])/.test(tr);
       const isBullet = /^[-•+]\s+/.test(tr);
       if (isHeading) {
-        out.push(`<p style="font-weight:bold;text-indent:0;margin-top:8px;margin-bottom:4px;">${esc(tr)}</p>`);
+        out.push(`<p style="font-weight:bold;text-indent:0;margin:8pt 0 4pt;">${esc(tr)}</p>`);
       } else if (isBullet) {
-        out.push(`<p style="text-indent:1.27cm;margin:3px 0;text-align:justify;">${esc(tr)}</p>`);
+        out.push(`<p style="text-indent:1.27cm;margin:4pt 0;text-align:justify;">${esc(tr)}</p>`);
       } else {
-        out.push(`<p style="text-indent:1.27cm;margin:4px 0;text-align:justify;">${esc(tr)}</p>`);
+        out.push(`<p style="text-indent:1.27cm;margin:6pt 0;text-align:justify;">${esc(tr)}</p>`);
       }
       i++;
     }
@@ -30163,36 +30200,46 @@ try {
     const qhHtml = `<div style="font-weight:bold;font-size:12pt;line-height:1.25;white-space:nowrap;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
       <table align="center" cellspacing="0" cellpadding="0" style="margin:2px auto 0;border-collapse:collapse;width:auto;"><tr><td style="font-weight:bold;font-size:13pt;line-height:1.3;white-space:nowrap;border-bottom:1px solid #000;padding:0 0 2px 0;text-align:center;">Độc lập - Tự do - Hạnh phúc</td></tr></table>`;
 
+    const isCongVan = doc.the_thuc === 'cong_van'
+      || (doc.the_thuc !== 'don_gian' && /^(công văn|cong van)$/i.test(String(doc.tieu_de || '').trim()));
+    const cvTrichYeuTxt = String(doc.trich_yeu || '').trim();
+    const cvTrichYeuFmt = cvTrichYeuTxt ? (/^v\/v\b/i.test(cvTrichYeuTxt) ? cvTrichYeuTxt : ('V/v ' + cvTrichYeuTxt.replace(/^về việc\s+/i, ''))) : '';
+    const cvTrichYeuUnderSo = (isCongVan && showTrichYeu && cvTrichYeuFmt)
+      ? `<div style="font-size:12pt;line-height:1.3;margin-top:4pt;text-align:left;padding-left:2pt;">${esc(cvTrichYeuFmt)}</div>`
+      : '';
+
     let headerHtml = '';
     if (showQH) {
       if (doc.the_thuc === 'don_gian') {
-        headerHtml = `<div style="text-align:center;margin-bottom:10px;">${qhHtml}</div>`;
+        headerHtml = `<div style="text-align:center;margin-bottom:10pt;">${qhHtml}</div>`;
       } else {
         headerHtml = `<table class="vb-nd-hdr"><tr>
-          <td style="width:40%;vertical-align:top;text-align:center;">
-            <div style="font-size:11.5pt;line-height:1.25;">${esc(org.orgParent).toLocaleUpperCase('vi-VN')}</div>
-            <div style="font-weight:bold;font-size:11.5pt;line-height:1.25;margin-top:1px;">${esc(org.orgUnit).toLocaleUpperCase('vi-VN')}</div>
-            <table align="center" style="width:45%;border-collapse:collapse;margin:3px auto 6px;"><tr><td style="border-bottom:1px solid #000;height:1px;font-size:1px;line-height:1px;padding:0;">&nbsp;</td></tr></table>
-            ${showSo ? `<div style="font-size:12pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}
+          <td style="width:41%;vertical-align:top;text-align:center;">
+            <div style="font-size:12pt;line-height:1.25;">${esc(org.orgParent).toLocaleUpperCase('vi-VN')}</div>
+            <div style="font-weight:bold;font-size:12pt;line-height:1.25;margin-top:1pt;">${esc(org.orgUnit).toLocaleUpperCase('vi-VN')}</div>
+            <table align="center" style="width:45%;border-collapse:collapse;margin:3pt auto 6pt;"><tr><td style="border-bottom:1px solid #000;height:1px;font-size:1px;line-height:1px;padding:0;">&nbsp;</td></tr></table>
+            ${showSo ? `<div style="font-size:13pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}
+            ${cvTrichYeuUnderSo}
           </td>
-          <td style="width:60%;vertical-align:top;text-align:center;">
+          <td style="width:59%;vertical-align:top;text-align:center;">
             ${qhHtml}
-            ${showNgay ? `<div style="font-style:italic;font-size:12.5pt;margin-top:6px;">${dateLine}</div>` : ''}
+            ${showNgay ? `<div style="font-style:italic;font-size:13pt;margin-top:6pt;">${dateLine}</div>` : ''}
           </td>
         </tr></table>`;
       }
     } else if (doc.the_thuc !== 'don_gian' && (showSo || showNgay)) {
       headerHtml = `<table class="vb-nd-hdr"><tr>
-        <td style="width:40%;text-align:center;">${showSo ? `<div style="font-size:12pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}</td>
-        <td style="width:60%;text-align:center;">${showNgay ? `<div style="font-style:italic;font-size:12.5pt;">${dateLine}</div>` : ''}</td>
+        <td style="width:41%;text-align:center;">${showSo ? `<div style="font-size:13pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}${cvTrichYeuUnderSo}</td>
+        <td style="width:59%;text-align:center;">${showNgay ? `<div style="font-style:italic;font-size:13pt;">${dateLine}</div>` : ''}</td>
       </tr></table>`;
     }
 
-    // Gạch dưới Trích yếu dài 1/3 đến 1/2 dòng chữ (40%) căn giữa đúng chuẩn NĐ 30
-    const titleHtml = (showTieuDe || (showTrichYeu && doc.trich_yeu))
-      ? `<div style="text-align:center;margin:12px 0 10px;">
+    // Công văn (Mẫu 1.5 Phụ lục III NĐ 30): không in chữ "CÔNG VĂN" ở giữa; trích yếu đã đặt bên trái dưới Số
+    // Văn bản có tên loại: Tên loại 14pt IN HOA đậm, Trích yếu 14pt đậm, gạch ngang giữa 36–40%
+    const titleHtml = (!isCongVan && (showTieuDe || (showTrichYeu && doc.trich_yeu)))
+      ? `<div style="text-align:center;margin:12pt 0 10pt;">
           ${showTieuDe ? `<div style="font-weight:bold;font-size:14pt;text-transform:uppercase;">${esc(doc.tieu_de || 'VĂN BẢN')}</div>` : ''}
-          ${(showTrichYeu && doc.trich_yeu) ? `<div style="font-weight:bold;font-size:13pt;margin-top:3px;">${esc(doc.trich_yeu)}</div><table align="center" style="width:36%;border-collapse:collapse;margin:4px auto 0;"><tr><td style="border-bottom:1px solid #000;height:1px;font-size:1px;line-height:1px;padding:0;">&nbsp;</td></tr></table>` : ''}
+          ${(showTrichYeu && doc.trich_yeu) ? `<div style="font-weight:bold;font-size:14pt;margin-top:3pt;">${esc(doc.trich_yeu)}</div><table align="center" style="width:38%;border-collapse:collapse;margin:5pt auto 0;"><tr><td style="border-bottom:1px solid #000;height:1px;font-size:1px;line-height:1px;padding:0;">&nbsp;</td></tr></table>` : ''}
         </div>`
       : '';
 
@@ -30221,9 +30268,10 @@ try {
     const rightMost = signers.length ? signers[signers.length - 1] : null;
     const renderOneSig = (it) => {
       const showSlotDate = ((doc.the_thuc === 'don_gian' && showNgay) || sigCfg.showDate) && it === rightMost;
-      return `${showSlotDate ? `<div style="font-style:italic;font-size:12.5pt;margin-bottom:4px;">${dateLine}</div>` : ''}
-        <div style="font-weight:bold;font-size:12.5pt;text-transform:uppercase;line-height:1.3;">${esc(it.title || '')}</div>
-        ${it.sub ? `<div style="font-style:italic;font-size:11pt;margin-top:2px;">${esc(it.sub)}</div>` : ''}
+      const titleHtmlLines = String(it.title || '').replace(/\r\n?/g, '\n').split('\n').map((l) => esc(l.trim())).filter(Boolean).join('<br>');
+      return `${showSlotDate ? `<div style="font-style:italic;font-size:13pt;margin-bottom:4pt;">${dateLine}</div>` : ''}
+        <div style="font-weight:bold;font-size:13pt;text-transform:uppercase;line-height:1.3;">${titleHtmlLines}</div>
+        ${it.sub ? `<div style="font-style:italic;font-size:12pt;margin-top:2pt;">${esc(it.sub)}</div>` : ''}
         <div style="height:${gapPx}px;"></div>
         ${it.name ? `<div style="font-weight:bold;font-size:13pt;">${esc(it.name)}</div>` : ''}`;
     };
@@ -30274,17 +30322,39 @@ try {
     const inner = buildDocInnerHtml(doc);
     const title = esc(doc.tieu_de || 'VanBan');
     const css = `
-      @page { size: A4 portrait; margin: 20mm 15mm 20mm 30mm; }
+      @page {
+        size: A4 portrait;
+        margin: 20mm 15mm 20mm 30mm;
+        @top-center { content: counter(page); font-family: 'Times New Roman', Times, serif; font-size: 13pt; color: #000; }
+      }
+      @page :first {
+        @top-center { content: none; }
+      }
       body { font-family: 'Times New Roman', Times, serif; font-size: 13.5pt; line-height: 1.45; color: #000; margin: 0; padding: 0; }
-      p { margin: 4pt 0; text-align: justify; }
+      p { margin: 6pt 0; text-align: justify; }
       table.vb-nd-hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
       table.vb-nd-hdr td { vertical-align: top; text-align: center; padding: 0 4pt; }
       table.vb-tbl-md { width: 100%; border-collapse: collapse; margin: 8pt 0; font-size: 12.5pt; }
       table.vb-tbl-md th, table.vb-tbl-md td { border: 1px solid #000; padding: 4pt 6pt; text-align: left; }
-      table.vb-tbl-md th { font-weight: bold; text-align: center; background: #f8fafc; }
+      table.vb-tbl-md th { font-weight: bold; text-align: center; background: #ffffff; }
     `;
     if (isWord) {
-      return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><title>${title}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>${css} @page WordSection1 { size: 210mm 297mm; margin: 20mm 15mm 20mm 30mm; } div.WordSection1 { page: WordSection1; }</style></head><body><div class="WordSection1">${inner}</div></body></html>`;
+      const wordHdrCss = `
+        @page WordSection1 {
+          size: 210mm 297mm;
+          margin: 20mm 15mm 20mm 30mm;
+          mso-header-margin: 10mm;
+          mso-footer-margin: 10mm;
+          mso-title-page: yes;
+          mso-header: h1;
+          mso-first-header: fh1;
+        }
+        div.WordSection1 { page: WordSection1; }
+        div.mso-hdr-wrap { mso-element: header; display: none; }
+      `;
+      const wordHdrEl = `<div style="mso-element:header" id="fh1"><p style="margin:0;text-align:center;">&nbsp;</p></div>`
+        + `<div style="mso-element:header" id="h1"><p style="margin:0;text-align:center;font-family:'Times New Roman',serif;font-size:13pt;"><!--[if supportFields]><span style="mso-element:field-begin"></span> PAGE <span style="mso-element:field-separator"></span><![endif]-->2<!--[if supportFields]><span style="mso-element:field-end"></span><![endif]--></p></div>`;
+      return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><title>${title}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]--><style>${css} ${wordHdrCss}</style></head><body><div class="WordSection1">${inner}</div><div class="mso-hdr-wrap">${wordHdrEl}</div></body></html>`;
     }
     return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${title}</title><style>${css}</style></head><body>${inner}</body></html>`;
   }
@@ -30482,7 +30552,7 @@ try {
     $('vbTplId').value = (!isDuplicate && t.id) ? t.id : '';
     $('vbTplTen').value = isDuplicate ? ((t.ten || 'Mẫu văn bản') + ' (Bản sao)') : (t.ten || '');
     $('vbTplNhom').value = t.nhom || 'Tờ trình';
-    $('vbTplTheThuc').value = t.the_thuc === 'don_gian' ? 'don_gian' : 'nd30';
+    $('vbTplTheThuc').value = normTheThuc(t.the_thuc);
     $('vbTplThuTu').value = String(t.thu_tu || 100);
     $('vbTplSoMau').value = t.so_mau || '';
     $('vbTplTieuDe').value = t.tieu_de || '';
@@ -30696,7 +30766,7 @@ try {
     $('vbDocId').value = asCopy ? '' : d.id;
     $('vbEditModeTag').textContent = asCopy ? ('Nhân bản từ: ' + d.tieu_de) : ('Đang sửa văn bản đã lưu' + (d.so_vb ? ' · ' + d.so_vb : ''));
     $('vbDocNhom').value = d.nhom || 'Khác';
-    $('vbDocTheThuc').value = d.the_thuc === 'don_gian' ? 'don_gian' : 'nd30';
+    $('vbDocTheThuc').value = normTheThuc(d.the_thuc);
     if ($('vbDocSourceFmt')) $('vbDocSourceFmt').value = (d.source_format === 'excel' || d.source_format === 'doc') ? d.source_format : 'word';
     $('vbDocSo').value = asCopy ? '' : d.so_vb;
     $('vbDocNgay').value = asCopy ? todayStr() : (d.ngay_vb || todayStr());
@@ -30881,7 +30951,7 @@ try {
     if (!canEditVb) return say('Tài khoản chỉ xem không được lưu văn bản.', true);
     const d = collectComposeDoc();
     if (!d.tieu_de) return say('⚠️ Vui lòng nhập Tiêu đề văn bản trước khi lưu.', true);
-    if ($('vbDocAutoNd30')?.checked) { d.tieu_de = d.tieu_de.toLocaleUpperCase('vi-VN'); d.chuc_danh_ky = String(d.chuc_danh_ky || '').toLocaleUpperCase('vi-VN'); d.noi_dung = normalizeTextNd30(d.noi_dung); d.noi_nhan = normalizeTextNd30(d.noi_nhan); }
+    if ($('vbDocAutoNd30')?.checked) { d.tieu_de = d.tieu_de.toLocaleUpperCase('vi-VN'); d.chuc_danh_ky = String(d.chuc_danh_ky || '').toLocaleUpperCase('vi-VN'); d.kinh_gui = normalizeKinhGuiNd30(d.kinh_gui); d.noi_dung = normalizeTextNd30(d.noi_dung, true); d.noi_nhan = normalizeNoiNhanNd30(d.noi_nhan); }
     const old = this.textContent; this.disabled = true; this.textContent = '⏳ Đang lưu...';
     try {
       const r = await apiFetch('POST', 'vb_soan_save', { user: loggedUser, token: loggedToken, data: JSON.stringify(d) });
@@ -31494,7 +31564,23 @@ try {
   });
   $('vbTplNoiDung')?.addEventListener('input', updateTplSectionsPreview);
 
-  function normalizeTextNd30(raw) {
+  function normalizeKinhGuiNd30(raw) {
+    const lines = String(raw || '').replace(/\r\n?/g, '\n').split('\n').map((s) => s.trim().replace(/^[-•*]\s*/, '')).filter(Boolean);
+    if (!lines.length) return '';
+    return lines.map((l, idx) => {
+      const base = l.replace(/[;.,]+$/, '').trim();
+      return idx === lines.length - 1 ? (base + '.') : (base + ';');
+    }).join('\n');
+  }
+  function normalizeNoiNhanNd30(raw) {
+    const lines = String(raw || '').replace(/\r\n?/g, '\n').split('\n').map((s) => s.trim()).filter(Boolean);
+    if (!lines.length) return '';
+    return lines.map((l, idx) => {
+      const cleanL = l.replace(/^[-•*]\s*/, '').replace(/[;.,]+$/, '').trim();
+      return '- ' + cleanL + (idx === lines.length - 1 ? '.' : ';');
+    }).join('\n');
+  }
+  function normalizeTextNd30(raw, ensureEnding) {
     let lines = String(raw || '').replace(/\r\n?/g, '\n').split('\n');
     lines = lines.map((line) => {
       const tr = line.trim();
@@ -31510,16 +31596,204 @@ try {
     });
     const out = [];
     lines.forEach((l) => { if (l === '' && out.length && out[out.length - 1] === '') return; out.push(l); });
+    // Tự bổ sung dấu kết thúc "./." ở đoạn cuối văn bản theo NĐ 30 (nếu không kết thúc bằng bảng Markdown)
+    if (ensureEnding !== false && out.length) {
+      let li = out.length - 1;
+      while (li >= 0 && !out[li].trim()) li--;
+      if (li >= 0) {
+        const last = out[li].trim();
+        if (!last.startsWith('|') && !last.endsWith('./.') && !/^(?:[IVXLC]+\.|Điều\s+\d+|Mục\s+\d+)/.test(last)) {
+          out[li] = last.replace(/\.+$/, '') + './.';
+        }
+      }
+    }
     return out.join('\n').trim();
+  }
+  function applyNd30FormatToComposeForm() {
+    if ($('vbDocTieuDe')) $('vbDocTieuDe').value = String($('vbDocTieuDe').value || '').trim().toLocaleUpperCase('vi-VN');
+    if ($('vbDocChucDanhKy')) $('vbDocChucDanhKy').value = String($('vbDocChucDanhKy').value || '').trim().toLocaleUpperCase('vi-VN');
+    if ($('vbDocKinhGui')) $('vbDocKinhGui').value = normalizeKinhGuiNd30($('vbDocKinhGui').value);
+    if ($('vbDocNoiDung')) $('vbDocNoiDung').value = normalizeTextNd30($('vbDocNoiDung').value, true);
+    if ($('vbDocNoiNhan')) $('vbDocNoiNhan').value = normalizeNoiNhanNd30($('vbDocNoiNhan').value);
+    renderPreviewA4();
   }
   function applyNd30FormatToTplForm() {
     if ($('vbTplTieuDe')) $('vbTplTieuDe').value = String($('vbTplTieuDe').value || '').trim().toLocaleUpperCase('vi-VN');
     if ($('vbTplChucDanhKy')) $('vbTplChucDanhKy').value = String($('vbTplChucDanhKy').value || '').trim().toLocaleUpperCase('vi-VN');
-    if ($('vbTplNoiDung')) $('vbTplNoiDung').value = normalizeTextNd30($('vbTplNoiDung').value);
-    if ($('vbTplNoiNhan')) $('vbTplNoiNhan').value = normalizeTextNd30($('vbTplNoiNhan').value);
+    if ($('vbTplKinhGui')) $('vbTplKinhGui').value = normalizeKinhGuiNd30($('vbTplKinhGui').value);
+    if ($('vbTplNoiDung')) $('vbTplNoiDung').value = normalizeTextNd30($('vbTplNoiDung').value, true);
+    if ($('vbTplNoiNhan')) $('vbTplNoiNhan').value = normalizeNoiNhanNd30($('vbTplNoiNhan').value);
     updateTplSectionsPreview();
   }
   $('vbBtnTplNormalizeNd30')?.addEventListener('click', () => { applyNd30FormatToTplForm(); say('⚖️ Đã chuẩn hóa theo Nghị định 30/2020/NĐ-CP.', false); });
+  $('vbBtnDocNormalizeNd30')?.addEventListener('click', () => {
+    applyNd30FormatToComposeForm();
+    say('⚖️ Đã chuẩn hóa nhanh thể thức & dấu câu theo Nghị định 30/2020/NĐ-CP!', false);
+  });
+
+  // ---- v96.3: AI BIÊN TẬP & CHUẨN HÓA TRỰC TIẾP VĂN BẢN TRONG KHUNG SOẠN THẢO ----
+  let vbAiPendingEdit = null;
+  let vbAiUndoSnap = null;
+
+  function captureComposeSnapForAi() {
+    return {
+      the_thuc: $('vbDocTheThuc')?.value || 'nd30',
+      so_vb: $('vbDocSo')?.value || '',
+      tieu_de: $('vbDocTieuDe')?.value || '',
+      trich_yeu: $('vbDocTrichYeu')?.value || '',
+      kinh_gui: $('vbDocKinhGui')?.value || '',
+      noi_dung: $('vbDocNoiDung')?.value || '',
+      noi_nhan: $('vbDocNoiNhan')?.value || '',
+      chuc_danh_ky: $('vbDocChucDanhKy')?.value || '',
+      sig_cfg: cloneCurrentVbSigCfg(),
+    };
+  }
+
+  function restoreComposeSnapFromAi(snap) {
+    if (!snap) return;
+    if ($('vbDocTheThuc')) $('vbDocTheThuc').value = normTheThuc(snap.the_thuc);
+    if ($('vbDocSo')) $('vbDocSo').value = snap.so_vb || '';
+    if ($('vbDocTieuDe')) $('vbDocTieuDe').value = snap.tieu_de || '';
+    if ($('vbDocTrichYeu')) $('vbDocTrichYeu').value = snap.trich_yeu || '';
+    if ($('vbDocKinhGui')) $('vbDocKinhGui').value = snap.kinh_gui || '';
+    if ($('vbDocNoiDung')) $('vbDocNoiDung').value = snap.noi_dung || '';
+    if ($('vbDocNoiNhan')) $('vbDocNoiNhan').value = snap.noi_nhan || '';
+    if ($('vbDocChucDanhKy')) $('vbDocChucDanhKy').value = snap.chuc_danh_ky || '';
+    if (snap.sig_cfg && window.ND30Sig && typeof window.ND30Sig.setState === 'function') {
+      window.ND30Sig.setState('vanban', snap.sig_cfg, true);
+    }
+    renderPreviewA4();
+  }
+
+  async function runVbAiEdit(task, customInstr) {
+    if (!canEditVb) return say('👁️ Tài khoản chỉ xem không được biên tập văn bản.', true);
+    const curDoc = collectComposeDoc();
+    const instr = String(customInstr || $('vbAiPromptInput')?.value || '').trim();
+    if ((task === 'draft' || task === 'custom') && !instr && !curDoc.noi_dung && !curDoc.tieu_de) {
+      if ($('vbAiStatus')) $('vbAiStatus').textContent = '⚠️ Hãy nhập yêu cầu cụ thể vào ô phía trên trước khi nhờ AI soạn/sửa.';
+      $('vbAiPromptInput')?.focus();
+      return;
+    }
+    const stEl = $('vbAiStatus');
+    const prevBox = $('vbAiPreviewBox');
+    const btnRun = $('vbBtnAiRun');
+    const quickBtns = [...document.querySelectorAll('#vbAiEditorCard button[data-vb-ai]')];
+    if (btnRun) btnRun.disabled = true;
+    quickBtns.forEach((b) => { b.disabled = true; });
+    if (prevBox) prevBox.style.display = 'none';
+    if (stEl) stEl.textContent = '⏳ Trợ lý AI đang đọc & biên tập văn bản theo Nghị định 30/2020/NĐ-CP...';
+
+    try {
+      const r = await apiFetch('POST', 'ai_vb_edit', {
+        user: loggedUser || '',
+        token: loggedToken || '',
+        task: task || 'nd30',
+        instruction: instr,
+        doc: JSON.stringify(curDoc),
+      });
+      if (!r || !r.success || !r.edited) {
+        if (stEl) stEl.textContent = '⚠️ ' + ((r && r.message) || 'AI chưa phản hồi hợp lệ.');
+        return;
+      }
+      vbAiPendingEdit = r.edited;
+      if ($('vbAiPrevSummary')) $('vbAiPrevSummary').textContent = `✨ ${r.summary || 'AI đã đề xuất chỉnh sửa'} (${r.model || r.provider || 'AI'})`;
+      if ($('vbAiPrevChanges')) {
+        const ch = Array.isArray(r.changes) ? r.changes : [];
+        $('vbAiPrevChanges').innerHTML = ch.length
+          ? ch.map((x) => `<li>${esc(x)}</li>`).join('')
+          : '<li>Đã rà soát và chuẩn hóa nội dung theo Nghị định 30/2020/NĐ-CP.</li>';
+      }
+      if ($('vbAiPrevText')) {
+        const ed = r.edited;
+        const lines = [];
+        if (ed.tieu_de) lines.push('TIÊU ĐỀ: ' + ed.tieu_de);
+        if (ed.trich_yeu) lines.push('TRÍCH YẾU: ' + ed.trich_yeu);
+        if (ed.the_thuc) lines.push('THỂ THỨC: ' + (ed.the_thuc === 'cong_van' ? 'Công văn hành chính (Mẫu 1.5)' : (ed.the_thuc === 'don_gian' ? 'Đơn / Giấy cá nhân' : 'Chuẩn NĐ 30 đầy đủ')));
+        if (ed.kinh_gui) lines.push('KÍNH GỬI:\n' + ed.kinh_gui);
+        if (ed.noi_dung) lines.push('\nNỘI DUNG:\n' + ed.noi_dung);
+        if (ed.noi_nhan) lines.push('\nNƠI NHẬN:\n' + ed.noi_nhan);
+        if (ed.chuc_danh_ky) lines.push('\nCHỨC DANH KÝ: ' + ed.chuc_danh_ky);
+        $('vbAiPrevText').textContent = lines.join('\n');
+      }
+      if (prevBox) prevBox.style.display = '';
+      if (stEl) stEl.textContent = '✅ AI đã soạn xong — hãy kiểm tra rồi bấm "✅ Áp dụng vào văn bản".';
+    } catch (e) {
+      if (stEl) stEl.textContent = '❌ Lỗi kết nối AI: ' + (e && e.message ? e.message : e);
+    } finally {
+      if (btnRun) btnRun.disabled = false;
+      quickBtns.forEach((b) => { b.disabled = false; });
+    }
+  }
+
+  document.querySelectorAll('#vbAiEditorCard button[data-vb-ai]').forEach((btn) => {
+    btn.addEventListener('click', () => runVbAiEdit(btn.dataset.vbAi || 'nd30'));
+  });
+  $('vbBtnAiRun')?.addEventListener('click', () => {
+    const instr = ($('vbAiPromptInput')?.value || '').trim();
+    const curDoc = collectComposeDoc();
+    const task = (!curDoc.noi_dung && instr) ? 'draft' : (instr ? 'custom' : 'nd30');
+    runVbAiEdit(task, instr);
+  });
+  $('vbAiPromptInput')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); $('vbBtnAiRun')?.click(); }
+  });
+  $('vbBtnAiApply')?.addEventListener('click', () => {
+    if (!vbAiPendingEdit) return;
+    vbAiUndoSnap = captureComposeSnapForAi();
+    const ed = vbAiPendingEdit;
+    if ($('vbDocTheThuc') && ed.the_thuc) $('vbDocTheThuc').value = normTheThuc(ed.the_thuc);
+    if ($('vbDocSo') && ed.so_vb) $('vbDocSo').value = ed.so_vb;
+    if ($('vbDocTieuDe') && ed.tieu_de) $('vbDocTieuDe').value = ed.tieu_de;
+    if ($('vbDocTrichYeu') && ed.trich_yeu !== undefined) $('vbDocTrichYeu').value = ed.trich_yeu;
+    if ($('vbDocKinhGui') && ed.kinh_gui !== undefined) $('vbDocKinhGui').value = normalizeKinhGuiNd30(ed.kinh_gui);
+    if ($('vbDocNoiDung') && ed.noi_dung !== undefined) $('vbDocNoiDung').value = normalizeTextNd30(ed.noi_dung, true);
+    if ($('vbDocNoiNhan') && ed.noi_nhan !== undefined) $('vbDocNoiNhan').value = normalizeNoiNhanNd30(ed.noi_nhan);
+    if (ed.chuc_danh_ky) {
+      if ($('vbDocChucDanhKy')) $('vbDocChucDanhKy').value = ed.chuc_danh_ky;
+      const scfg = cloneCurrentVbSigCfg();
+      if (scfg && Array.isArray(scfg.slots) && scfg.slots.length && window.ND30Sig && typeof window.ND30Sig.setState === 'function') {
+        const activeSlots = scfg.slots.filter((s) => s.on);
+        const lastSlot = activeSlots.length ? activeSlots[activeSlots.length - 1] : scfg.slots[scfg.slots.length - 1];
+        if (lastSlot) lastSlot.title = ed.chuc_danh_ky;
+        window.ND30Sig.setState('vanban', scfg, true);
+      }
+    }
+    vbAiPendingEdit = null;
+    if ($('vbAiPreviewBox')) $('vbAiPreviewBox').style.display = 'none';
+    if ($('vbAiUndoBtn')) $('vbAiUndoBtn').style.display = '';
+    if ($('vbAiStatus')) $('vbAiStatus').textContent = '✅ Đã áp dụng bản AI biên tập vào văn bản! Kiểm tra tờ A4 bên phải rồi bấm "💾 Lưu văn bản D1".';
+    renderPreviewA4();
+    say('✅ Đã áp dụng chỉnh sửa của AI vào văn bản (có thể bấm Hoàn tác nếu muốn).', false);
+  });
+  $('vbBtnAiDiscard')?.addEventListener('click', () => {
+    vbAiPendingEdit = null;
+    if ($('vbAiPreviewBox')) $('vbAiPreviewBox').style.display = 'none';
+    if ($('vbAiStatus')) $('vbAiStatus').textContent = 'Đã bỏ qua đề xuất của AI.';
+  });
+  $('vbAiUndoBtn')?.addEventListener('click', () => {
+    if (!vbAiUndoSnap) return;
+    restoreComposeSnapFromAi(vbAiUndoSnap);
+    vbAiUndoSnap = null;
+    $('vbAiUndoBtn').style.display = 'none';
+    if ($('vbAiStatus')) $('vbAiStatus').textContent = '↩️ Đã hoàn tác về nguyên bản trước khi AI sửa.';
+    say('↩️ Đã hoàn tác văn bản về trạng thái trước khi AI áp dụng.', false);
+  });
+  $('vbvBtnAiEdit')?.addEventListener('click', () => {
+    if (!viewerState.doc) return;
+    const recOrSynth = viewerState.rec || { id: viewerState.doc.id, nhom: viewerState.doc.nhom, so_vb: viewerState.doc.so_vb, ngay_vb: viewerState.doc.ngay_vb, tieu_de: viewerState.doc.tieu_de, trich_yeu: viewerState.doc.trich_yeu, data: viewerState.doc };
+    if (isViewerExcel()) {
+      recOrSynth.data = Object.assign({}, recOrSynth.data || {}, { noi_dung: sheetsToMarkdownSummary(viewerState.file.sheets) });
+    }
+    viewerState.xlDirty = false;
+    closeVbViewer();
+    openSavedDocInCompose(recOrSynth, false);
+    const card = $('vbAiEditorCard');
+    if (card) {
+      card.style.display = '';
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      $('vbAiPromptInput')?.focus();
+    }
+  });
   $('vbBtnSeedPresets')?.addEventListener('click', async function () {
     if (!canEditVb) return say('👁️ Tài khoản chỉ xem không được thêm mẫu.', true);
     const old = this.textContent; this.disabled = true; this.textContent = '⏳ Đang nạp...';
@@ -32050,7 +32324,7 @@ try {
         const docPayload = {
           id: '', mau_id: '', ten_mau: '',
           nhom: chosenGroup || parsed.nhom || (b.sourceFmt === 'excel' ? 'Đề nghị / Dự trù' : 'Khác'),
-          the_thuc: parsed.the_thuc === 'don_gian' ? 'don_gian' : 'nd30',
+          the_thuc: normTheThuc(parsed.the_thuc),
           so_vb: parsed.so_mau || '',
           ngay_vb: chosenDate,
           tieu_de: tieuDe,
@@ -32447,7 +32721,7 @@ try {
     if (isNd30) {
       const effBody = isViewerExcel() ? sheetsToMarkdownSummary(viewerState.file.sheets) : (viewerState.doc.noi_dung || '');
       const ndDoc = Object.assign({}, viewerState.doc, {
-        the_thuc: viewerState.doc.the_thuc === 'don_gian' ? 'don_gian' : 'nd30',
+        the_thuc: normTheThuc(viewerState.doc.the_thuc),
         tieu_de: String(viewerState.doc.tieu_de || '').toLocaleUpperCase('vi-VN'),
         chuc_danh_ky: String(viewerState.doc.chuc_danh_ky || 'PHỤ TRÁCH KHOA').toLocaleUpperCase('vi-VN'),
         noi_dung: normalizeTextNd30(effBody),
@@ -32988,7 +33262,7 @@ try {
     if (!canEditVb || !viewerState.doc) return;
     const effBody = isViewerExcel() ? sheetsToMarkdownSummary(viewerState.file.sheets) : (viewerState.doc.noi_dung || '');
     const ndDoc = Object.assign({}, viewerState.doc, {
-      the_thuc: viewerState.doc.the_thuc === 'don_gian' ? 'don_gian' : 'nd30',
+      the_thuc: normTheThuc(viewerState.doc.the_thuc),
       tieu_de: String(viewerState.doc.tieu_de || '').toLocaleUpperCase('vi-VN'),
       chuc_danh_ky: String(viewerState.doc.chuc_danh_ky || 'PHỤ TRÁCH KHOA').toLocaleUpperCase('vi-VN'),
       noi_dung: normalizeTextNd30(effBody),
@@ -33980,6 +34254,9 @@ html.night-mode #adminPanelModal .adm-find-item:hover { background: #1e293b !imp
 html.night-mode .zsc-preset-btn { background: #1e293b !important; border-color: #38bdf8 !important; color: #7dd3fc !important; }
 html.night-mode #vbDriveStatusStrip { color: #5eead4 !important; }
 html.night-mode #vbBtnOffloadDrive { background: #0c4a6e !important; border-color: #38bdf8 !important; color: #e0f2fe !important; }
+html.night-mode #vbAiEditorCard { background: #1e1b4b !important; border-color: #6366f1 !important; }
+html.night-mode #vbAiPreviewBox { background: #0f172a !important; color: #e2e8f0 !important; border-color: #818cf8 !important; }
+html.night-mode #vbAiPrevText { background: #1e293b !important; color: #f1f5f9 !important; border-color: #475569 !important; }
 html.night-mode #admZaloBox,
 html.night-mode #myZaloBox { background: #162033 !important; border-color: #38bdf8 !important; color: #e2e8f0 !important; }
 html.night-mode #admZaloBox > div > div,
