@@ -2280,6 +2280,8 @@
     <div class="print-modal xl-modal">
         <div class="xl-head">
             <h3>🗓️ Xếp lịch trực</h3>
+            <button type="button" id="xlMobDpPill" class="xl-mob-dp-pill" style="display:none;" title="Đang ở Lịch dự phòng — bấm mở tùy chọn">🛡️ DP</button>
+            <button type="button" id="xlMobToolsToggle" class="xl-mob-toggle" aria-expanded="false" title="Mở rộng / thu gọn công cụ, lịch dự phòng, cân bằng tua, lọc tên">⚙️ Công cụ<span id="xlMobAlertBadge" class="xl-mob-alert-bdg" style="display:none;"></span></button>
             <div class="xl-head-acts">
                 <button id="xlDnOpenBtn" class="btn xl-dn-open" type="button" title="Lịch dài ngày từ ngày → đến ngày: Tăng cường, Hậu sản, Nghỉ phép, Đi học…">📋 Dài ngày<span id="xlDnBadge" class="xl-dn-badge" style="display:none;">0</span></button>
                 <button id="xlSwapOpenBtn" class="btn xl-swap-btn" type="button" style="padding:5px 10px; font-size:.76rem;" title="Đề xuất đổi trực hoặc duyệt đơn đổi trực">🔄 Đổi trực<span id="xlSwapBadge" class="xl-swap-bdg" style="display:none;">0</span></button>
@@ -2707,7 +2709,8 @@
 #xepLichModal button, #xepLichModal select, #xepLichModal td.c { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .xl-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px; flex-shrink:0; }
 .xl-head h3 { margin:0; font-size:1.05rem; color:var(--primary); white-space:nowrap; }
-.xl-head-acts { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.xl-head-acts { display:flex; align-items:center; gap:6px; flex-shrink:0; margin-left:auto; }
+.xl-mob-toggle, .xl-mob-dp-pill { display:none; }
 .xl-dn-open { background:#0891b2; color:#fff; font-size:0.76rem; font-weight:800; padding:6px 10px; display:inline-flex; align-items:center; gap:4px; }
 .xl-dn-badge { background:#fff; color:#0e7490; font-size:0.68rem; font-weight:900; padding:0 5px; border-radius:999px; line-height:1.4; }
 .xl-login-btn { background:#7c3aed; color:#fff; font-size:0.78rem; padding:6px 12px; flex-shrink:0; }
@@ -3005,67 +3008,136 @@
 .xl-ca-btn:disabled { opacity:.45; cursor:default; }
 .xl-ck-badge { font-size:0.72rem; font-weight:800; color:#64748b; background:#e2e8f0; padding:4px 8px; border-radius:6px; }
 
-/* Responsive tối ưu cho điện thoại (<= 720px) */
+/* Responsive tối ưu cho điện thoại (<= 720px) — Ưu tiên tối đa không gian bảng xếp lịch tổng quan */
 @media (max-width: 720px) {
   #xepLichModal { padding:0 !important; align-items:stretch; }
-  #xepLichModal .xl-modal { width:100vw; max-width:100vw; height:100vh; height:100dvh; max-height:100dvh; border-radius:0; padding:8px 6px calc(8px + env(safe-area-inset-bottom)); overflow-x:hidden; }
-  .xl-head { margin-bottom:6px; gap:4px; }
-  .xl-head h3 { font-size:0.92rem; }
-  .xl-dn-open { padding:5px 8px; font-size:0.72rem; }
-  .xl-login-btn { padding:5px 8px; font-size:0.72rem; }
+  #xepLichModal .xl-modal {
+    width:100vw !important; max-width:100vw !important;
+    height:100dvh !important; max-height:100dvh !important;
+    border-radius:0;
+    padding:max(5px, env(safe-area-inset-top)) 4px calc(5px + env(safe-area-inset-bottom)) !important;
+    overflow-y:auto !important; overflow-x:hidden !important;
+    -webkit-overflow-scrolling:touch;
+  }
+  .xl-head { flex-wrap:wrap; align-items:center; margin-bottom:4px; gap:4px; position:sticky; top:0; z-index:20; background:inherit; padding-bottom:2px; }
+  .xl-head h3 { font-size:0.88rem; order:1; }
+  .xl-mob-dp-pill {
+    display:inline-flex; align-items:center; gap:2px; order:2;
+    padding:3px 7px; border-radius:999px; border:1px solid #f59e0b;
+    background:#fef3c7; color:#92400e; font-size:0.68rem; font-weight:800; cursor:pointer; white-space:nowrap;
+  }
+  .xl-mob-toggle {
+    display:inline-flex; align-items:center; gap:4px; order:3;
+    padding:4px 8px; border-radius:999px; border:1.5px solid #93c5fd;
+    background:#eff6ff; color:#1d4ed8; font-size:0.71rem; font-weight:800; cursor:pointer; white-space:nowrap;
+  }
+  .xl-mob-toggle.open { background:#1d4ed8; color:#fff; border-color:#1d4ed8; }
+  .xl-mob-alert-bdg {
+    display:inline-flex; align-items:center; justify-content:center;
+    padding:0 5px; min-width:16px; height:16px; border-radius:999px;
+    background:#ef4444; color:#fff; font-size:0.63rem; font-weight:900; line-height:1;
+  }
+  .xl-mob-toggle.open .xl-mob-alert-bdg { background:#fde047; color:#78350f; }
+  .xl-head > .kcc-modal-x { order:4; margin-left:auto !important; width:30px !important; height:30px !important; font-size:.9rem !important; }
+  .xl-head-acts {
+    order:5; flex:1 0 100%; margin-left:0; flex-wrap:wrap; gap:4px; padding-top:2px;
+  }
+  .xl-dn-open { padding:4px 8px; font-size:0.71rem; }
+  .xl-login-btn { padding:4px 8px; font-size:0.71rem; }
   .xl-dn-grid { grid-template-columns:1fr; }
   .xl-dn-modal { width:100vw; max-width:100vw; max-height:96dvh; }
-  .xl-toolbar { flex-direction:column; align-items:stretch; gap:5px; margin-bottom:5px; width:100%; }
-  .xl-bar-top { justify-content:space-between; flex-wrap:wrap; gap:5px; width:100%; }
-  .xl-bar-top #xlNhom { flex:1 1 130px; min-width:0; padding:5px 6px; font-size:14px !important; order:1; }
-  .xl-so-wrap { flex-shrink:0; font-size:0.76rem; gap:4px; order:2; }
-  .xl-so-full { display:inline; }
-  .xl-so-wrap select { padding:4px 6px; font-size:14px !important; }
-  .xl-view-tabs { flex:1 0 100%; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); order:3; }
-  .xl-vt { padding:6px 4px; font-size:0.74rem; text-align:center; }
-  .xl-bar-nav { display:grid; grid-template-columns:38px minmax(0, 1fr) 38px; align-items:center; gap:5px; width:100%; }
-  .xl-nav-btn { padding:0; width:38px; min-width:38px; height:36px; min-height:36px; font-size:0.95rem; }
-  .xl-nav-mid { min-width:0; width:100%; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:3px 6px; overflow:hidden; }
-  .xl-week-txt { min-width:0; max-width:100%; font-size:0.78rem; overflow:hidden; text-overflow:ellipsis; }
-  .xl-month-in { width:auto; max-width:100%; min-width:0; padding:3px 6px; font-size:13px !important; text-align:center; }
+
+  /* Thanh lọc Nhóm + Chế độ xem + Điều hướng tuần siêu gọn 2 dòng (~64px tổng) */
+  .xl-toolbar { flex-direction:column; align-items:stretch; gap:4px; margin-bottom:4px; width:100%; }
+  .xl-bar-top { justify-content:space-between; flex-wrap:nowrap; align-items:center; gap:4px; width:100%; }
+  .xl-bar-top #xlNhom { flex:0 1 124px; min-width:96px; padding:4px 5px; font-size:13px !important; height:32px; order:1; }
+  .xl-view-tabs { flex:1 1 auto; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); order:2; }
+  .xl-vt { padding:5px 2px; font-size:0.7rem; text-align:center; white-space:nowrap; }
+  .xl-so-wrap { flex-shrink:0; font-size:0.72rem; gap:3px; order:3; }
+  .xl-so-full { display:none; }
+  .xl-so-wrap select { padding:3px 5px; font-size:13px !important; height:30px; }
+  .xl-bar-nav { display:grid; grid-template-columns:32px minmax(0, 1fr) 32px; align-items:center; gap:4px; width:100%; }
+  .xl-nav-btn { padding:0; width:32px; min-width:32px; height:30px; min-height:30px; font-size:0.86rem; }
+  .xl-nav-mid { min-width:0; width:100%; display:flex; flex-wrap:nowrap; align-items:center; justify-content:center; gap:4px; overflow:hidden; }
+  .xl-week-txt { min-width:0; flex:0 1 auto; font-size:0.72rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .xl-month-in { width:auto; max-width:128px; min-width:0; padding:2px 4px; font-size:12px !important; height:28px; text-align:center; flex-shrink:0; }
+
   .xl-meta { margin-bottom:4px; }
-  .xl-info { font-size:0.72rem; line-height:1.35; }
-  .xl-lock { font-size:0.7rem; }
+  .xl-info { font-size:0.71rem; line-height:1.32; }
+  .xl-lock { font-size:0.69rem; }
   .xl-chot-box { padding:6px 7px; }
   .xl-chot-row { justify-content:flex-start; gap:5px 6px; }
   .xl-chot-row label { flex:1 1 auto; }
   .xl-chot-row .xl-ctrl { max-width:100%; min-width:0; }
-  .xl-brush { margin-bottom:5px; }
-  .xl-brush-row { justify-content:space-between; gap:4px; }
+
+  /* Thanh chọn ca 1 dòng siêu gọn */
+  .xl-brush { margin-bottom:4px; gap:3px; }
+  .xl-brush-row { justify-content:space-between; flex-wrap:nowrap; gap:3px; }
+  .xl-brush-ca { gap:3px; flex-wrap:nowrap; }
+  .xl-brush-act { gap:3px; flex-wrap:nowrap; }
   .xl-brush-lbl { display:none; }
-  .xl-act { padding:6px 9px; font-size:0.82rem; min-height:36px; min-width:36px; }
+  .xl-b { padding:4px 7px; font-size:0.72rem; min-height:32px; white-space:nowrap; }
+  .xl-act { padding:4px 7px; font-size:0.78rem; min-height:32px; min-width:32px; }
   .xl-act-txt { display:none; }
-  .xl-grid-wrap { border-radius:6px; }
 
-  /* Bảng Tuần vừa khít 7 cột T2-CN trên điện thoại, tổng hiện ngay dưới tên */
-  .xl-t { font-size:0.7rem; }
-  .xl-t .nm { min-width:96px; max-width:108px; width:102px; white-space:normal; word-break:break-word; line-height:1.15; padding:4px 4px; font-size:0.7rem; }
-  .xl-t.xl-week .xl-nm-tot { display:block; }
+  /* Chế độ thu gọn mặc định trên điện thoại: ẩn phần phụ vào nút "⚙️ Công cụ" để bảng xếp lịch chiếm ~72% màn hình */
+  #xepLichModal .xl-modal.xl-mob-compact .xl-head-acts,
+  #xepLichModal .xl-modal.xl-mob-compact #xlModeTabsWrap,
+  #xepLichModal .xl-modal.xl-mob-compact .xl-meta,
+  #xepLichModal .xl-modal.xl-mob-compact .xl-so-wrap,
+  #xepLichModal .xl-modal.xl-mob-compact #xlHelp,
+  #xepLichModal .xl-modal.xl-mob-compact #xlAutoPrevBtn,
+  #xepLichModal .xl-modal.xl-mob-compact #xlAutoMonthBtn,
+  #xepLichModal .xl-modal.xl-mob-compact #xlClear,
+  #xepLichModal .xl-modal.xl-mob-compact #xlBalanceBar,
+  #xepLichModal .xl-modal.xl-mob-compact #xlSearchBar,
+  #xepLichModal .xl-modal.xl-mob-compact #xlXferBox {
+    display:none !important;
+  }
+  /* Khi mở rộng: cho phép wrap thanh chọn ca & nút hành động thoải mái */
+  #xepLichModal .xl-modal:not(.xl-mob-compact) .xl-bar-top { flex-wrap:wrap; }
+  #xepLichModal .xl-modal:not(.xl-mob-compact) .xl-view-tabs { flex:1 0 100%; order:3; }
+  #xepLichModal .xl-modal:not(.xl-mob-compact) .xl-brush-row { flex-wrap:wrap; }
+
+  /* Bảng xếp lịch luôn rộng rãi dễ nhìn tổng quan (kể cả khi mở rộng công cụ) */
+  .xl-grid-wrap { flex:1 1 auto; min-height:56dvh; border-radius:6px; }
+
+  /* Bảng Tuần khớp gọn 7 cột T2-CN ngay trong khung điện thoại, không bị cắt hay đẩy */
+  .xl-t { font-size:0.68rem; }
+  .xl-t.xl-week { width:100%; table-layout:fixed; }
+  .xl-t.xl-week .nm { width:92px; min-width:84px; max-width:96px; white-space:normal; word-break:break-word; line-height:1.12; padding:3px 3px; font-size:0.67rem; }
+  .xl-t.xl-week .xl-nm-tot { display:block; font-size:0.55rem; line-height:1.1; }
   .xl-t.xl-week th.col-tot, .xl-t.xl-week td.tot, .xl-t.xl-week tfoot td.col-tot, .xl-t.xl-week th.col-wl, .xl-t.xl-week td.col-wl, .xl-t.xl-week tfoot td.col-wl { display:none; }
-  .xl-t.xl-week th.day-col { min-width:35px; font-size:0.72rem; padding:4px 1px; }
-  .xl-t.xl-week td.day-cell { min-width:35px; height:42px; font-size:0.88rem; }
+  .xl-t.xl-week th.day-col { min-width:0; font-size:0.66rem; padding:3px 1px; line-height:1.12; }
+  .xl-t.xl-week td.day-cell { min-width:0; height:36px; font-size:0.82rem; padding:1px; }
+  .xl-t.xl-week tfoot td { padding:3px 1px; font-size:0.66rem; }
   /* Bảng Tháng trên điện thoại */
-  .xl-t.xl-month th.day-col { min-width:31px; font-size:0.68rem; }
-  .xl-t.xl-month td.day-cell { min-width:31px; height:36px; font-size:0.78rem; }
-  .xl-t.xl-month .nm { min-width:100px; max-width:112px; }
+  .xl-t.xl-month .nm { min-width:94px; max-width:106px; white-space:normal; word-break:break-word; line-height:1.12; padding:3px 4px; font-size:0.68rem; }
+  .xl-t.xl-month th.day-col { min-width:30px; font-size:0.66rem; }
+  .xl-t.xl-month td.day-cell { min-width:30px; height:34px; font-size:0.76rem; }
 
-  /* Chân trang dễ bấm bằng ngón tay cái */
-  .xl-msg { font-size:0.74rem; margin-top:3px; }
-  .xl-actions { gap:6px; justify-content:space-between; padding-top:6px; margin-top:4px; }
+  /* Chân trang gọn 1 dòng dính dưới cùng */
+  .xl-msg { font-size:0.72rem; margin-top:2px; }
+  .xl-actions {
+    position:sticky; bottom:0; z-index:18; background:#fff;
+    gap:4px; justify-content:space-between; flex-wrap:nowrap !important;
+    padding:5px 0 1px; margin-top:4px;
+  }
   .xl-copy-txt { display:none; }
-  .xl-btn-copy { padding:9px 12px; }
-  .xl-btn-close { padding:9px 14px; }
-  .xl-btn-main { flex:1 1 auto; padding:10px 12px; font-size:0.86rem; text-align:center; }
-  .xl-b { padding:6px 8px; font-size:0.75rem; min-height:36px; }
+  .xl-btn-copy { padding:7px 9px; font-size:0.78rem; }
+  .xl-btn-close { padding:7px 10px; }
+  .xl-actions #xlZalo, .xl-actions #xlPrint { padding:7px 9px; font-size:0.74rem; white-space:nowrap; }
+  .xl-btn-main { flex:1 1 auto; padding:7px 10px; font-size:0.8rem; text-align:center; white-space:nowrap; }
   .xl-day-card { padding:7px 8px; gap:6px; }
   .xl-day-btns { gap:4px; }
   .xl-ca-btn { min-width:38px; height:38px; padding:0 5px; font-size:0.75rem; }
   #loginModal .print-modal-small, #keyModal .print-modal-small { max-height:92dvh; overflow-y:auto; }
+}
+@media (max-width: 395px) {
+  .xl-t.xl-week .nm { width:78px; min-width:74px; max-width:82px; font-size:0.62rem; }
+  .xl-t.xl-week th.day-col { font-size:0.6rem; }
+  .xl-t.xl-week td.day-cell { height:34px; font-size:0.76rem; }
+  .xl-b { padding:4px 5px; font-size:0.68rem; }
 }
 </style>
 
@@ -33875,6 +33947,9 @@ html.night-mode #accSharedEditBar { background: #1e293b !important; border-color
 html.night-mode .xl-bal-bar,
 html.night-mode .xl-draft-banner { background: #1e293b !important; border-color: #334155 !important; color: #e2e8f0 !important; }
 html.night-mode .xl-head h3 { color: #93c5fd !important; }
+html.night-mode .xl-mob-toggle { background: #1e293b !important; border-color: #38bdf8 !important; color: #7dd3fc !important; }
+html.night-mode .xl-mob-toggle.open { background: #0284c7 !important; color: #fff !important; }
+html.night-mode .xl-actions { background: #0f172a !important; }
 html.night-mode #doiTrucBar.info { background: #172554 !important; border-color: #2563eb !important; color: #bfdbfe !important; }
 html.night-mode #doiTrucBar.warn { background: #451a03 !important; border-color: #d97706 !important; color: #fde68a !important; }
 html.night-mode #dutyWarnBar { background: #450a0a !important; border-color: #ef4444 !important; color: #fecaca !important; }
@@ -34028,7 +34103,6 @@ html.night-mode .modal-x-btn:active {
     padding: 16px 14px;
   }
   #adminPanelModal .adm-big,
-  #xepLichModal .xl-modal,
   #eqModal .eq-modal,
   #baoCaoModal .print-modal,
   #gbReportModal .print-modal,
@@ -37208,7 +37282,7 @@ html.night-mode .modal-x-btn:active {
 
     // Các modal có thanh header riêng ở đầu -> gắn nút ✕ gọn gàng ngay cuối thanh header để không che nút chức năng
     const INLINE_HEADER_TARGETS = {
-      xepLichModal: '.xl-head-acts',
+      xepLichModal: '.xl-head',
       eqModal: '.eq-head > div',
       bulkPermModal: '.bp-head',
       bulkAccModal: '.ba-modal > div:first-child',
@@ -37326,6 +37400,78 @@ html.night-mode .modal-x-btn:active {
         box.prepend(btn);
       }
     });
+
+    // ---- 12. v96.2: THU GỌN THÔNG MINH XẾP LỊCH TRỰC TRÊN ĐIỆN THOẠI (NHÌN TỔNG QUAN BẢNG) ----
+    (function initXlMobileCompactUi() {
+      const xlModalBox = document.querySelector('#xepLichModal .xl-modal');
+      const btnTog = $('xlMobToolsToggle');
+      const dpPill = $('xlMobDpPill');
+      const alertBdg = $('xlMobAlertBadge');
+      const modeWrap = $('xlModeTabsWrap');
+      const balBar = $('xlBalanceBar');
+      if (!xlModalBox || !btnTog) return;
+
+      let expanded = false;
+      function applyCompactState() {
+        const isMob = window.innerWidth <= 720;
+        const compact = isMob && !expanded;
+        xlModalBox.classList.toggle('xl-mob-compact', compact);
+        btnTog.classList.toggle('open', expanded);
+        btnTog.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        // Giữ nguyên badge bên trong khi đổi chữ
+        const firstTxt = btnTog.firstChild;
+        if (firstTxt && firstTxt.nodeType === 3) {
+          firstTxt.nodeValue = expanded ? '▲ Thu gọn' : '⚙️ Công cụ';
+        }
+      }
+
+      function syncMobIndicators() {
+        if (dpPill && modeWrap) {
+          dpPill.style.display = modeWrap.classList.contains('dp-on') ? '' : 'none';
+        }
+        if (alertBdg && balBar) {
+          const m = String(balBar.textContent || '').match(/Ca sát nhau\s*\((\d+)\)/i);
+          const cnt = m ? parseInt(m[1], 10) : 0;
+          if (cnt > 0) {
+            alertBdg.textContent = String(cnt);
+            alertBdg.style.display = '';
+          } else {
+            alertBdg.style.display = 'none';
+          }
+        }
+      }
+
+      btnTog.addEventListener('click', () => {
+        expanded = !expanded;
+        applyCompactState();
+        if (expanded) xlModalBox.scrollTop = 0;
+      });
+      dpPill?.addEventListener('click', () => {
+        expanded = true;
+        applyCompactState();
+        xlModalBox.scrollTop = 0;
+      });
+      // Khi mở lại modal Xếp lịch trên điện thoại -> tự thu gọn để luôn thấy ngay toàn bộ bảng
+      $('btnShowXepLich')?.addEventListener('click', () => {
+        expanded = false;
+        applyCompactState();
+      });
+      // Khi mở hộp Cài giờ chốt lịch -> tự mở rộng để nhìn thấy khung cài giờ
+      xlModalBox.addEventListener('click', (e) => {
+        if (e.target.closest('#xlChotToggle')) {
+          expanded = true;
+          applyCompactState();
+        }
+      });
+      window.addEventListener('resize', applyCompactState);
+
+      if (typeof MutationObserver === 'function') {
+        if (modeWrap) new MutationObserver(syncMobIndicators).observe(modeWrap, { attributes: true, attributeFilter: ['class', 'style'] });
+        if (balBar) new MutationObserver(syncMobIndicators).observe(balBar, { childList: true, subtree: true, characterData: true });
+      }
+      applyCompactState();
+      syncMobIndicators();
+    })();
 
     // Nhấn phím Esc đóng bảng trên cùng mà không cần tải lại trang
     document.addEventListener('keydown', (e) => {
