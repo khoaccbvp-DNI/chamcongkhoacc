@@ -694,7 +694,7 @@ window.addEventListener("message",function(e){var d=e.data;if(!d||d.yt!=="result
 var BIEU_MAU=[
   // { ten:"Giấy cam đoan phẫu thuật", nhom:"Hồ sơ bệnh án", file:"bieumau/giay-cam-doan-phau-thuat.docx", mota:"Khổ A4" },
 ];
-var BM_MAX=8*1024*1024;
+var BM_MAX=15*1024*1024;
 var BMST={q:"",g:""},BMOK=false,BMREM=[],BMBUSY=false,BMLOADED=false,BMERR="",BMW=false,BMADM="";
 function bmEsc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function bmND(x){return String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase()}
@@ -705,7 +705,7 @@ function bmApi(b){var a=getChamCongAuth(),p=Object.assign({},b,{action:"cc_cme",
 function bmIsAdmin(){return !!(CMEAUTH&&CMEAUTH.user&&CMEAUTH.user.role==="admin"&&CMEAUTH.session&&CMEAUTH.session.token)}
 function bmAll(){
   var a=BIEU_MAU.map(function(b){return{ten:b.ten,nhom:b.nhom,mota:b.mota,file:b.file,ext:bmExt(b.file)}});
-  BMREM.forEach(function(r){a.push({id:r.id,ten:r.title,nhom:r.group,mota:r.description,ext:r.ext,size:r.size,remote:true})});
+  BMREM.forEach(function(r){a.push({id:r.id,ten:r.title,nhom:r.group,mota:r.description,ext:r.ext,size:r.size,storage:r.storage||"d1",driveUrl:r.driveUrl||"",remote:true})});
   return a}
 function bmGroups(){var seen={},a=[];bmAll().forEach(function(b){var g=b.nhom||"Khác";if(!seen[g]){seen[g]=1;a.push(g)}});return a}
 function bmChips(){var gs=bmGroups(),el=$("bmch");if(!el)return;
@@ -725,7 +725,7 @@ function bmRow(b){
     var href=encodeURI(b.file||"#");
     acts=v+'<a class="bmb'+(can?' alt':'')+'" href="'+href+'" download>Tải về</a>';
   }
-  var meta=[b.mota,bmSize(b.size)].filter(Boolean).join(" · ");
+  var meta=[b.mota,bmSize(b.size),b.storage==="gdrive"?"☁️ Google Drive":""].filter(Boolean).join(" · ");
   return'<li class="bmr"><div class="bme '+k.c+'" aria-hidden="true">'+bmEsc(k.l)+'</div><div class="bmf"><div class="bmt">'+bmEsc(b.ten||b.file)+'</div>'+(meta?'<div class="bmd">'+bmEsc(meta)+'</div>':'')+'</div><div class="bma">'+acts+'</div></li>'}
 function bmList(){var out=$("bmout"),cnt=$("bmcnt");if(!out)return;
   var all=bmAll();
@@ -937,7 +937,7 @@ function bmUpload(){
       if(ok){$("bmfile").value="";$("bmttl").value=""}
       return bmFetch()}
     var f=list[i];$("bmst").textContent="Đang tải lên "+(i+1)+"/"+list.length+": "+f.name+"…";
-    if(f.size>BM_MAX){errs.push(f.name+" quá lớn (tối đa 8 MB)");return step(i+1)}
+    if(f.size>BM_MAX){errs.push(f.name+" quá lớn (tối đa 15 MB)");return step(i+1)}
     return bmRead(f).then(function(b64){
       return bmApi({action:"uploadTemplate",token:CMEAUTH.session.token,fileName:f.name,mime:f.type||"",data:b64,title:list.length===1?ttl:"",group:grp,description:dsc})})
     .then(function(j){if(j&&j.success)ok++;else errs.push(f.name+": "+((j&&j.message)||"lỗi"))})
@@ -949,7 +949,7 @@ function bmAdmin(force){var el=$("bmadm");if(!el)return;
   var st=bmIsAdmin()?"a":(BMW&&USER&&!CMEAUTH)?"w":(CMEAUTH&&CMEAUTH.user)?"u":USER?"l":"g";
   if(!force&&st===BMADM&&el.innerHTML)return;BMADM=st;
   if(st==="a"){
-    el.innerHTML='<div class="bmad"><b>Thêm biểu mẫu</b><p>Chọn file Word, Excel hoặc PDF (mỗi file tối đa 8 MB). File được lưu nguyên bản, giữ nguyên định dạng của mẫu.</p>'
+    el.innerHTML='<div class="bmad"><b>Thêm biểu mẫu</b><p>Chọn file Word, Excel hoặc PDF (tối đa 15 MB). File ≤ 1 MB lưu trên D1, file > 1 MB tự động lưu lên Google Drive (giữ nguyên định dạng).</p>'
       +'<input id="bmfile" type="file" multiple accept=".doc,.docx,.dot,.dotx,.xls,.xlsx,.xlsm,.xlt,.xltx,.pdf,.csv,.ppt,.pptx" aria-label="Chọn file biểu mẫu">'
       +'<input id="bmttl" class="bmq" placeholder="Tên hiển thị (để trống: lấy theo tên file)" aria-label="Tên hiển thị">'
       +'<input id="bmgrp" class="bmq" list="bmgl" placeholder="Nhóm, ví dụ: Hồ sơ bệnh án" aria-label="Nhóm"><datalist id="bmgl"></datalist>'

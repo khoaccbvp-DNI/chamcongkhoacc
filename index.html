@@ -4931,7 +4931,7 @@ function getDeviceId() {
 }
 function logHistory(action, params, out) {
     try {
-        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts', 'tb_list', 'xl_get', 'xl_swap_list', 'inbox', 'qr_bc_info', 'bb_hop_list', 'bb_hop_get', 'bb_hop_auto', 'bb_hop_year_td', 'dept_dashboard', 'ui_order_save', 'cloud_backup_cfg_get', 'vb_mau_list', 'vb_soan_list', 'vb_soan_file_get', 'ai_cfg_get', 'ai_models', 'ai_chat', 'ai_test', 'zalo_cfg_get', 'zalo_get_me', 'zalo_get_updates', 'zalo_known_chats', 'zalo_test_send', 'zalo_sched_list', 'zalo_sched_test', 'zalo_img_preview_url']);
+        const readOnly = new Set(['nhatky', 'list_keys', 'my_perms', 'acc_list', 'acc_staff', 'db_stats', 'db_cleanup', 'db_export', 'holiday_raw', 'du_truoc_get', 'tb_alerts', 'tb_list', 'xl_get', 'xl_swap_list', 'inbox', 'qr_bc_info', 'bb_hop_list', 'bb_hop_get', 'bb_hop_auto', 'bb_hop_year_td', 'dept_dashboard', 'ui_order_save', 'cloud_backup_cfg_get', 'vb_mau_list', 'vb_soan_list', 'vb_soan_file_get', 'vb_drive_status', 'ai_cfg_get', 'ai_models', 'ai_chat', 'ai_test', 'zalo_cfg_get', 'zalo_get_me', 'zalo_get_updates', 'zalo_known_chats', 'zalo_test_send', 'zalo_sched_list', 'zalo_sched_test', 'zalo_img_preview_url']);
         if (readOnly.has(action) || params.tb || (action === 'pc' && params.op === 'list') || (action === 'phep' && params.op !== 'save')) return;
         const isLoginAct = action === 'login' || action === 'redeem_key';
         const authUser = isLoginAct ? ((out && out.user) || params.user || '') : (isLoggedIn() ? loggedUser : '');
@@ -4974,10 +4974,16 @@ function logHistory(action, params, out) {
         else if (action === 'qr_bc_cfg') entry.summary = 'Cài đặt khung giờ & mã QR Báo công (' + (params.start_time || '') + ' – ' + (params.end_time || '') + ')';
         else if (action === 'bb_hop_save') entry.summary = 'Lưu Biên bản họp khoa ' + (params.thang || '');
         else if (action === 'bb_hop_del') entry.summary = 'Xóa Biên bản họp khoa';
-        else if (action === 'xl_swap_create') entry.summary = 'Gửi đề xuất đổi trực ' + (params.nguoi_gui_ten || '') + ' ↔ ' + (params.nguoi_doi_ten || '');
+        else if (action === 'xl_swap_create') {
+            if (params.items) { try { const arr = JSON.parse(params.items || '[]'); entry.summary = 'Gửi đề xuất đổi trực (' + arr.length + ' tua)'; } catch (e) { entry.summary = 'Gửi đề xuất đổi trực nhiều tua'; } }
+            else entry.summary = 'Gửi đề xuất đổi trực ' + (params.nguoi_gui_ten || '') + ' ↔ ' + (params.nguoi_doi_ten || '');
+        }
         else if (action === 'xl_swap_review') entry.summary = (params.decision === 'duyet' ? 'Duyệt' : 'Từ chối') + ' yêu cầu đổi trực';
         else if (action === 'xl_swap_cancel') entry.summary = 'Hủy yêu cầu đổi trực';
-        else if (action === 'xl_swap_direct') entry.summary = 'Chủ động đổi lịch trực ' + (params.nguoi_gui_ten || '') + ' ↔ ' + (params.nguoi_doi_ten || '');
+        else if (action === 'xl_swap_direct') {
+            if (params.items) { try { const arr = JSON.parse(params.items || '[]'); entry.summary = 'Chủ động đổi lịch trực (' + arr.length + ' tua)'; } catch (e) { entry.summary = 'Chủ động đổi lịch trực nhiều tua'; } }
+            else entry.summary = 'Chủ động đổi lịch trực ' + (params.nguoi_gui_ten || '') + ' ↔ ' + (params.nguoi_doi_ten || '');
+        }
         else if (action === 'lock_month') entry.summary = (params.lock === '0' ? 'Mở khóa tháng ' : 'Chốt tháng ') + (params.thang || '');
         else if (action === 'kh_save') entry.summary = 'Cập nhật danh sách ký hiệu chấm công';
         else if (action === 'holiday_save') entry.summary = 'Cập nhật danh sách ngày lễ';
@@ -4991,7 +4997,16 @@ function logHistory(action, params, out) {
         else if (action === 'vb_soan_save') entry.summary = 'Lưu văn bản đã soạn';
         else if (action === 'vb_soan_del') entry.summary = 'Xóa văn bản đã soạn';
         else if (action === 'vb_soan_move_group') entry.summary = 'Chuyển nhóm văn bản';
+        else if (action === 'vb_offload_gdrive') entry.summary = 'Chuyển các tệp > 1 MB từ D1 sang Google Drive';
         else if (action === 'ai_cfg_save') entry.summary = 'Cập nhật cấu hình Trợ lý AI';
+        else if (action === 'zalo_cfg_save') entry.summary = 'Cập nhật cài đặt Zalo Bot';
+        else if (action === 'zalo_set_webhook') entry.summary = 'Bật Webhook tự động Zalo Bot';
+        else if (action === 'zalo_delete_webhook') entry.summary = 'Tắt Webhook Zalo Bot';
+        else if (action === 'zalo_sched_save') entry.summary = 'Lưu lịch gửi Zalo tùy chỉnh';
+        else if (action === 'zalo_sched_toggle') entry.summary = (params.enabled === '1' ? 'Bật' : 'Tắt') + ' lịch gửi Zalo';
+        else if (action === 'zalo_sched_del') entry.summary = 'Xóa lịch gửi Zalo';
+        else if (action === 'zalo_my_chat_save') entry.summary = 'Cập nhật Chat ID Zalo cá nhân';
+        else if (action === 'zalo_send_photo') entry.summary = 'Gửi ảnh qua Zalo Bot (' + (params.template || params.mode || 'ảnh') + ')';
         else if (action === 'xl_save') entry.summary = 'Lưu lịch trực ' + (params.nhom || '') + ' tháng ' + (params.thang || '');
         else if (action === 'xl_chuyen') entry.summary = 'Chuyển quyền xếp lịch ' + (params.nhom || '') + ' cho ' + (params.nguoi_moi || '');
         else if (action === 'xl_dn_save') entry.summary = 'Lưu lịch dài ngày (' + (params.ma || '') + ') cho ' + (params.ten || '');
@@ -5036,18 +5051,36 @@ function dnNormList(list) {
 }
 async function apiFetch(method, action, params={}) {
     try {
-        let q = new URLSearchParams();
-        q.append('action', action);
-        for(let k in params) q.append(k, params[k]);
-        
         let res;
-        if (method === 'GET') { 
+        if (method === 'GET') {
+            const q = new URLSearchParams();
+            q.append('action', action);
+            for (const k in params) q.append(k, params[k]);
             res = await fetch(APPS_SCRIPT_URL + '?' + q.toString());
         } else {
-            res = await fetch(APPS_SCRIPT_URL, { 
-                method: 'POST', body: q, 
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' } 
-            });
+            let approxLen = 0;
+            for (const k in params) {
+                const v = params[k];
+                if (typeof v === 'string') approxLen += v.length;
+                if (approxLen > 65536) break;
+            }
+            if (approxLen > 65536) {
+                // Tải trọng lớn (> 64 KB, VD file đính kèm > 1 MB hoặc ảnh Bot): gửi thẳng JSON để tránh phình +30% URL-encode và tiết kiệm CPU Worker
+                const bodyObj = Object.assign({ action }, params);
+                res = await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify(bodyObj),
+                    headers: { 'Content-Type': 'application/json; charset=utf-8' }
+                });
+            } else {
+                const q = new URLSearchParams();
+                q.append('action', action);
+                for (const k in params) q.append(k, params[k]);
+                res = await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST', body: q,
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+                });
+            }
         }
         
         let text = await res.text();
@@ -27964,6 +27997,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
           </label>
         </div>
         <div id="cbGdriveSecretInfo" style="font-size:.69rem;color:#64748b;"></div>
+        <div style="font-size:.69rem;color:#0f766e;margin-top:3px;line-height:1.4;">💡 <b>Tự động lưu file > 1 MB:</b> Khi điền URL Apps Script bản <b>v96</b> tại đây, mọi tệp <b>&gt; 1 MB</b> tải lên <b>Danh mục Văn bản</b> và <b>Biểu mẫu Công cụ</b> (tối đa 15 MB) sẽ tự động đẩy lên Google Drive (D1 không bị đầy).</div>
       </div>
 
       <div class="cb-card">
@@ -29200,7 +29234,8 @@ try {
             <label style="font-size:.72rem;font-weight:800;color:#1e3a8a;display:inline-flex;align-items:center;gap:4px;cursor:pointer;" title="Lưu giữ nguyên file gốc để xem đúng file đó, đồng thời tự chuẩn hóa sẵn bản NĐ 30 khi bấm nút Chuẩn hóa NĐ 30">
               <input type="checkbox" id="vbArchAutoNd30" checked> ⚖️ Chuẩn hóa NĐ 30 sẵn cho bản soạn
             </label>
-            <span style="font-size:.69rem;color:#475569;margin-left:auto;">💡 Kéo thả file Excel/Word/PDF vào khung này · Luôn lưu nguyên file gốc để mở xem đúng định dạng</span>
+            <span id="vbDriveStatusStrip" style="font-size:.69rem;color:#0f766e;margin-left:auto;font-weight:700;">☁️ File ≤ 1 MB lưu D1 · File &gt; 1 MB tự động lưu Google Drive (tối đa 15 MB)</span>
+            <button type="button" id="vbBtnOffloadDrive" class="vb-sbtn" style="display:none;border-color:#0ea5e9;background:#e0f2fe;color:#0369a1;" title="Chuyển các file > 1 MB đang nằm cũ trên D1 sang Google Drive để giải phóng dung lượng D1">☁️ Chuyển file &gt;1MB sang Drive</button>
           </div>
 
           <div class="vb-flt-bar">
@@ -29258,6 +29293,7 @@ try {
       <div class="vb-head-acts">
         <button type="button" id="vbvBtnSaveExcel" class="vb-tbtn" style="background:#16a34a;border-color:#bbf7d0;display:none;" title="Lưu toàn bộ bảng tính Excel (các sheet, công thức, gộp ô, định dạng) lên Cloudflare D1">💾 Lưu Excel lên D1</button>
         <button type="button" id="vbvBtnDownloadOrig" class="vb-tbtn" style="background:#059669;display:none;">⬇️ Tải file gốc</button>
+        <a id="vbvBtnOpenDrive" class="vb-tbtn" href="#" target="_blank" rel="noopener" style="background:#0369a1;text-decoration:none;display:none;" title="Mở trực tiếp tệp gốc trên Google Drive">☁️ Mở trên Drive</a>
         <button type="button" id="vbvBtnPrint" class="vb-tbtn" style="background:#0284c7;">🖨️ In bản đang xem</button>
         <button type="button" id="vbvBtnWord" class="vb-tbtn" style="background:#1d4ed8;">📝 Xuất Word</button>
         <button type="button" id="vbvBtnExcel" class="vb-tbtn" style="background:#15803d;">📊 Xuất Excel</button>
@@ -30468,7 +30504,14 @@ try {
     const renderRow = (d) => {
       const dt = (d && d.data) || {};
       const canModify = canEditVb && (isAdminVb || !d.boi_user || d.boi_user.toLowerCase() === myUserVb.toLowerCase());
-      const origBadge = dt.has_orig_file ? `<span class="vb-orig-tag" title="Lưu nguyên tệp gốc: ${escAttr(dt.orig_name || '')}">📎 File gốc</span>` : '';
+      const isDrive = dt.file_storage === 'gdrive' && !!dt.drive_file_id;
+      const origBadge = dt.has_orig_file
+        ? (isDrive
+            ? (dt.drive_url
+                ? `<a href="${escAttr(dt.drive_url)}" target="_blank" rel="noopener" class="vb-orig-tag" style="background:#e0f2fe;color:#0369a1;border-color:#7dd3fc;text-decoration:none;" title="Tệp > 1 MB đang lưu trên Google Drive (0 byte trên D1) — bấm mở trên Drive">☁️ Drive</a>`
+                : `<span class="vb-orig-tag" style="background:#e0f2fe;color:#0369a1;border-color:#7dd3fc;" title="Tệp > 1 MB đang lưu trên Google Drive (0 byte trên D1)">☁️ Drive</span>`)
+            : `<span class="vb-orig-tag" title="Lưu nguyên tệp gốc trên D1: ${escAttr(dt.orig_name || '')}">📎 File gốc</span>`)
+        : '';
       const ndBadge = dt.is_nd30_normalized ? `<span class="vb-nd-tag">⚖️ NĐ 30</span>` : '';
       const grpCell = canModify
         ? `<select class="vb-row-grp" data-move-id="${esc(d.id)}" title="Đổi nhóm văn bản này">${allGroupOpts.map((g) => `<option value="${esc(g)}"${g === (d.nhom || 'Khác') ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>`
@@ -30478,7 +30521,7 @@ try {
         <td style="white-space:nowrap;">${fmtBadgeHtml(d)}${origBadge}${ndBadge}${d.so_vb ? `<div style="margin-top:2px;"><code>${esc(d.so_vb)}</code></div>` : ''}</td>
         <td>
           <a href="#" class="vb-doc-link" data-dact="view" data-id="${esc(d.id)}">${esc(d.tieu_de)}</a>
-          ${dt.orig_name ? `<div style="font-size:.69rem;color:#0f766e;margin-top:1px;">📄 ${esc(dt.orig_name)}${dt.orig_size ? ' (' + Math.max(1, Math.round(dt.orig_size / 1024)) + ' KB)' : ''}</div>` : ''}
+          ${dt.orig_name ? `<div style="font-size:.69rem;color:#0f766e;margin-top:1px;">📄 ${esc(dt.orig_name)}${dt.orig_size ? ' (' + (dt.orig_size >= 1048576 ? (dt.orig_size / 1048576).toFixed(2) + ' MB' : Math.max(1, Math.round(dt.orig_size / 1024)) + ' KB') + ')' : ''}</div>` : ''}
           ${d.trich_yeu ? `<div style="font-size:.72rem;color:#475569;margin-top:1px;">${esc(d.trich_yeu)}</div>` : ''}
         </td>
         <td>${grpCell}</td>
@@ -30566,6 +30609,9 @@ try {
       orig_mime: dt.orig_mime || '',
       orig_size: dt.orig_size || 0,
       has_orig_file: !!dt.has_orig_file,
+      file_storage: dt.file_storage || 'd1',
+      drive_file_id: dt.drive_file_id || '',
+      drive_url: dt.drive_url || '',
       is_nd30_normalized: !!dt.is_nd30_normalized,
       ten_mau: dt.ten_mau || '',
     };
@@ -30639,6 +30685,7 @@ try {
     renderPickTplDropdown();
     renderTemplateManagerList();
     renderArchiveList();
+    refreshVbDriveBanner(!!(rDoc && rDoc.gdriveReady));
     if (!keepCompose && !activeTpl && templates.length) {
       if ($('vbPickTpl')) $('vbPickTpl').value = templates[0].id;
       loadTemplateIntoCompose(templates[0], false);
@@ -31860,7 +31907,10 @@ try {
     const buf = await file.arrayBuffer();
     const u8 = new Uint8Array(buf);
     const mime = file.type || (ext === 'pdf' ? 'application/pdf' : (ext === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : (ext === 'docx' ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/octet-stream')));
-    const b64 = buf.byteLength <= 3200000 ? arrayBufToBase64(buf) : '';
+    if (buf.byteLength > 15 * 1024 * 1024) {
+      throw new Error('Tệp vượt quá 15 MB. Vui lòng nén hoặc tách nhỏ tệp trước khi tải lên.');
+    }
+    const b64 = arrayBufToBase64(buf);
     const isZip = u8.length >= 4 && u8[0] === 0x50 && u8[1] === 0x4b;
     const isOle2 = u8.length >= 8 && u8[0] === 0xd0 && u8[1] === 0xcf && u8[2] === 0x11 && u8[3] === 0xe0;
 
@@ -31967,7 +32017,7 @@ try {
     if (errs.length) {
       say(`⚠️ Đã lưu ${okCnt}/${arr.length} file. Lỗi (${errs.length}): ${errs[0]}`, true);
     } else {
-      say(`✅ Đã đưa ${okCnt} file lên mục Văn bản đã soạn (giữ nguyên file gốc để mở xem đúng định dạng)!`, false);
+      say(`✅ Đã đưa ${okCnt} file lên mục Văn bản đã soạn (file ≤ 1 MB lưu D1 · file > 1 MB tự đẩy lên Google Drive)!`, false);
       if (okCnt === 1 && lastId) {
         const rec = savedDocs.find((x) => x.id === lastId);
         if (rec) openVbViewer(rec, 'orig');
@@ -31975,7 +32025,54 @@ try {
     }
   }
 
-  // ---- Cửa sổ Xem & Chỉnh sửa trực tiếp như Excel (đa Sheet, công thức, gộp ô, định dạng, kéo cột) + Nút Chuẩn hóa NĐ 30 ----
+  async function refreshVbDriveBanner(gdriveReadyHint) {
+    const strip = $('vbDriveStatusStrip');
+    const btnOff = $('vbBtnOffloadDrive');
+    try {
+      const st = await apiFetch('POST', 'vb_drive_status', { user: loggedUser, token: loggedToken });
+      if (!st || !st.success) return;
+      if (strip) {
+        if (st.gdriveConfigured) {
+          const leftTxt = st.totalOver1MbCount > 0
+            ? ` · Còn ${st.totalOver1MbCount} file cũ > 1 MB (~${(st.totalOver1MbBytes / 1048576).toFixed(1)} MB) trên D1`
+            : ' · D1 gọn sạch';
+          strip.style.color = '#0f766e';
+          strip.textContent = `☁️ Google Drive sẵn sàng: file > 1 MB tự lưu Drive (tối đa 15 MB)${leftTxt}`;
+        } else {
+          strip.style.color = '#b45309';
+          strip.textContent = '⚠️ Chưa đặt Google Drive URL (Admin → Sao lưu) — hiện chỉ lưu tạm D1 tối đa ~3 MB';
+        }
+      }
+      if (btnOff) {
+        btnOff.style.display = (isAdminVb && st.gdriveConfigured && st.totalOver1MbCount > 0) ? '' : 'none';
+        if (st.totalOver1MbCount > 0) {
+          btnOff.textContent = `☁️ Chuyển ${st.totalOver1MbCount} file >1MB sang Drive`;
+        }
+      }
+    } catch (e) {
+      if (strip && gdriveReadyHint) strip.textContent = '☁️ Google Drive sẵn sàng: file > 1 MB tự lưu Drive (tối đa 15 MB)';
+    }
+  }
+
+  $('vbBtnOffloadDrive')?.addEventListener('click', async function () {
+    if (!isAdminVb) return;
+    if (!confirm('Chuyển các tệp > 1 MB đang nằm trên Cloudflare D1 (Văn bản & Biểu mẫu) sang Google Drive để giải phóng dung lượng D1?\n(Mỗi lượt chuyển tối đa 5 tệp, tệp gốc giữ nguyên và mở xem bình thường)')) return;
+    const oldT = this.textContent;
+    this.disabled = true; this.textContent = '⏳ Đang chuyển sang Drive…';
+    say('⏳ Đang đẩy các tệp > 1 MB từ D1 sang Google Drive...', false);
+    try {
+      const r = await apiFetch('POST', 'vb_offload_gdrive', { user: loggedUser, token: loggedToken, scope: 'all', limit: '5' });
+      say((r && r.success ? '' : '⚠️ ') + ((r && r.message) || 'Không chuyển được tệp.'), !(r && r.success));
+      showToast((r && r.message) || 'Lỗi chuyển tệp.', (r && r.success) ? 'ok' : 'err', 4200);
+      await refreshAllVbData(true);
+    } catch (e) {
+      say('❌ Lỗi chuyển tệp: ' + e.message, true);
+    } finally {
+      this.disabled = false; this.textContent = oldT;
+    }
+  });
+
+    // ---- Cửa sổ Xem & Chỉnh sửa trực tiếp như Excel (đa Sheet, công thức, gộp ô, định dạng, kéo cột) + Nút Chuẩn hóa NĐ 30 ----
   let viewerState = {
     rec: null, doc: null, file: null, mode: 'orig', activeSheet: 0, blobUrl: '',
     xlSel: { r1: 0, c1: 0, r2: 0, c2: 0 },
@@ -32387,7 +32484,8 @@ try {
         const arrOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
         const u8 = arrOut instanceof Uint8Array ? arrOut : new Uint8Array(arrOut);
         sizeBytes = u8.byteLength;
-        b64 = sizeBytes <= 3200000 ? arrayBufToBase64(u8.buffer) : '';
+        if (sizeBytes > 15 * 1024 * 1024) throw new Error('Tệp Excel vượt quá giới hạn 15 MB.');
+        b64 = arrayBufToBase64(u8.buffer);
       }
       const nextFileName = viewerState.file.name || viewerState.doc.orig_name || `${viewerState.doc.tieu_de || 'BangTinh'}.xlsx`;
       const updatedFile = {
@@ -32417,6 +32515,12 @@ try {
         return;
       }
       if (r.id) updatedDoc.id = r.id;
+      updatedDoc.file_storage = r.storage || updatedDoc.file_storage || 'd1';
+      if (r.driveUrl !== undefined) updatedDoc.drive_url = r.driveUrl || '';
+      if ($('vbvBtnOpenDrive')) {
+        $('vbvBtnOpenDrive').style.display = updatedDoc.drive_url ? '' : 'none';
+        if (updatedDoc.drive_url) $('vbvBtnOpenDrive').href = updatedDoc.drive_url;
+      }
       viewerState.file = updatedFile;
       viewerState.doc = updatedDoc;
       viewerState.xlDirty = false;
@@ -32424,7 +32528,9 @@ try {
       await refreshAllVbData(true);
       const found = savedDocs.find((x) => x.id === updatedDoc.id);
       if (found) viewerState.rec = found;
-      if ($('vbvStatus')) $('vbvStatus').textContent = `✅ Đã lưu bảng tính Excel (${sheets.length} sheet, ${Math.max(1, Math.round(sizeBytes / 1024))} KB) lên Cloudflare D1!`;
+      const szLbl = sizeBytes >= 1048576 ? (sizeBytes / 1048576).toFixed(2) + ' MB' : Math.max(1, Math.round(sizeBytes / 1024)) + ' KB';
+      const dstLbl = r.storage === 'gdrive' ? 'Google Drive (file > 1 MB)' : 'Cloudflare D1';
+      if ($('vbvStatus')) $('vbvStatus').textContent = `✅ Đã lưu bảng tính Excel (${sheets.length} sheet, ${szLbl}) lên ${dstLbl}!`;
     } catch (e) {
       if ($('vbvStatus')) $('vbvStatus').textContent = '❌ Lỗi lưu Excel: ' + (e && e.message ? e.message : e);
     } finally {
@@ -32444,7 +32550,13 @@ try {
     if ($('vbvBtnDownloadOrig')) $('vbvBtnDownloadOrig').style.display = doc.has_orig_file ? '' : 'none';
     if ($('vbvBtnSaveNd30')) $('vbvBtnSaveNd30').style.display = canEditVb ? '' : 'none';
     if ($('vbvBtnSaveExcel')) $('vbvBtnSaveExcel').style.display = 'none';
-    if ($('vbvStatus')) $('vbvStatus').textContent = doc.has_orig_file ? '⏳ Đang tải tệp gốc từ D1...' : 'Văn bản soạn trên web';
+    if ($('vbvBtnOpenDrive')) {
+      $('vbvBtnOpenDrive').style.display = doc.drive_url ? '' : 'none';
+      if (doc.drive_url) $('vbvBtnOpenDrive').href = doc.drive_url;
+    }
+    if ($('vbvStatus')) $('vbvStatus').textContent = doc.has_orig_file
+      ? (doc.file_storage === 'gdrive' ? '⏳ Đang tải tệp gốc (> 1 MB) từ Google Drive...' : '⏳ Đang tải tệp gốc từ D1...')
+      : 'Văn bản soạn trên web';
     if ($('vbvBody')) $('vbvBody').innerHTML = '<div style="padding:30px;font-weight:700;color:#334155;">⏳ Đang tải nội dung tài liệu...</div>';
     if ($('vbViewerModal')) $('vbViewerModal').style.display = 'flex';
 
@@ -32452,21 +32564,37 @@ try {
       const r = await apiFetch('POST', 'vb_soan_file_get', { user: loggedUser, token: loggedToken, id: doc.id });
       if (r && r.success && r.file) {
         viewerState.file = r.file;
-        // Nếu là bản Excel cũ chưa lưu styles/colWidths và có b64 -> trích lại trực tiếp từ b64 để giữ nguyên công thức & định dạng
-        if (r.file.kind === 'excel' && r.file.b64 && Array.isArray(r.file.sheets) && r.file.sheets.length && !r.file.sheets[0].colWidths && typeof XLSX !== 'undefined') {
+        const srcTag = r.storage === 'gdrive' ? ' [☁️ Google Drive]' : '';
+        if ($('vbvBtnOpenDrive') && (r.driveUrl || doc.drive_url)) {
+          $('vbvBtnOpenDrive').href = r.driveUrl || doc.drive_url;
+          $('vbvBtnOpenDrive').style.display = '';
+        }
+        // Dựng lại bảng tính Excel (khi file lớn lưu trên Drive lược preview hoặc bản cũ thiếu colWidths)
+        const needExcelRebuild = r.file.kind === 'excel' && r.file.b64 && typeof XLSX !== 'undefined'
+          && (!Array.isArray(r.file.sheets) || !r.file.sheets.length || !r.file.sheets[0].colWidths);
+        if (needExcelRebuild) {
           try {
-            const blob = base64ToBlob(r.file.b64, r.file.mime);
-            const buf = await blob.arrayBuffer();
-            const rich = extractExcelRichSheets(buf);
-            if (rich.length) viewerState.file.sheets = rich;
+            const bufX = await base64ToBlob(r.file.b64, r.file.mime).arrayBuffer();
+            const richX = extractExcelRichSheets(bufX);
+            if (richX.length) viewerState.file.sheets = richX;
+          } catch (e) {}
+        }
+        // Dựng lại HTML xem trước cho file Word .docx lớn (> 1 MB lưu trên Drive bị lược preview_html)
+        if (r.file.kind === 'docx' && r.file.b64 && !r.file.preview_html) {
+          try {
+            const bufD = await base64ToBlob(r.file.b64, r.file.mime).arrayBuffer();
+            const htmlD = await extractDocxRichHtml(bufD);
+            if (htmlD) viewerState.file.preview_html = htmlD;
           } catch (e) {}
         }
         if ($('vbvStatus')) $('vbvStatus').textContent = r.file.kind === 'excel'
-          ? `✅ Đang mở trình chỉnh sửa Excel: ${r.file.name || doc.orig_name} (${(r.file.sheets || []).length} sheet)`
-          : `✅ Đang mở tệp gốc: ${r.file.name || doc.orig_name}`;
+          ? `✅ Đang mở trình chỉnh sửa Excel${srcTag}: ${r.file.name || doc.orig_name} (${(viewerState.file.sheets || []).length} sheet)`
+          : `✅ Đang mở tệp gốc${srcTag}: ${r.file.name || doc.orig_name}`;
         if ($('vbvBtnDownloadOrig')) $('vbvBtnDownloadOrig').style.display = r.file.b64 ? '' : 'none';
       } else {
-        if ($('vbvStatus')) $('vbvStatus').textContent = 'Hiển thị từ nội dung đã lưu trên D1';
+        if ($('vbvStatus')) $('vbvStatus').textContent = (r && r.message)
+          ? ('⚠️ ' + r.message + ' (đang hiển thị nội dung tóm tắt)')
+          : 'Hiển thị từ nội dung đã lưu trên D1';
       }
     } else if (doc.source_format === 'excel') {
       // Văn bản Excel chưa có van_ban_files -> dựng ngay bảng tính từ bảng Markdown trong noi_dung để chỉnh sửa như Excel
@@ -32644,10 +32772,14 @@ try {
     if (act === 'download') {
       const obj = docRecordToObj(rec);
       if (obj.has_orig_file) {
-        say('⏳ Đang tải tệp gốc...', false);
+        say(obj.file_storage === 'gdrive' ? '⏳ Đang tải tệp gốc từ Google Drive...' : '⏳ Đang tải tệp gốc...', false);
         const r = await apiFetch('POST', 'vb_soan_file_get', { user: loggedUser, token: loggedToken, id: obj.id });
-        downloadOrigFromViewerOrRec(r && r.file, obj);
-        say('✅ Đã tải tệp gốc.', false);
+        if (!r || !r.success || !r.file) {
+          say('⚠️ ' + ((r && r.message) || 'Không tải được tệp gốc.'), true);
+          return;
+        }
+        downloadOrigFromViewerOrRec(r.file, obj);
+        say('✅ Đã tải tệp gốc' + (r.storage === 'gdrive' ? ' từ Google Drive.' : '.'), false);
       } else {
         downloadOrigFromViewerOrRec(null, obj);
       }
@@ -33771,6 +33903,8 @@ html.night-mode #adminPanelModal .adm-sec-h,
 html.night-mode #adminPanelModal .adm-find-item { color: #f1f5f9 !important; }
 html.night-mode #adminPanelModal .adm-find-item:hover { background: #1e293b !important; color: #93c5fd !important; }
 html.night-mode .zsc-preset-btn { background: #1e293b !important; border-color: #38bdf8 !important; color: #7dd3fc !important; }
+html.night-mode #vbDriveStatusStrip { color: #5eead4 !important; }
+html.night-mode #vbBtnOffloadDrive { background: #0c4a6e !important; border-color: #38bdf8 !important; color: #e0f2fe !important; }
 html.night-mode #admZaloBox,
 html.night-mode #myZaloBox { background: #162033 !important; border-color: #38bdf8 !important; color: #e2e8f0 !important; }
 html.night-mode #admZaloBox > div > div,
@@ -33854,7 +33988,8 @@ html.night-mode .zalo-shot * { color-scheme: light; }
   box-shadow: none;
 }
 .print-modal.has-kcc-x > h3:first-of-type {
-  padding-right: 40px;
+  padding-left: 38px;
+  padding-right: 38px;
 }
 .kcc-bot-close-hidden,
 .kcc-actions-empty { display: none !important; }
@@ -33964,7 +34099,8 @@ html.night-mode .modal-x-btn:active {
     font-size: 1rem;
   }
   .print-modal.has-kcc-x > h3:first-of-type {
-    padding-right: 42px;
+    padding-left: 40px;
+    padding-right: 40px;
     font-size: .95rem;
   }
 }
@@ -36608,7 +36744,6 @@ html.night-mode .modal-x-btn:active {
       equip: { title: 'Cảnh báo Máy móc & Vệ sinh', template: 'equip', targetType: 'admin', repeat: 'daily', times: ['16:00'] },
       fri_lock_bs: { title: 'Nhắc chốt lịch trực Bác sĩ tuần sau', template: 'fri_lock_bs', targetType: 'sched_bs', repeat: 'weekly', daysOfWeek: [5], times: ['10:00'] },
       fri_lock_dd: { title: 'Nhắc chốt lịch trực ĐD & HL tuần sau', template: 'fri_lock_dd', targetType: 'sched_dd', repeat: 'weekly', daysOfWeek: [5], times: ['10:00'] },
-      fri_lock: { title: 'Nhắc chốt lịch trực tuần sau (Cả BS & ĐD)', template: 'fri_lock', targetType: 'admin', repeat: 'weekly', daysOfWeek: [5], times: ['10:00'] },
       sun_week: { title: 'Gửi Lịch trực cả tuần mới', template: 'sun_week', targetType: 'group', repeat: 'weekly', daysOfWeek: [0], times: ['19:00'] },
       img_lich_truc: { title: 'Gửi ảnh Lịch trực tuần (tự tạo)', template: 'img_lich_truc', targetType: 'group', repeat: 'weekly', daysOfWeek: [0], times: ['19:00'] },
       img_phan_giuong: { title: 'Gửi ảnh Phân giường ngày (tự tạo)', template: 'img_phan_giuong', targetType: 'group', repeat: 'daily', times: ['07:00'] },
@@ -36790,11 +36925,12 @@ html.night-mode .modal-x-btn:active {
       }
     }
 
-    window.zaloSendBlobViaBot = async function (blob, target, caption, customChatId) {
+    window.zaloSendBlobViaBot = async function (blob, target, caption, customChatId, botToken) {
       if (!isAdminActive()) return { success: false, message: 'Chỉ Admin mới gửi ảnh qua Zalo Bot.' };
       const { b64, mime } = await compressImageBlobForBot(blob);
       return apiFetch('POST', 'zalo_send_photo', {
         user: loggedUser || '', token: loggedToken || '',
+        botToken: botToken || '',
         mode: 'upload',
         target: target || 'group',
         chatId: customChatId || '',
@@ -36866,7 +37002,15 @@ html.night-mode .modal-x-btn:active {
       if (!isAdminActive()) return;
       const src = $('admZaloPhotoSrc')?.value || 'img_lich_truc';
       const tgtVal = $('admZaloPhotoTarget')?.value || 'group';
-      const customCid = tgtVal === 'custom' ? ($('admZaloPhotoCustomCid')?.value || '').trim() : '';
+      const customCid = tgtVal === 'custom'
+        ? ($('admZaloPhotoCustomCid')?.value || '').trim()
+        : (tgtVal === 'group'
+            ? ($('admZaloGroupId')?.value || '').trim()
+            : (tgtVal === 'admin'
+                ? ($('admZaloAdminId')?.value || '').trim()
+                : (tgtVal === 'sched_bs'
+                    ? ($('admZaloBsSchedId')?.value || '').trim()
+                    : (tgtVal === 'sched_dd' ? ($('admZaloDdSchedId')?.value || '').trim() : ''))));
       const target = tgtVal === 'custom' ? 'group' : tgtVal;
       const caption = ($('admZaloPhotoCaption')?.value || '').trim();
       const ngay = (typeof ngayInput !== 'undefined' && ngayInput && ngayInput.value) ? ngayInput.value : todayStr();
@@ -36875,22 +37019,23 @@ html.night-mode .modal-x-btn:active {
       const oldT = this.textContent;
       this.disabled = true; this.textContent = '⏳ Đang tạo & gửi ảnh…';
       sayZ('⏳ Đang gửi ảnh qua Zalo Bot (không lưu ảnh trên D1)…');
+      const unsavedTok = ($('admZaloToken')?.value || '').trim();
       try {
         let r;
         if (src === 'upload') {
           const f = $('admZaloPhotoFile')?.files?.[0];
           if (!f) { sayZ('⚠️ Vui lòng chọn 1 tệp ảnh từ máy trước khi gửi.', true); return; }
-          r = await window.zaloSendBlobViaBot(f, target, caption, customCid);
+          r = await window.zaloSendBlobViaBot(f, target, caption, customCid, unsavedTok);
         } else if (src === 'url') {
           const pUrl = ($('admZaloPhotoUrl')?.value || '').trim();
           if (!pUrl) { sayZ('⚠️ Vui lòng dán đường dẫn URL ảnh HTTPS.', true); return; }
           r = await apiFetch('POST', 'zalo_send_photo', {
-            user: loggedUser || '', token: loggedToken || '',
+            user: loggedUser || '', token: loggedToken || '', botToken: unsavedTok,
             mode: 'url', photoUrl: pUrl, target, chatId: customCid, caption,
           });
         } else {
           r = await apiFetch('POST', 'zalo_send_photo', {
-            user: loggedUser || '', token: loggedToken || '',
+            user: loggedUser || '', token: loggedToken || '', botToken: unsavedTok,
             mode: 'auto', template: src, target, chatId: customCid, ngay,
             title: ($('admZaloPhotoCardTitle')?.value || '').trim(),
             caption,
