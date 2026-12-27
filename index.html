@@ -1365,7 +1365,7 @@
                                 <option value="fri_lock_bs">👨‍⚕️ Mẫu Nhắc chốt lịch Bác sĩ</option>
                                 <option value="fri_lock_dd">👩‍⚕️ Mẫu Nhắc chốt lịch ĐD &amp; HL</option>
                                 <option value="fri_lock">⏳ Mẫu Nhắc chốt lịch (Cả BS &amp; ĐD/HL)</option>
-                                <option value="sun_week">📅 Mẫu Lịch trực cả tuần</option>
+                                <option value="sun_week">🖼️ Mẫu Ảnh Lịch trực cả tuần (0 byte D1)</option>
                             </select>
                             <select id="admZaloTestTarget" style="border:1px solid #7dd3fc; border-radius:6px; padding:5px 7px; font-size:12.5px !important; font-weight:700; background:#fff;">
                                 <option value="admin">→ Lãnh đạo/ĐDHC</option>
@@ -1447,7 +1447,6 @@
                             <button type="button" class="zsc-preset-btn" data-zpreset="equip">+ Thiết bị</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="fri_lock_bs">+ Chốt lịch BS</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="fri_lock_dd">+ Chốt lịch ĐD &amp; HL</button>
-                            <button type="button" class="zsc-preset-btn" data-zpreset="sun_week">+ Lịch trực tuần</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="img_lich_truc" style="border-color:#5eead4; background:#f0fdfa; color:#0f766e;">🖼️ Ảnh Lịch trực tuần</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="img_phan_giuong" style="border-color:#5eead4; background:#f0fdfa; color:#0f766e;">🖼️ Ảnh Phân giường</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="ev_bc_sot" style="border-color:#fca5a5; background:#fef2f2; color:#b91c1c;">⚡ Báo công sót (tức thì)</button>
@@ -2257,6 +2256,7 @@
             <button id="btnShowXepLich" class="btn-ghost-light" type="button" style="display:none; padding:5px 11px; border:1px solid #7c3aed; color:#7c3aed; font-weight:800; white-space:nowrap;" title="Xếp lịch trực Bác sĩ / Điều dưỡng (ca 12h, 24h)">🗓️ Xếp lịch</button>
             <button id="btnLtSwap" class="btn-ghost-light xl-swap-btn" type="button" style="padding:5px 11px; white-space:nowrap;" title="Đề xuất đổi trực với đồng nghiệp hoặc duyệt đơn đổi trực">🔄 Đổi trực<span id="ltSwapBadge" class="xl-swap-bdg" style="display:none;">0</span></button>
             <button id="btnLichTrucZalo" class="btn btn-green" type="button" style="background:#0068ff; padding:5px 11px; white-space:nowrap;" title="Chụp lịch trực tuần thành ảnh để gửi Zalo">📸 Gửi Zalo</button>
+            <button id="btnLtZaloBot" class="btn btn-green" type="button" style="background:#0f766e; display:none; padding:5px 11px; white-space:nowrap;" title="Worker tự xuất ảnh Lịch trực tuần đang xem trong RAM & gửi thẳng qua Zalo Bot (không lưu vào D1)">🤖 Bot gửi ảnh</button>
             <button id="btnLichTrucPrint" class="btn btn-green" type="button" style="background:#334155; padding:5px 11px; white-space:nowrap;" title="In lịch trực chuẩn NĐ 30/2020/NĐ-CP">🖨️ In lịch</button>
         </div>
         <div id="ltToolsBar" class="lt-tools-bar">
@@ -8323,6 +8323,7 @@ async function loadLichTrucData() {
     if ((isLtDp || weekMon >= XL_FROM) && !(xlw && xlw.success)) { xlw = await xlWeekFromGet(weekMon); if (!xlw.success) xlMsg = xlw.message || 'không rõ nguyên nhân'; }
     if (!res.success) { document.getElementById('lichTrucContent').innerHTML = `<div style="padding: 20px; color: #dc2626; text-align: center; font-weight: 600;">${esc(res.message)}</div>`; return; }
     document.getElementById('lichTrucWeekText').textContent = `(${res.weekStart} - ${res.weekEnd})`;
+    if (document.getElementById('btnLtZaloBot')) document.getElementById('btnLtZaloBot').style.display = (typeof isAdminActive === 'function' && isAdminActive()) ? '' : 'none';
     const nCols = res.headers.length;
     let html = (isLtDp ? `<div class="xl-dp-banner">🛡️ LỊCH TRỰC DỰ PHÒNG${!window.__ltDpShow ? ' (đang ẩn — chỉ Admin nhìn thấy)' : ''}</div>` : '') + `<div class="table-wrapper"><table class="lich-truc-table"><thead><tr>`;
     const ltTodayIso = todayStr();
@@ -9189,7 +9190,7 @@ window.ND30Sig = (function () {
         const cardHtml = (it, isLastRight) => `<div class="xt-pv-card">
             <span class="pv-pos">${zoneLbl[it.zone] || 'Tự động'}</span>
             ${cfg.showDate && isLastRight ? '<div class="pv-date">Đồng Nai, ngày … tháng … năm …</div>' : ''}
-            <div class="pv-title">${esc(it.title || '(Chưa nhập chức danh)')}</div>
+            <div class="pv-title">${(it.title ? String(it.title).split(/\r?\n|\s*\|\s*/).map(x => esc(x.trim())).filter(Boolean).join('<br>') : '(Chưa nhập chức danh)')}</div>
             ${it.sub ? `<div class="pv-sub">${esc(it.sub)}</div>` : ''}
             <div class="pv-name">${esc(it.name || '(Để trống ký tay)')}</div>
         </div>`;
@@ -9245,7 +9246,7 @@ window.ND30Sig = (function () {
                         <button type="button" class="xt-dn" ${i === n - 1 ? 'disabled' : ''} title="Dịch sang phải">▶</button>
                     </div>
                 </td>
-                <td><input type="text" class="xt-title" list="nd30SigTitlesList" value="${escAttr(s.title)}" placeholder="Vd: TRƯỞNG KHOA"></td>
+                <td><input type="text" class="xt-title" list="nd30SigTitlesList" value="${escAttr(String(s.title || '').replace(/\r?\n+/g, ' | '))}" placeholder="Vd: TRƯỞNG KHOA (dùng | để xuống dòng KT.)"></td>
                 <td style="text-align:left;">
                     <select class="xt-src" style="margin-bottom:${s.source === 'manual' ? '3px' : '0'};">${empOpts(s.source)}</select>
                     ${s.source === 'manual'
@@ -9399,7 +9400,7 @@ window.ND30Sig = (function () {
             host.addEventListener('input', e => {
                 const tr = e.target.closest('tr[data-i]'); if (!tr) return;
                 const c = load(profile), s = c.slots[+tr.dataset.i]; if (!s) return;
-                if (e.target.classList.contains('xt-title')) s.title = e.target.value;
+                if (e.target.classList.contains('xt-title')) s.title = e.target.value.replace(/\s*\|\s*/g, '\n');
                 else if (e.target.classList.contains('xt-name')) s.name = e.target.value;
                 save(profile); renderPreview(profile, host);
             });
@@ -30060,6 +30061,7 @@ try {
     if (!$('vbDocNgay').value) $('vbDocNgay').value = todayStr();
     $('vbDocNhom').value = tpl.nhom || 'Khác';
     $('vbDocTheThuc').value = normTheThuc(tpl.the_thuc);
+    if (typeof resetVbAiEditUi === 'function') resetVbAiEditUi();
     $('vbDocSo').value = tpl.so_mau || '';
     $('vbDocTieuDe').value = tpl.tieu_de || tpl.ten.toUpperCase();
     $('vbDocChucDanhKy').value = tpl.chuc_danh_ky || '';
@@ -30268,7 +30270,7 @@ try {
     const rightMost = signers.length ? signers[signers.length - 1] : null;
     const renderOneSig = (it) => {
       const showSlotDate = ((doc.the_thuc === 'don_gian' && showNgay) || sigCfg.showDate) && it === rightMost;
-      const titleHtmlLines = String(it.title || '').replace(/\r\n?/g, '\n').split('\n').map((l) => esc(l.trim())).filter(Boolean).join('<br>');
+      const titleHtmlLines = String(it.title || '').replace(/\r\n?/g, '\n').split(/\n|\s*\|\s*/).map((l) => esc(l.trim())).filter(Boolean).join('<br>');
       return `${showSlotDate ? `<div style="font-style:italic;font-size:13pt;margin-bottom:4pt;">${dateLine}</div>` : ''}
         <div style="font-weight:bold;font-size:13pt;text-transform:uppercase;line-height:1.3;">${titleHtmlLines}</div>
         ${it.sub ? `<div style="font-style:italic;font-size:12pt;margin-top:2pt;">${esc(it.sub)}</div>` : ''}
@@ -30428,6 +30430,7 @@ try {
     };
     const { dd, mm, yy } = fmtNd30DateParts(doc.ngay_vb);
     const aoa = [];
+    const isCongVanXl = doc.the_thuc === 'cong_van' || (doc.the_thuc !== 'don_gian' && /^(công văn|cong van)$/i.test(String(doc.tieu_de || '').trim()));
     if (!hm.quoc_hieu) {
       if (doc.the_thuc !== 'don_gian') {
         aoa.push([org.orgParent.toUpperCase(), '', '', 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM']);
@@ -30435,14 +30438,20 @@ try {
         if (!hm.so_vb || !hm.ngay_vb) {
           aoa.push([(!hm.so_vb && doc.so_vb) ? ('Số: ' + doc.so_vb) : '', '', '', !hm.ngay_vb ? `${org.orgPlace}, ngày ${dd} tháng ${mm} năm ${yy}` : '']);
         }
+        if (isCongVanXl && !hm.trich_yeu && doc.trich_yeu) {
+          const vv = /^v\/v\b/i.test(doc.trich_yeu) ? doc.trich_yeu : ('V/v ' + String(doc.trich_yeu).replace(/^về việc\s+/i, ''));
+          aoa.push([vv]);
+        }
       } else {
         aoa.push(['CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM']);
         aoa.push(['Độc lập - Tự do - Hạnh phúc']);
       }
       aoa.push([]);
     }
-    if (!hm.tieu_de) aoa.push([(doc.tieu_de || 'VĂN BẢN').toUpperCase()]);
-    if (!hm.trich_yeu && doc.trich_yeu) aoa.push([doc.trich_yeu]);
+    if (!isCongVanXl) {
+      if (!hm.tieu_de) aoa.push([(doc.tieu_de || 'VĂN BẢN').toUpperCase()]);
+      if (!hm.trich_yeu && doc.trich_yeu) aoa.push([doc.trich_yeu]);
+    }
     if (!hm.kinh_gui && doc.kinh_gui) {
       String(doc.kinh_gui).split('\n').map((s) => s.trim()).filter(Boolean).forEach((l, idx) => {
         aoa.push([idx === 0 ? ('Kính gửi: ' + l) : ('   ' + l)]);
@@ -30767,6 +30776,7 @@ try {
     $('vbEditModeTag').textContent = asCopy ? ('Nhân bản từ: ' + d.tieu_de) : ('Đang sửa văn bản đã lưu' + (d.so_vb ? ' · ' + d.so_vb : ''));
     $('vbDocNhom').value = d.nhom || 'Khác';
     $('vbDocTheThuc').value = normTheThuc(d.the_thuc);
+    if (typeof resetVbAiEditUi === 'function') resetVbAiEditUi();
     if ($('vbDocSourceFmt')) $('vbDocSourceFmt').value = (d.source_format === 'excel' || d.source_format === 'doc') ? d.source_format : 'word';
     $('vbDocSo').value = asCopy ? '' : d.so_vb;
     $('vbDocNgay').value = asCopy ? todayStr() : (d.ngay_vb || todayStr());
@@ -30800,9 +30810,13 @@ try {
   }
 
   function applyReadOnlyUi() {
-    ['vbBtnSaveDoc', 'vbBtnQuickNewTpl', 'vbBtnQuickImportWE', 'vbBtnOpenTplMgr', 'vbBtnNewTplForm', 'vbBtnTplSave', 'vbBtnTplDel', 'vbBtnTplImport', 'vbTplDropZone'].forEach((id) => {
+    ['vbBtnSaveDoc', 'vbBtnQuickNewTpl', 'vbBtnQuickImportWE', 'vbBtnOpenTplMgr', 'vbBtnNewTplForm', 'vbBtnTplSave', 'vbBtnTplDel', 'vbBtnTplImport', 'vbTplDropZone', 'vbBtnDocNormalizeNd30'].forEach((id) => {
       const el = $(id);
       if (el) el.style.display = canEditVb ? '' : 'none';
+    });
+    ['vbAiEditorCard', 'vbvBtnAiEdit'].forEach((id) => {
+      const el = $(id);
+      if (el) el.classList.toggle('vb-ro-hidden', !canEditVb);
     });
   }
 
@@ -30925,6 +30939,8 @@ try {
     if ($('vbPickTpl')) $('vbPickTpl').value = '';
     $('vbDocId').value = '';
     $('vbEditModeTag').textContent = 'Soạn văn bản trống mới';
+    if ($('vbDocTheThuc')) $('vbDocTheThuc').value = 'nd30';
+    if (typeof resetVbAiEditUi === 'function') resetVbAiEditUi();
     $('vbDocNgay').value = todayStr();
     $('vbDocSo').value = ''; $('vbDocTieuDe').value = ''; $('vbDocTrichYeu').value = '';
     $('vbDocKinhGui').value = ''; $('vbDocNoiDung').value = ''; $('vbDocNoiNhan').value = '- Như trên;\n- Lưu: Khoa Cấp cứu.';
@@ -31502,7 +31518,7 @@ try {
       nguoi_ky: ($('vbTplNguoiKy').value || '').trim(),
     };
     if (!payload.ten) return say('⚠️ Vui lòng nhập Tên mẫu văn bản.', true);
-    if ($('vbAutoFormatNd30')?.checked) { payload.tieu_de = payload.tieu_de.toLocaleUpperCase('vi-VN'); payload.chuc_danh_ky = payload.chuc_danh_ky.toLocaleUpperCase('vi-VN'); payload.noi_dung = normalizeTextNd30(payload.noi_dung); payload.noi_nhan = normalizeTextNd30(payload.noi_nhan); }
+    if ($('vbAutoFormatNd30')?.checked) { payload.tieu_de = payload.tieu_de.toLocaleUpperCase('vi-VN'); payload.chuc_danh_ky = payload.chuc_danh_ky.toLocaleUpperCase('vi-VN'); payload.kinh_gui = normalizeKinhGuiNd30(payload.kinh_gui); payload.noi_dung = normalizeTextNd30(payload.noi_dung, true); payload.noi_nhan = normalizeNoiNhanNd30(payload.noi_nhan); }
     const old = this.textContent; this.disabled = true; this.textContent = '⏳ Đang lưu...';
     try {
       const r = await apiFetch('POST', 'vb_mau_save', { user: loggedUser, token: loggedToken, data: JSON.stringify(payload) });
@@ -31634,6 +31650,13 @@ try {
   // ---- v96.3: AI BIÊN TẬP & CHUẨN HÓA TRỰC TIẾP VĂN BẢN TRONG KHUNG SOẠN THẢO ----
   let vbAiPendingEdit = null;
   let vbAiUndoSnap = null;
+  function resetVbAiEditUi() {
+    vbAiPendingEdit = null;
+    vbAiUndoSnap = null;
+    if ($('vbAiPreviewBox')) $('vbAiPreviewBox').style.display = 'none';
+    if ($('vbAiUndoBtn')) $('vbAiUndoBtn').style.display = 'none';
+    if ($('vbAiStatus')) $('vbAiStatus').textContent = '';
+  }
 
   function captureComposeSnapForAi() {
     return {
@@ -32318,8 +32341,8 @@ try {
         if (autoNd30 && b.sourceFmt !== 'pdf') {
           tieuDe = tieuDe.toLocaleUpperCase('vi-VN');
           chucDanhKy = chucDanhKy.toLocaleUpperCase('vi-VN');
-          noiDung = normalizeTextNd30(noiDung);
-          noiNhan = normalizeTextNd30(noiNhan);
+          noiDung = normalizeTextNd30(noiDung, true);
+          noiNhan = normalizeNoiNhanNd30(noiNhan);
         }
         const docPayload = {
           id: '', mau_id: '', ten_mau: '',
@@ -32329,7 +32352,7 @@ try {
           ngay_vb: chosenDate,
           tieu_de: tieuDe,
           trich_yeu: parsed.trich_yeu || '',
-          kinh_gui: parsed.kinh_gui || '',
+          kinh_gui: (autoNd30 && b.sourceFmt !== 'pdf') ? normalizeKinhGuiNd30(parsed.kinh_gui || '') : (parsed.kinh_gui || ''),
           noi_dung: noiDung,
           noi_nhan: noiNhan,
           chuc_danh_ky: chucDanhKy,
@@ -32724,8 +32747,9 @@ try {
         the_thuc: normTheThuc(viewerState.doc.the_thuc),
         tieu_de: String(viewerState.doc.tieu_de || '').toLocaleUpperCase('vi-VN'),
         chuc_danh_ky: String(viewerState.doc.chuc_danh_ky || 'PHỤ TRÁCH KHOA').toLocaleUpperCase('vi-VN'),
-        noi_dung: normalizeTextNd30(effBody),
-        noi_nhan: normalizeTextNd30(viewerState.doc.noi_nhan || '- Như trên;\n- Lưu: Khoa Cấp cứu.'),
+        kinh_gui: normalizeKinhGuiNd30(viewerState.doc.kinh_gui || ''),
+        noi_dung: normalizeTextNd30(effBody, true),
+        noi_nhan: normalizeNoiNhanNd30(viewerState.doc.noi_nhan || '- Như trên;\n- Lưu: Khoa Cấp cứu.'),
       });
       body.innerHTML = `<div class="vb-a4-sheet" style="width:794px;max-width:100%;min-height:1050px;padding:64px 52px 64px 96px;">${buildDocInnerHtml(ndDoc)}</div>`;
       return;
@@ -32992,8 +33016,9 @@ try {
       const ndDoc = Object.assign({}, viewerState.doc, {
         tieu_de: String(viewerState.doc.tieu_de || '').toLocaleUpperCase('vi-VN'),
         chuc_danh_ky: String(viewerState.doc.chuc_danh_ky || 'PHỤ TRÁCH KHOA').toLocaleUpperCase('vi-VN'),
-        noi_dung: normalizeTextNd30(effBody),
-        noi_nhan: normalizeTextNd30(viewerState.doc.noi_nhan || ''),
+        kinh_gui: normalizeKinhGuiNd30(viewerState.doc.kinh_gui || ''),
+        noi_dung: normalizeTextNd30(effBody, true),
+        noi_nhan: normalizeNoiNhanNd30(viewerState.doc.noi_nhan || ''),
       });
       printDoc(viewerState.mode === 'nd30' ? ndDoc : viewerState.doc);
       return;
@@ -33227,8 +33252,9 @@ try {
     const effBody = isViewerExcel() ? sheetsToMarkdownSummary(viewerState.file.sheets) : (viewerState.doc.noi_dung || '');
     const d = Object.assign({}, viewerState.doc, {
       tieu_de: viewerState.mode === 'nd30' ? String(viewerState.doc.tieu_de || '').toLocaleUpperCase('vi-VN') : viewerState.doc.tieu_de,
-      noi_dung: viewerState.mode === 'nd30' ? normalizeTextNd30(effBody) : effBody,
-      noi_nhan: viewerState.mode === 'nd30' ? normalizeTextNd30(viewerState.doc.noi_nhan || '') : viewerState.doc.noi_nhan,
+      kinh_gui: viewerState.mode === 'nd30' ? normalizeKinhGuiNd30(viewerState.doc.kinh_gui || '') : viewerState.doc.kinh_gui,
+      noi_dung: viewerState.mode === 'nd30' ? normalizeTextNd30(effBody, true) : effBody,
+      noi_nhan: viewerState.mode === 'nd30' ? normalizeNoiNhanNd30(viewerState.doc.noi_nhan || '') : viewerState.doc.noi_nhan,
     });
     exportWordDoc(d);
   });
@@ -33253,8 +33279,9 @@ try {
     closeVbViewer();
     openSavedDocInCompose(recOrSynth, false);
     if ($('vbDocTieuDe')) $('vbDocTieuDe').value = String($('vbDocTieuDe').value || '').toLocaleUpperCase('vi-VN');
-    if ($('vbDocNoiDung')) $('vbDocNoiDung').value = normalizeTextNd30($('vbDocNoiDung').value);
-    if ($('vbDocNoiNhan')) $('vbDocNoiNhan').value = normalizeTextNd30($('vbDocNoiNhan').value);
+    if ($('vbDocKinhGui')) $('vbDocKinhGui').value = normalizeKinhGuiNd30($('vbDocKinhGui').value);
+    if ($('vbDocNoiDung')) $('vbDocNoiDung').value = normalizeTextNd30($('vbDocNoiDung').value, true);
+    if ($('vbDocNoiNhan')) $('vbDocNoiNhan').value = normalizeNoiNhanNd30($('vbDocNoiNhan').value);
     renderPreviewA4();
     say('⚖️ Đã chuyển sang khung soạn chuẩn Nghị định 30 để chỉnh sửa chi tiết.', false);
   });
@@ -33265,8 +33292,9 @@ try {
       the_thuc: normTheThuc(viewerState.doc.the_thuc),
       tieu_de: String(viewerState.doc.tieu_de || '').toLocaleUpperCase('vi-VN'),
       chuc_danh_ky: String(viewerState.doc.chuc_danh_ky || 'PHỤ TRÁCH KHOA').toLocaleUpperCase('vi-VN'),
-      noi_dung: normalizeTextNd30(effBody),
-      noi_nhan: normalizeTextNd30(viewerState.doc.noi_nhan || '- Như trên;\n- Lưu: Khoa Cấp cứu.'),
+      kinh_gui: normalizeKinhGuiNd30(viewerState.doc.kinh_gui || ''),
+      noi_dung: normalizeTextNd30(effBody, true),
+      noi_nhan: normalizeNoiNhanNd30(viewerState.doc.noi_nhan || '- Như trên;\n- Lưu: Khoa Cấp cứu.'),
       is_nd30_normalized: true,
     });
     const old = this.textContent; this.disabled = true; this.textContent = '⏳ Đang lưu...';
@@ -34344,7 +34372,8 @@ html.night-mode .zalo-shot * { color-scheme: light; }
   padding-right: 38px;
 }
 .kcc-bot-close-hidden,
-.kcc-actions-empty { display: none !important; }
+.kcc-actions-empty,
+.vb-ro-hidden { display: none !important; }
 html.night-mode .kcc-modal-x,
 html.night-mode .modal-x-btn {
   background: rgba(30, 41, 59, .96) !important;
@@ -36688,7 +36717,7 @@ html.night-mode .modal-x-btn:active {
       fri_lock_bs: '👨‍⚕️ Nhắc chốt lịch trực Bác sĩ (tuần sau)',
       fri_lock_dd: '👩‍⚕️ Nhắc chốt lịch trực Điều dưỡng & Hộ lý (tuần sau)',
       fri_lock: '⏳ Nhắc chốt lịch trực (Cả BS & ĐD/HL)',
-      sun_week: '📅 Lịch trực cả tuần',
+      sun_week: '🖼️ Ảnh Lịch trực cả tuần (0 byte D1)',
       my_duty_today: '👤 Nhắc ca trực hôm nay (cá nhân)',
       my_duty_tomorrow: '🔔 Nhắc trước ca trực ngày mai (cá nhân)',
       my_duty_week: '📆 Lịch trực cá nhân trong tuần',
@@ -37095,7 +37124,6 @@ html.night-mode .modal-x-btn:active {
       equip: { title: 'Cảnh báo Máy móc & Vệ sinh', template: 'equip', targetType: 'admin', repeat: 'daily', times: ['16:00'] },
       fri_lock_bs: { title: 'Nhắc chốt lịch trực Bác sĩ tuần sau', template: 'fri_lock_bs', targetType: 'sched_bs', repeat: 'weekly', daysOfWeek: [5], times: ['10:00'] },
       fri_lock_dd: { title: 'Nhắc chốt lịch trực ĐD & HL tuần sau', template: 'fri_lock_dd', targetType: 'sched_dd', repeat: 'weekly', daysOfWeek: [5], times: ['10:00'] },
-      sun_week: { title: 'Gửi Lịch trực cả tuần mới', template: 'sun_week', targetType: 'group', repeat: 'weekly', daysOfWeek: [0], times: ['19:00'] },
       img_lich_truc: { title: 'Gửi ảnh Lịch trực tuần (tự tạo)', template: 'img_lich_truc', targetType: 'group', repeat: 'weekly', daysOfWeek: [0], times: ['19:00'] },
       img_phan_giuong: { title: 'Gửi ảnh Phân giường ngày (tự tạo)', template: 'img_phan_giuong', targetType: 'group', repeat: 'daily', times: ['07:00'] },
       ev_bc_sot: { title: 'Cảnh báo Báo công sót / âm nghỉ bù (tức thì)', template: 'event_auto', targetType: 'admin', repeat: 'event', eventTriggers: ['ev_bc_sot'], times: [] },
@@ -37292,6 +37320,25 @@ html.night-mode .modal-x-btn:active {
     };
 
     // Nút 🤖 Gửi Bot trong Phân Giường Ngày (tự tạo ảnh PNG trên Worker -> 0 byte D1)
+    $('btnLtZaloBot')?.addEventListener('click', async function () {
+      if (!isAdminActive()) return;
+      const ngay = $('lichTrucDate')?.value || todayStr();
+      const dp = window.__ltDpMode ? '1' : '0';
+      const oldTxt = this.textContent;
+      this.disabled = true; this.textContent = '⏳ Đang xuất & gửi…';
+      try {
+        const r = await apiFetch('POST', 'zalo_send_photo', {
+          user: loggedUser || '', token: loggedToken || '',
+          mode: 'auto', template: 'img_lich_truc', target: 'group', ngay, dp,
+        });
+        showToast((r && r.message) || 'Không gửi được ảnh Lịch trực.', (r && r.success) ? 'ok' : 'err', 4000);
+      } catch (e) {
+        showToast('❌ Lỗi gửi ảnh: ' + e.message, 'err', 3600);
+      } finally {
+        this.disabled = false; this.textContent = oldTxt;
+      }
+    });
+
     $('btnPgZaloBot')?.addEventListener('click', async function () {
       if (!isAdminActive()) return;
       const ngay = $('phanGiuongNgayDate')?.value || todayStr();
@@ -37728,11 +37775,20 @@ html.night-mode .modal-x-btn:active {
         applyCompactState();
         xlModalBox.scrollTop = 0;
       });
-      // Khi mở lại modal Xếp lịch trên điện thoại -> tự thu gọn để luôn thấy ngay toàn bộ bảng
-      $('btnShowXepLich')?.addEventListener('click', () => {
-        expanded = false;
-        applyCompactState();
-      });
+      // Tự thu gọn mỗi khi #xepLichModal chuyển từ ẩn sang mở (bấm nút chính, từ Lịch trực hay link #xeplich-bs/#xeplich-dd)
+      const xlOverlay = $('xepLichModal');
+      let wasXlOpen = !!(xlOverlay && getComputedStyle(xlOverlay).display !== 'none');
+      if (xlOverlay && typeof MutationObserver === 'function') {
+        new MutationObserver(() => {
+          const isOpen = getComputedStyle(xlOverlay).display !== 'none';
+          if (isOpen && !wasXlOpen) {
+            expanded = false;
+            applyCompactState();
+            xlModalBox.scrollTop = 0;
+          }
+          wasXlOpen = isOpen;
+        }).observe(xlOverlay, { attributes: true, attributeFilter: ['style'] });
+      }
       // Khi mở hộp Cài giờ chốt lịch -> tự mở rộng để nhìn thấy khung cài giờ
       xlModalBox.addEventListener('click', (e) => {
         if (e.target.closest('#xlChotToggle')) {
