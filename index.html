@@ -1345,6 +1345,10 @@
                         <label style="display:flex; flex-direction:column; gap:2px; font-weight:700; min-width:0;">Đường dẫn web công khai (tự gắn link Dashboard &amp; Lịch trực vào tin nhắn)
                             <input type="url" id="admZaloWebUrl" placeholder="VD: https://khoaccbvp-dni.github.io/chamcongkhoacc" style="width:100%; box-sizing:border-box; border:1px solid #7dd3fc; border-radius:6px; padding:5px 8px; font-size:12.5px !important; background:#fff;">
                         </label>
+                        <label style="display:flex; flex-direction:column; gap:2px; font-weight:700; min-width:0; color:#9a3412;">👤 Người theo dõi báo chấm sót (mặc định: ĐDHC — để trống = tự nhận theo chức danh ĐDHC)
+                            <input type="text" id="admZaloAttWatch" list="admZaloStaffDatalist" placeholder="Trống = theo ĐDHC · Hoặc nhập tên 1 hoặc nhiều người (cách nhau dấu phẩy). Khi người này nghỉ hoặc T7/CN/Lễ/Tết → không báo sót." style="width:100%; box-sizing:border-box; border:1px solid #fdba74; border-radius:6px; padding:5px 8px; font-size:12.5px !important; background:#fff7ed;">
+                            <datalist id="admZaloStaffDatalist"></datalist>
+                        </label>
 
                         <div style="padding-top:6px; border-top:1px dashed #bae6fd; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
                             <b style="color:#0369a1;">⚡ Thông báo tức thì theo sự kiện:</b>
@@ -1635,6 +1639,7 @@
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="xem_bb_hop"> 📑 Xem BB họp</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="bb_hop"> 📑 Lập/Sửa BB họp</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="duyet_doi_truc"> ✅ Duyệt đổi trực</label>
+                        <label style="cursor:pointer;" title="Cho phép bấm nút Bot gửi ảnh Lịch trực tuần trực tiếp qua Zalo Bot (0 byte D1)"><input type="checkbox" class="na-q" data-q="gui_lich_bot"> 🤖 Gửi lịch tuần (Bot)</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="phan_giuong"> 🛏️ Sửa P.giường</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="may_moc"> 🩺 QL Máy móc</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="thong_bao"> 📢 Thông báo</label>
@@ -2122,6 +2127,7 @@
                 <label><input type="checkbox" class="ba-q" data-q="xem_bb_hop"> 📑 Xem BB họp</label>
                 <label><input type="checkbox" class="ba-q" data-q="bb_hop"> 📑 Lập/Sửa BB họp</label>
                 <label><input type="checkbox" class="ba-q" data-q="duyet_doi_truc"> ✅ Duyệt đổi trực</label>
+                <label title="Cho phép bấm nút Bot gửi ảnh Lịch trực tuần qua Zalo Bot"><input type="checkbox" class="ba-q" data-q="gui_lich_bot"> 🤖 Gửi lịch tuần (Bot)</label>
                 <label><input type="checkbox" class="ba-q" data-q="phan_giuong"> 🛏️ Sửa P.giường</label>
                 <label><input type="checkbox" class="ba-q" data-q="may_moc"> 🩺 QL Máy móc</label>
                 <label><input type="checkbox" class="ba-q" data-q="thong_bao"> 📢 Thông báo</label>
@@ -2401,6 +2407,7 @@
         <div class="print-modal-actions xl-actions">
             <button id="xlCopyLink" class="btn-ghost-light xl-btn-copy" type="button" title="Sao chép link mở thẳng màn Xếp lịch trực">🔗<span class="xl-copy-txt"> Sao chép link</span></button>
             <button id="xlZalo" class="btn btn-green" type="button" style="background:#0068ff;" title="Chụp lịch trực đang xem thành ảnh để gửi Zalo">📸 Gửi Zalo</button>
+            <button id="xlZaloBot" class="btn btn-green" type="button" style="background:#0f766e; display:none;" title="Bot tự xuất ảnh Lịch trực tuần đang xem trong RAM &amp; gửi thẳng qua Zalo Bot (0 byte D1)">🤖 Bot gửi tuần</button>
             <button id="xlPrint" class="btn btn-green" type="button" style="background:#334155;" title="In lịch trực chuẩn NĐ 30/2020/NĐ-CP">🖨️ In lịch</button>
             <button id="xlClose" class="btn-ghost-light xl-btn-close" type="button">Đóng</button>
             <button id="xlLoginFooterBtn" class="btn btn-green xl-btn-main" type="button" style="background:#7c3aed;">👤 Đăng nhập để xếp lịch</button>
@@ -3126,7 +3133,7 @@
   .xl-copy-txt { display:none; }
   .xl-btn-copy { padding:7px 9px; font-size:0.78rem; }
   .xl-btn-close { padding:7px 10px; }
-  .xl-actions #xlZalo, .xl-actions #xlPrint { padding:7px 9px; font-size:0.74rem; white-space:nowrap; }
+  .xl-actions #xlZalo, .xl-actions #xlZaloBot, .xl-actions #xlPrint { padding:7px 8px; font-size:0.72rem; white-space:nowrap; }
   .xl-btn-main { flex:1 1 auto; padding:7px 10px; font-size:0.8rem; text-align:center; white-space:nowrap; }
   .xl-day-card { padding:7px 8px; gap:6px; }
   .xl-day-btns { gap:4px; }
@@ -3733,7 +3740,7 @@ const ALL_QUYEN_BASIC_KEYS = [
     'nhat_ky', 'giay_phep', 'cong_cu_dd', 'van_ban',
 ];
 const ALL_QUYEN_DELEGATE_KEYS = [
-    'tk_trung_gian', 'dashboard', 'bao_cao_benh', 'xem_thu_chi', 'thu_chi', 'xem_bb_hop', 'bb_hop', 'duyet_doi_truc',
+    'tk_trung_gian', 'dashboard', 'bao_cao_benh', 'xem_thu_chi', 'thu_chi', 'xem_bb_hop', 'bb_hop', 'duyet_doi_truc', 'gui_lich_bot',
     'phan_giuong', 'may_moc', 'thong_bao',
     'phep', 'nhan_vien', 'danh_muc', 'cai_dat', 'sao_luu',
 ];
@@ -4200,6 +4207,9 @@ function hasPerm(k) {
     if (isAdminActive()) return true;
     return !!(window.myQuyen && window.myQuyen[k]);
 }
+function canSendLichBot() {
+    return isLoggedIn() && !isRelayAccount() && (isAdminActive() || hasPerm('gui_lich_bot'));
+}
 
 function setMsg(el, t, cls) { if(el) { el.textContent = t; el.className = cls || ''; } }
 function clearMsg(el) { if(el) { el.textContent = ''; el.className = ''; } }
@@ -4218,6 +4228,10 @@ function syncPermButtons() {
     const canPG = hasPerm('phan_giuong');
     ['btnInheritPrevBeds', 'btnForceAutoChia', 'btnPhanGiuongNgaySave', 'btnPhanGiuongThangSave'].forEach(id => {
         const el = document.getElementById(id); if (el) el.style.display = canPG ? 'block' : 'none';
+    });
+    const canBotLt = canSendLichBot();
+    ['btnLtZaloBot', 'xlZaloBot'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.style.display = canBotLt ? '' : 'none';
     });
 }
 function checkLoginUI(skipVerify) {
@@ -8273,10 +8287,12 @@ async function loadLichTrucData() {
         apiFetch(loggedToken ? 'POST' : 'GET', 'xl_tuan', xlTuanParams).catch(() => null)
     ]);
     window.__ltCurrentWeekMon = weekMon;
-    if (res && typeof res.ltDpShow === 'boolean') window.__ltDpShow = res.ltDpShow;
-    if (xlw0 && typeof xlw0.ltDpShow === 'boolean') window.__ltDpShow = xlw0.ltDpShow;
+    if (res && (res.ltDpShowWeeks || res.xlDpShowWeeks) && typeof window.setDpShowWeeks === 'function') window.setDpShowWeeks(res.ltDpShowWeeks, res.xlDpShowWeeks, true);
+    if (xlw0 && (xlw0.ltDpShowWeeks || xlw0.xlDpShowWeeks) && typeof window.setDpShowWeeks === 'function') window.setDpShowWeeks(xlw0.ltDpShowWeeks, xlw0.xlDpShowWeeks, true);
     if (res && res.dpApplyWeeks && typeof window.setDpApplyWeeks === 'function') window.setDpApplyWeeks(res.dpApplyWeeks, true);
     if (xlw0 && xlw0.dpApplyWeeks && typeof window.setDpApplyWeeks === 'function') window.setDpApplyWeeks(xlw0.dpApplyWeeks, true);
+    if (res && typeof res.ltDpShow === 'boolean') window.__ltDpShow = res.ltDpShow;
+    if (xlw0 && typeof xlw0.ltDpShow === 'boolean') window.__ltDpShow = xlw0.ltDpShow;
     if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi();
     if (isLtDp && !window.__ltDpShow && !isAdminActive()) {
         window.__ltDpMode = false;
@@ -8323,9 +8339,14 @@ async function loadLichTrucData() {
     if ((isLtDp || weekMon >= XL_FROM) && !(xlw && xlw.success)) { xlw = await xlWeekFromGet(weekMon); if (!xlw.success) xlMsg = xlw.message || 'không rõ nguyên nhân'; }
     if (!res.success) { document.getElementById('lichTrucContent').innerHTML = `<div style="padding: 20px; color: #dc2626; text-align: center; font-weight: 600;">${esc(res.message)}</div>`; return; }
     document.getElementById('lichTrucWeekText').textContent = `(${res.weekStart} - ${res.weekEnd})`;
-    if (document.getElementById('btnLtZaloBot')) document.getElementById('btnLtZaloBot').style.display = (typeof isAdminActive === 'function' && isAdminActive()) ? '' : 'none';
+    if (document.getElementById('btnLtZaloBot')) document.getElementById('btnLtZaloBot').style.display = (typeof canSendLichBot === 'function' && canSendLichBot()) ? '' : 'none';
     const nCols = res.headers.length;
-    let html = (isLtDp ? `<div class="xl-dp-banner">🛡️ LỊCH TRỰC DỰ PHÒNG${!window.__ltDpShow ? ' (đang ẩn — chỉ Admin nhìn thấy)' : ''}</div>` : '') + `<div class="table-wrapper"><table class="lich-truc-table"><thead><tr>`;
+    const ltAp = typeof window.getDpApplyForWeek === 'function' ? window.getDpApplyForWeek(weekMon) : { bs: false, dd: false, hl: false };
+    const ltApSum = typeof window.dpApplySummaryText === 'function' ? window.dpApplySummaryText(ltAp) : '';
+    const ltBannerHtml = isLtDp
+        ? `<div class="xl-dp-banner">🛡️ LỊCH TRỰC DỰ PHÒNG TUẦN ${esc(window.dpWeekRangeText(weekMon))}${!window.__ltDpShow ? ' (đang ẩn — chỉ Admin nhìn thấy)' : ''}</div>`
+        : (ltApSum ? `<div class="xl-dp-banner">⚡ Tuần ${esc(window.dpWeekRangeText(weekMon))} đang tự động hiển thị <b>Lịch dự phòng</b> cho: <b>${esc(ltApSum)}</b></div>` : '');
+    let html = ltBannerHtml + `<div class="table-wrapper"><table class="lich-truc-table"><thead><tr>`;
     const ltTodayIso = todayStr();
     const ltWeekIsos = [];
     for (let i = 0; i < 7; i++) {
@@ -8458,8 +8479,39 @@ async function loadLichTrucData() {
 // ===== TAB ẨN LỊCH DỰ PHÒNG & ÁP LỊCH DỰ PHÒNG THEO TỪNG TUẦN (BS / ĐD / HL) =====
 window.__ltDpMode = false;
 window.__ltDpShow = false;
+window.__ltDpShowWeeks = {};
+window.__xlDpShowWeeks = {};
 window.__ltCurrentWeekMon = '';
 window.__dpApplyWeeks = {};
+
+window.setDpShowWeeks = function (ltMap, xlMap, skipSync) {
+    const normMap = (obj) => {
+        const out = {};
+        if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+            Object.entries(obj).forEach(([k, v]) => {
+                if (!v) return;
+                const m = window.dpWeekMonOfIso(k);
+                if (m) out[m] = true;
+            });
+        }
+        return out;
+    };
+    if (ltMap && typeof ltMap === 'object') window.__ltDpShowWeeks = normMap(ltMap);
+    if (xlMap && typeof xlMap === 'object') window.__xlDpShowWeeks = normMap(xlMap);
+    if (!skipSync) {
+        if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi();
+        if (typeof window.syncXlDpUiExternal === 'function') window.syncXlDpUiExternal();
+    }
+};
+
+window.isDpVisibleForWeek = function (kind, isoOrMon) {
+    const mon = window.dpWeekMonOfIso(isoOrMon || window.__ltCurrentWeekMon || todayStr());
+    if (!mon) return false;
+    const ap = window.getDpApplyForWeek(mon);
+    if (ap.bs || ap.dd || ap.hl) return true;
+    const map = kind === 'xl' ? window.__xlDpShowWeeks : window.__ltDpShowWeeks;
+    return !!(map && map[mon]);
+};
 
 window.dpWeekMonOfIso = function (iso) {
     const s = String(iso || '').trim().slice(0, 10);
@@ -8549,9 +8601,11 @@ window.toggleDpApplyGroup = async function (grpKey, btnEl, weekIso) {
     const r = await apiFetch('POST', 'xl_dp_cfg', { [paramKey]: nextVal ? '1' : '0', week: mon, user: loggedUser || '', token: loggedToken || '' });
     if (btnEl) btnEl.disabled = false;
     if (r && r.success) {
+        if (r.ltDpShowWeeks || r.xlDpShowWeeks) window.setDpShowWeeks(r.ltDpShowWeeks, r.xlDpShowWeeks, true);
         if (r.dpApplyWeeks) window.setDpApplyWeeks(r.dpApplyWeeks, true);
         if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi();
         if (typeof window.syncXlDpUiExternal === 'function') window.syncXlDpUiExternal();
+        if (document.getElementById('lichTrucModal')?.style.display === 'flex' && typeof loadLichTrucData === 'function') loadLichTrucData();
         if (loadedDay && typeof applyTrucSchedule === 'function') applyTrucSchedule(loadedDay);
         return r;
     }
@@ -8561,7 +8615,16 @@ window.toggleDpApplyGroup = async function (grpKey, btnEl, weekIso) {
 window.syncLtDpUi = function () {
     const bar = document.getElementById('ltDpBar'); if (!bar) return;
     const adm = typeof isAdminActive === 'function' && isAdminActive();
-    const showBar = adm || !!window.__ltDpShow;
+    const ltDateVal = document.getElementById('lichTrucDate')?.value || todayStr();
+    const curMon = window.__ltCurrentWeekMon || window.dpWeekMonOfIso(ltDateVal);
+    const wkTxt = window.dpWeekRangeText(curMon);
+    const ap = window.getDpApplyForWeek(curMon);
+    const autoOn = !!(ap.bs || ap.dd || ap.hl);
+    const manualOn = !!(curMon && window.__ltDpShowWeeks && window.__ltDpShowWeeks[curMon]);
+    const wkShown = autoOn || manualOn;
+    window.__ltDpShow = wkShown;
+
+    const showBar = adm || wkShown;
     bar.style.display = showBar ? 'flex' : 'none';
     if (!showBar && window.__ltDpMode) window.__ltDpMode = false;
     bar.classList.toggle('dp-on', !!window.__ltDpMode);
@@ -8569,16 +8632,22 @@ window.syncLtDpUi = function () {
         b.classList.toggle('on', (b.dataset.ltDp === '1') === !!window.__ltDpMode);
     });
     const tag = document.getElementById('ltDpHiddenTag');
-    if (tag) tag.style.display = (adm && !window.__ltDpShow) ? '' : 'none';
+    if (tag) {
+        tag.style.display = (adm && !wkShown) ? '' : 'none';
+        tag.textContent = '🔒 Ẩn tuần này';
+    }
     const visBtn = document.getElementById('ltDpToggleVis');
     if (visBtn) {
         visBtn.style.display = adm ? '' : 'none';
-        visBtn.textContent = window.__ltDpShow ? '🙈 Ẩn với mọi người' : '👁️ Hiện cho mọi người';
-        visBtn.classList.toggle('shown', !!window.__ltDpShow);
-        visBtn.classList.toggle('hidden-st', !window.__ltDpShow);
+        visBtn.textContent = autoOn
+            ? `⚡ Tự hiện tuần ${wkTxt} (đang áp DP)`
+            : (manualOn ? `🙈 Ẩn tuần ${wkTxt}` : `👁️ Hiện tuần ${wkTxt}`);
+        visBtn.classList.toggle('shown', wkShown);
+        visBtn.classList.toggle('hidden-st', !wkShown);
+        visBtn.title = autoOn
+            ? 'Tuần này đang áp Lịch dự phòng nên tự động hiển thị cho mọi người'
+            : `Bật/tắt hiển thị tab Lịch dự phòng riêng cho tuần ${wkTxt}`;
     }
-    const ltDateVal = document.getElementById('lichTrucDate')?.value || todayStr();
-    const curMon = window.__ltCurrentWeekMon || window.dpWeekMonOfIso(ltDateVal);
     window.renderDpApplyRow('ltDpApplyRow', 'ltDpApplyRo', !!window.__ltDpMode, adm, curMon);
 };
 
@@ -8601,14 +8670,21 @@ document.getElementById('ltDpBar')?.addEventListener('click', async (e) => {
     }
     const visBtn = e.target.closest('#ltDpToggleVis');
     if (visBtn && isAdminActive()) {
-        const nextShow = !window.__ltDpShow;
+        const ltMon = window.__ltCurrentWeekMon || window.dpWeekMonOfIso(document.getElementById('lichTrucDate')?.value || todayStr());
+        const ap = window.getDpApplyForWeek(ltMon);
+        if (ap.bs || ap.dd || ap.hl) {
+            showToast(`ℹ️ Tuần ${window.dpWeekRangeText(ltMon)} đang áp Lịch dự phòng nên tự động hiển thị. Tắt áp DP nếu muốn ẩn.`, 'info', 3400);
+            return;
+        }
+        const curManual = !!(ltMon && window.__ltDpShowWeeks && window.__ltDpShowWeeks[ltMon]);
         visBtn.disabled = true;
-        const r = await apiFetch('POST', 'xl_dp_cfg', { lt_dp_show: nextShow ? '1' : '0', user: loggedUser || '', token: loggedToken || '' });
+        const r = await apiFetch('POST', 'xl_dp_cfg', { lt_dp_show: curManual ? '0' : '1', week: ltMon, user: loggedUser || '', token: loggedToken || '' });
         visBtn.disabled = false;
         if (r && r.success) {
-            window.__ltDpShow = !!r.ltDpShow;
+            if (r.ltDpShowWeeks || r.xlDpShowWeeks) window.setDpShowWeeks(r.ltDpShowWeeks, r.xlDpShowWeeks, true);
             if (r.dpApplyWeeks) window.setDpApplyWeeks(r.dpApplyWeeks, true);
             window.syncLtDpUi();
+            showToast('✅ ' + r.message, 'ok', 2800);
             if (window.__ltDpMode) loadLichTrucData();
         } else {
             showToast('⚠️ ' + ((r && r.message) || 'Không lưu được cấu hình ẩn/hiện Lịch dự phòng.'), 'err', 3500);
@@ -11423,9 +11499,11 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         const effNhom = xlEffNhom();
         const r = await apiFetch('POST', 'xl_get', { thang: xl.thang, nhom: effNhom, user: loggedUser || '', token: loggedToken || '' });
         if (seq !== xlLoadSeq) return;
+        if (r && (r.ltDpShowWeeks || r.xlDpShowWeeks) && typeof window.setDpShowWeeks === 'function') window.setDpShowWeeks(r.ltDpShowWeeks, r.xlDpShowWeeks, true);
         if (r && typeof r.xlDpShow === 'boolean') xl.xlDpShow = r.xlDpShow;
-        if (r && typeof r.ltDpShow === 'boolean') { window.__ltDpShow = r.ltDpShow; if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi(); }
-        if (r && r.dpApplyWeeks && typeof window.setDpApplyWeeks === 'function') { window.setDpApplyWeeks(r.dpApplyWeeks, true); if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi(); }
+        if (r && typeof r.ltDpShow === 'boolean') window.__ltDpShow = r.ltDpShow;
+        if (r && r.dpApplyWeeks && typeof window.setDpApplyWeeks === 'function') window.setDpApplyWeeks(r.dpApplyWeeks, true);
+        if (typeof window.syncLtDpUi === 'function') window.syncLtDpUi();
         if (r && r.hidden && xl.dp) {
             xl.dp = false;
             syncXlDpUi();
@@ -12517,7 +12595,15 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     function syncXlDpUi(weekMonOpt) {
         const wrap = $('xlModeTabsWrap'); if (!wrap) return;
         const adm = !!xl.isAdmin || isAdminActive();
-        const showWrap = adm || !!xl.xlDpShow;
+        const targetMon = weekMonOpt || getXlCurrentWeekMon();
+        const wkTxt = typeof window.dpWeekRangeText === 'function' ? window.dpWeekRangeText(targetMon) : '';
+        const ap = typeof window.getDpApplyForWeek === 'function' ? window.getDpApplyForWeek(targetMon) : { bs: false, dd: false, hl: false };
+        const autoOn = !!(ap.bs || ap.dd || ap.hl);
+        const manualOn = !!(targetMon && window.__xlDpShowWeeks && window.__xlDpShowWeeks[targetMon]);
+        const wkShown = autoOn || manualOn;
+        xl.xlDpShow = wkShown;
+
+        const showWrap = adm || wkShown;
         wrap.style.display = showWrap ? 'flex' : 'none';
         if (!showWrap && xl.dp) xl.dp = false;
         wrap.classList.toggle('dp-on', !!xl.dp);
@@ -12525,17 +12611,21 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
             b.classList.toggle('on', (b.dataset.xlDp === '1') === !!xl.dp);
         });
         const tag = $('xlDpHiddenTag');
-        if (tag) tag.style.display = (adm && !xl.xlDpShow) ? '' : 'none';
+        if (tag) {
+            tag.style.display = (adm && !wkShown) ? '' : 'none';
+            tag.textContent = '🔒 Ẩn tuần này';
+        }
         const visBtn = $('xlDpToggleVis');
         if (visBtn) {
             visBtn.style.display = adm ? '' : 'none';
-            visBtn.textContent = xl.xlDpShow ? '🙈 Ẩn với mọi người' : '👁️ Hiện cho mọi người';
-            visBtn.classList.toggle('shown', !!xl.xlDpShow);
-            visBtn.classList.toggle('hidden-st', !xl.xlDpShow);
+            visBtn.textContent = autoOn
+                ? `⚡ Tự hiện tuần ${wkTxt} (đang áp DP)`
+                : (manualOn ? `🙈 Ẩn tuần ${wkTxt}` : `👁️ Hiện tuần ${wkTxt}`);
+            visBtn.classList.toggle('shown', wkShown);
+            visBtn.classList.toggle('hidden-st', !wkShown);
         }
         const cpBtn = $('xlDpCopyMain');
         if (cpBtn) cpBtn.style.display = (xl.dp && xl.canEdit) ? '' : 'none';
-        const targetMon = weekMonOpt || getXlCurrentWeekMon();
         if (typeof window.renderDpApplyRow === 'function') window.renderDpApplyRow('xlDpApplyRow', 'xlDpApplyRo', !!xl.dp, adm, targetMon);
     }
     window.syncXlDpUiExternal = function () {
@@ -12562,13 +12652,20 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         }
         const visBtn = e.target.closest('#xlDpToggleVis');
         if (visBtn && isAdminActive()) {
-            const nextShow = !xl.xlDpShow;
+            const wkMon = getXlCurrentWeekMon();
+            const ap = typeof window.getDpApplyForWeek === 'function' ? window.getDpApplyForWeek(wkMon) : { bs: false, dd: false, hl: false };
+            if (ap.bs || ap.dd || ap.hl) {
+                say(`ℹ️ Tuần ${window.dpWeekRangeText(wkMon)} đang áp Lịch dự phòng nên tự động hiển thị. Tắt áp DP nếu muốn ẩn.`);
+                return;
+            }
+            const curManual = !!(wkMon && window.__xlDpShowWeeks && window.__xlDpShowWeeks[wkMon]);
             visBtn.disabled = true;
-            const r = await apiFetch('POST', 'xl_dp_cfg', { xl_dp_show: nextShow ? '1' : '0', user: loggedUser || '', token: loggedToken || '' });
+            const r = await apiFetch('POST', 'xl_dp_cfg', { xl_dp_show: curManual ? '0' : '1', week: wkMon, user: loggedUser || '', token: loggedToken || '' });
             visBtn.disabled = false;
             if (r && r.success) {
-                xl.xlDpShow = !!r.xlDpShow;
-                syncXlDpUi();
+                if ((r.ltDpShowWeeks || r.xlDpShowWeeks) && typeof window.setDpShowWeeks === 'function') window.setDpShowWeeks(r.ltDpShowWeeks, r.xlDpShowWeeks, true);
+                if (r.dpApplyWeeks && typeof window.setDpApplyWeeks === 'function') window.setDpApplyWeeks(r.dpApplyWeeks, true);
+                syncXlDpUi(wkMon);
                 say('✅ ' + r.message);
             } else {
                 say('⚠️ ' + ((r && r.message) || 'Không lưu được cấu hình ẩn/hiện Lịch dự phòng.'), true);
@@ -14603,7 +14700,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
     ];
     const QUYEN_ADMIN = [
         ['tk_trung_gian', '👁️ TK trung gian'], ['dashboard', '📊 Dashboard tổng quan'], ['bao_cao_benh', '🦠 BC Bệnh (TT 54)'], ['xem_thu_chi', '💰 Xem Thu chi'], ['thu_chi', '💰 Sửa Thu chi'],
-        ['xem_bb_hop', '📑 Xem BB họp'], ['bb_hop', '📑 Lập/Sửa BB họp'], ['duyet_doi_truc', '✅ Duyệt đổi trực'],
+        ['xem_bb_hop', '📑 Xem BB họp'], ['bb_hop', '📑 Lập/Sửa BB họp'], ['duyet_doi_truc', '✅ Duyệt đổi trực'], ['gui_lich_bot', '🤖 Gửi lịch tuần (Bot)'],
         ['phan_giuong', '🛏️ Sửa P.giường'], ['may_moc', '🩺 QL Máy móc'],
         ['thong_bao', '📢 Thông báo'], ['phep', '🏖️ Phép năm/Duyệt'], ['nhan_vien', '👥 Nhân viên'],
         ['danh_muc', '🏷️ Danh mục'], ['cai_dat', '⚙️ Cài đặt'], ['sao_luu', '💾 Sao lưu D1'],
@@ -36467,6 +36564,11 @@ html.night-mode .modal-x-btn:active {
       if ($('admZaloAdminId')) $('admZaloAdminId').value = cfg.adminChatId || '';
       if ($('admZaloBsSchedId')) $('admZaloBsSchedId').value = cfg.bsSchedChatId || '';
       if ($('admZaloDdSchedId')) $('admZaloDdSchedId').value = cfg.ddSchedChatId || '';
+      if ($('admZaloAttWatch')) $('admZaloAttWatch').value = cfg.attCheckWatchNames || '';
+      const dlStaff = $('admZaloStaffDatalist');
+      if (dlStaff && Array.isArray(typeof currentData !== 'undefined' ? currentData : null)) {
+        dlStaff.innerHTML = currentData.filter((r) => r && r.ten).map((r) => `<option value="${escAttr(r.ten)}">${esc(r.ten)}${r.chucdanh ? ' (' + esc(r.chucdanh) + ')' : ''}</option>`).join('');
+      }
       if ($('admZaloWebUrl')) {
         const defUrl = (location.origin && location.origin !== 'null') ? (location.origin + location.pathname.replace(/\/index\.html$/i, '')).replace(/\/+$/, '') : '';
         $('admZaloWebUrl').value = cfg.webUrl || defUrl;
@@ -36534,6 +36636,7 @@ html.night-mode .modal-x-btn:active {
           adminChatId: ($('admZaloAdminId')?.value || '').trim(),
           bsSchedChatId: ($('admZaloBsSchedId')?.value || '').trim(),
           ddSchedChatId: ($('admZaloDdSchedId')?.value || '').trim(),
+          attCheckWatchNames: ($('admZaloAttWatch')?.value || '').trim(),
           webUrl: ($('admZaloWebUrl')?.value || '').trim(),
           evLeave: !!$('admZaloEvLeave')?.checked,
           evSwap: !!$('admZaloEvSwap')?.checked,
@@ -37320,23 +37423,35 @@ html.night-mode .modal-x-btn:active {
     };
 
     // Nút 🤖 Gửi Bot trong Phân Giường Ngày (tự tạo ảnh PNG trên Worker -> 0 byte D1)
-    $('btnLtZaloBot')?.addEventListener('click', async function () {
-      if (!isAdminActive()) return;
-      const ngay = $('lichTrucDate')?.value || todayStr();
-      const dp = window.__ltDpMode ? '1' : '0';
-      const oldTxt = this.textContent;
-      this.disabled = true; this.textContent = '⏳ Đang xuất & gửi…';
+    async function sendWeeklyScheduleViaBot(btn, ngayIso, dpFlag) {
+      if (typeof canSendLichBot !== 'function' || !canSendLichBot()) {
+        showToast('⚠️ Tài khoản của bạn chưa được cấp quyền "🤖 Gửi lịch tuần (Bot)".', 'warn', 3200);
+        return;
+      }
+      const oldTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang xuất & gửi…'; }
       try {
         const r = await apiFetch('POST', 'zalo_send_photo', {
           user: loggedUser || '', token: loggedToken || '',
-          mode: 'auto', template: 'img_lich_truc', target: 'group', ngay, dp,
+          mode: 'auto', template: 'img_lich_truc', target: 'group',
+          ngay: ngayIso || todayStr(),
+          dp: dpFlag ? '1' : '0',
         });
         showToast((r && r.message) || 'Không gửi được ảnh Lịch trực.', (r && r.success) ? 'ok' : 'err', 4000);
       } catch (e) {
         showToast('❌ Lỗi gửi ảnh: ' + e.message, 'err', 3600);
       } finally {
-        this.disabled = false; this.textContent = oldTxt;
+        if (btn) { btn.disabled = false; btn.textContent = oldTxt; }
       }
+    }
+
+    $('btnLtZaloBot')?.addEventListener('click', function () {
+      sendWeeklyScheduleViaBot(this, $('lichTrucDate')?.value || todayStr(), !!window.__ltDpMode);
+    });
+    $('xlZaloBot')?.addEventListener('click', function () {
+      const wkMon = (typeof window.getXlActiveWeekDate === 'function' ? window.getXlActiveWeekDate() : '') || todayStr();
+      const dpOn = !!document.querySelector('#xlModeTabsWrap.dp-on');
+      sendWeeklyScheduleViaBot(this, wkMon, dpOn);
     });
 
     $('btnPgZaloBot')?.addEventListener('click', async function () {
