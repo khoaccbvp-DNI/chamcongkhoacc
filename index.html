@@ -4422,12 +4422,9 @@ function checkLoginUI(skipVerify) {
     } else if (isLoggedIn()) {
         if (btnOpenLogin) {
             const bdg = btnOpenLogin.querySelector('.req-badge');
-            const relay = isRelayAccount();
-            btnOpenLogin.innerHTML = relay
-                ? '👁️ <span class="lg-name">' + esc(loggedUser) + '</span> <span style="font-size:.66rem; opacity:.92; font-weight:700;">· Trung gian</span>'
-                : '👤 <span class="lg-name">' + esc(loggedUser) + '</span>';
+            btnOpenLogin.innerHTML = '👤 <span class="lg-name">' + esc(loggedUser) + '</span>';
             if (bdg) btnOpenLogin.appendChild(bdg);
-            btnOpenLogin.style.background = relay ? '#0284c7' : '#0ea5e9';
+            btnOpenLogin.style.background = '#0ea5e9';
         }
     } else {
         window.myQuyen = null;
@@ -18503,12 +18500,12 @@ window.makeQrImgSrc = function (text, pxSize) {
       const forMe = p.to.some((u) => String(u).trim().toLowerCase() === me);
       if (!forMe && !relay) return;
       const sid = 'priv_' + me + '_' + (p.id || p.tu + '_' + String(p.html || '').slice(0, 30));
-      const toNote = (!forMe && relay) ? `<div class="ntf-note" style="color:#0369a1; font-weight:700;">👁️ TK trung gian xem · Gửi tới: <b>${esc(p.to.map(u => '@' + u).join(', '))}</b></div>` : '';
+      const toNote = (!forMe && relay) ? `<div class="ntf-note" style="color:#0369a1; font-weight:700;">📨 Gửi tới: <b>${esc(p.to.map(u => '@' + u).join(', '))}</b></div>` : '';
       enqueue({
         seenId: sid,
         cls: 'ntf-k-admin',
-        icon: forMe ? '🔔' : '👁️',
-        title: forMe ? 'Thông báo riêng dành cho bạn' : 'Thông báo riêng trong khoa (Chỉ xem)',
+        icon: '🔔',
+        title: forMe ? 'Thông báo riêng dành cho bạn' : 'Thông báo riêng trong khoa',
         bodyHtml: `<div class="ntf-msg">${p.html || ''}</div>${toNote}${p.by ? `<div class="ntf-note">Gửi bởi: <b>${esc(p.by)}</b>${p.tu ? ' · ' + esc(p.tu.replace('T', ' ')) : ''}</div>` : ''}`,
       });
     });
@@ -20110,12 +20107,10 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
     const ttl = $('ibxModalTitle');
     if (ttl) {
       ttl.textContent = isRelayIbx
-        ? '🔔 Hộp thư giám sát · TK trung gian (Chỉ xem)'
+        ? '🔔 Hộp thư thông báo khoa'
         : '🔔 Hộp thư thông báo cá nhân';
     }
-    const relayBanner = isRelayIbx
-      ? `<div style="padding:7px 10px; border-radius:8px; background:#e0f2fe; border:1px solid #7dd3fc; color:#0369a1; font-size:.75rem; font-weight:700;">👁️ Tài khoản trung gian <b>${esc(loggedUser)}</b>: hiển thị toàn bộ thông báo của Admin, BSTK, ĐDHC và nhân viên trong khoa ở chế độ <b>chỉ xem</b> (không chỉnh sửa).</div>`
-      : '';
+    const relayBanner = '';
     const missHtml = renderMissingBoxHtml();
     if (!items.length) {
       box.innerHTML = missHtml + relayBanner + '<div style="padding:24px 12px; text-align:center; color:#64748b; font-size:.82rem;">📭 Chưa có thông báo cá nhân mới.<br><span style="font-size:.73rem;">Khi đơn nghỉ phép, yêu cầu đổi trực hoặc bàn giao quỹ được xử lý, kết quả sẽ hiện ngay tại đây.</span></div>';
@@ -20385,7 +20380,7 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
   </div>
 </div>
 
-<script src="./js/mod_dashboard.js?v=97.5"></script>
+<script src="./js/mod_dashboard.js?v=97.10"></script>
 
 <style id="cloudBackupStyle">
 #cloudBackupModal .cb-shell { max-width: 680px; width: 96vw; max-height: 92vh; padding: 0; overflow: hidden; display: flex; flex-direction: column; border-radius: 13px; background: #f8fafc; }

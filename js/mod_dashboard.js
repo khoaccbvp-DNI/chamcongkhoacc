@@ -343,7 +343,7 @@
     if ($('dashMetaTime')) {
       const extraTag = isPub
         ? ' · 🌐 Chế độ xem công khai (Chỉ xem)'
-        : (d.isRelay ? ' · 👁️ TK trung gian (Chỉ xem)' : (d.afterSave ? ' · ✅ Vừa gửi báo công' : ''));
+        : (d.afterSave ? ' · ✅ Vừa gửi báo công' : '');
       $('dashMetaTime').textContent = `· ${dmy(d.ngay)} (${d.nowTime})${extraTag}`;
     }
     if ($('dashBtnToday')) {
@@ -682,7 +682,7 @@
     }
     dashAfterSaveMode = !!o.afterSave;
     if (!dashAfterSaveMode && !hasPerm('dashboard') && !isRelayAccount()) {
-      showToast('🔒 Tài khoản của bạn chưa được cấp quyền xem Dashboard tổng quan (dành cho Trưởng khoa, ĐDHC, TK trung gian & Admin).');
+      showToast('🔒 Tài khoản của bạn chưa được cấp quyền xem Dashboard tổng quan (dành cho Trưởng khoa, ĐDHC & Admin).');
       return;
     }
     if ($('dashShareBar')) $('dashShareBar').style.display = 'none';
