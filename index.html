@@ -5406,7 +5406,8 @@ function logHistory(action, params, out) {
         else if (action === 'bb_hop_save') entry.summary = 'Lưu Biên bản họp khoa ' + (params.thang || '');
         else if (action === 'bb_hop_del') entry.summary = 'Xóa Biên bản họp khoa';
         else if (action === 'bb_hop_year_nckh_save') entry.summary = 'Đồng bộ +5đ NCKH năm ' + (params.nam || '') + (params.ten ? ' (' + params.ten + ')' : '');
-        else if (action === 'bb_hop_year_bb_save') entry.summary = 'Lưu Biên bản họp bình xét cuối năm ' + (params.nam || '');
+        else if (action === 'bb_hop_year_bb_save') entry.summary = 'Lưu Biên bản họp bình xét (' + (params.period || 'year') + ') năm ' + (params.nam || '');
+        else if (action === 'bb_hop_year_bb_del') entry.summary = 'Xóa Biên bản họp bình xét (' + (params.period || 'year') + ') năm ' + (params.nam || '');
         else if (action === 'bb_hop_year_import') entry.summary = 'Nhập Bảng tổng hợp điểm thi đua năm ' + (params.nam || '') + ' từ Excel';
         else if (action === 'bb_hop_year_import_del') entry.summary = 'Xóa dữ liệu Excel nhập năm ' + (params.nam || '');
         else if (action === 'xl_swap_create') {
@@ -14834,6 +14835,19 @@ html.night-mode .ytd-ye-card { background:#1e293b !important; border-color:#3341
 html.night-mode .ytd-ye-card h4, html.night-mode .ytd-ye-f { color:#e2e8f0 !important; }
 html.night-mode .ytd-ye-f input, html.night-mode .ytd-ye-f select, html.night-mode .ytd-ye-f textarea, html.night-mode .ytd-ye-tbl select, html.night-mode .ytd-ye-tbl input[type="text"] { background:#0f172a !important; color:#f8fafc !important; border-color:#475569 !important; }
 html.night-mode .ytd-ye-sum { background:#172554 !important; border-color:#3b82f6 !important; color:#dbeafe !important; }
+.ytd-per-bar { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:8px 10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:9px; margin-bottom:10px; }
+.ytd-per-btn { border:1px solid #cbd5e1; background:#fff; color:#334155; border-radius:7px; padding:4px 9px; font-size:.74rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:4px; }
+.ytd-per-btn:hover { border-color:#3b82f6; color:#1d4ed8; background:#eff6ff; }
+.ytd-per-btn.on { background:#1d4ed8; border-color:#1d4ed8; color:#fff; box-shadow:0 1px 4px rgba(29,78,216,.28); }
+.ytd-per-btn .sv-dot { display:inline-block; width:7px; height:7px; border-radius:999px; background:#16a34a; }
+.ytd-per-btn.on .sv-dot { background:#86efac; }
+.ytd-per-custom { display:inline-flex; align-items:center; gap:4px; background:#fff; border:1px dashed #93c5fd; border-radius:7px; padding:2px 7px; font-size:.73rem; font-weight:700; color:#1e3a8a; }
+.ytd-per-custom select { border:1px solid #cbd5e1; border-radius:5px; padding:2px 4px; font-size:.74rem; font-weight:800; background:#fff; color:#0f172a; }
+html.night-mode .ytd-per-bar { background:#0f172a !important; border-color:#334155 !important; }
+html.night-mode .ytd-per-btn { background:#1e293b !important; border-color:#475569 !important; color:#e2e8f0 !important; }
+html.night-mode .ytd-per-btn.on { background:#2563eb !important; border-color:#3b82f6 !important; color:#fff !important; }
+html.night-mode .ytd-per-custom { background:#1e293b !important; border-color:#3b82f6 !important; color:#dbeafe !important; }
+html.night-mode .ytd-per-custom select { background:#0f172a !important; color:#f8fafc !important; border-color:#475569 !important; }
 html.night-mode table.ytd-tbl td.c-prev { background:#3b0764 !important; color:#e9d5ff !important; }
 table.ytd-tbl td.c-low  { background: #fed7aa !important; color: #9a3412; font-weight: 900; }
 table.ytd-tbl td.c-gray { background: #e2e8f0 !important; color: #475569; font-style: italic; font-size: .72rem; }
@@ -14878,7 +14892,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
         <button type="button" class="ytd-tab on" data-ytd-tab="scores">📊 Điểm thi đua</button>
         <button type="button" class="ytd-tab" data-ytd-tab="grades">🏅 Xếp loại</button>
         <button type="button" class="ytd-tab" data-ytd-tab="details">📝 Chi tiết &amp; ghi chú</button>
-        <button type="button" class="ytd-tab" data-ytd-tab="yearend">📜 BB Họp cuối năm</button>
+        <button type="button" class="ytd-tab" data-ytd-tab="yearend" title="Lập Biên bản họp bình xét theo kỳ: 3 tháng (Quý I–IV), 6 tháng, 9 tháng, cả năm 12 tháng hoặc khoảng tháng tùy chọn">📜 BB Họp theo kỳ</button>
       </div>
     </div>
 
@@ -14894,7 +14908,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   </div>
 </div>
 
-<script src="./js/mod_hopkhoa.js?v=97.36"></script>
+<script src="./js/mod_hopkhoa.js?v=97.44"></script>
 
 
 
