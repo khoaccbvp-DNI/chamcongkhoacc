@@ -1,11 +1,13 @@
 // Service Worker — Khoa Cấp cứu (PWA v97.2)
 // Quy tắc: KHÔNG bao giờ lưu đệm API (chấm công, lịch trực, thiết bị luôn là dữ liệu thời gian thực)
-const CACHE_NAME = 'chamcong-cc-pwa-v167';
+const CACHE_NAME = 'chamcong-cc-pwa-v168';
 const STATIC_ASSETS = [
   './',
   './index.html',
+  './js/mod_xeplich.js?v=97.33',
+  './js/mod_admin.js?v=97.33',
   './js/mod_thietbi.js?v=97.11',
-  './js/mod_hopkhoa.js?v=97.32',
+  './js/mod_hopkhoa.js?v=97.33',
   './js/mod_dashboard.js?v=97.10',
   './js/mod_vanban.js?v=97.19',
   './js/mod_doitruc.js?v=97.7',
@@ -54,6 +56,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes('/api') || url.searchParams.has('action')) return;
+  // Tệp tài liệu nặng (PDF/DOCX/XLSX/ZIP): luôn tải theo yêu cầu từ mạng / R2, không lưu đệm PWA
+  if (/\.(pdf|docx|xlsx|zip)$/i.test(url.pathname)) return;
 
   // Trang HTML / điều hướng: ưu tiên mạng (Network-First) để luôn nhận bản cập nhật mới nhất ngay khi mở
   if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html')) {

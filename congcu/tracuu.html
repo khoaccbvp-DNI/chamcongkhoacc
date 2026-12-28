@@ -3466,6 +3466,7 @@ const TT51 = [
 TT51.unshift({id:'tv',title:'Toàn văn',get html(){return document.getElementById('tt51-full').textContent;}});
 MODULES.find(m=>m.id==='tt51').sections = TT51;
 Object.assign(MODULES.find(m=>m.id==='tt51'),{download:{url:'./tt51_goc.docx',filename:'Thong-tu-51-2017-TT-BYT.docx'}});
+fetch('./docs_manifest.json').then(r=>r.ok?r.json():null).then(m=>{const it=m&&m.docs&&m.docs.tt51, mod=MODULES.find(x=>x.id==='tt51'); if(it&&mod&&mod.download){mod.download.url=(it.r2Url&&it.r2Url.trim())?it.r2Url.trim():(it.localUrl||'./tt51_goc.docx'); if(it.filename) mod.download.filename=it.filename;}}).catch(()=>{});
 [['news2','NEWS 2','Cảnh báo sớm (NEWS 2)','Điểm cảnh báo sớm theo sinh hiệu — phân tầng nguy cơ xấu đi.'],
  ['mmrc','mMRC','Mức độ khó thở (mMRC)','Phân độ khó thở theo mức độ hoạt động.'],
  ['morse','Morse','Nguy cơ té ngã (Morse)','Đánh giá nguy cơ té ngã của người bệnh.'],

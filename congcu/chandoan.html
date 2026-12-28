@@ -1453,7 +1453,58 @@ table.tbl tr.click-row:hover td{background:var(--acb)}
     if (e.target.dataset && e.target.dataset.chk2) { st.chk2[Number(e.target.dataset.chk2)] = e.target.value; persist(); render(); return; }
   });
 
+  function consumeCopdHandoff() {
+    let raw = '';
+    try { raw = localStorage.getItem('kcc_cd4036_handoff_v1') || ''; } catch (e) { return; }
+    if (!raw) return;
+    let payload = null;
+    try { payload = JSON.parse(raw); } catch (e) { return; }
+    if (!payload || !Array.isArray(payload.items) || !payload.items.length) return;
+    try { localStorage.removeItem('kcc_cd4036_handoff_v1'); } catch (e) {}
+
+    const now = new Date();
+    const atStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} ${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}`;
+    if (payload.careLevel && ['1', '2', '3'].includes(String(payload.careLevel))) {
+      st.careLevel = String(payload.careLevel);
+    }
+    let added = 0, firstCode = '';
+    payload.items.forEach((it) => {
+      const dx = BY_CODE[it.c];
+      if (!dx) return;
+      if (!firstCode) firstCode = dx.c;
+      const text = `${dx.c}. ${dx.n}${it.extra ? ' — biểu hiện/căn cứ: ' + it.extra : ''}`;
+      const existIdx = st.cart.findIndex((x) => x.c === dx.c && x.status === 'active');
+      if (existIdx >= 0) {
+        st.cart[existIdx].text = text;
+        if (it.goal) st.cart[existIdx].goal = it.goal;
+        if (it.care) st.cart[existIdx].care = it.care;
+        if (it.reeval) st.cart[existIdx].reeval = it.reeval;
+        st.cart[existIdx].updatedAt = atStr;
+      } else {
+        st.cart.push({ c: dx.c, text, goal: it.goal || '', care: it.care || '', reeval: it.reeval || '', status: 'active', createdAt: atStr });
+      }
+      st.customData[dx.c] = it.extra || st.customData[dx.c] || '';
+      st.customGoal[dx.c] = it.goal || st.customGoal[dx.c] || '';
+      st.customCare[dx.c] = it.care || st.customCare[dx.c] || '';
+      st.customReeval[dx.c] = it.reeval || st.customReeval[dx.c] || '';
+      added++;
+    });
+    if (added > 0) {
+      if (firstCode) st.sel = firstCode;
+      st.tab = 'lookup';
+      st.planOpen = true;
+      persist();
+      render();
+      toast(`✅ Đã nạp ${added} chẩn đoán ĐD từ ${payload.source || 'COPD'} vào Phiếu chăm sóc (TT 31 · Cấp ${st.careLevel === '1' ? 'I' : (st.careLevel === '2' ? 'II' : 'III')})!`);
+    }
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e && e.key === 'kcc_cd4036_handoff_v1' && e.newValue) consumeCopdHandoff();
+  });
+
   render();
+  consumeCopdHandoff();
 })();
 </script>
 </body>

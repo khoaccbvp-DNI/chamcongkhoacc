@@ -1744,6 +1744,14 @@ refTablesHTML();
     if(e.key === 'Escape' && document.body.classList.contains('app-fullscreen')) setState(false);
   });
 })();
+fetch('./docs_manifest.json').then(r=>r.ok?r.json():null).then(m=>{
+  const it=m&&m.docs&&m.docs.qd162, btn=document.getElementById('appDlBtn');
+  if(!it||!btn) return;
+  btn.href=(it.r2Url&&it.r2Url.trim())?it.r2Url.trim():(it.localUrl||'./qd162_goc.pdf');
+  if(it.filename) btn.setAttribute('download', it.filename);
+  const t=btn.querySelector('.dl-txt');
+  if(t&&it.sizeMB) t.textContent='Tải bản gốc (PDF · '+String(it.sizeMB).replace('.',',')+' MB)';
+}).catch(()=>{});
 </script>
 </div>
 </body>

@@ -393,6 +393,23 @@ const INTERACTIONS = [{"stt":1,"grp":"Kháng sinh β-lactam","pg":97,"d1":"Ceftr
   const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const goBtn = (pno, txt) => `<button type="button" class="gotopage" data-open-p="${pno}">${txt || ('Trang ' + pno)}</button>`;
+  function sendToNursingCarePlan(payload) {
+    try {
+      localStorage.setItem('kcc_cd4036_handoff_v1', JSON.stringify(Object.assign({ source: 'QĐ 2131/QĐ-BYT (COPD)', at: Date.now() }, payload)));
+    } catch (e) {}
+    const targetUrl = './chandoan.html?from=copd';
+    const w = window.open(targetUrl, '_blank');
+    if (!w || w.closed) window.location.href = targetUrl;
+  }
+  fetch('./docs_manifest.json').then(r => r.ok ? r.json() : null).then(m => {
+    const it = m && m.docs && m.docs.qd2131;
+    const btn = document.getElementById('appDlBtn');
+    if (!it || !btn) return;
+    btn.href = (it.r2Url && it.r2Url.trim()) ? it.r2Url.trim() : (it.localUrl || './qd2131_goc.pdf');
+    if (it.filename) btn.setAttribute('download', it.filename);
+    const t = btn.querySelector('.dl-txt');
+    if (t && it.sizeMB) t.textContent = `Tải bản gốc (PDF · ${String(it.sizeMB).replace('.', ',')} MB)`;
+  }).catch(() => {});
 
   const idxByPrinted = {};
   PAGES.forEach((p, idx) => {
@@ -641,12 +658,26 @@ const INTERACTIONS = [{"stt":1,"grp":"Kháng sinh β-lactam","pg":97,"d1":"Ceftr
               <div class="rg-item"><div class="dname">Mức độ ảnh hưởng CAT</div><div class="dval" style="font-size:14px">${catLvl}</div></div>
               <div class="rg-item"><div class="dname">Điểm mMRC</div><div class="dval">${mm} / 4 điểm</div></div>
             </div>
-            <div class="rc-detail"><b>Phân tầng triệu chứng GOLD 2026:</b> ${goldSym}. (CAT &lt; 10: ít triệu chứng · CAT ≥ 10: nhiều triệu chứng · CAT ≥ 20: rất nhiều triệu chứng).</div>
+            <div class="rc-detail"><b>Phân tầng triệu chứng GOLD 2026:</b> ${goldSym}. (CAT &lt; 10: ít triệu chứng · CAT ≥ 10: nhiều triệu chứng · CAT ≥ 20: rất nhiều triệu chứng).<div style="margin-top:8px;"><button type="button" class="gotopage" id="btnCatToDd" style="background:#fef08a;color:#0f172a;border-color:#eab308;">🩺 Chuyển sang Phiếu Chẩn đoán ĐD (TT 31)</button></div></div>
           </div>`;
       };
       document.querySelectorAll('.cat-q').forEach(s => s.addEventListener('change', updateCat));
       document.getElementById('catMmrc').addEventListener('change', updateCat);
-      document.getElementById('btnApplyCatGold').addEventListener('click', () => {
+      document.getElementById('catOut').addEventListener('click', (e) => {
+        if (!e.target.closest('#btnCatToDd')) return;
+        const vals = Array.from(document.querySelectorAll('.cat-q')).map(s => parseInt(s.value, 10) || 0);
+        const sum = vals.reduce((a, b) => a + b, 0);
+        const mm = parseInt(document.getElementById('catMmrc').value, 10) || 0;
+        const summary = `CAT ${sum}/40 điểm · mMRC ${mm}/4`;
+        const items = [
+          { c: 'DD002', extra: summary, goal: 'Giảm cảm giác khó thở, cải thiện điểm CAT', care: 'Tập thở chúm môi, tư thế giảm khó thở, đánh giá kỹ thuật hít', reeval: 'Tái khám 1–3 tháng' },
+        ];
+        if (vals[1] >= 3) items.push({ c: 'DD003', extra: `đờm nhiều (CAT mục đờm ${vals[1]}/5)`, goal: 'Khạc đờm hiệu quả, thông thoáng đường thở', care: 'Tập ho hữu hiệu, kỹ thuật FET, vỗ rung dẫn lưu khi cần', reeval: 'Hằng ngày' });
+        if (mm >= 2 || vals[3] >= 3 || vals[4] >= 3) items.push({ c: 'DD056', extra: `hạn chế gắng sức (${summary})`, goal: 'Cải thiện khả năng vận động sinh hoạt hằng ngày', care: 'Tư vấn PHCN hô hấp 8 tuần, chia nhỏ công việc bảo toàn năng lượng', reeval: 'Sau 4–8 tuần' });
+        if (vals[6] >= 3) items.push({ c: 'DD060', extra: `khó ngủ do bệnh phổi (CAT mục ngủ ${vals[6]}/5)`, goal: 'Cải thiện chất lượng giấc ngủ ban đêm', care: 'Kê gối đầu cao vừa, kiểm soát triệu chứng ban đêm, vệ sinh giấc ngủ', reeval: 'Sau 1–2 tuần' });
+        sendToNursingCarePlan({ careLevel: (sum >= 21 || mm >= 3) ? '2' : '3', summary, items });
+      });
+            document.getElementById('btnApplyCatGold').addEventListener('click', () => {
         calcMode.value = 'gold';
         renderCalcPanel();
       });
@@ -772,11 +803,30 @@ const INTERACTIONS = [{"stt":1,"grp":"Kháng sinh β-lactam","pg":97,"d1":"Ceftr
             <div class="rc-detail">
               <div><b>Phác đồ khởi trị ưu tiên (Bảng 2.4):</b> ${esc(initTx)}</div>
               <div style="margin-top:6px;opacity:.93;"><b>Lưu ý quản lý &amp; chuyển bậc:</b> ${esc(note)}</div>
-              <div style="margin-top:8px;">${goBtn(7,'Xem Biểu đồ 1.2 (tr.7)')} ${goBtn(12,'Xem Bảng 2.4 (tr.12)')} ${goBtn(14,'Xem Biểu đồ 2.1 (tr.14)')}</div>
+              <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">${goBtn(7,'Xem Biểu đồ 1.2 (tr.7)')} ${goBtn(12,'Xem Bảng 2.4 (tr.12)')} ${goBtn(14,'Xem Biểu đồ 2.1 (tr.14)')} <button type="button" class="gotopage" id="btnGoldToDd" style="background:#fef08a;color:#0f172a;border-color:#eab308;">🩺 Chuyển sang Phiếu Chẩn đoán ĐD (TT 31)</button></div>
             </div>
           </div>`;
       };
-      ['gFev1','gMmrc','gCat','gExac','gEos','gAsthma','gPneu'].forEach(id => document.getElementById(id).addEventListener('input', updateGold));
+      document.getElementById('goldOut').addEventListener('click', (e) => {
+        if (!e.target.closest('#btnGoldToDd')) return;
+        const fev = parseFloat(document.getElementById('gFev1').value) || 0;
+        const mmrc = parseInt(document.getElementById('gMmrc').value, 10) || 0;
+        const cat = parseInt(document.getElementById('gCat').value, 10) || 0;
+        const exac = parseInt(document.getElementById('gExac').value, 10) || 0;
+        const goldStage = fev >= 80 ? 'GOLD 1' : fev >= 50 ? 'GOLD 2' : fev >= 30 ? 'GOLD 3' : 'GOLD 4';
+        const grp = exac >= 1 ? 'E' : ((mmrc >= 2 || cat >= 10) ? 'B' : 'A');
+        const summary = `COPD ${goldStage} nhóm ${grp} (FEV₁ ${fev}%, mMRC ${mmrc}, CAT ${cat}/40)`;
+        const items = [
+          { c: 'DD002', extra: summary, goal: 'Giảm khó thở, duy trì kiểu thở hiệu quả và mMRC ổn định', care: 'Hướng dẫn thở chúm môi, tư thế giảm khó thở, dùng thuốc giãn phế quản đúng kỹ thuật', reeval: 'Mỗi lần tái khám / mỗi ca trực' },
+          { c: 'DD003', extra: 'ho khạc đờm mạn tính COPD', goal: 'Đường thở thông thoáng, khạc đờm hiệu quả', care: 'Hướng dẫn kỹ thuật ho hữu hiệu, thở ra mạnh (FET), uống đủ nước', reeval: 'Hằng ngày' },
+          { c: 'DD140', extra: `tự quản lý phác đồ COPD nhóm ${grp} & kỹ thuật hít`, goal: 'Sử dụng đúng dụng cụ hít và tuân thủ kế hoạch hành động 3 vùng', care: 'Kiểm tra thực hành kỹ thuật hít, tư vấn cai thuốc lá, nhận biết sớm dấu hiệu đợt cấp (PL6)', reeval: 'Mỗi 1–3 tháng' },
+        ];
+        if (mmrc >= 2 || cat >= 10) {
+          items.splice(2, 0, { c: 'DD056', extra: `mMRC ${mmrc}, CAT ${cat}/40`, goal: 'Tăng khả năng gắng sức trong sinh hoạt hằng ngày (Borg tập 4–6)', care: 'Tham gia chương trình PHCN hô hấp 6–8 tuần, bảo toàn năng lượng', reeval: 'Sau 4–8 tuần' });
+        }
+        sendToNursingCarePlan({ careLevel: (grp === 'E' || fev < 30) ? '2' : '3', summary, items });
+      });
+            ['gFev1','gMmrc','gCat','gExac','gEos','gAsthma','gPneu'].forEach(id => document.getElementById(id).addEventListener('input', updateGold));
       ['gMmrc','gExac','gAsthma','gPneu'].forEach(id => document.getElementById(id).addEventListener('change', updateGold));
       updateGold();
       return;
@@ -926,11 +976,33 @@ const INTERACTIONS = [{"stt":1,"grp":"Kháng sinh β-lactam","pg":97,"d1":"Ceftr
           </div>
           <div class="rc-detail">
             <div><b>Hỗ trợ hô hấp khuyến cáo:</b> ${esc(ventTxt)}</div>
-            <div style="margin-top:8px;">${goBtn(22,'Bảng 3.2 Rome (tr.22)')} ${goBtn(24,'Bảng 3.3 Suy HH (tr.24)')} ${goBtn(32,'Oxy & NIV/NKQ (tr.32)')} ${goBtn(73,'Phụ lục 5 BiPAP (tr.73)')}</div>
+            <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">${goBtn(22,'Bảng 3.2 Rome (tr.22)')} ${goBtn(24,'Bảng 3.3 Suy HH (tr.24)')} ${goBtn(32,'Oxy & NIV/NKQ (tr.32)')} ${goBtn(73,'Phụ lục 5 BiPAP (tr.73)')} <button type="button" class="gotopage" id="btnRomeToDd" style="background:#fef08a;color:#0f172a;border-color:#eab308;">🩺 Chuyển sang Phiếu Chẩn đoán ĐD (TT 31)</button></div>
           </div>
         </div>`;
     };
-    ['eVas','eRr','eHr','eSpo2','eCrp','ePh','ePco2','ePo2','eAcc','eMental','eHemo'].forEach(id => document.getElementById(id).addEventListener('input', updateRome));
+    document.getElementById('romeOut').addEventListener('click', (e) => {
+      if (!e.target.closest('#btnRomeToDd')) return;
+      const optN = (id) => { const s = String(document.getElementById(id).value || '').trim(); return s === '' ? null : parseFloat(s); };
+      const vas = optN('eVas') ?? 0, rr = optN('eRr') ?? 0, hr = optN('eHr') ?? 0, spo2 = optN('eSpo2') ?? 100;
+      const ph = optN('ePh'), pco2 = optN('ePco2'), po2 = optN('ePo2');
+      const acc = document.getElementById('eAcc').checked, mental = document.getElementById('eMental').checked, hemo = document.getElementById('eHemo').checked;
+      const lifeThreat = rr > 30 || mental || hemo || (ph !== null && ph <= 7.25) || (pco2 !== null && pco2 > 60) || (po2 !== null && po2 < 40);
+      const abgTxt = [ph !== null ? `pH ${ph}` : '', pco2 !== null ? `PaCO₂ ${pco2} mmHg` : '', po2 !== null ? `PaO₂ ${po2} mmHg` : ''].filter(Boolean).join(', ');
+      const dataStr = `đợt cấp COPD: VAS ${vas}/10, nhịp thở ${rr}/ph, mạch ${hr}/ph, SpO₂ ${spo2}%${abgTxt ? ', ' + abgTxt : ''}`;
+      const items = [
+        { c: 'DD001', extra: dataStr, goal: 'Duy trì SpO₂ mục tiêu 88–92%, PaO₂ 60–70 mmHg, pH ổn định không tăng CO₂ máu', care: 'Thở oxy có kiểm soát (mặt nạ Venturi/ống mũi theo y lệnh), hỗ trợ BiPAP nếu chỉ định, theo dõi SpO₂ liên tục', reeval: 'Kiểm tra khí máu ĐM sau 30–60 phút' },
+        { c: 'DD002', extra: `nhịp thở ${rr}/ph${acc ? ', co kéo cơ hô hấp phụ' : ''}`, goal: 'Nhịp thở ≤ 24–30 lần/phút, giảm co kéo cơ hô hấp phụ', care: 'Tư thế Fowler/ngồi chồm trước, khí dung giãn phế quản bằng máy nén khí (không dùng oxy chạy khí dung)', reeval: 'Mỗi 15–30 phút trong giờ đầu' },
+        { c: 'DD003', extra: 'tăng tiết đờm trong đợt cấp BPTNMT', goal: 'Đường thở thông thoáng, khạc/hút đờm hiệu quả', care: 'Hướng dẫn ho hữu hiệu, vỗ rung, hút đờm vô khuẩn khi cần, đảm bảo đủ dịch', reeval: 'Mỗi 2–4 giờ / khi khó thở' },
+      ];
+      if (lifeThreat) {
+        items.unshift({ c: 'DD004', extra: `${dataStr} — suy hô hấp cấp đe dọa tính mạng`, goal: 'Bảo đảm thông khí phế nang an toàn, chuẩn bị kịp thời NIV/đặt NKQ', care: 'Báo bác sĩ hồi sức ngay, chuẩn bị bộ đặt NKQ & máy thở, theo dõi sát monitor/khí máu', reeval: 'Liên tục tại ICU' });
+      }
+      if (mental) {
+        items.splice(1, 0, { c: 'DD089', extra: 'rối loạn tri giác mới xuất hiện (ngủ gà/lú lẫn) trong đợt cấp COPD', goal: 'Bảo vệ đường thở an toàn, phát hiện sớm hôn mê tăng CO₂', care: 'Đánh giá Glasgow liên tục, bảo vệ đường thở, báo bác sĩ xử trí cấp cứu ngay', reeval: 'Mỗi 15–30 phút' });
+      }
+      sendToNursingCarePlan({ careLevel: lifeThreat ? '1' : '2', summary: dataStr, items });
+    });
+        ['eVas','eRr','eHr','eSpo2','eCrp','ePh','ePco2','ePo2','eAcc','eMental','eHemo'].forEach(id => document.getElementById(id).addEventListener('input', updateRome));
     ['eAcc','eMental','eHemo'].forEach(id => document.getElementById(id).addEventListener('change', updateRome));
     updateRome();
   }
