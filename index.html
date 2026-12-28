@@ -298,6 +298,10 @@
         .bu-neg { color:#dc2626; font-size:.76rem; font-weight:900; border:1.5px solid #facc15; border-radius:4px; padding:0 4px; }
         .nv-ten { font-size:.8rem; font-weight:800; line-height:1.22; padding-left:4px; color:#1e293b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex-shrink:0; }
         .nv-card.ck-card { background:#fff1f2; border-color:#fecdd3; }
+.nv-card.dep-card { background:#fff7ed; border-color:#fdba74; opacity:.88; }
+.cc-excluded-bar { display:none; margin:4px 0 8px; padding:7px 10px; background:#fff1f2; border:1px solid #fecdd3; border-radius:8px; font-size:.76rem; color:#9f1239; line-height:1.45; }
+.cc-excluded-bar.open { display:block; }
+.cc-excluded-chip { display:inline-flex; align-items:center; gap:4px; background:#fff; border:1px solid #fda4af; color:#9f1239; border-radius:999px; padding:2px 8px; margin:2px 4px 2px 0; font-size:.72rem; font-weight:700; }
         .ck-lbl { color:#b91c1c; font-weight:800; font-size:.74rem; text-align:center; padding:5px 4px; border:1px dashed #fca5a5; border-radius:7px; background:#fee2e2; line-height:1.2; }
         .ck-row { display:flex; align-items:center; gap:6px; padding:5px 6px; border:1px solid #e2e8f0; border-radius:8px; font-size:.72rem; background:#fff; }
         .ck-row .ck-tag { font-weight:800; padding:1px 6px; border-radius:10px; font-size:.65rem; white-space:nowrap; }
@@ -814,6 +818,7 @@
 </header>
 
 <div class="status-bar"><span id="sheetInfo"></span><span id="loadMessage"></span></div>
+<div id="ccExcludedBar" class="cc-excluded-bar" aria-live="polite"></div>
 <div id="remindBar" class="remind-bar" style="display:none;"></div>
 <div id="pwaBanner" class="pwa-banner" role="region" aria-label="Cài đặt ứng dụng"><img src="./icons/icon-192.png" alt="" onerror="this.style.display='none'"><div class="pwa-b-txt"><b>📲 Cài lên màn hình chính (Toàn màn hình)</b><span>Mở nhanh không bị thanh địa chỉ che, chấm công &amp; quét QR mượt hơn.</span></div><button type="button" class="pwa-b-btn" id="btnPwaBannerGo">Cài ngay</button><button type="button" class="pwa-b-x" id="btnPwaBannerClose" title="Đóng gợi ý">✖</button></div>
 <div class="main-content">
@@ -1526,7 +1531,7 @@
                 <button type="button" class="emp-tab active" data-pane="add">➕ Thêm</button>
                 <button type="button" class="emp-tab" data-pane="edit">✏️ Sửa</button>
                 <button type="button" class="emp-tab" data-pane="del">🗑️ Xóa</button>
-            <button type="button" class="emp-tab" data-pane="ck">🔁 Chuyển khoa</button>
+            <button type="button" class="emp-tab" data-pane="ck">🔁 Chuyển khoa / Nghỉ việc</button>
             </div>
             <div id="empPane_add">
                 <input type="text" id="newEmpName" placeholder="Họ và tên" autocomplete="off" class="emp-in">
@@ -1550,15 +1555,15 @@
             </div>
             <div id="empPane_ck" style="display:none;">
                 <div class="adm-3col"><div>
-                <div style="font-weight:800; font-size:.8rem; color:#b91c1c; margin-bottom:4px;">➡️ Chuyển đi khoa khác</div>
+                <div style="font-weight:800; font-size:.8rem; color:#b91c1c; margin-bottom:4px;">➡️ Chuyển khoa / Nghỉ việc / Rời khoa</div>
                 <select id="ckDiPick" class="emp-in"></select>
                 <div style="display:flex; gap:6px;">
-                    <div style="flex:1; min-width:0;"><div class="emp-hint" style="margin-bottom:2px;">Ngày chuyển</div><input type="date" id="ckDiNgay" class="emp-in"></div>
-                    <div style="flex:1; min-width:0;"><div class="emp-hint" style="margin-bottom:2px;">Khoa đến</div><select id="ckDiKhoa" class="emp-in"></select></div>
+                    <div style="flex:1; min-width:0;"><div class="emp-hint" style="margin-bottom:2px;">Từ ngày</div><input type="date" id="ckDiNgay" class="emp-in"></div>
+                    <div style="flex:1; min-width:0;"><div class="emp-hint" style="margin-bottom:2px;">Lý do / Khoa đến</div><select id="ckDiKhoa" class="emp-in"></select></div>
                 </div>
-                <input type="text" id="ckDiKhoaCustom" placeholder="Nhập tên khoa đến" autocomplete="off" class="emp-in" style="display:none;">
-                <div class="emp-hint">Ngày chuyển = ngày ĐẦU TIÊN không còn ở khoa. Từ ngày đó ô chấm công bị xóa trống và khóa; các tháng sau không còn tên.</div>
-                <button id="btnCkDi" class="btn btn-green emp-btn" type="button" style="background:#dc2626;">Ghi nhận chuyển đi</button>
+                <input type="text" id="ckDiKhoaCustom" placeholder="Nhập lý do (VD: Nghỉ việc) hoặc tên khoa đến" autocomplete="off" class="emp-in" style="display:none;">
+                <div class="emp-hint">Từ ngày ghi nhận, nhân viên tự động được trừ khỏi lưới chấm công &amp; tổng quân số khoa; các tháng sau tự bỏ tên (vẫn giữ công những ngày đã làm trước đó).</div>
+                <button id="btnCkDi" class="btn btn-green emp-btn" type="button" style="background:#dc2626;">Ghi nhận rời khoa / nghỉ</button>
 
                 </div><div>
                 <div style="font-weight:800; font-size:.8rem; color:#166534; margin:0 0 4px;">⬅️ Khoa khác chuyển tới</div>
@@ -4855,16 +4860,38 @@ document.getElementById('btnDelEmp')?.addEventListener('click', async function()
 
 // ================= CHUYỂN KHOA (Admin): chuyển đi / chuyển tới / hủy =================
 const CK_OTHER = '__other__';
+const CK_LEAVE_REASONS = ['Nghỉ việc', 'Nghỉ hưu', 'Chuyển công tác (ngoài BV)', 'Biệt phái / Điều động'];
 const ckEl = id => document.getElementById(id);
 const ckDmy = iso => { const p = String(iso || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; };
-function ckKhoaOptionsHtml() { return '<option value="">-- Chọn khoa --</option>' + GB_KHOA_LIST.map(k => `<option value="${escAttr(k)}">${esc(k)}</option>`).join('') + `<option value="${CK_OTHER}">Khoa khác…</option>`; }
+function isDepartureReasonText(raw) {
+    const s = String(raw || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!s) return false;
+    return /\b(nghi viec|thoi viec|nghi huu|ve huu|chuyen khoa|chuyen di|chuyen cong tac|biet phai|dieu dong|cham dut|nghi han)\b/.test(s);
+}
+function isDepartureSym(ma) {
+    const k = String(ma || '').trim();
+    if (!k) return false;
+    if (isDepartureReasonText(k)) return true;
+    const it = (typeof KY_HIEU === 'object' && KY_HIEU) ? (KY_HIEU[k] || KY_HIEU[k.toUpperCase()]) : null;
+    if (it && isDepartureReasonText((it.label || '') + ' ' + (it.group || ''))) return true;
+    return false;
+}
+function ckKhoaOptionsHtml(forDi) {
+    if (forDi) {
+        return '<option value="">-- Chọn lý do / khoa đến --</option>'
+            + '<optgroup label="— Nghỉ việc / Rời đơn vị —">' + CK_LEAVE_REASONS.map(k => `<option value="${escAttr(k)}">${esc(k)}</option>`).join('') + '</optgroup>'
+            + '<optgroup label="— Chuyển sang khoa khác trong BV —">' + GB_KHOA_LIST.map(k => `<option value="${escAttr(k)}">${esc(k)}</option>`).join('') + '</optgroup>'
+            + `<option value="${CK_OTHER}">Lý do / Khoa khác…</option>`;
+    }
+    return '<option value="">-- Chọn khoa --</option>' + GB_KHOA_LIST.map(k => `<option value="${escAttr(k)}">${esc(k)}</option>`).join('') + `<option value="${CK_OTHER}">Khoa khác…</option>`;
+}
 function ckKhoaValue(selId, customId) { const v = ckEl(selId).value; return v === CK_OTHER ? ckEl(customId).value.replace(/\s+/g, ' ').trim() : v; }
 function ckBindKhoa(selId, customId) { ckEl(selId)?.addEventListener('change', function () { ckEl(customId).style.display = this.value === CK_OTHER ? '' : 'none'; }); }
 function refreshCkTools() {
     const d = ngayInput.value || todayStr();
     ckEl('ckDiPick').innerHTML = currentData.filter(r => !r.ck).map((r, i) => `<option value="${escAttr(r.ten)}">${esc(r.ten)} — ${esc(r.chucdanh || '')}</option>`).join('');
     ckEl('ckDiNgay').value = d; ckEl('ckDenNgay').value = d;
-    ckEl('ckDiKhoa').innerHTML = ckKhoaOptionsHtml(); ckEl('ckDenKhoa').innerHTML = ckKhoaOptionsHtml();
+    ckEl('ckDiKhoa').innerHTML = ckKhoaOptionsHtml(true); ckEl('ckDenKhoa').innerHTML = ckKhoaOptionsHtml(false);
     ckEl('ckDiKhoaCustom').style.display = 'none'; ckEl('ckDenKhoaCustom').style.display = 'none';
     ckEl('ckDenRole').innerHTML = roleOptionsHtml(''); ckEl('ckDenRoleCustom').style.display = 'none';
     ckLoadPrev();
@@ -4900,7 +4927,12 @@ async function loadCkList() {
         const res = await apiFetch('GET', 'ck_list');
         if (!res.success) { box.innerHTML = `<div class="emp-hint" style="color:#b91c1c;">${esc(res.message || 'Không tải được danh sách.')}</div>`; return; }
         if (!res.list.length) { box.innerHTML = '<div class="emp-hint">Chưa có lần chuyển khoa nào.</div>'; return; }
-        box.innerHTML = res.list.map(x => `<div class="ck-row"><span class="ck-tag ${x.loai === 'DI' ? 'di' : 'den'}">${x.loai === 'DI' ? '➡️ Đi' : '⬅️ Tới'}</span><span style="min-width:0;"><b>${esc(x.ten)}</b>${x.chucdanh ? ' · ' + esc(x.chucdanh) : ''}<br><span style="color:#64748b;">${x.loai === 'DI' ? 'Chuyển đi ' : 'Chuyển từ '}<b>${esc(x.khoa)}</b> · từ ${ckDmy(x.ngay)}</span></span><button type="button" data-id="${escAttr(x.id)}" data-lbl="${escAttr(x.ten + ' — ' + (x.loai === 'DI' ? 'chuyển đi ' : 'chuyển từ ') + x.khoa + ' từ ' + ckDmy(x.ngay))}">Hủy</button></div>`).join('');
+        box.innerHTML = res.list.map(x => {
+            const isLeaveR = x.loai === 'DI' && isDepartureReasonText(x.khoa);
+            const actionLbl = x.loai === 'DI' ? (isLeaveR ? '' : 'Chuyển đi ') : 'Chuyển từ ';
+            const tagLbl = x.loai === 'DI' ? (isLeaveR ? '🚪 Rời' : '➡️ Đi') : '⬅️ Tới';
+            return `<div class="ck-row"><span class="ck-tag ${x.loai === 'DI' ? 'di' : 'den'}">${tagLbl}</span><span style="min-width:0;"><b>${esc(x.ten)}</b>${x.chucdanh ? ' · ' + esc(x.chucdanh) : ''}<br><span style="color:#64748b;">${actionLbl}<b>${esc(x.khoa)}</b> · từ ${ckDmy(x.ngay)}</span></span><button type="button" data-id="${escAttr(x.id)}" data-lbl="${escAttr(x.ten + ' — ' + actionLbl.toLowerCase() + x.khoa + ' từ ' + ckDmy(x.ngay))}">Hủy</button></div>`;
+        }).join('');
         box.querySelectorAll('button[data-id]').forEach(b => b.addEventListener('click', () => ckHuy(b.dataset.id, b.dataset.lbl, b)));
     } catch (e) { box.innerHTML = `<div class="emp-hint" style="color:#b91c1c;">Lỗi: ${esc(e.message)}</div>`; }
 }
@@ -4908,17 +4940,19 @@ async function ckAfterChange(msg) { await empAfterChange(msg); await loadCkList(
 
 ckEl('btnCkDi')?.addEventListener('click', async function () {
     const ten = ckEl('ckDiPick').value, ngay = ckEl('ckDiNgay').value, khoa = ckKhoaValue('ckDiKhoa', 'ckDiKhoaCustom');
-    if (!ten) return empSay('Vui lòng chọn nhân viên chuyển đi.', false);
-    if (!ngay) return empSay('Vui lòng chọn ngày chuyển.', false);
-    if (!khoa) return empSay('Vui lòng chọn hoặc nhập khoa đến.', false);
+    if (!ten) return empSay('Vui lòng chọn nhân viên.', false);
+    if (!ngay) return empSay('Vui lòng chọn ngày bắt đầu.', false);
+    if (!khoa) return empSay('Vui lòng chọn lý do hoặc khoa đến.', false);
     if (!empGuard()) return;
-    if (!confirm(`CHUYỂN ĐI KHOA KHÁC\n\n${ten} chuyển đi ${khoa} từ ngày ${ckDmy(ngay)}.\n\n• Ô chấm công từ ${ckDmy(ngay)} trở đi sẽ bị XÓA TRỐNG và khóa (không phục hồi được).\n• Các tháng sau không còn tên người này.\n• Hệ thống tự sao lưu trước khi xóa nếu bạn đã bật sao lưu.\n\nTiếp tục?`)) return;
+    const isLeave = isDepartureReasonText(khoa);
+    const descTxt = isLeave ? `${ten} — ${khoa}` : `${ten} chuyển đi ${khoa}`;
+    if (!confirm(`${isLeave ? 'GHI NHẬN RỜI KHOA / NGHỈ VIỆC' : 'CHUYỂN ĐI KHOA KHÁC'}\n\n${descTxt} từ ngày ${ckDmy(ngay)}.\n\n• Từ ngày ${ckDmy(ngay)} trở đi, nhân viên sẽ TỰ ĐỘNG TRỪ KHỎI lưới chấm công và tổng nhân sự khoa (các ô công từ ngày đó bị xóa trống).\n• Các tháng sau tự bỏ tên (vẫn giữ nguyên công các ngày trước đó).\n\nTiếp tục?`)) return;
     this.disabled = true; this.textContent = '⏳ Đang ghi nhận...';
     try {
         const res = await apiFetch('POST', 'ck_di', { user: loggedUser, token: loggedToken, ten, ngay, khoa });
-        if (res.success) await ckAfterChange(res.message || 'Đã ghi nhận chuyển đi.'); else empSay(res.message || 'Không thể ghi nhận.', false);
+        if (res.success) await ckAfterChange(res.message || 'Đã ghi nhận.'); else empSay(res.message || 'Không thể ghi nhận.', false);
     } catch (e) { empSay('Lỗi: ' + e.message, false); }
-    finally { this.disabled = false; this.textContent = 'Ghi nhận chuyển đi'; }
+    finally { this.disabled = false; this.textContent = 'Ghi nhận rời khoa / nghỉ'; }
 });
 
 ckEl('btnCkDen')?.addEventListener('click', async function () {
@@ -5653,7 +5687,7 @@ function gbNlCat(code) {
 function gbNlCompute(rows) {
     const res = { tong: 0, hausan: 0, cat: { bu: [0, 0, 0], phep: [0, 0, 0], benh: [0, 0, 0], ct: [0, 0, 0], hoc: [0, 0, 0] }, chuaCham: [], unknown: {} };
     rows.forEach(r => {
-        if (r.ck) return;   // đã chuyển khoa: không tính vào số nhân sự báo cáo, không báo chưa chấm
+        if (r.ck || isDepartureSym(r.kyhieu)) return;   // đã chuyển khoa / nghỉ việc: tự động trừ khỏi số nhân sự báo cáo
         if (!gbNlIsNurse(r)) return;
         res.tong++;
         const sym = String(r.kyhieu == null ? '' : r.kyhieu).trim();
@@ -5968,10 +6002,19 @@ function roleGroupOf(chucdanh) {
 }
 // ----- Chuyển khoa: nhãn hiển thị. Ngắn (<3 ngày): "CK" / "TK"; 3-4 ngày: "Chuyển khoa" / "Từ khoa khác"; từ 5 ngày: kèm tên khoa -----
 const ckKhoaName = k => String(k || '').replace(/^\s*khoa\s+/i, '').trim() || String(k || '').trim();
-function ckLabelFull(st, khoa) { return st === 'den' ? `Chuyển từ khoa ${ckKhoaName(khoa)}` : `Chuyển khoa ${ckKhoaName(khoa)}`; }
+function ckLabelFull(st, khoa) {
+    if (st === 'den') return isDepartureReasonText(khoa) ? String(khoa || '').trim() : `Chuyển từ khoa ${ckKhoaName(khoa)}`;
+    if (isDepartureReasonText(khoa)) return String(khoa || '').trim();
+    return `Chuyển khoa ${ckKhoaName(khoa)}`;
+}
 function ckSegText(seg) {
     const len = seg.den - seg.tu + 1;
     if (seg.st === 'den') return len >= 5 ? ckLabelFull('den', seg.khoa) : (len >= 3 ? 'Từ khoa khác' : 'TK');
+    if (isDepartureReasonText(seg.khoa)) {
+        const low = String(seg.khoa || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+        if (len < 3) return /nghi viec|thoi viec/.test(low) ? 'NV' : (/nghi huu|ve huu/.test(low) ? 'NH' : 'CK');
+        return String(seg.khoa || '').trim();
+    }
     return len >= 5 ? ckLabelFull('di', seg.khoa) : (len >= 3 ? 'Chuyển khoa' : 'CK');
 }
 function ckSegAt(nv, d) { return (nv.ck || []).find(s => d >= s.tu && d <= s.den) || null; }   // đoạn chuyển khoa chứa ngày d (hoặc null)
@@ -5984,12 +6027,75 @@ function roleCountHtml(list) {
 
 // Số người ĐI LÀM theo từng nhóm BS / ĐD / HL: tính từ ký hiệu đang chọn trên lưới (cập nhật ngay khi chấm).
 // Đi làm = ít nhất 1 nửa buổi thuộc mục "làm việc" (cùng quy tắc gbNlCat với báo cáo/chia giường). Ô chưa chấm không tính.
+let currentSheetNameLabel = '';
+let ccExcludedDrawerOpen = false;
+
+function getLiveDepartureNameSet() {
+    const out = new Set();
+    const sels = gridCC ? gridCC.querySelectorAll('.nv-select') : [];
+    if (sels && sels.length) {
+        sels.forEach(sel => {
+            if (isDepartureSym(sel.value)) out.add(sel.dataset.ten);
+        });
+    } else {
+        (currentData || []).forEach(r => {
+            if (r && !r.ck && isDepartureSym(r.kyhieu)) out.add(r.ten);
+        });
+    }
+    return out;
+}
+
+function renderSheetInfoSummary() {
+    if (!sheetInfo) return;
+    const depSet = getLiveDepartureNameSet();
+    const ckRows = (currentData || []).filter(r => r && r.ck);
+    const depSymRows = (currentData || []).filter(r => r && !r.ck && depSet.has(r.ten));
+    const remainRows = (currentData || []).filter(r => r && !r.ck && !depSet.has(r.ten));
+    const totalExcluded = ckRows.length + depSymRows.length;
+    const lockInfo = monthLockInfoNow || {};
+    sheetInfo.innerHTML = `<span class="sheet-tag"> ${esc(currentSheetNameLabel || '')}</span>&nbsp;<b>${remainRows.length}</b> nhân sự còn lại${roleCountHtml(remainRows)}`
+        + (totalExcluded > 0 ? `<button type="button" id="btnToggleExcludedStaff" class="sheet-tag" style="background:#fee2e2;color:#b91c1c;margin-left:6px;border:1px solid #fecaca;cursor:pointer;" title="Bấm xem danh sách nhân viên nghỉ việc / chuyển khoa đã tự động trừ khỏi tổng số nhân sự khoa">🔁 Đã trừ ${totalExcluded} (nghỉ/CK)</button>` : '')
+        + `<span id="workCount"></span>`
+        + (monthLockedNow ? `<span class="sheet-tag" style="background:#fee2e2;color:#b91c1c;margin-left:6px" title="${escAttr((lockInfo.by ? 'Chốt bởi ' + lockInfo.by : '') + (lockInfo.at ? ' lúc ' + lockInfo.at : ''))}">🔒 Tháng đã chốt</span>` : '');
+
+    const bar = document.getElementById('ccExcludedBar');
+    if (bar) {
+        if (!totalExcluded) {
+            ccExcludedDrawerOpen = false;
+            bar.classList.remove('open');
+            bar.innerHTML = '';
+        } else {
+            const chips = [];
+            ckRows.forEach(r => {
+                const lbl = ckLabelFull(r.ck.st, r.ck.khoa);
+                chips.push(`<span class="cc-excluded-chip">🔁 ${esc(r.ten)}${r.chucdanh ? ' (' + esc(r.chucdanh) + ')' : ''} · ${esc(lbl)}</span>`);
+            });
+            depSymRows.forEach(r => {
+                const selEl = [...gridCC.querySelectorAll('.nv-select')].find(s => s.dataset.ten === r.ten);
+                const ma = (selEl ? selEl.value : r.kyhieu) || '';
+                const lbl = (KY_HIEU[ma] && KY_HIEU[ma].label) || ma;
+                chips.push(`<span class="cc-excluded-chip">🚪 ${esc(r.ten)}${r.chucdanh ? ' (' + esc(r.chucdanh) + ')' : ''} · ${esc(lbl)}</span>`);
+            });
+            bar.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;"><b>🔁 Đã tự động trừ ${totalExcluded} nhân sự rời khoa / chuyển khoa / nghỉ việc (không tính vào tổng ${remainRows.length} nhân sự còn lại ở khoa):</b><button type="button" id="btnCloseExcludedBar" style="background:none;border:none;color:#9f1239;font-weight:900;cursor:pointer;font-size:.82rem;">✕</button></div><div>${chips.join('')}</div>`;
+            bar.classList.toggle('open', !!ccExcludedDrawerOpen);
+            document.getElementById('btnCloseExcludedBar')?.addEventListener('click', () => { ccExcludedDrawerOpen = false; bar.classList.remove('open'); });
+        }
+    }
+    document.getElementById('btnToggleExcludedStaff')?.addEventListener('click', () => {
+        ccExcludedDrawerOpen = !ccExcludedDrawerOpen;
+        const b = document.getElementById('ccExcludedBar');
+        if (b) b.classList.toggle('open', ccExcludedDrawerOpen);
+    });
+}
+
 function updateWorkCount() {
     const box = document.getElementById('workCount'); if (!box) return;
+    const depSet = getLiveDepartureNameSet();
     const role = {}, tot = { BS: 0, DD: 0, HL: 0 }, w = { BS: 0, DD: 0, HL: 0 }, ws = { BS: 0, DD: 0, HL: 0 }, wc = { BS: 0, DD: 0, HL: 0 };
-    currentData.forEach(r => { if (r.ck) return; const g = roleGroupOf(r.chucdanh); role[r.ten] = g; if (g) tot[g]++; });
+    currentData.forEach(r => { if (r.ck || depSet.has(r.ten)) return; const g = roleGroupOf(r.chucdanh); role[r.ten] = g; if (g) tot[g]++; });
     let chuaCham = 0;
     gridCC.querySelectorAll('.nv-select').forEach(sel => {
+        if (depSet.has(sel.dataset.ten)) return;
         const g = role[sel.dataset.ten]; if (!g) return;
         const sym = String(sel.value || '').trim(); if (!sym) { chuaCham++; return; }
         const p = sym.split('/'), h = p.length >= 2 ? [p[0].trim(), p[1].trim()] : [sym, sym];
@@ -6000,7 +6106,7 @@ function updateWorkCount() {
     const sum = w.BS + w.DD + w.HL, all = tot.BS + tot.DD + tot.HL;
     box.innerHTML = `<span style="margin-left:10px; font-weight:700; font-size:.72rem; color:#475569;">🟢 Đi làm:</span>`
         + chip('BS', 'BS', '#dbeafe', '#1e40af') + chip('ĐD', 'DD', '#dcfce7', '#166534') + chip('HL', 'HL', '#fef3c7', '#92400e')
-        + `<span title="Tổng số người đi làm / tổng nhân sự BS + ĐD + HL" style="background:#1e40af; color:#fff; padding:2px 8px; border-radius:20px; font-weight:700; font-size:.72rem; margin-left:6px;">Tổng: ${sum}/${all}</span>`
+        + `<span title="Tổng số người đi làm / tổng nhân sự còn lại ở khoa (BS + ĐD + HL)" style="background:#1e40af; color:#fff; padding:2px 8px; border-radius:20px; font-weight:700; font-size:.72rem; margin-left:6px;">Tổng: ${sum}/${all}</span>`
         + [['☀️ Sáng', ws, '#b45309'], ['🌙 Chiều', wc, '#6b21a8']].map(([t, o, c]) => `<span style="margin-left:10px; font-weight:700; font-size:.72rem; color:${c};">${t}:</span>`
             + [['BS', 'BS', '#dbeafe', '#1e40af'], ['ĐD', 'DD', '#dcfce7', '#166534'], ['HL', 'HL', '#fef3c7', '#92400e']].map(([l, g, bg, fg]) => `<span style="background:${bg}; color:${fg}; padding:2px 8px; border-radius:20px; font-weight:700; font-size:.72rem; margin-left:6px;">${l}: ${o[g]}</span>`).join('')
             + `<span title="Tổng số người đi làm ${t.replace(/^\S+\s/, '').toLowerCase()}" style="background:${c}; color:#fff; padding:2px 8px; border-radius:20px; font-weight:700; font-size:.72rem; margin-left:6px;">Tổng: ${o.BS + o.DD + o.HL}</span>`).join('')
@@ -6009,16 +6115,17 @@ function updateWorkCount() {
 
 function processDayData(data, sheetName, sheetGid, isLocked24h, lockInfo) {
     monthLockedNow = !!(lockInfo && lockInfo.locked); monthLockInfoNow = lockInfo || null;
+    currentSheetNameLabel = sheetName || '';
+    ccExcludedDrawerOpen = false;
     currentData = data || [];
-    const _actRows = currentData.filter(r => r && !r.ck);
+    const _actRows = currentData.filter(r => r && !r.ck && !isDepartureSym(r.kyhieu));
     const _mkRows = _actRows.filter(r => String(r.kyhieu || '').trim() !== '');
     const _hasDutyMk = _mkRows.some(r => isDutySym(r.kyhieu));
     // Chỉ khóa sẵn khi ngày đã có ít nhất 1 ca trực hoặc đã chấm >= 50% quân số (tránh việc 1-2 đơn phép duyệt trước hoặc vài người quét QR làm khóa bảng & chặn tự điền lịch trực)
     const _daySubmitted = _mkRows.length > 0 && (_hasDutyMk || _mkRows.length >= Math.max(1, Math.ceil(_actRows.length * 0.5)));
     isLocked = monthLockedNow || !isLoggedIn() || _daySubmitted;
     isLocked24hStatus = isLocked24h;
-    
-    sheetInfo.innerHTML = `<span class="sheet-tag"> ${esc(sheetName||'')}</span>&nbsp;${currentData.filter(r => !r.ck).length} nhân sự${roleCountHtml(currentData.filter(r => !r.ck))}${currentData.some(r => r.ck) ? `<span class="sheet-tag" style="background:#fee2e2;color:#b91c1c;margin-left:6px" title="Nhân viên đã chuyển khoa (không tính vào số nhân sự)">🔁 ${currentData.filter(r => r.ck).length} chuyển khoa</span>` : ''}<span id="workCount"></span>${monthLockedNow ? `<span class="sheet-tag" style="background:#fee2e2;color:#b91c1c;margin-left:6px" title="${escAttr((lockInfo.by ? 'Chốt bởi ' + lockInfo.by : '') + (lockInfo.at ? ' lúc ' + lockInfo.at : ''))}">🔒 Tháng đã chốt</span>` : ''}`;
+    renderSheetInfoSummary();
     clearMsg(loadMessage);
     
     renderGrid(); document.getElementById('saveFooter').classList.add('visible'); updateCount(); refreshDutyWarnings();
@@ -6945,14 +7052,13 @@ function renderGrid() {
     if (typeof window.closeNvQuickPopover === 'function') window.closeNvQuickPopover();
     fitGridColumns();
     gridCC.innerHTML = ''; const fragment = document.createDocumentFragment();
-    currentData.forEach((row, idx) => {
-        if (row.ck) {   // đã chuyển khoa: không có ô chọn, hiện nhãn đỏ
-            const c = document.createElement('div'); c.className = 'nv-card ck-card';
-            c.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;"><div class="nv-stt">STT ${esc(String(row.stt ?? idx + 1))}</div><div style="margin-left:auto; font-size:0.65rem; background:#f1f5f9; padding:2px 6px; border-radius:4px; color:#475569; font-weight:700;">${esc(row.chucdanh || '')}</div></div><div class="nv-ten">${esc(row.ten)}</div><div class="ck-lbl" title="Không chấm công ngày này">🔁 ${esc(ckLabelFull(row.ck.st, row.ck.khoa))}</div>`;
-            fragment.appendChild(c); return;
-        }
+    let activeStt = 0;
+    currentData.forEach((row) => {
+        if (!row || row.ck) return; // Đã chuyển khoa / nghỉ việc / rời khoa: tự động trừ khỏi lưới chấm công ngày
+        activeStt++;
         const kyhieu = row.kyhieu || ''; const info = KY_HIEU[kyhieu]; const color = info ? info.color : '';
-        const card = document.createElement('div'); card.className = 'nv-card' + (kyhieu ? ' done' : '') + (isLocked ? ' cc-card-locked' : '');
+        const isDep = isDepartureSym(kyhieu);
+        const card = document.createElement('div'); card.className = 'nv-card' + (kyhieu ? ' done' : '') + (isDep ? ' dep-card' : '') + (isLocked ? ' cc-card-locked' : '');
         if (color) card.style.setProperty('--card-color', color);
         
         let duHtml = '';
@@ -6968,7 +7074,7 @@ function renderGrid() {
         card.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
               <input type="checkbox" class="nv-pick" title="Chọn để chấm nhanh">
-              <div class="nv-stt">STT ${esc(String(row.stt ?? idx+1))}</div>
+              <div class="nv-stt">STT ${activeStt}</div>
               <div class="nv-truc" data-ten="${escAttr(row.ten)}">${trucHtml(row.ten)}</div>
               <div style="display:flex; align-items:center; gap:6px; margin-left:auto;">
                   <div style="font-size:0.65rem; background:#f1f5f9; padding:2px 6px; border-radius:4px; color:#475569; font-weight:700;">${esc(row.chucdanh || '')}</div>
@@ -7015,6 +7121,7 @@ function renderGrid() {
             const c = KY_HIEU[this.value]?.color;
             if (c) { card.classList.add('done'); card.style.setProperty('--card-color', c); } 
             else { card.classList.remove('done'); card.style.removeProperty('--card-color'); }
+            card.classList.toggle('dep-card', isDepartureSym(this.value));
             if (ev && ev.isTrusted && this.value && typeof window.recordEmpRecentCode === 'function') {
                 window.recordEmpRecentCode(this.dataset.ten, this.value, card);
             } else {
@@ -7456,13 +7563,17 @@ async function applyTrucSchedule(day, forceFill) {
 }
 
 function updateCount() {
+    renderSheetInfoSummary();
     updateWorkCount();
-    const sels = gridCC.querySelectorAll('select');
-    const doneCnt = [...sels].filter(s => s.value).length;
-    const unmCnt = sels.length - doneCnt;
+    const sels = [...gridCC.querySelectorAll('select')];
+    const depSels = sels.filter(s => isDepartureSym(s.value));
+    const remainSels = sels.filter(s => !isDepartureSym(s.value));
+    const doneCnt = remainSels.filter(s => s.value).length;
+    const unmCnt = remainSels.length - doneCnt;
     const unmEl = document.getElementById('ccUnmarkedCnt');
     if (unmEl) unmEl.textContent = String(unmCnt);
-    document.getElementById('saveCount').innerHTML = `${doneCnt} / ${sels.length} đã chấm` + (isDirty() ? ' · <span class="dirty-flag">● Chưa lưu</span>' : '');
+    const depTag = depSels.length ? ` · trừ ${depSels.length} nghỉ/CK` : '';
+    document.getElementById('saveCount').innerHTML = `${doneCnt} / ${remainSels.length} đã chấm${depTag}` + (isDirty() ? ' · <span class="dirty-flag">● Chưa lưu</span>' : '');
     if (typeof window.applyCcGridFilter === 'function' && window.__ccFilterActive) window.applyCcGridFilter();
 }
 
@@ -9680,17 +9791,18 @@ document.getElementById('btnPrintConfirm')?.addEventListener('click', async func
 async function getDataForNgay(ngay) { 
     if (ngay === ngayInput.value) return [...gridCC.querySelectorAll('select')].map(s => ({ ten: s.dataset.ten, chucdanh: s.dataset.cd, kyhieu: s.value })); 
     const res = await apiFetch('GET', 'day', { ngay }); 
-    return res.success ? (res.data || []) : []; 
+    return res.success ? (res.data || []).filter(r => r && !r.ck) : []; 
 }
 
 function buildGiayHtml(ngayStr, data) {
     const d = parseNgay(ngayStr); const ngayText = `${THU[d.getDay()]} , ngày ${d.getDate()} tháng ${d.getMonth()+1} năm ${d.getFullYear()}`;
-    const bySymbol = {}; data.forEach(r => { if (!r.kyhieu) return; (bySymbol[r.kyhieu] = bySymbol[r.kyhieu] || []).push(r.ten); });
+    const activeData = (data || []).filter(r => r && !r.ck && !isDepartureSym(r.kyhieu));
+    const bySymbol = {}; activeData.forEach(r => { if (!r.kyhieu) return; (bySymbol[r.kyhieu] = bySymbol[r.kyhieu] || []).push(r.ten); });
     const namesOf = ma => (bySymbol[ma]||[]).map(esc).join(', '); const countOf = ma => (bySymbol[ma]||[]).length;
     const presentSyms = Object.keys(bySymbol).filter(ma => ['+', '+/N', 'N/+'].includes(ma) || isDutySym(ma));
     const hienDienCount = presentSyms.reduce((s, ma) => s + countOf(ma), 0);
     const vangCount = Object.values(bySymbol).reduce((s, arr) => s + arr.length, 0) - hienDienCount;
-    let body = `<p class="giay-summary"><strong>Tổng: ${data.length} — Hiện diện: ${hienDienCount}</strong></p>`;
+    let body = `<p class="giay-summary"><strong>Tổng: ${activeData.length} — Hiện diện: ${hienDienCount}</strong></p>`;
     
     if (countOf('+') > 0) body += `<p>- <strong>${esc((KY_HIEU['+']||{}).label || 'Làm ngày')}:</strong> <span style="font-weight:normal;">${namesOf('+')}</span></p>`;
     if (countOf('+/N') > 0) body += `<p class="sub">+ <strong>Làm sáng:</strong> <span style="font-weight:normal;">${namesOf('+/N')}</span></p>`;
@@ -34353,6 +34465,9 @@ html.night-mode #doiTrucBar.info { background: #172554 !important; border-color:
 html.night-mode #doiTrucBar.warn { background: #451a03 !important; border-color: #d97706 !important; color: #fde68a !important; }
 html.night-mode #dutyWarnBar { background: #450a0a !important; border-color: #ef4444 !important; color: #fecaca !important; }
 html.night-mode .nv-card.ck-card { background: #3b1219 !important; border-color: #9f1239 !important; }
+html.night-mode .nv-card.dep-card { background: #431407 !important; border-color: #c2410c !important; }
+html.night-mode .cc-excluded-bar { background: #2d1218 !important; border-color: #9f1239 !important; color: #fecdd3 !important; }
+html.night-mode .cc-excluded-chip { background: #4c1d24 !important; border-color: #be123c !important; color: #ffe4e6 !important; }
 html.night-mode .nv-truc:hover { background: #1e293b !important; }
 html.night-mode .pinned-tool-btn,
 html.night-mode .bulk-bar button,
