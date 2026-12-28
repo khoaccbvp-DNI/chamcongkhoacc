@@ -1093,7 +1093,8 @@
       clearBbhLocalDraft();
       markBbhBaseline(!!isDraft);
       await refreshHistoryList(r.id);
-      say(isDraft ? '📝 Đã lưu nháp Biên bản họp khoa (bản nháp chưa tính vào Tổng hợp thi đua năm cho tới khi bấm Lưu D1 chính thức).' : ('✅ ' + r.message), false);
+      if (typeof window.refreshVanBanArchiveQuietly === 'function') window.refreshVanBanArchiveQuietly();
+      say(isDraft ? '📝 Đã lưu nháp Biên bản họp khoa & đồng bộ bản nháp vào Văn bản đã soạn (chưa tính vào Tổng hợp thi đua năm cho tới khi bấm Lưu D1 chính thức).' : ('✅ ' + r.message), false);
     } else {
       say('⚠️ ' + ((r && r.message) || 'Lưu biên bản thất bại.'), true);
     }
@@ -1169,6 +1170,34 @@
   }
 
   window.openBienBanHop = openBienBanHopModal;
+  window.buildBbhNd30Html = buildNd30DocumentHtml;
+  window.openBienBanHopById = async function (bbhId) {
+    if (!bbhId) return openBienBanHopModal();
+    if (!isLoggedIn()) {
+      const t = $('loginModalTitle'); if (t) t.textContent = '👤 Đăng nhập để dùng Biên bản họp khoa';
+      if ($('loginModal')) $('loginModal').style.display = 'flex';
+      return;
+    }
+    if (!hasPerm('xem_bb_hop') && !hasPerm('bb_hop')) {
+      showToast('🔒 Tài khoản của bạn chưa được cấp quyền Xem / Lập Biên bản họp khoa.');
+      return;
+    }
+    say('⏳ Đang mở biên bản họp khoa...', false);
+    $('bbHopModal').style.display = 'flex';
+    const hr = await refreshHistoryList(bbhId);
+    if (!hr) {
+      $('bbHopModal').style.display = 'none';
+      return;
+    }
+    const g = await apiFetch('POST', 'bb_hop_get', { id: bbhId, user: loggedUser || '', token: loggedToken || '' });
+    if (g && g.success && g.found && g.item) {
+      if ($('bbhHistSelect')) $('bbhHistSelect').value = g.item.id;
+      fillMinuteFromItem(g.item);
+      say('');
+    } else {
+      say('⚠️ Không tìm thấy biên bản họp khoa tương ứng.', true);
+    }
+  };
 
   $('btnShowBienBanHop')?.addEventListener('click', openBienBanHopModal);
   $('bbhBtnClose')?.addEventListener('click', () => {

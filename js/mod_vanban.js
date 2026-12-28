@@ -1142,7 +1142,45 @@
     requestAnimationFrame(fitVbPreviewZoom);
   }
 
+  function printBbhSyncedDoc(doc) {
+    if (!doc || !doc.bbh_data || typeof window.buildBbhNd30Html !== 'function') return false;
+    const htmlStr = window.buildBbhNd30Html(doc.bbh_data, false);
+    const win = window.open('', '_blank', 'width=1024,height=780');
+    if (win && !win.closed) {
+      win.document.open();
+      win.document.write(htmlStr.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>'));
+      win.document.close();
+      return true;
+    }
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
+    document.body.appendChild(f);
+    f.contentDocument.open(); f.contentDocument.write(htmlStr); f.contentDocument.close();
+    setTimeout(() => {
+      const rm = () => { try { f.remove(); } catch (e) {} };
+      try { f.contentWindow.addEventListener('afterprint', rm, { once: true }); } catch (e) {}
+      f.contentWindow.focus(); f.contentWindow.print();
+      setTimeout(rm, 60000);
+    }, 300);
+    return true;
+  }
+
+  function exportBbhSyncedWord(doc) {
+    if (!doc || !doc.bbh_data || typeof window.buildBbhNd30Html !== 'function') return false;
+    const htmlStr = window.buildBbhNd30Html(doc.bbh_data, true);
+    const ym = String(doc.bbh_data.thang || doc.ngay_vb || '').slice(0, 7).replace('-', '_');
+    const blob = new Blob(['\ufeff' + htmlStr], { type: 'application/msword;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `BienBan_HopKhoa_${ym || 'ND30'}.doc`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return true;
+  }
+
   function printDoc(doc) {
+    if (doc && doc.bbh_data && printBbhSyncedDoc(doc)) return;
     const htmlStr = buildFullExportHtml(doc, false);
     const f = document.createElement('iframe');
     f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
@@ -1157,6 +1195,7 @@
   }
 
   function exportWordDoc(doc) {
+    if (doc && doc.bbh_data && exportBbhSyncedWord(doc)) return;
     const htmlStr = buildFullExportHtml(doc, true);
     const slug = String(doc.tieu_de || 'VanBan').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'VanBan';
     const blob = new Blob(['\ufeff' + htmlStr], { type: 'application/msword;charset=utf-8' });
@@ -1409,6 +1448,7 @@
       const canModify = canEditVb && (isAdminVb || !d.boi_user || d.boi_user.toLowerCase() === myUserVb.toLowerCase());
       const isDrive = dt.file_storage === 'gdrive' && !!dt.drive_file_id;
       const draftBadge = dt.is_draft ? '<span class="vb-orig-tag" style="background:#fef3c7;color:#92400e;border-color:#fcd34d;" title="Văn bản đang lưu nháp — mở lên soạn tiếp rồi bấm Lưu văn bản D1 để hoàn tất">📝 Nháp</span>' : '';
+      const bbhBadge = dt.source_bbh_id ? '<span class="vb-orig-tag" style="background:#dbeafe;color:#1e40af;border-color:#93c5fd;" title="Tự động đồng bộ từ Biên bản họp khoa">📑 Họp khoa</span>' : '';
       const origBadge = dt.has_orig_file
         ? (isDrive
             ? (dt.drive_url
@@ -1422,7 +1462,7 @@
         : `<span class="vb-tpl-badge">${esc(d.nhom || 'Khác')}</span>`;
       return `<tr>
         <td style="white-space:nowrap;font-weight:700;">${esc(fmtD(d.ngay_vb))}</td>
-        <td style="white-space:nowrap;">${fmtBadgeHtml(d)}${draftBadge}${origBadge}${ndBadge}${d.so_vb ? `<div style="margin-top:2px;"><code>${esc(d.so_vb)}</code></div>` : ''}</td>
+        <td style="white-space:nowrap;">${fmtBadgeHtml(d)}${bbhBadge}${draftBadge}${origBadge}${ndBadge}${d.so_vb ? `<div style="margin-top:2px;"><code>${esc(d.so_vb)}</code></div>` : ''}</td>
         <td>
           <a href="#" class="vb-doc-link" data-dact="view" data-id="${esc(d.id)}">${esc(d.tieu_de)}</a>
           ${dt.orig_name ? `<div style="font-size:.69rem;color:#0f766e;margin-top:1px;">📄 ${esc(dt.orig_name)}${dt.orig_size ? ' (' + (dt.orig_size >= 1048576 ? (dt.orig_size / 1048576).toFixed(2) + ' MB' : Math.max(1, Math.round(dt.orig_size / 1024)) + ' KB') + ')' : ''}</div>` : ''}
@@ -1517,6 +1557,9 @@
       drive_file_id: dt.drive_file_id || '',
       drive_url: dt.drive_url || '',
       is_nd30_normalized: !!dt.is_nd30_normalized,
+      is_draft: !!dt.is_draft,
+      source_bbh_id: dt.source_bbh_id || '',
+      bbh_data: (dt.bbh_data && typeof dt.bbh_data === 'object') ? dt.bbh_data : null,
       ten_mau: dt.ten_mau || '',
     };
   }
@@ -1628,6 +1671,11 @@
     refreshVbAutoDraftBar();
   }
   window.openVanBanModal = openVanBanModal;
+  window.refreshVanBanArchiveQuietly = () => {
+    if (savedDocs.length || $('vanBanModal')?.style.display === 'flex') {
+      refreshAllVbData(true).catch(() => {});
+    }
+  };
   window.getVbComposeTextForAi = () => {
     const d = collectComposeDoc();
     return { title: d.tieu_de || 'Văn bản đang soạn', text: `Tiêu đề: ${d.tieu_de}\nSố: ${d.so_vb}\nNgày: ${d.ngay_vb}\nTrích yếu: ${d.trich_yeu}\nKính gửi: ${d.kinh_gui}\n\n${getEffectiveDocBody(d)}` };
@@ -3939,7 +3987,7 @@
     if (!rec) return;
     if (act === 'view') { openVbViewer(rec, 'orig'); return; }
     if (act === 'nd30') { openVbViewer(rec, 'nd30'); return; }
-    if (act === 'open') { if (getDocFmtKey(rec) === 'excel') openVbViewer(rec, 'orig'); else openSavedDocInCompose(rec, false); return; }
+    if (act === 'open') { const dtO = (rec && rec.data) || {}; if (dtO.source_bbh_id && typeof window.openBienBanHopById === 'function') { if ($('vanBanModal')) $('vanBanModal').style.display = 'none'; window.openBienBanHopById(dtO.source_bbh_id); return; } if (getDocFmtKey(rec) === 'excel') openVbViewer(rec, 'orig'); else openSavedDocInCompose(rec, false); return; }
     if (act === 'dup') { openSavedDocInCompose(rec, true); return; }
     if (act === 'download') {
       const obj = docRecordToObj(rec);
@@ -4062,6 +4110,12 @@
   $('vbvBtnExcel')?.addEventListener('click', exportCurrentViewerExcel);
   $('vbvBtnEditCompose')?.addEventListener('click', () => {
     if (!viewerState.doc) return;
+    if (viewerState.doc.source_bbh_id && typeof window.openBienBanHopById === 'function') {
+      closeVbViewer();
+      if ($('vanBanModal')) $('vanBanModal').style.display = 'none';
+      window.openBienBanHopById(viewerState.doc.source_bbh_id);
+      return;
+    }
     const recOrSynth = viewerState.rec || { id: viewerState.doc.id, nhom: viewerState.doc.nhom, so_vb: viewerState.doc.so_vb, ngay_vb: viewerState.doc.ngay_vb, tieu_de: viewerState.doc.tieu_de, trich_yeu: viewerState.doc.trich_yeu, data: viewerState.doc };
     if (isViewerExcel()) {
       recOrSynth.data = Object.assign({}, recOrSynth.data || {}, { noi_dung: sheetsToMarkdownSummary(viewerState.file.sheets) });
