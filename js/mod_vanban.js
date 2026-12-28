@@ -637,6 +637,7 @@
     if (window.ND30Sig && typeof window.ND30Sig.setState === 'function') {
       window.ND30Sig.setState('vanban', buildSigCfgFromTemplate(tpl, ngay), true);
     }
+    vbStepIdx = 0;
     renderVarsForm(tpl);
     applyVarsToComposeFields();
     if (typeof loadXlFromDocText === 'function') loadXlFromDocText();
@@ -1145,8 +1146,11 @@
     if ($('vbZoom100')) $('vbZoom100').classList.toggle('on', vbZoomMode === 'manual' && Math.abs(vbManualZoom - 1) < 0.01);
   }
 
-  function renderPreviewA4() {
+  function renderPreviewA4(skipStepRebuild) {
     try { renderPartTogglesUi(); } catch (e) { console.error('renderPartTogglesUi:', e); }
+    try {
+      if (typeof refreshVbStepperUi === 'function') refreshVbStepperUi(skipStepRebuild === true);
+    } catch (e) { console.error('refreshVbStepperUi:', e); }
     const box = $('vbPreviewA4');
     if (!box) return;
     try {
@@ -1607,6 +1611,7 @@
     hiddenSecParts = Object.assign({}, pt.hiddenSecs || {});
     autoRenumberOn = pt.autoRenumber !== false;
     renderVarsForm(activeTpl);
+    vbStepIdx = 0;
     renderPreviewA4();
     markVbBaseline(asCopy ? true : !!d.is_draft);
     switchVbTab('compose');
@@ -1790,6 +1795,7 @@
     if (window.ND30Sig && typeof window.ND30Sig.setState === 'function') {
       window.ND30Sig.setState('vanban', buildSigCfgFromTemplate({ chuc_danh_ky: 'PHỤ TRÁCH KHOA', the_thuc: 'nd30' }, todayStr()), true);
     }
+    vbStepIdx = 0;
     renderVarsForm(null); renderPreviewA4();
     clearVbLocalDraft(); markVbBaseline(true);
   });
@@ -4545,4 +4551,456 @@
     viewerState.xlSel = { r1: startR, c1: startC, r2: startR + pRows.length - 1, c2: startC + pRows[0].length - 1 };
     markXlDirty(); refreshXlGridOnly(true);
   });
+
+  // ================= CHẾ ĐỘ TRÌNH BÀY SOẠN VĂN BẢN THÀNH CÁC PHẦN GIỐNG BIÊN BẢN HỌP KHOA (v97.38) =================
+  const VB_CMODE_LS = 'vb_compose_view_mode_v1';
+  let vbComposeMode = 'full';
+  try {
+    const savedM = localStorage.getItem(VB_CMODE_LS);
+    if (savedM === 'steps' || savedM === 'full') vbComposeMode = savedM;
+  } catch (e) {}
+  let vbStepIdx = 0;
+  let vbStepList = [];
+
+  function shortStepTitle(str, maxLen) {
+    const s = String(str || '').replace(/\s+/g, ' ').trim();
+    if (!s) return 'Nội dung';
+    return s.length > maxLen ? s.slice(0, maxLen - 1) + '…' : s;
+  }
+
+  function buildVbStepModel() {
+    const rawText = $('vbDocNoiDung')?.value || '';
+    const { sections } = computeSectionsState(rawText, hiddenSecParts, autoRenumberOn);
+    const steps = [{ id: 'meta', kind: 'meta', label: 'Mẫu & Thể thức', isOff: false }];
+
+    if (!sections.length) {
+      steps.push({ id: 'empty', kind: 'empty', label: 'Nội dung văn bản', secIndices: [], secs: [], isOff: false });
+    } else {
+      // Gom mỗi mục cấp cha (parentIdx === null) cùng các mục con trực thuộc thành 1 Bước (giống Biên bản họp khoa)
+      const rootGroups = [];
+      const rootMap = new Map();
+      const findRootIdx = (sec) => {
+        let cur = sec;
+        let guard = 0;
+        while (cur && cur.parentIdx !== null && cur.parentIdx !== undefined && guard < 10) {
+          cur = sections[cur.parentIdx];
+          guard++;
+        }
+        return cur ? cur.idx : sec.idx;
+      };
+      sections.forEach((s) => {
+        const rIdx = findRootIdx(s);
+        if (!rootMap.has(rIdx)) {
+          const g = { rootIdx: rIdx, rootSec: sections[rIdx] || s, secs: [] };
+          rootMap.set(rIdx, g);
+          rootGroups.push(g);
+        }
+        rootMap.get(rIdx).secs.push(s);
+      });
+
+      rootGroups.forEach((g, gPos) => {
+        const rs = g.rootSec;
+        const dispHead = (!rs.isOff && rs.head && autoRenumberOn)
+          ? `${rs.head.prefix}${rs.newNum}${rs.head.sep}${rs.head.rest}`
+          : rs.label;
+        steps.push({
+          id: 'sec_' + gPos,
+          kind: 'sec',
+          groupIdx: gPos,
+          rootIdx: g.rootIdx,
+          secIndices: g.secs.map((x) => x.idx),
+          secs: g.secs,
+          fullLabel: dispHead,
+          label: shortStepTitle(dispHead, 26),
+          isOff: !!rs.isOff,
+          hasTable: g.secs.some((x) => x.kind === 'table' || (x.lines || []).some((l) => l.trim().startsWith('|'))),
+        });
+      });
+    }
+
+    steps.push({ id: 'foot', kind: 'foot', label: 'Nơi nhận & Chữ ký', isOff: false });
+    return { steps, sections };
+  }
+
+  function joinSectionsToBodyText(sections) {
+    return (sections || [])
+      .map((s) => (s.lines || []).join('\n').replace(/^\n+|\n+$/g, ''))
+      .filter((chunk) => chunk.length > 0)
+      .join('\n\n');
+  }
+
+  function applyStepVisibility(activeStep) {
+    const pane = $('vbPaneCompose');
+    const isSteps = vbComposeMode === 'steps';
+    if (pane) pane.classList.toggle('vb-steps-mode', isSteps);
+
+    $('vbModeFullBtn')?.classList.toggle('on', !isSteps);
+    $('vbModeStepsBtn')?.classList.toggle('on', isSteps);
+    if ($('vbStepAddTopBtn')) $('vbStepAddTopBtn').style.display = (isSteps && canEditVb) ? '' : 'none';
+    if ($('vbComposeModeHint')) {
+      $('vbComposeModeHint').textContent = isSteps
+        ? 'Đang soạn từng phần riêng biệt (giống Biên bản họp khoa)'
+        : 'Đang xem toàn bộ văn bản trên 1 cột';
+    }
+
+    const hideToggle = (el, hide) => { if (el) el.classList.toggle('vb-step-hide', !!hide); };
+    const secEditor = $('vbStepSecEditor');
+
+    if (!isSteps) {
+      ['vbCardPickTpl', 'vbVarsWrap', 'vbTogglePartsCard', 'vbAiEditorCard', 'vbCardMainDoc', 'vbSecMetaWrap', 'vbSecBodyWrap', 'vbSecFootWrap'].forEach((id) => hideToggle($(id), false));
+      if (secEditor) secEditor.classList.remove('on');
+      if ($('vbMainCardTitle')) $('vbMainCardTitle').textContent = '2. Thông tin thể thức & Nội dung văn bản';
+      return;
+    }
+
+    const kind = activeStep ? activeStep.kind : 'meta';
+    hideToggle($('vbCardPickTpl'), kind !== 'meta');
+    hideToggle($('vbVarsWrap'), kind !== 'meta');
+    hideToggle($('vbAiEditorCard'), kind !== 'meta');
+    hideToggle($('vbTogglePartsCard'), kind !== 'foot');
+    hideToggle($('vbCardMainDoc'), kind !== 'meta' && kind !== 'foot');
+    hideToggle($('vbSecMetaWrap'), kind !== 'meta');
+    hideToggle($('vbSecBodyWrap'), true);
+    hideToggle($('vbSecFootWrap'), kind !== 'foot');
+    if (secEditor) secEditor.classList.toggle('on', kind === 'sec' || kind === 'empty');
+
+    if ($('vbMainCardTitle')) {
+      if (kind === 'meta') $('vbMainCardTitle').textContent = 'Bước 1 · Thông tin thể thức đầu văn bản (Chuẩn NĐ 30)';
+      else if (kind === 'foot') $('vbMainCardTitle').textContent = `Bước ${vbStepList.length}/${vbStepList.length} · Nơi nhận, Chữ ký & Xuất văn bản`;
+    }
+  }
+
+  function renderVbStepperBarOnly() {
+    const bar = $('vbStepperBar');
+    if (!bar) return;
+    const total = vbStepList.length;
+    bar.innerHTML = vbStepList.map((st, idx) => {
+      const cls = ['vb-step-tab'];
+      if (idx === vbStepIdx) cls.push('on');
+      else if (idx < vbStepIdx && !st.isOff) cls.push('done');
+      if (st.isOff) cls.push('skipped');
+      return `<button type="button" class="${cls.join(' ')}" data-vb-sjump="${idx}" title="${escAttr(st.fullLabel || st.label)}"><span class="num">${idx + 1}</span><span class="lbl">${esc(st.label)}</span></button>`;
+    }).join('');
+
+    const cur = vbStepList[vbStepIdx];
+    if ($('vbStepProgTxt')) {
+      $('vbStepProgTxt').textContent = `Phần ${vbStepIdx + 1} / ${total}${cur ? ' · ' + cur.label : ''}`;
+    }
+    if ($('vbStepPrevBtn')) $('vbStepPrevBtn').disabled = vbStepIdx <= 0;
+    if ($('vbStepNextBtn')) {
+      const isLast = vbStepIdx >= total - 1;
+      $('vbStepNextBtn').disabled = isLast;
+      $('vbStepNextBtn').textContent = isLast ? '✓ Phần cuối cùng' : 'Phần tiếp theo →';
+    }
+    const activeTab = bar.querySelector('.vb-step-tab.on');
+    if (activeTab && typeof activeTab.scrollIntoView === 'function') {
+      activeTab.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    }
+  }
+
+  function renderVbStepSecEditor(activeStep, totalSteps) {
+    const box = $('vbStepSecEditor');
+    if (!box || !activeStep) return;
+    if (activeStep.kind === 'empty') {
+      box.innerHTML = `
+        <div class="vb-step-sec-head">
+          <h4>Bước ${vbStepIdx + 1}/${totalSteps} · Nội dung văn bản</h4>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${canEditVb ? '<button type="button" class="vb-sbtn blu" id="vbStepInitOutlineBtn" title="Tạo sẵn khung 3 phần I., II., III. chuẩn hành chính">✨ Chia sẵn 3 phần mẫu (I, II, III)</button>' : ''}
+            ${canEditVb ? '<button type="button" class="vb-sbtn pri" data-step-act="add_top">➕ Thêm phần</button>' : ''}
+          </div>
+        </div>
+        <label class="vb-f full">Nhập nội dung văn bản (khi gõ dòng bắt đầu bằng <code>I.</code>, <code>1.</code>, <code>Điều 1.</code>… hệ thống sẽ tự tách thành từng bước riêng):
+          <textarea id="vbStepEmptyTa" rows="13" placeholder="VD:\nI. ĐẶC ĐIỂM TÌNH HÌNH\n- ...\n\nII. NỘI DUNG ĐỀ XUẤT\n- ...\n\nIII. TỔ CHỨC THỰC HIỆN\n- ..."${canEditVb ? '' : ' readonly'}></textarea>
+        </label>`;
+      return;
+    }
+
+    if (activeStep.kind !== 'sec') return;
+    const secs = activeStep.secs || [];
+    const root = secs[0];
+    const children = secs.slice(1);
+    const contentStepCount = vbStepList.filter((x) => x.kind === 'sec').length;
+    const gPos = activeStep.groupIdx;
+    const canUp = canEditVb && gPos > 0;
+    const canDown = canEditVb && gPos < contentStepCount - 1;
+    const canAddChild = canEditVb && root && root.head && root.level === 1;
+    const dis = canEditVb ? '' : ' readonly';
+
+    const rootLines = root.lines || [];
+    const rootHasHead = !!root.head;
+    const rootHeadLine = rootHasHead ? (rootLines[0] || '') : '';
+    const rootBodyText = rootHasHead ? rootLines.slice(1).join('\n').replace(/^\n+/, '') : rootLines.join('\n');
+
+    const rootCardHtml = rootHasHead
+      ? `<div class="vb-step-subcard${root.isOff ? ' is-off' : ''}">
+          <div class="vb-step-sub-h">
+            <span style="font-size:.73rem;font-weight:800;color:#0f766e;">Tiêu đề mục chính</span>
+            <button type="button" class="vb-sw-btn ${root.isOff ? 'off' : 'on'}" data-step-toggle="${root.idx}">${root.isOff ? 'Đã tắt' : 'Đang bật'}</button>
+          </div>
+          <label class="vb-f full">Tên / Tiêu đề phần (giữ ký hiệu đầu dòng I., 1., Điều 1… để tự động đánh số)
+            <input type="text" data-step-sidx="${root.idx}" data-step-part="head" value="${escAttr(rootHeadLine)}"${dis}>
+          </label>
+          <label class="vb-f full">${children.length ? 'Đoạn mở đầu của phần này (tùy chọn — nội dung chi tiết nằm ở các mục con bên dưới)' : 'Nội dung chi tiết của phần này (hỗ trợ gạch đầu dòng - và bảng | Cột 1 | Cột 2 |)'}
+            <textarea data-step-sidx="${root.idx}" data-step-part="body" rows="${children.length ? 4 : 13}" placeholder="Nhập nội dung cho phần này..."${dis}>${esc(rootBodyText)}</textarea>
+          </label>
+        </div>`
+      : `<div class="vb-step-subcard${root.isOff ? ' is-off' : ''}">
+          <div class="vb-step-sub-h">
+            <span style="font-size:.73rem;font-weight:800;color:#0f766e;">${esc(root.kind === 'table' ? '📊 Bảng dữ liệu Markdown' : (root.kind === 'closing' ? 'Phần kết thúc văn bản' : 'Đoạn nội dung'))}</span>
+            <button type="button" class="vb-sw-btn ${root.isOff ? 'off' : 'on'}" data-step-toggle="${root.idx}">${root.isOff ? 'Đã tắt' : 'Đang bật'}</button>
+          </div>
+          <label class="vb-f full">Nội dung phần này
+            <textarea data-step-sidx="${root.idx}" data-step-part="full" rows="13" placeholder="Nhập nội dung..."${dis}>${esc(rootBodyText)}</textarea>
+          </label>
+        </div>`;
+
+    const childrenHtml = children.map((ch) => {
+      const chLines = ch.lines || [];
+      const chHead = ch.head ? (chLines[0] || '') : '';
+      const chBody = ch.head ? chLines.slice(1).join('\n').replace(/^\n+/, '') : chLines.join('\n');
+      const dispSub = (!ch.isOff && ch.head && autoRenumberOn) ? `${ch.head.prefix}${ch.newNum}${ch.head.sep}${ch.head.rest}` : ch.label;
+      return `<div class="vb-step-subcard${ch.isOff ? ' is-off' : ''}" style="margin-left:${Math.min(18, Math.max(0, (ch.level - 1) * 8))}px;">
+        <div class="vb-step-sub-h">
+          <span style="font-size:.74rem;font-weight:800;color:#1e3a8a;">↳ ${esc(shortStepTitle(dispSub, 60))}</span>
+          <div style="display:flex;gap:4px;align-items:center;">
+            <button type="button" class="vb-sw-btn ${ch.isOff ? 'off' : 'on'}" data-step-toggle="${ch.idx}" ${ch.isParentOff ? 'disabled' : ''}>${ch.isOff ? 'Đã tắt' : 'Đang bật'}</button>
+            ${canEditVb ? `<button type="button" class="vb-sbtn del" data-step-del-one="${ch.idx}" title="Xóa mục con này">🗑️</button>` : ''}
+          </div>
+        </div>
+        ${ch.head ? `<label class="vb-f full">Tiêu đề mục con<input type="text" data-step-sidx="${ch.idx}" data-step-part="head" value="${escAttr(chHead)}"${dis}></label>` : ''}
+        <label class="vb-f full">Nội dung mục con
+          <textarea data-step-sidx="${ch.idx}" data-step-part="${ch.head ? 'body' : 'full'}" rows="5" placeholder="Nhập nội dung mục con..."${dis}>${esc(chBody)}</textarea>
+        </label>
+      </div>`;
+    }).join('');
+
+    box.innerHTML = `
+      <div class="vb-step-sec-head">
+        <h4>Bước ${vbStepIdx + 1}/${totalSteps} · ${esc(shortStepTitle(activeStep.fullLabel || activeStep.label, 52))}</h4>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+          ${canAddChild ? '<button type="button" class="vb-sbtn blu" data-step-act="add_child" title="Thêm mục con (1., 2., ...) vào trong phần này">➕ Mục con</button>' : ''}
+          ${canEditVb ? '<button type="button" class="vb-sbtn" data-step-act="ins_table" title="Chèn nhanh bảng Markdown 5 cột vào cuối phần đang soạn">📊 Chèn bảng</button>' : ''}
+          ${canUp ? '<button type="button" class="vb-sbtn" data-step-act="move_up" title="Đưa phần này lên trước">⬆️</button>' : ''}
+          ${canDown ? '<button type="button" class="vb-sbtn" data-step-act="move_down" title="Đưa phần này xuống sau">⬇️</button>' : ''}
+          ${canEditVb ? '<button type="button" class="vb-sbtn del" data-step-act="del_group" title="Xóa toàn bộ phần này">🗑️ Xóa phần</button>' : ''}
+        </div>
+      </div>
+      ${rootCardHtml}
+      ${childrenHtml}`;
+  }
+
+  function refreshVbStepperUi(skipEditorRebuild) {
+    const { steps } = buildVbStepModel();
+    vbStepList = steps;
+    if (vbStepIdx >= vbStepList.length) vbStepIdx = Math.max(0, vbStepList.length - 1);
+    if (vbStepIdx < 0) vbStepIdx = 0;
+    const cur = vbStepList[vbStepIdx];
+    applyStepVisibility(cur);
+    if (vbComposeMode !== 'steps') return;
+    renderVbStepperBarOnly();
+    if (!skipEditorRebuild) {
+      renderVbStepSecEditor(cur, vbStepList.length);
+    }
+  }
+
+  function goVbStep(idx) {
+    if (!vbStepList.length) refreshVbStepperUi(false);
+    vbStepIdx = Math.max(0, Math.min(vbStepList.length - 1, Number(idx) || 0));
+    refreshVbStepperUi(false);
+    const sc = $('vbComposeColScroll');
+    if (sc) sc.scrollTop = 0;
+  }
+
+  function setVbComposeMode(mode) {
+    vbComposeMode = mode === 'steps' ? 'steps' : 'full';
+    try { localStorage.setItem(VB_CMODE_LS, vbComposeMode); } catch (e) {}
+    if (vbComposeMode === 'steps' && vbStepIdx >= vbStepList.length) vbStepIdx = 0;
+    refreshVbStepperUi(false);
+    requestAnimationFrame(fitVbPreviewZoom);
+  }
+
+  function syncActiveStepEditorToNoiDung() {
+    const ta = $('vbDocNoiDung');
+    const box = $('vbStepSecEditor');
+    if (!ta || !box) return;
+    const emptyTa = $('vbStepEmptyTa');
+    if (emptyTa) {
+      ta.value = emptyTa.value;
+      renderPreviewA4(true);
+      scheduleVbAutoDraft();
+      return;
+    }
+    const sections = parseBodySections(ta.value || '');
+    const editedMap = {};
+    box.querySelectorAll('[data-step-sidx]').forEach((el) => {
+      const idx = Number(el.dataset.stepSidx);
+      const part = el.dataset.stepPart;
+      if (!editedMap[idx]) editedMap[idx] = {};
+      editedMap[idx][part] = el.value;
+    });
+    Object.entries(editedMap).forEach(([idxStr, vals]) => {
+      const sec = sections[Number(idxStr)];
+      if (!sec) return;
+      if (vals.full !== undefined) {
+        sec.lines = String(vals.full || '').replace(/\r\n?/g, '\n').split('\n');
+      } else {
+        const hd = String(vals.head || '').replace(/\r?\n/g, ' ').trim();
+        const bd = String(vals.body || '').replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
+        sec.lines = bd ? [hd, ...bd.split('\n')] : [hd];
+      }
+    });
+    ta.value = joinSectionsToBodyText(sections);
+    renderPreviewA4(true);
+    scheduleVbAutoDraft();
+  }
+
+  function addNewTopSectionInStepper() {
+    if (!canEditVb) return;
+    const ta = $('vbDocNoiDung');
+    if (!ta) return;
+    const curText = String(ta.value || '').trim();
+    const secs = parseBodySections(curText);
+    const roots = secs.filter((s) => s.parentIdx === null && s.head);
+    let newLine = 'I. TIÊU ĐỀ PHẦN MỚI\n- Nội dung chi tiết...';
+    if (roots.length) {
+      const last = roots[roots.length - 1].head;
+      if (last.kind === 'roman') newLine = `${intToRoman(romanToInt(last.origNum) + 1)}${last.sep}TIÊU ĐỀ PHẦN MỚI\n- Nội dung chi tiết...`;
+      else if (last.kind === 'phan_roman') newLine = `${last.prefix}${intToRoman(romanToInt(last.origNum) + 1)}${last.sep}TIÊU ĐỀ PHẦN MỚI\n- Nội dung chi tiết...`;
+      else if (last.kind === 'phan_num' || last.kind === 'dieu' || last.kind === 'muc') newLine = `${last.prefix}${(parseInt(last.origNum, 10) || roots.length) + 1}${last.sep}Tiêu đề mới\n- Nội dung chi tiết...`;
+      else if (last.kind === 'num') newLine = `${(parseInt(last.origNum, 10) || roots.length) + 1}${last.sep}Tiêu đề mục mới\n- Nội dung chi tiết...`;
+      else if (last.kind === 'alpha_upper') newLine = `${intToAlpha(roots.length + 1, true)}${last.sep}Tiêu đề phần mới\n- Nội dung chi tiết...`;
+    } else if (curText) {
+      newLine = '1. Tiêu đề phần mới\n- Nội dung chi tiết...';
+    }
+    ta.value = curText ? (curText + '\n\n' + newLine) : newLine;
+    const { steps } = buildVbStepModel();
+    vbStepIdx = Math.max(1, steps.length - 2);
+    renderPreviewA4(false);
+    scheduleVbAutoDraft();
+    say('✅ Đã thêm phần mới vào văn bản!', false);
+  }
+
+  $('vbComposeModeBar')?.addEventListener('click', (e) => {
+    const mb = e.target.closest('button[data-vb-cmode]');
+    if (mb) { setVbComposeMode(mb.dataset.vbCmode); return; }
+    if (e.target.closest('#vbStepAddTopBtn')) addNewTopSectionInStepper();
+  });
+  $('vbStepperBar')?.addEventListener('click', (e) => {
+    const tb = e.target.closest('button[data-vb-sjump]');
+    if (tb) goVbStep(Number(tb.dataset.vbSjump));
+  });
+  $('vbStepPrevBtn')?.addEventListener('click', () => goVbStep(vbStepIdx - 1));
+  $('vbStepNextBtn')?.addEventListener('click', () => goVbStep(vbStepIdx + 1));
+  $('vbStepQuickDraft')?.addEventListener('click', () => $('vbBtnSaveDraft')?.click());
+  $('vbStepQuickSave')?.addEventListener('click', () => $('vbBtnSaveDoc')?.click());
+  $('vbStepQuickPrint')?.addEventListener('click', () => $('vbBtnPrintDoc')?.click());
+  $('vbStepQuickWord')?.addEventListener('click', () => $('vbBtnWordDoc')?.click());
+  $('vbStepQuickExcel')?.addEventListener('click', () => $('vbBtnExcelDoc')?.click());
+
+  $('vbStepSecEditor')?.addEventListener('input', syncActiveStepEditorToNoiDung);
+  $('vbStepSecEditor')?.addEventListener('click', (e) => {
+    const tog = e.target.closest('button[data-step-toggle]');
+    if (tog) {
+      const idx = String(tog.dataset.stepToggle);
+      if (hiddenSecParts[idx]) delete hiddenSecParts[idx];
+      else hiddenSecParts[idx] = true;
+      renderPreviewA4(false);
+      scheduleVbAutoDraft();
+      return;
+    }
+    if (e.target.closest('#vbStepInitOutlineBtn')) {
+      if (!canEditVb) return;
+      const ta = $('vbDocNoiDung');
+      if (ta) {
+        ta.value = 'I. ĐẶC ĐIỂM TÌNH HÌNH / CĂN CỨ\n- ...\n\nII. NỘI DUNG TRIỂN KHAI / ĐỀ XUẤT\n1. Nội dung thứ nhất:\n- ...\n\n2. Nội dung thứ hai:\n- ...\n\nIII. TỔ CHỨC THỰC HIỆN / KIẾN NGHỊ\n- ...';
+        hiddenSecParts = {};
+        vbStepIdx = 1;
+        renderPreviewA4(false);
+        scheduleVbAutoDraft();
+        say('✅ Đã tạo sẵn khung 3 phần (I., II., III.) chuẩn hành chính!', false);
+      }
+      return;
+    }
+    const delOne = e.target.closest('button[data-step-del-one]');
+    if (delOne && canEditVb) {
+      const targetIdx = Number(delOne.dataset.stepDelOne);
+      if (!confirm('Xóa mục con này khỏi nội dung văn bản?')) return;
+      const ta = $('vbDocNoiDung');
+      const secs = parseBodySections(ta?.value || '');
+      if (secs[targetIdx]) {
+        secs.splice(targetIdx, 1);
+        ta.value = joinSectionsToBodyText(secs);
+        hiddenSecParts = {};
+        renderPreviewA4(false);
+        scheduleVbAutoDraft();
+      }
+      return;
+    }
+    const actBtn = e.target.closest('button[data-step-act]');
+    if (!actBtn || !canEditVb) return;
+    const act = actBtn.dataset.stepAct;
+    const curStep = vbStepList[vbStepIdx];
+    const ta = $('vbDocNoiDung');
+    if (!ta) return;
+
+    if (act === 'add_top') { addNewTopSectionInStepper(); return; }
+    if (!curStep || curStep.kind !== 'sec') return;
+
+    if (act === 'add_child') {
+      const secs = parseBodySections(ta.value || '');
+      const lastChildIdx = curStep.secIndices[curStep.secIndices.length - 1];
+      const existingNumChildren = curStep.secs.slice(1).filter((x) => x.head && x.head.kind === 'num').length;
+      const newChild = { lines: [`${existingNumChildren + 1}. Tiêu đề mục con mới`, '- Nội dung chi tiết...'] };
+      secs.splice(lastChildIdx + 1, 0, newChild);
+      ta.value = joinSectionsToBodyText(secs);
+      hiddenSecParts = {};
+      renderPreviewA4(false);
+      scheduleVbAutoDraft();
+      return;
+    }
+    if (act === 'ins_table') {
+      const secs = parseBodySections(ta.value || '');
+      const lastIdx = curStep.secIndices[curStep.secIndices.length - 1];
+      if (secs[lastIdx]) {
+        secs[lastIdx].lines.push('', '| STT | Nội dung | ĐVT | Số lượng | Ghi chú |', '| --- | --- | --- | --- | --- |', '| 1 |  |  |  |  |');
+        ta.value = joinSectionsToBodyText(secs);
+        renderPreviewA4(false);
+        scheduleVbAutoDraft();
+        say('✅ Đã chèn bảng dữ liệu vào cuối phần đang soạn.', false);
+      }
+      return;
+    }
+    if (act === 'move_up' || act === 'move_down') {
+      const contentSteps = vbStepList.filter((x) => x.kind === 'sec');
+      const gPos = curStep.groupIdx;
+      const swapPos = act === 'move_up' ? gPos - 1 : gPos + 1;
+      if (swapPos < 0 || swapPos >= contentSteps.length) return;
+      const secs = parseBodySections(ta.value || '');
+      const chunks = contentSteps.map((st) => st.secIndices.map((i) => secs[i]).filter(Boolean));
+      const tmp = chunks[gPos];
+      chunks[gPos] = chunks[swapPos];
+      chunks[swapPos] = tmp;
+      ta.value = joinSectionsToBodyText(chunks.flat());
+      hiddenSecParts = {};
+      vbStepIdx = swapPos + 1;
+      renderPreviewA4(false);
+      scheduleVbAutoDraft();
+      return;
+    }
+    if (act === 'del_group') {
+      if (!confirm(`Xóa toàn bộ phần "${curStep.fullLabel || curStep.label}" khỏi văn bản?`)) return;
+      const secs = parseBodySections(ta.value || '');
+      const dropSet = new Set(curStep.secIndices);
+      const kept = secs.filter((_, idx) => !dropSet.has(idx));
+      ta.value = joinSectionsToBodyText(kept);
+      hiddenSecParts = {};
+      vbStepIdx = Math.max(0, vbStepIdx - 1);
+      renderPreviewA4(false);
+      scheduleVbAutoDraft();
+    }
+  });
+
+  // Áp chế độ hiển thị đã lưu (full / steps) ngay khi nạp module
+  refreshVbStepperUi(false);
 })();
