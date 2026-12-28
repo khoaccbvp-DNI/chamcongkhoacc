@@ -842,6 +842,12 @@ html.night-mode #bbhYearTdModal .ytd-toolbar { background:#1e293b !important; bo
 html.night-mode #bbhYearTdModal .ytd-info, html.night-mode #bbhYearTdModal .ytd-legend { background:#1e293b !important; border-color:#334155 !important; color:#e2e8f0 !important; }
 html.night-mode table.ytd-tbl td { border-color:#334155 !important; color:#f1f5f9 !important; background:#0f172a; }
 html.night-mode table.ytd-tbl td.stt-c, html.night-mode table.ytd-tbl td.nm { background:#1e293b !important; color:#f8fafc !important; }
+html.night-mode #myStatsModal .print-modal { background:#0f172a !important; color:#f1f5f9 !important; }
+html.night-mode #myStatsModal #myStatsMonth { background:#0f172a !important; color:#f8fafc !important; border-color:#475569 !important; }
+html.night-mode #myStatsModal #myStatsBtnReload { background:#1e293b !important; color:#7dd3fc !important; border-color:#475569 !important; }
+html.night-mode #ccPreSubmitModal .print-modal { background:#0f172a !important; color:#f1f5f9 !important; border:1px solid #334155 !important; }
+html.night-mode #ccPreSubTitle { color:#fbbf24 !important; }
+html.night-mode #ccPreSubDate { color:#94a3b8 !important; }
 @media (max-width: 720px) {
   #ccAfterSavePop.cc-as-pop { position:fixed; left:50%; right:auto; top:auto; bottom:calc(74px + env(safe-area-inset-bottom)); transform:translateX(-50%); width:min(320px, calc(100vw - 20px)); z-index:460; }
 }
@@ -2545,7 +2551,6 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
         <input type="text" id="gpLyDoText" maxlength="150" placeholder="Lý do nghỉ phép (chọn ở trên hoặc tự ghi)" style="width:100%; margin-bottom:6px;">
         <div class="print-modal-row"><label>Nơi xin nghỉ phép:</label></div>
         <input type="text" id="gpNoi" maxlength="150" placeholder="Nơi nghỉ phép (vd: Xuân Lộc, Đồng Nai) — để trống nếu muốn viết tay" autocomplete="off" style="width:100%; margin-bottom:6px;">
-        <label style="display:none;"><input type="checkbox" id="gpGhi" checked></label>   <!-- luôn tự ghi vào Lịch dài ngày + chấm công (ẩn) -->
         <div id="gpMsg" style="font-size:.78rem; font-weight:700; min-height:16px; margin-bottom:6px;"></div>
         <div id="gpListHead" style="font-size:.76rem; font-weight:800; color:#334155; margin:4px 0;"></div>
         <div id="gpListBar" style="display:none; gap:4px; flex-wrap:wrap; margin-bottom:4px; font-size:.74rem; align-items:center;"><span style="font-weight:700; color:#475569;">Đợt đã chọn:</span>
@@ -7867,7 +7872,6 @@ function setBulkHidden(h) {
     document.getElementById('bulkBar').classList.toggle('hidden-user', h);
     const b = document.getElementById('btnToggleBulk'); b.classList.toggle('off', h); b.textContent = h ? '⚡ Hiện chấm nhanh' : '⚡ Ẩn chấm nhanh';
     if (h && isPickMode()) setPickMode(false);
-    try { localStorage.setItem('bulk_hidden', h ? '1' : '0'); } catch (e) {}
     syncBottomPadding();
 }
 document.getElementById('btnHideBulk')?.addEventListener('click', () => setBulkHidden(true));
