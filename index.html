@@ -16867,7 +16867,7 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
   </div>
 </div>
 
-<script src="./js/mod_thietbi.js?v=97.2"></script>
+<script src="./js/mod_thietbi.js?v=97.11"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
@@ -17077,7 +17077,9 @@ window.makeQrImgSrc = function (text, pxSize) {
       table.nd-ctr td.nd-tn { font-size: 13pt; font-weight: bold; line-height: 1.25; padding: 1pt 0 3pt; white-space: nowrap; border-bottom: 1pt solid #000; }
       table.nd-ctr td.nd-sp { height: 1pt; font-size: 1pt; line-height: 1pt; }
       table.nd-ctr td.nd-line-l { border-top: 0.75pt solid #000; height: 1pt; font-size: 1pt; line-height: 1pt; }
-      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; }
+      div.mso-hdr-wrap { mso-element: header; display: none; }
+      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }
+      .nd-p { overflow-wrap: break-word; word-wrap: break-word; }
       .nd-so { font-size: 13pt; margin-top: 4pt; }
       .nd-qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; }
       .nd-date { font-size: 13pt; font-style: italic; margin-top: 4pt; }
@@ -17156,9 +17158,9 @@ window.makeQrImgSrc = function (text, pxSize) {
 
     if (mode === 'doc') {
       const sz = orient === 'portrait' ? '21cm 29.7cm' : '29.7cm 21cm';
-      return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><title>${esc(docTitle)}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>@page Section1 { size: ${sz}; mso-page-orientation: ${orient}; margin: 2cm 1.5cm 2cm 3cm; mso-header-margin: 1cm; mso-footer-margin: 1cm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; } div.Section1 { page: Section1; }\n${baseCss}</style></head><body><div class="Section1">${content}</div><div style="mso-element:header" id="fh1"><p class="MsoHeader">&nbsp;</p></div><div style="mso-element:header" id="h1"><p class="MsoHeader"><span style="mso-field-code:' PAGE '"></span></p></div></body></html>`;
+      return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><title>${esc(docTitle)}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]--><style>@page Section1 { size: ${sz}; mso-page-orientation: ${orient}; margin: 2cm 1.5cm 2cm 3cm; mso-header-margin: 1cm; mso-footer-margin: 1cm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; } div.Section1 { page: Section1; }\n${baseCss}</style></head><body><div class="Section1">${content}</div><div class="mso-hdr-wrap"><div style="mso-element:header" id="fh1"><p class="MsoHeader" style="margin:0;text-align:center;font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;">&nbsp;</p></div><div style="mso-element:header" id="h1"><p class="MsoHeader" style="margin:0;text-align:center;font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><!--[if supportFields]><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><span style="mso-element:field-begin"></span> PAGE <span style="mso-element:field-separator"></span></span><![endif]--><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;">2</span><!--[if supportFields]><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><span style="mso-element:field-end"></span></span><![endif]--></p></div></div></body></html>`;
     }
-    return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(docTitle)}</title><style>@page { size: A4 ${orient}; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; vertical-align: bottom; padding-bottom: 6pt; } } @page :first { @top-center { content: none; } }\n${baseCss}</style></head><body>${content}</body></html>`;
+    return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(docTitle)}</title><style>@page { size: A4 ${orient}; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } } @page :first { @top-center { content: none; } }\n${baseCss}</style></head><body>${content}</body></html>`;
   }
 
   function doPrintHtml(html) {
@@ -19677,7 +19679,7 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
   </div>
 </div>
 
-<script src="./js/mod_hopkhoa.js?v=97.9"></script>
+<script src="./js/mod_hopkhoa.js?v=97.11"></script>
 
 
 <style id="bbhYearTdStyle">
@@ -21210,7 +21212,7 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
   </div>
 </div>
 
-<script src="./js/mod_vanban.js?v=97.9"></script>
+<script src="./js/mod_vanban.js?v=97.11"></script>
 
 
 <style id="aiAssistantStyle">

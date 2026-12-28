@@ -266,10 +266,10 @@
       <p class="nd-p nd-p-indent">Hôm nay, ${dmyLong(rec.ngay_chuyen)}, tại ${esc(unitName)}, chúng tôi gồm các bên dưới đây cùng tiến hành lập biên bản ${esc(rec.loai.toLowerCase())} và bàn giao trang thiết bị y tế với các nội dung cụ thể như sau:</p>
       <div class="nd-bb-sec">1. Thành phần tham gia bàn giao:</div>
       <p class="nd-p"><b>- Bên giao:</b> ${esc(unitName)}</p>
-      <p class="nd-p" style="margin-left:16pt;">+ Ông/Bà: <b>${esc(rec.nguoi_giao || '................................................')}</b>${rec.chuc_vu_giao ? ` — Chức vụ: ${esc(rec.chuc_vu_giao)}` : ''}</p>
+      <p class="nd-p" style="margin-left:16pt;">+ Ông/Bà: <b>${esc(rec.nguoi_giao || '. . . . . . . . . . . . . . . . . . ')}</b>${rec.chuc_vu_giao ? ` — Chức vụ: ${esc(rec.chuc_vu_giao)}` : ''}</p>
       ${rec.nguoi_ky_giao ? `<p class="nd-p" style="margin-left:16pt;">+ Đại diện lãnh đạo khoa: <b>${esc(rec.nguoi_ky_giao)}</b></p>` : ''}
       <p class="nd-p"><b>- Bên nhận:</b> ${esc(rec.khoa_nhan)}</p>
-      <p class="nd-p" style="margin-left:16pt;">+ Ông/Bà: <b>${esc(rec.nguoi_nhan || '................................................')}</b>${rec.chuc_vu_nhan ? ` — Chức vụ: ${esc(rec.chuc_vu_nhan)}` : ''}</p>
+      <p class="nd-p" style="margin-left:16pt;">+ Ông/Bà: <b>${esc(rec.nguoi_nhan || '. . . . . . . . . . . . . . . . . . ')}</b>${rec.chuc_vu_nhan ? ` — Chức vụ: ${esc(rec.chuc_vu_nhan)}` : ''}</p>
       ${rec.nguoi_ky_nhan ? `<p class="nd-p" style="margin-left:16pt;">+ Đại diện lãnh đạo khoa nhận: <b>${esc(rec.nguoi_ky_nhan)}</b></p>` : ''}
       <div class="nd-bb-sec">2. Lý do và thời hạn ${esc(rec.loai.toLowerCase())}:</div>
       <p class="nd-p">- Lý do: ${esc(rec.ly_do || 'Phục vụ công tác chuyên môn theo nhu cầu điều trị của khoa nhận.')}</p>
@@ -359,7 +359,7 @@
     const bodyHtml = `
       <p class="nd-p nd-p-indent">Hôm nay, ${dmyLong(refDate)}, tại ${esc(unitName)}, chúng tôi cùng tiến hành kiểm tra thực tế và lập biên bản ${allDone ? 'nghiệm thu hoàn thành sửa chữa' : 'xác nhận tình trạng hư hỏng và đề nghị sửa chữa'} các trang thiết bị y tế sau:</p>
       <div class="nd-bb-sec">1. Thành phần tham gia:</div>
-      <p class="nd-p">- Đại diện khoa sử dụng (${esc(unitName)}): <b>${esc(reporters.join(', ') || managers.join(', ') || '................................................')}</b></p>
+      <p class="nd-p">- Đại diện khoa sử dụng (${esc(unitName)}): <b>${esc(reporters.join(', ') || managers.join(', ') || '. . . . . . . . . . . . . . . . . . ')}</b></p>
       <p class="nd-p">- Đại diện Bộ phận kỹ thuật / Đơn vị sửa chữa: <b>${esc(vendors.join(', ') || 'Phòng Vật tư – Thiết bị y tế')}</b></p>
       ${anyDone && acceptors.length ? `<p class="nd-p">- Người nghiệm thu tiếp nhận lại thiết bị: <b>${esc(acceptors.join(', '))}</b></p>` : ''}
       <div class="nd-bb-sec">2. Danh mục trang thiết bị ${allDone ? 'nghiệm thu sửa chữa' : 'báo hỏng / đề nghị sửa chữa'} (${list.length} máy):</div>
@@ -2125,7 +2125,7 @@
     }).join('');
 
     return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Danh sách phân công thiết bị kèm mã QR (A4)</title><style>
-      @page { size: A4 portrait; margin: 15mm 15mm 15mm 20mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; vertical-align: bottom; padding-bottom: 4pt; } }
+      @page { size: A4 portrait; margin: 15mm 15mm 15mm 20mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 5pt; } }
       @page :first { @top-center { content: none; } }
       * { box-sizing: border-box; }
       body { font-family: "Times New Roman", Times, serif; font-size: 11.5pt; color: #000; background: #e2e8f0; margin: 0; padding: 12px; }
@@ -3168,10 +3168,10 @@
       <p class="nd-p nd-p-indent">Hôm nay, ${dmyLong(refDate)}, tại ${esc(unitName)}, chúng tôi gồm hai bên dưới đây cùng tiến hành lập biên bản bàn giao trả lại (thu hồi) trang thiết bị y tế đã ${esc((rec.loai || 'điều chuyển').toLowerCase())} theo phiếu bàn giao ngày <b>${dmy(rec.ngay_chuyen)}</b>${rec.so_phieu ? ` (Số: <b>${esc(rec.so_phieu)}</b>)` : ''}:</p>
       <div class="nd-bb-sec">1. Thành phần bàn giao trả lại:</div>
       <p class="nd-p"><b>- Bên giao trả:</b> ${esc(rec.khoa_nhan)}</p>
-      <p class="nd-p" style="margin-left:16pt;">+ Ông/Bà: <b>${esc(nguoiGiaoTra || '................................................')}</b>${cvGiaoTra ? ` — Chức vụ: ${esc(cvGiaoTra)}` : ''}</p>
+      <p class="nd-p" style="margin-left:16pt;">+ Ông/Bà: <b>${esc(nguoiGiaoTra || '. . . . . . . . . . . . . . . . . . ')}</b>${cvGiaoTra ? ` — Chức vụ: ${esc(cvGiaoTra)}` : ''}</p>
       ${kyGiaoTra ? `<p class="nd-p" style="margin-left:16pt;">+ Đại diện lãnh đạo bên giao trả: <b>${esc(kyGiaoTra)}</b></p>` : ''}
       <p class="nd-p"><b>- Bên nhận lại (Thu hồi):</b> ${esc(unitName)}</p>
-      <p class="nd-p" style="margin-left:16pt;">+ Ông/Bà: <b>${esc(nguoiNhanLai || '................................................')}</b>${cvNhanLai ? ` — Chức vụ: ${esc(cvNhanLai)}` : ''}</p>
+      <p class="nd-p" style="margin-left:16pt;">+ Ông/Bà: <b>${esc(nguoiNhanLai || '. . . . . . . . . . . . . . . . . . ')}</b>${cvNhanLai ? ` — Chức vụ: ${esc(cvNhanLai)}` : ''}</p>
       ${kyNhanLai ? `<p class="nd-p" style="margin-left:16pt;">+ Đại diện lãnh đạo khoa nhận lại: <b>${esc(kyNhanLai)}</b></p>` : ''}
       <div class="nd-bb-sec">2. Danh mục trang thiết bị bàn giao trả lại (Tổng cộng: ${riItems.length} danh mục · ${totalQty} thiết bị):</div>
       <table class="nd-tbl" style="margin-top:4pt;">
@@ -3876,8 +3876,8 @@
     const bodyHtml = `
       <p class="nd-p nd-p-indent">Hôm nay, ${dmyLong(kk.den_ngay || kk.tu_ngay || state.today)}, tại ${esc(unitName)}, Tổ kiểm kê trang thiết bị tiến hành thực hiện đợt <b>${esc(kk.ten_dot)}</b> (từ ${dmy(kk.tu_ngay)} đến ${dmy(kk.den_ngay || kk.tu_ngay)}):</p>
       <div class="nd-bb-sec">1. Thành phần Tổ kiểm kê:</div>
-      <p class="nd-p">- Người chủ trì: <b>${esc(kk.nguoi_chu_tri || defaultHeadName() || '................................................')}</b></p>
-      <p class="nd-p">- Thành viên tham gia: ${esc(kk.thanh_vien || '................................................................................................')}</p>
+      <p class="nd-p">- Người chủ trì: <b>${esc(kk.nguoi_chu_tri || defaultHeadName() || '. . . . . . . . . . . . . . . . . . ')}</b></p>
+      <p class="nd-p">- Thành viên tham gia: ${esc(kk.thanh_vien || '. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ')}</p>
       <div class="nd-bb-sec">2. Kết quả tổng hợp kiểm kê:</div>
       <table class="nd-tbl nd-compact" style="margin-top:4pt; margin-bottom:6pt;">
         <thead><tr><th>Tổng theo sổ sách</th><th>Thực tế có mặt tại khoa</th><th>Đang điều chuyển / cho mượn</th><th>Thiếu / Chưa tìm thấy</th><th>Ngưng sử dụng</th></tr></thead>

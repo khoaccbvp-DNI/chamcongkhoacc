@@ -149,7 +149,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:#160a0d;color:
 dialog::backdrop{background:rgba(0,0,0,.65)}
 #printArea{display:none}
 @media print{
- @page{size:A4 portrait;margin:20mm 15mm 20mm 30mm;@top-center{content:counter(page);font-family:"Times New Roman",Times,serif;font-size:13pt;font-weight:normal;vertical-align:bottom;padding-bottom:6pt}}
+ @page{size:A4 portrait;margin:20mm 15mm 20mm 30mm;@top-center{content:counter(page);font-family:"Times New Roman",Times,serif;font-size:13pt;font-weight:normal;font-style:normal;color:#000;vertical-align:bottom;padding-bottom:6pt}}
  @page :first{@top-center{content:none}}
  body{background:#fff;color:#000;display:block;height:auto;margin:0;padding:0}.app{display:none}
  #printArea{display:block;padding:0;font-family:"Times New Roman",Times,serif;font-size:13pt;line-height:1.35;color:#000}
@@ -1294,13 +1294,13 @@ function getNd30OrgCfg(){
 function wrapNd30DocHtml(title,bodyHtml,forWord){
   const wordHead=forWord?'<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">':'<html lang="vi">';
   return `<!DOCTYPE html>${wordHead}<head><meta charset="UTF-8"><title>${esc(title)}</title>
-  ${forWord?'<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->':''}
+  ${forWord?'<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->':''}
   <style>
     @page WordSection1{size:210mm 297mm;margin:20mm 15mm 20mm 30mm;mso-header-margin:10mm;mso-footer-margin:10mm;mso-title-page:yes;mso-header:h1;mso-first-header:fh1}
-    @page{size:A4 portrait;margin:20mm 15mm 20mm 30mm;@top-center{content:counter(page);font-family:"Times New Roman",Times,serif;font-size:13pt;font-weight:normal;vertical-align:bottom;padding-bottom:6pt}}
+    @page{size:A4 portrait;margin:20mm 15mm 20mm 30mm;@top-center{content:counter(page);font-family:"Times New Roman",Times,serif;font-size:13pt;font-weight:normal;font-style:normal;color:#000;vertical-align:bottom;padding-bottom:6pt}}
     @page :first{@top-center{content:none}}
     div.WordSection1{page:WordSection1}
-    p.MsoHeader,div.MsoHeader{margin:0;text-align:center;font-family:"Times New Roman",Times,serif;font-size:13pt;font-weight:normal}
+    div.mso-hdr-wrap{mso-element:header;display:none}p.MsoHeader,div.MsoHeader{margin:0;text-align:center;font-family:"Times New Roman",Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000}
     *{box-sizing:border-box}
     body{font-family:"Times New Roman",Times,serif;font-size:13pt;line-height:1.35;color:#000;background:${forWord?'#fff':'#e2e8f0'};margin:0;padding:${forWord?'0':'14px'}}
     .no-print{max-width:210mm;margin:0 auto 10px;background:#1e3a8a;color:#fff;padding:8px 14px;border-radius:8px;display:flex;align-items:center;justify-content:space-between;font-family:system-ui,sans-serif;font-size:13px}
@@ -1337,7 +1337,7 @@ function wrapNd30DocHtml(title,bodyHtml,forWord){
   </style></head><body>
   ${forWord?'':`<div class="no-print"><span>📄 ${esc(title)} (Chuẩn Nghị định 30/2020/NĐ-CP)</span><button type="button" onclick="window.print()">🖨️ In A4 / Lưu PDF</button></div>`}
   <div class="WordSection1 page">${bodyHtml}</div>
-  ${forWord?`<div style="mso-element:header" id="fh1"><p class="MsoHeader">&nbsp;</p></div><div style="mso-element:header" id="h1"><p class="MsoHeader"><span style="mso-field-code:' PAGE '"></span></p></div>`:''}
+  ${forWord?`<div class="mso-hdr-wrap"><div style="mso-element:header" id="fh1"><p class="MsoHeader" style="margin:0;text-align:center;font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;">&nbsp;</p></div><div style="mso-element:header" id="h1"><p class="MsoHeader" style="margin:0;text-align:center;font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><!--[if supportFields]><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><span style="mso-element:field-begin"></span> PAGE <span style="mso-element:field-separator"></span></span><![endif]--><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;">2</span><!--[if supportFields]><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><span style="mso-element:field-end"></span></span><![endif]--></p></div></div>`:''}
   </body></html>`;
 }
 

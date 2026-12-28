@@ -1077,13 +1077,13 @@
       @page {
         size: A4 portrait;
         margin: 20mm 15mm 20mm 30mm;
-        @top-center { content: counter(page); font-family: 'Times New Roman', Times, serif; font-size: 13pt; color: #000; }
+        @top-center { content: counter(page); font-family: 'Times New Roman', Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; }
       }
       @page :first {
         @top-center { content: none; }
       }
       body { font-family: 'Times New Roman', Times, serif; font-size: 13.5pt; line-height: 1.45; color: #000; margin: 0; padding: 0; }
-      p { margin: 6pt 0; text-align: justify; }
+      p { margin: 6pt 0; text-align: justify; overflow-wrap: break-word; word-wrap: break-word; }
       table.vb-nd-hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
       table.vb-nd-hdr td { vertical-align: top; text-align: center; padding: 0 4pt; }
       table.vb-tbl-md { width: 100%; border-collapse: collapse; margin: 8pt 0; font-size: 12.5pt; }
@@ -1103,9 +1103,9 @@
         }
         div.WordSection1 { page: WordSection1; }
         div.mso-hdr-wrap { mso-element: header; display: none; }
+        p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: 'Times New Roman', Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }
       `;
-      const wordHdrEl = `<div style="mso-element:header" id="fh1"><p style="margin:0;text-align:center;">&nbsp;</p></div>`
-        + `<div style="mso-element:header" id="h1"><p style="margin:0;text-align:center;font-family:'Times New Roman',serif;font-size:13pt;"><!--[if supportFields]><span style="mso-element:field-begin"></span> PAGE <span style="mso-element:field-separator"></span><![endif]-->2<!--[if supportFields]><span style="mso-element:field-end"></span><![endif]--></p></div>`;
+      const wordHdrEl = `<div style="mso-element:header" id="fh1"><p class="MsoHeader" style="margin:0;text-align:center;font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;">&nbsp;</p></div><div style="mso-element:header" id="h1"><p class="MsoHeader" style="margin:0;text-align:center;font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><!--[if supportFields]><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><span style="mso-element:field-begin"></span> PAGE <span style="mso-element:field-separator"></span></span><![endif]--><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;">2</span><!--[if supportFields]><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><span style="mso-element:field-end"></span></span><![endif]--></p></div>`;
       return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><title>${title}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]--><style>${css} ${wordHdrCss}</style></head><body><div class="WordSection1">${inner}</div><div class="mso-hdr-wrap">${wordHdrEl}</div></body></html>`;
     }
     return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${title}</title><style>${css}</style></head><body>${inner}</body></html>`;

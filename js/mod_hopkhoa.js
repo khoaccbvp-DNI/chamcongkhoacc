@@ -737,29 +737,32 @@
     const [hKt, mKt] = String(d.gioKt || '15:30').split(':');
     const fmtMulti = (txt, placeholder) => {
       const s = String(txt || '').trim();
-      if (!s) return esc(placeholder || '……………………………………………………………………………………………');
+      if (!s) return esc(placeholder || '… … … … … … … … … … … … … … … …');
       return esc(s).replace(/\n/g, '<br>');
     };
     const ops = (d.opinions || []).filter((x) => x.nguoi || x.noiDung);
     const opsHtml = ops.length
-      ? ops.map((x) => `<p class="body-p">- Ý kiến của Ông/Bà <b>${esc(x.nguoi || '………………………')}</b>: ${fmtMulti(x.noiDung, '……………………………………………')}</p>`).join('')
-      : `<p class="body-p">- Ý kiến của Ông/Bà ……………………………: …………………………………………………………………</p>
-         <p class="body-p">- Ý kiến của Ông/Bà ……………………………: …………………………………………………………………</p>`;
+      ? ops.map((x) => `<p class="body-p">- Ý kiến của Ông/Bà <b>${esc(x.nguoi || '… … … … … …')}</b>: ${fmtMulti(x.noiDung, '… … … … … … … … … … …')}</p>`).join('')
+      : `<p class="body-p">- Ý kiến của Ông/Bà … … … … … …: … … … … … … … … … … … … …</p>
+         <p class="body-p">- Ý kiến của Ông/Bà … … … … … …: … … … … … … … … … … … … …</p>`;
 
     let sec4Html = '';
     if (d.incThiDua) {
       let cA = 0, cB = 0, cC = 0, cD = 0, cK = 0;
       const tdRows = (d.thiDua || []).map((r, i) => {
-        const xl = String(r.xepLoai || '').trim().toUpperCase();
+        const xlRaw = String(r.xepLoai || '').trim();
+        const xl = xlRaw.toUpperCase();
         if (xl === 'A') cA++; else if (xl === 'B') cB++; else if (xl === 'C') cC++; else if (xl === 'D') cD++; else if (xl) cK++;
-        const scoreTxt = r.diem ? (r.diem + ' đ') : '';
-        const xlScore = [r.xepLoai ? (['A', 'B', 'C', 'D'].includes(r.xepLoai) ? 'Loại ' + r.xepLoai : r.xepLoai) : '', scoreTxt].filter(Boolean).join(' / ');
+        const xlLbl = xlRaw ? (['A', 'B', 'C', 'D'].includes(xlRaw) ? 'Loại ' + xlRaw : xlRaw) : '';
+        const isNoScore = /KHÔNG XÉT|KHONG XET/i.test(xlRaw);
+        const diemTxt = isNoScore ? '—' : (String(r.diem || '').trim() || '—');
         return `<tr>
-          <td class="c">${i + 1}</td>
-          <td>${esc(r.ten)}</td>
-          <td class="c">${esc(r.chucdanh || '')}</td>
-          <td class="c"><b>${esc(xlScore)}</b></td>
-          <td>${esc(r.ghiChu || '')}</td>
+          <td class="c nw">${i + 1}</td>
+          <td class="nm">${esc(r.ten)}</td>
+          <td class="c nw">${esc(r.chucdanh || '')}</td>
+          <td class="c nw"><b>${esc(xlLbl)}</b></td>
+          <td class="c nw"><b>${esc(diemTxt)}</b></td>
+          <td class="nt">${esc(r.ghiChu || '')}</td>
         </tr>`;
       }).join('');
       const lyDoLines = String(d.tdLyDo || '').split('\n').map((s) => s.trim()).filter(Boolean);
@@ -775,14 +778,15 @@
         <table class="td-tbl">
           <thead>
             <tr>
-              <th style="width:7%;">STT</th>
-              <th style="width:28%;">Họ và tên</th>
-              <th style="width:14%;">Chức danh</th>
-              <th style="width:18%;">Xếp loại / Điểm</th>
-              <th style="width:33%;">Ghi chú<br><span style="font-weight:normal; font-style:italic;">(nghỉ phép, nghỉ bệnh, đi học…)</span></th>
+              <th style="width:5.5%;">STT</th>
+              <th style="width:33%;">Họ và tên</th>
+              <th style="width:12.5%;">Chức danh</th>
+              <th style="width:13.5%;">Xếp loại</th>
+              <th style="width:7%;">Điểm</th>
+              <th style="width:28.5%;">Ghi chú</th>
             </tr>
           </thead>
-          <tbody>${tdRows || '<tr><td class="c">1</td><td></td><td></td><td></td><td></td></tr>'}</tbody>
+          <tbody>${tdRows || '<tr><td class="c">1</td><td></td><td></td><td></td><td></td><td></td></tr>'}</tbody>
         </table>
         <p class="body-p">- Tổng hợp kết quả: <b>${cA}</b> loại A; <b>${cB}</b> loại B; <b>${cC}</b> loại C; <b>${cD}</b> loại D${cK ? `; <b>${cK}</b> không xét` : ''}.</p>
         ${lyDoHtml}`;
@@ -804,12 +808,14 @@
       : `<html lang="vi">`;
 
     return `<!DOCTYPE html>${wordHead}<head><meta charset="UTF-8"><title>Biên bản họp khoa tháng ${m}/${y}</title>
+    ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->' : ''}
     <style>
       @page WordSection1 { size: 210mm 297mm; margin: 20mm 15mm 20mm 30mm; mso-header-margin: 10mm; mso-footer-margin: 10mm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
-      @page { size: A4 portrait; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; vertical-align: bottom; padding-bottom: 6pt; } }
+      @page { size: A4 portrait; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
       @page :first { @top-center { content: none; } }
       div.WordSection1 { page: WordSection1; }
-      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; }
+      div.mso-hdr-wrap { mso-element: header; display: none; }
+      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }
       * { box-sizing: border-box; }
       body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.35; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '14px'}; }
       .no-print { max-width: 210mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
@@ -829,13 +835,17 @@
       .title-main { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 12pt 0 2pt; }
       table.nd-ctr td.title-sub-td { font-size: 13pt; font-weight: bold; line-height: 1.3; padding: 0 0 4pt; }
       .title-gap { height: 10pt; }
-      p.body-p { margin: 0 0 6pt 0; text-align: justify; text-indent: 1cm; }
+      p.body-p { margin: 0 0 6pt 0; text-align: justify; text-indent: 1cm; overflow-wrap: break-word; word-wrap: break-word; }
       p.sec-h { margin: 8pt 0 6pt 0; font-weight: bold; text-align: justify; text-indent: 1cm; }
-      table.td-tbl { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt; font-size: 11.5pt; }
-      table.td-tbl th, table.td-tbl td { border: 0.75pt solid #000; padding: 4pt 5pt; vertical-align: middle; }
-      table.td-tbl th { text-align: center; font-weight: bold; background: #f3f4f6; }
+      table.td-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 5pt 0 8pt; font-size: 11pt; line-height: 1.28; }
+      table.td-tbl thead { display: table-header-group; }
+      table.td-tbl th, table.td-tbl td { border: 0.75pt solid #000; padding: 3.5pt 3.5pt; vertical-align: middle; }
+      table.td-tbl th { text-align: center; font-weight: bold; white-space: nowrap; background: #edf2f7; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 4.5pt 2.5pt; }
+      table.td-tbl td.nm { padding-left: 4.5pt; padding-right: 3pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      table.td-tbl td.nt { padding-left: 4.5pt; padding-right: 4pt; text-align: left; overflow-wrap: break-word; word-wrap: break-word; }
       table.td-tbl tr { page-break-inside: avoid; break-inside: avoid; }
       .c { text-align: center; }
+      .nw { white-space: nowrap; }
       table.sign { width: 100%; border-collapse: collapse; margin-top: 14pt; page-break-inside: avoid; break-inside: avoid; }
       table.sign td { width: 50%; text-align: center; vertical-align: top; border: none; padding: 0; }
       .sign-t { font-weight: bold; font-size: 13pt; text-transform: uppercase; }
@@ -930,8 +940,7 @@
         ${nnHtml}
       </div>` : ''}
     </div>
-    ${forWord ? `<div style="mso-element:header" id="fh1"><p class="MsoHeader">&nbsp;</p></div>
-    <div style="mso-element:header" id="h1"><p class="MsoHeader"><span style="mso-field-code:' PAGE '"></span></p></div>` : ''}
+    ${forWord ? `<div class="mso-hdr-wrap"><div style="mso-element:header" id="fh1"><p class="MsoHeader" style="margin:0;text-align:center;font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;">&nbsp;</p></div><div style="mso-element:header" id="h1"><p class="MsoHeader" style="margin:0;text-align:center;font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><!--[if supportFields]><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><span style="mso-element:field-begin"></span> PAGE <span style="mso-element:field-separator"></span></span><![endif]--><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;">2</span><!--[if supportFields]><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><span style="mso-element:field-end"></span></span><![endif]--></p></div></div>` : ''}
     </body></html>`;
   }
 
@@ -1429,7 +1438,15 @@
     if ($('bbhTdQaMeta')) $('bbhTdQaMeta').textContent = `Đã cập nhật: ${row.ten} → Loại ${row.xepLoai || '—'} · ${row.diem || '—'}đ`;
   });
   $('bbhThiDuaBody')?.addEventListener('change', (e) => {
-    if (e.target.classList.contains('bbh-td-xl')) { syncThiDuaFromDom(); updateThiDuaSummary(); }
+    if (e.target.classList.contains('bbh-td-xl')) {
+      const tr = e.target.closest('tr[data-td-idx]');
+      if (tr && /KHÔNG XÉT|KHONG XET/i.test(e.target.value || '')) {
+        const dIn = tr.querySelector('.bbh-td-diem');
+        if (dIn) dIn.value = '';
+      }
+      syncThiDuaFromDom();
+      updateThiDuaSummary();
+    }
   });
   $('bbhThiDuaBody')?.addEventListener('input', (e) => {
     syncThiDuaFromDom();
@@ -1743,13 +1760,14 @@
       : `<html lang="vi">`;
 
     return `<!DOCTYPE html>${wordHead}<head><meta charset="UTF-8"><title>Bảng tổng hợp điểm thi đua năm ${d.year}</title>
-    ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->' : ''}
+    ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->' : ''}
     <style>
       @page WordSection1 { size: 297mm 210mm; mso-page-orientation: landscape; margin: 20mm 15mm 20mm 25mm; mso-header-margin: 10mm; mso-footer-margin: 10mm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
-      @page { size: A4 landscape; margin: 20mm 15mm 20mm 25mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; vertical-align: bottom; padding-bottom: 5pt; } }
+      @page { size: A4 landscape; margin: 20mm 15mm 20mm 25mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
       @page :first { @top-center { content: none; } }
       div.WordSection1 { page: WordSection1; }
-      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; }
+      div.mso-hdr-wrap { mso-element: header; display: none; }
+      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }
       * { box-sizing: border-box; }
       body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.3; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '12px'}; }
       .no-print { max-width: 297mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
@@ -1865,8 +1883,7 @@
         <tbody>${gradeRowsHtml}</tbody>
       </table>
     </div>
-    ${forWord ? `<div style="mso-element:header" id="fh1"><p class="MsoHeader">&nbsp;</p></div>
-    <div style="mso-element:header" id="h1"><p class="MsoHeader"><span style="mso-field-code:' PAGE '"></span></p></div>` : ''}
+    ${forWord ? `<div class="mso-hdr-wrap"><div style="mso-element:header" id="fh1"><p class="MsoHeader" style="margin:0;text-align:center;font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;">&nbsp;</p></div><div style="mso-element:header" id="h1"><p class="MsoHeader" style="margin:0;text-align:center;font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><!--[if supportFields]><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><span style="mso-element:field-begin"></span> PAGE <span style="mso-element:field-separator"></span></span><![endif]--><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;">2</span><!--[if supportFields]><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><span style="mso-element:field-end"></span></span><![endif]--></p></div></div>` : ''}
     </body></html>`;
   }
 
