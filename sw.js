@@ -1,6 +1,6 @@
 // Service Worker — Khoa Cấp cứu (PWA v97.2)
 // Quy tắc: KHÔNG bao giờ lưu đệm API (chấm công, lịch trực, thiết bị luôn là dữ liệu thời gian thực)
-const CACHE_NAME = 'chamcong-cc-pwa-v168';
+const CACHE_NAME = 'chamcong-cc-pwa-v169';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -27,11 +27,12 @@ const STATIC_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  // Đợi người dùng bấm "🔄 Cập nhật ngay" (gửi SKIP_WAITING) hoặc mở lại app để không làm tải lại ngang lúc đang chấm công
+  // Tự kích hoạt âm thầm trong nền để dọn cache cũ mà không cần thanh nút "Cập nhật ngay"
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => cache.addAll(STATIC_ASSETS))
       .catch(() => {})
+      .then(() => self.skipWaiting())
   );
 });
 

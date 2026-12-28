@@ -781,10 +781,6 @@
         .pwa-w-note { font-size:.71rem; color:#64748b; margin-top:7px; line-height:1.35; }
         .pwa-banner { display:none; align-items:center; gap:8px; background:linear-gradient(90deg, #eff6ff, #f0fdfa); border-bottom:1.5px solid #93c5fd; padding:6px 12px; font-size:.77rem; color:#1e3a8a; }
         .pwa-banner.show { display:flex; }
-.pwa-upd-bar { position:fixed; left:50%; bottom:calc(66px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:9998; display:none; align-items:center; gap:10px; background:linear-gradient(135deg,#0f172a,#1e3a8a); color:#fff; padding:9px 14px; border-radius:999px; box-shadow:0 8px 28px rgba(15,23,42,.38); border:1.5px solid #38bdf8; font-size:.8rem; font-weight:700; max-width:calc(100vw - 20px); }
-.pwa-upd-bar.show { display:inline-flex; }
-.pwa-upd-btn { background:#22c55e; color:#fff; border:none; border-radius:999px; padding:5px 12px; font-size:.76rem; font-weight:800; cursor:pointer; white-space:nowrap; }
-.pwa-upd-x { background:transparent; color:#cbd5e1; border:none; font-size:.9rem; font-weight:900; cursor:pointer; padding:2px 4px; }
 .cc-presub-list { margin:6px 0 10px; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; font-size:.82rem; color:#1e293b; }
 .cc-presub-list li { padding:7px 10px; border-radius:8px; background:#fffbeb; border:1px solid #fcd34d; line-height:1.4; }
 .cc-presub-list li.crit { background:#fef2f2; border-color:#fca5a5; color:#991b1b; }
@@ -893,11 +889,6 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
 <div id="ccExcludedBar" class="cc-excluded-bar" aria-live="polite"></div>
 <div id="remindBar" class="remind-bar" style="display:none;"></div>
 <div id="pwaBanner" class="pwa-banner" role="region" aria-label="Cài đặt ứng dụng"><img src="./icons/icon-192.png" alt="" onerror="this.style.display='none'"><div class="pwa-b-txt"><b>📲 Cài lên màn hình chính (Toàn màn hình)</b><span>Mở nhanh không bị thanh địa chỉ che, chấm công &amp; quét QR mượt hơn.</span></div><button type="button" class="pwa-b-btn" id="btnPwaBannerGo">Cài ngay</button><button type="button" class="pwa-b-x" id="btnPwaBannerClose" title="Đóng gợi ý">✖</button></div>
-<div id="pwaUpdateBar" class="pwa-upd-bar" role="status" aria-live="polite">
-  <span>🆕 Có bản cập nhật mới — bấm để nạp ngay</span>
-  <button type="button" id="btnPwaReloadNow" class="pwa-upd-btn">🔄 Cập nhật ngay</button>
-  <button type="button" id="btnPwaUpdClose" class="pwa-upd-x" title="Để sau">✕</button>
-</div>
 <div id="ccPreSubmitModal" class="print-modal-overlay" style="display:none; z-index:490;">
   <div class="print-modal print-modal-small" style="max-width:480px;">
     <h3 id="ccPreSubTitle" style="margin:0 0 6px; color:#b45309;">🔎 Soát nhanh trước khi gửi báo công</h3>
@@ -13764,44 +13755,10 @@ window.makeQrImgSrc = function (text, pxSize) {
   const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
   if (isStandalone()) document.body.classList.add('pwa-standalone');
 
-  // Đăng ký Service Worker + Thanh báo cập nhật 1 chạm khi có phiên bản mới (v97.2)
+  // Đăng ký Service Worker: tự cập nhật âm thầm trong nền, không hiện thanh "Cập nhật ngay" và không tự tải lại ngang khi đang thao tác
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    let swWaitingWorker = null;
-    let swReloading = false;
-    function showPwaUpdateBanner(worker) {
-      swWaitingWorker = worker || swWaitingWorker;
-      const bar = $('pwaUpdateBar');
-      if (bar) bar.classList.add('show');
-    }
-    $('btnPwaReloadNow')?.addEventListener('click', () => {
-      if (swWaitingWorker) {
-        try { swWaitingWorker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
-      }
-      setTimeout(() => { if (!swReloading) { swReloading = true; location.reload(); } }, 650);
-    });
-    $('btnPwaUpdClose')?.addEventListener('click', () => {
-      const bar = $('pwaUpdateBar');
-      if (bar) bar.classList.remove('show');
-    });
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (swReloading) return;
-      swReloading = true;
-      location.reload();
-    });
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js', { scope: './' }).then((reg) => {
-        if (reg.waiting && navigator.serviceWorker.controller) {
-          showPwaUpdateBanner(reg.waiting);
-        }
-        reg.addEventListener('updatefound', () => {
-          const nw = reg.installing;
-          if (!nw) return;
-          nw.addEventListener('statechange', () => {
-            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-              showPwaUpdateBanner(nw);
-            }
-          });
-        });
         setInterval(() => { try { reg.update(); } catch (e) {} }, 1800000);
       }).catch(() => {});
     });
