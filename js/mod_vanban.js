@@ -1627,7 +1627,7 @@
   }
 
   function applyReadOnlyUi() {
-    ['vbBtnSaveDoc', 'vbBtnSaveDraft', 'vbBtnQuickNewTpl', 'vbBtnQuickImportWE', 'vbBtnOpenTplMgr', 'vbBtnNewTplForm', 'vbBtnTplSave', 'vbBtnTplDel', 'vbBtnTplImport', 'vbTplDropZone', 'vbBtnDocNormalizeNd30'].forEach((id) => {
+    ['vbBtnSaveDoc', 'vbBtnSaveDraft', 'vbBtnQuickNewTpl', 'vbBtnQuickImportWE', 'vbBtnOpenTplMgr', 'vbBtnNewTplForm', 'vbBtnTplSave', 'vbBtnTplDel', 'vbBtnTplImport', 'vbTplDropZone', 'vbBtnDocNormalizeNd30', 'vbStepQuickDraft', 'vbStepQuickSave', 'vbStepAddTopBtn'].forEach((id) => {
       const el = $(id);
       if (el) el.style.display = canEditVb ? '' : 'none';
     });
@@ -4647,7 +4647,7 @@
     const secEditor = $('vbStepSecEditor');
 
     if (!isSteps) {
-      ['vbCardPickTpl', 'vbVarsWrap', 'vbTogglePartsCard', 'vbAiEditorCard', 'vbCardMainDoc', 'vbSecMetaWrap', 'vbSecBodyWrap', 'vbSecFootWrap'].forEach((id) => hideToggle($(id), false));
+      ['vbCardPickTpl', 'vbVarsWrap', 'vbExcelEditorCard', 'vbTogglePartsCard', 'vbAiEditorCard', 'vbCardMainDoc', 'vbSecMetaWrap', 'vbSecBodyWrap', 'vbSecFootWrap'].forEach((id) => hideToggle($(id), false));
       if (secEditor) secEditor.classList.remove('on');
       if ($('vbMainCardTitle')) $('vbMainCardTitle').textContent = '2. Thông tin thể thức & Nội dung văn bản';
       return;
@@ -4656,6 +4656,7 @@
     const kind = activeStep ? activeStep.kind : 'meta';
     hideToggle($('vbCardPickTpl'), kind !== 'meta');
     hideToggle($('vbVarsWrap'), kind !== 'meta');
+    hideToggle($('vbExcelEditorCard'), kind !== 'sec' && kind !== 'empty');
     hideToggle($('vbAiEditorCard'), kind !== 'meta');
     hideToggle($('vbTogglePartsCard'), kind !== 'foot');
     hideToggle($('vbCardMainDoc'), kind !== 'meta' && kind !== 'foot');

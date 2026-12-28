@@ -611,8 +611,6 @@
         const wi = shiftWarnInfo(ten, iso) || shiftWarnInfo(ten, addDaysIso(iso, 1)) || shiftWarnInfo(ten, addDaysIso(iso, 2));
         return wi ? { level: wi.level, msg: wi.msg } : null;
     }
-    function warnAtIso(ten, iso) { return !!shiftWarnInfo(ten, iso); }
-    function warnAt(ten, d) { return warnAtIso(ten, xlIso(d)); }
     function fmtXlNum(n) { const r = Math.round((Number(n) || 0) * 10) / 10; return String(r).replace('.', ','); }
     function empStatsOf(ten) {
         const g = xl.grid[ten] || {};
