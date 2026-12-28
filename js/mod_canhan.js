@@ -16,7 +16,9 @@
     if ($('myStatsMonth')) $('myStatsMonth').value = th;
     body.innerHTML = '<div style="padding:28px;text-align:center;color:#0f766e;font-weight:700;">⏳ Đang tải hồ sơ cá nhân từ Cloudflare D1…</div>';
     try {
-      const r = await apiFetch('POST', 'my_summary', { user: loggedUser || '', token: loggedToken || '', thang: th });
+      const selNgay = (typeof ngayInput !== 'undefined' && ngayInput && ngayInput.value) ? ngayInput.value : '';
+      const passNgay = (selNgay && selNgay.slice(0, 7) === th) ? selNgay : '';
+      const r = await apiFetch('POST', 'my_summary', { user: loggedUser || '', token: loggedToken || '', thang: th, ngay: passNgay });
       if (!r || !r.success) {
         body.innerHTML = `<div style="padding:18px;text-align:center;color:#b91c1c;font-weight:700;">⚠️ ${esc((r && r.message) || 'Không tải được hồ sơ cá nhân.')}</div>`;
         return;
@@ -29,7 +31,7 @@
 
       const kpiHtml = `<div class="ms-kpi-grid">
         <div class="ms-kpi"><div class="ms-k-lbl">📅 Ngày công tháng ${th.slice(5)}/${th.slice(0, 4)}</div><div class="ms-k-val" style="color:#1d4ed8;">${st.workDays || 0} <small>ngày</small></div><div class="ms-k-sub">Đã chấm ${st.marked || 0} ngày · ${st.dutyCount || 0} tua trực</div></div>
-        <div class="ms-kpi"><div class="ms-k-lbl">🔁 Dư nghỉ bù</div><div class="ms-k-val" style="color:${duColor};">${du.con} <small>ngày</small></div><div class="ms-k-sub">Đầu tháng: ${du.truoc} · Nghỉ bù tháng: ${st.bu || 0}</div></div>
+        <div class="ms-kpi"><div class="ms-k-lbl">🔁 Dư nghỉ bù${du.asOf ? ` <span style="font-weight:700;color:#0369a1;">(đến ${dmy(du.asOf).slice(0, 5)})</span>` : (du.cutoffDay === 0 ? ' <span style="font-weight:700;color:#64748b;">(chưa phát sinh)</span>' : '')}</div><div class="ms-k-val" style="color:${duColor};">${du.con} <small>ngày</small></div><div class="ms-k-sub">Đầu tháng: ${du.truoc} · Không tính ngày chấm trước</div></div>
         <div class="ms-kpi"><div class="ms-k-lbl">🏖️ Tồn phép năm ${ph.nam}</div><div class="ms-k-val" style="color:#0f766e;">${ph.con} <small>/ ${ph.tong}</small></div><div class="ms-k-sub">Đã dùng: ${ph.dung}${ph.dxLan ? ` · Đột xuất: ${ph.dxLan}/3 lần` : ''}</div></div>
         <div class="ms-kpi"><div class="ms-k-lbl">🩺 Nghỉ khác tháng ${th.slice(5)}</div><div class="ms-k-val" style="color:#b45309;">${(st.phep || 0) + (st.benh || 0) + (st.hoc || 0)} <small>ngày</small></div><div class="ms-k-sub">Phép: ${st.phep || 0} · Ốm: ${st.benh || 0} · Học: ${st.hoc || 0}</div></div>
       </div>`;

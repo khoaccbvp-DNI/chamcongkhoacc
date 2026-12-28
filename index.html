@@ -6526,17 +6526,20 @@ function getDayTypeMap(year, month, daysInMonth) {
     return type;
 }
 
-function calcEmpMonthBreakdown(daysObj, ckDaysObj, year, month, daysInMonth, typeMap, duTruocVal, overrideDay, overrideCode) {
+function calcEmpMonthBreakdown(daysObj, ckDaysObj, year, month, daysInMonth, typeMap, duTruocVal, overrideDay, overrideCode, cutoffDay) {
+    const hasCutoff = (cutoffDay !== undefined && cutoffDay !== null && !isNaN(Number(cutoffDay)));
+    const effCutoff = hasCutoff ? Math.max(0, Math.min(daysInMonth, Number(cutoffDay))) : daysInMonth;
     const st = {
         thuong: 0, t7cn: 0, le: 0, tong: 0, buDuoc: 0, buDung: 0,
         duTruoc: duTruocVal, du: null, items: [], allDays: [], symCounts: {},
-        markedDays: 0, daysInMonth, hasOverride: false
+        markedDays: 0, daysInMonth, cutoffDay: effCutoff, buFutureCount: 0, hasOverride: false
     };
     let running = (duTruocVal !== null && !isNaN(duTruocVal)) ? duTruocVal : 0;
     for (let d = 1; d <= daysInMonth; d++) {
         const t = typeMap[d] || 'thuong';
+        const afterCutoff = d > effCutoff;
         if (ckDaysObj && ckDaysObj[d]) {
-            st.allDays.push({ d, ma: '', ck: ckDaysObj[d], type: t, earn: 0, use: 0, running, unsaved: false });
+            st.allDays.push({ d, ma: '', ck: ckDaysObj[d], type: t, earn: 0, use: 0, running: afterCutoff ? null : running, unsaved: false, afterCutoff });
             continue;
         }
         const savedCode = String((daysObj && daysObj[d]) || '').trim();
@@ -6544,12 +6547,22 @@ function calcEmpMonthBreakdown(daysObj, ckDaysObj, year, month, daysInMonth, typ
         const code = isOv ? String(overrideCode || '').trim() : savedCode;
         if (isOv && code !== savedCode) st.hasOverride = true;
         if (!code) {
-            st.allDays.push({ d, ma: '', ck: null, type: t, earn: 0, use: 0, running, unsaved: isOv && code !== savedCode });
+            st.allDays.push({ d, ma: '', ck: null, type: t, earn: 0, use: 0, running: afterCutoff ? null : running, unsaved: isOv && code !== savedCode, afterCutoff });
+            continue;
+        }
+        const ef = buCodeEffectClient(code, t === 'le');
+        if (afterCutoff) {
+            // Ngày chấm trước sau thời điểm đang chọn xem: KHÔNG tính vào số ngày nghỉ bù còn lại
+            if (ef.earn > 0 || ef.use > 0) st.buFutureCount++;
+            st.allDays.push({
+                d, ma: code, ck: null, type: ef.isLe ? 'le' : t,
+                earn: ef.earn, use: ef.use, running: null,
+                unsaved: false, afterCutoff: true
+            });
             continue;
         }
         st.markedDays++;
         st.symCounts[code] = (st.symCounts[code] || 0) + 1;
-        const ef = buCodeEffectClient(code, t === 'le');
         if (ef.isDuty && ef.w > 0) {
             st[ef.isLe ? 'le' : t] = round2Client(st[ef.isLe ? 'le' : t] + ef.w);
             st.tong = round2Client(st.tong + ef.w);
@@ -6561,13 +6574,13 @@ function calcEmpMonthBreakdown(daysObj, ckDaysObj, year, month, daysInMonth, typ
             st.items.push({
                 d, ma: code, type: ef.isLe ? 'le' : t,
                 earn: ef.earn, use: ef.use, running,
-                unsaved: isOv && code !== savedCode
+                unsaved: isOv && code !== savedCode, afterCutoff: false
             });
         }
         st.allDays.push({
             d, ma: code, ck: null, type: ef.isLe ? 'le' : t,
             earn: ef.earn, use: ef.use, running,
-            unsaved: isOv && code !== savedCode
+            unsaved: isOv && code !== savedCode, afterCutoff: false
         });
     }
     if (duTruocVal !== null && !isNaN(duTruocVal)) {
@@ -6600,7 +6613,8 @@ function liveEmpStats(ten) {
         const st = calcEmpMonthBreakdown(
             rec.days, rec.ckDays, mc.year, mc.month, mc.daysInMonth, mc.type,
             (duTruocNum !== null && !isNaN(duTruocNum)) ? duTruocNum : null,
-            curDayNum, sel ? curVal : undefined
+            curDayNum, sel ? curVal : undefined,
+            curDayNum > 0 ? curDayNum : mc.daysInMonth
         );
         // Nếu chưa có duTruoc từ server, fallback về row.du + chênh lệch trực tiếp của ngày đang xem
         if (st.du === null && rowDuNum !== null && !isNaN(rowDuNum)) {
@@ -6638,8 +6652,9 @@ function duHtml(ten, st) {
 function conHtml(ten, st) {
     const n = st ? st.du : null;
     if (n === null || n === undefined || isNaN(n)) return '';
-    if (n < 0) return `<span class="bu-neg" title="Đang nợ ngày nghỉ bù — bấm để xem chi tiết từng ngày">Âm: ${fmtSo(Math.abs(n))}</span>`;
-    return `<span class="${n === 0 ? 'bu-low' : 'bu-ok'}" title="Số ngày nghỉ bù còn lại trong tháng — bấm để xem chi tiết từng ngày">Còn: ${fmtSo(n)}</span>`;
+    const asOfDay = (loadedDay || ngayInput.value || '').split('-').reverse().join('/');
+    if (n < 0) return `<span class="bu-neg" title="Đang âm nghỉ bù tính đến ngày ${asOfDay} (không tính ngày chấm trước) — bấm để xem chi tiết">Âm: ${fmtSo(Math.abs(n))}</span>`;
+    return `<span class="${n === 0 ? 'bu-low' : 'bu-ok'}" title="Số ngày nghỉ bù còn lại tính đến ngày ${asOfDay} (không tính ngày chấm trước) — bấm để xem chi tiết">Còn: ${fmtSo(n)}</span>`;
 }
 function buHtml(ten) {
     const st = liveEmpStats(ten);
@@ -6732,12 +6747,13 @@ function renderBuDetailTable(mode) {
     const rowsHtml = list.map(it => {
         const iso = `${ym}-${pad(it.d)}`;
         const dow = THU[new Date(yy, mm - 1, it.d).getDay()];
+        const isAfter = !!it.afterCutoff;
         const deltaNet = round2Client((it.earn || 0) - (it.use || 0));
-        const hasDelta = (it.earn || 0) > 0 || (it.use || 0) > 0;
-        const signTxt = hasDelta
-            ? (deltaNet > 0 ? `+${fmtSo(deltaNet)}` : (deltaNet < 0 ? `-${fmtSo(Math.abs(deltaNet))}` : '0'))
-            : '—';
-        const signClr = deltaNet > 0 ? '#15803d' : (deltaNet < 0 ? '#dc2626' : '#94a3b8');
+        const hasDelta = !isAfter && ((it.earn || 0) > 0 || (it.use || 0) > 0);
+        const signTxt = isAfter
+            ? (((it.earn || 0) > 0 || (it.use || 0) > 0) ? '<span style="font-size:.69rem;color:#94a3b8;font-weight:700;">chưa tính</span>' : '—')
+            : (hasDelta ? (deltaNet > 0 ? `+${fmtSo(deltaNet)}` : (deltaNet < 0 ? `-${fmtSo(Math.abs(deltaNet))}` : '0')) : '—');
+        const signClr = isAfter ? '#94a3b8' : (deltaNet > 0 ? '#15803d' : (deltaNet < 0 ? '#dc2626' : '#94a3b8'));
 
         let khHtml = '';
         if (it.ck) {
@@ -6753,7 +6769,8 @@ function renderBuDetailTable(mode) {
         }
 
         let rowBg = '';
-        if (it.unsaved) rowBg = 'background:#fffbeb;';
+        if (isAfter) rowBg = 'background:#f8fafc; opacity:.62;';
+        else if (it.unsaved) rowBg = 'background:#fffbeb;';
         else if (it.ck) rowBg = 'background:#f1f5f9; opacity:.8;';
         else if (it.type === 'le') rowBg = 'background:#fef2f2;';
         else if (it.type === 't7cn') rowBg = 'background:#f8fafc;';
@@ -6761,18 +6778,23 @@ function renderBuDetailTable(mode) {
 
         const isViewingDay = iso === curIso;
         const isToday = iso === todayIso;
-        const dayTag = it.unsaved
-            ? ' <span style="color:#d97706; font-size:.66rem; font-weight:800;">● chưa lưu</span>'
-            : (isToday ? ' <span style="color:#2563eb; font-size:.65rem; font-weight:800;">● hôm nay</span>' : '');
-        const runClr = it.running < 0 ? '#dc2626' : (hasDelta ? '#0f172a' : '#64748b');
-        const runWeight = hasDelta || it.running < 0 ? '800' : '600';
+        const dayTag = isAfter
+            ? (it.ma ? ' <span style="color:#64748b; font-size:.63rem; font-weight:800;">⏳ chấm trước</span>' : '')
+            : (it.unsaved
+                ? ' <span style="color:#d97706; font-size:.66rem; font-weight:800;">● chưa lưu</span>'
+                : (isToday ? ' <span style="color:#2563eb; font-size:.65rem; font-weight:800;">● hôm nay</span>' : ''));
+        const runTxt = isAfter || it.running === null || it.running === undefined
+            ? '—'
+            : (it.running < 0 ? 'Âm ' + fmtSo(Math.abs(it.running)) : fmtSo(it.running));
+        const runClr = isAfter ? '#94a3b8' : (it.running < 0 ? '#dc2626' : (hasDelta ? '#0f172a' : '#64748b'));
+        const runWeight = isAfter ? '500' : (hasDelta || it.running < 0 ? '800' : '600');
 
         return `<tr style="${rowBg}${isViewingDay ? ' outline:1.5px solid #93c5fd;' : ''}">
             <td style="font-weight:700; white-space:nowrap;">${pad(it.d)}/${pad(mm)} <span style="color:${it.type === 'le' ? '#dc2626' : (it.type === 't7cn' ? '#2563eb' : '#64748b')}; font-weight:${it.type === 'thuong' ? '500' : '700'};">(${dow})</span>${dayTag}</td>
             <td style="text-align:left;">${khHtml}</td>
             <td style="font-size:.74rem; color:${it.type === 'le' ? '#b91c1c' : '#475569'};">${typeLbl[it.type] || ''}</td>
             <td style="font-weight:800; color:${signClr};">${signTxt}</td>
-            <td style="font-weight:${runWeight}; color:${runClr};">${it.running < 0 ? 'Âm ' + fmtSo(Math.abs(it.running)) : fmtSo(it.running)}</td>
+            <td style="font-weight:${runWeight}; color:${runClr};">${runTxt}</td>
         </tr>`;
     }).join('');
 
@@ -6818,10 +6840,20 @@ async function openBuDetailModal(ten, optCtx) {
     }
     const duTruoc = (st.duTruoc !== null && !isNaN(st.duTruoc)) ? st.duTruoc : 0;
     const duNow = (st.du !== null && !isNaN(st.du)) ? st.du : round2Client(duTruoc + (st.buDuoc || 0) - (st.buDung || 0));
+    const cutoffD = (st.cutoffDay !== undefined && st.cutoffDay !== null) ? Number(st.cutoffDay) : (st.daysInMonth || 31);
+    const dimTot = st.daysInMonth || (st.allDays ? st.allDays.length : 31);
+    const cutoffLbl = cutoffD > 0 ? `${pad(cutoffD)}/${pad(mm)}/${yy}` : `đầu tháng ${pad(mm)}/${yy}`;
+    const noteParts = [];
+    if (cutoffD < dimTot) {
+        noteParts.push(`📌 Nghỉ bù chỉ tính đến hết ngày ${cutoffLbl} — không tính các ngày chấm trước sau mốc này${st.buFutureCount ? ` (đang bỏ qua ${st.buFutureCount} ngày trực/bù chấm trước)` : ''}.`);
+    }
     if (st.hasOverride) {
+        noteParts.push(`⚡ Đang tính theo ký hiệu bạn vừa chọn ở ngày ${dayStr.split('-').reverse().join('/')} (chưa bấm Gửi báo công).`);
+    }
+    if (noteParts.length) {
         const nt = document.getElementById('buDetNote');
         nt.style.display = 'block';
-        nt.textContent = `⚡ Đang tính theo ký hiệu bạn vừa chọn ở ngày ${dayStr.split('-').reverse().join('/')} (chưa bấm Gửi báo công).`;
+        nt.textContent = noteParts.join(' ');
     }
     const chip = (val, lbl, color, bg) => `<div style="background:${bg}; border:1.5px solid ${color}; border-radius:8px; padding:6px 8px; text-align:center;">
         <div style="font-size:1.05rem; font-weight:900; color:${color}; line-height:1.15;">${val}</div>
@@ -6831,7 +6863,7 @@ async function openBuDetailModal(ten, optCtx) {
         chip(fmtSo(duTruoc), 'Dư tháng trước', '#7c3aed', '#f5f3ff')
         + chip(`+${fmtSo(st.buDuoc || 0)}`, `Hưởng từ trực (${fmtSo(st.tong || 0)} tua)`, '#0f766e', '#f0fdfa')
         + chip(`-${fmtSo(st.buDung || 0)}`, 'Nghỉ bù đã dùng', '#d97706', '#fffbeb')
-        + chip(duNow < 0 ? `Âm ${fmtSo(Math.abs(duNow))}` : `Còn ${fmtSo(duNow)}`, 'Số dư hiện tại', duNow < 0 ? '#dc2626' : (duNow === 0 ? '#b91c1c' : '#16a34a'), duNow < 0 ? '#fef2f2' : '#f0fdf4');
+        + chip(duNow < 0 ? `Âm ${fmtSo(Math.abs(duNow))}` : `Còn ${fmtSo(duNow)}`, cutoffD < dimTot ? `Số dư đến ${pad(cutoffD)}/${pad(mm)}` : 'Số dư cuối tháng', duNow < 0 ? '#dc2626' : (duNow === 0 ? '#b91c1c' : '#16a34a'), duNow < 0 ? '#fef2f2' : '#f0fdf4');
 
     const sc = st.symCounts || {};
     const symEntries = Object.entries(sc).sort((a, b) => b[1] - a[1]);
@@ -6957,13 +6989,14 @@ document.getElementById('btnBuNegUnlock')?.addEventListener('click', function ()
         return `color:${escAttr(c)}; background:color-mix(in srgb, ${escAttr(c)} 13%, white);`;
     }
 
-    function computeMvRowStats(nv, year, month, dim, typeMap, duInfo, liveDayNum, liveCode) {
+    function computeMvRowStats(nv, year, month, dim, typeMap, duInfo, liveDayNum, liveCode, buCutoffDay) {
         const duTruocVal = (duInfo && duInfo.duTruoc !== undefined && duInfo.duTruoc !== '' && duInfo.duTruoc !== null)
             ? Number(String(duInfo.duTruoc).replace(',', '.')) : 0;
         const buSt = calcEmpMonthBreakdown(
             nv.days || {}, nv.ckDays || null, year, month, dim, typeMap,
             isNaN(duTruocVal) ? 0 : duTruocVal,
-            liveDayNum || 0, liveCode
+            liveDayNum || 0, liveCode,
+            buCutoffDay
         );
         let phep = 0, cong = 0;
         for (let d = 1; d <= dim; d++) {
@@ -6992,6 +7025,10 @@ document.getElementById('btnBuNegUnlock')?.addEventListener('click', function ()
         // Nếu đang xem đúng tháng của màn hình chính, phản ánh cả ký hiệu vừa chọn trên form chưa lưu
         const mainYm = (loadedDay || ngayInput.value || '').slice(0, 7);
         const mainDayNum = (mainYm === ym) ? (parseInt((loadedDay || ngayInput.value || '').slice(8, 10), 10) || 0) : 0;
+        const todayYm = today.slice(0, 7);
+        const buCutoffDay = mainDayNum > 0
+            ? mainDayNum
+            : (ym < todayYm ? dim : (ym === todayYm ? (parseInt(today.slice(8, 10), 10) || dim) : 0));
         const liveForm = {};
         if (mainDayNum > 0) {
             gridCC.querySelectorAll('.nv-select').forEach(s => { liveForm[normNameSimple(s.dataset.ten)] = s.value; });
@@ -7024,7 +7061,7 @@ document.getElementById('btnBuNegUnlock')?.addEventListener('click', function ()
             const nk = normNameSimple(nv.ten);
             const rg = roleGroupOf(nv.chucdanh); if (rg) roleCnt[rg]++;
             const liveCode = (mainDayNum > 0 && (nk in liveForm)) ? liveForm[nk] : undefined;
-            const { buSt, phep, cong } = computeMvRowStats(nv, year, month, dim, typeMap, duMap[nk], mainDayNum, liveCode);
+            const { buSt, phep, cong } = computeMvRowStats(nv, year, month, dim, typeMap, duMap[nk], mainDayNum, liveCode, buCutoffDay);
             mvData.statsByNorm[nk] = buSt;
             sumTruc = round2Client(sumTruc + (buSt.tong || 0));
             sumBuDung = round2Client(sumBuDung + (buSt.buDung || 0));
@@ -7084,6 +7121,7 @@ document.getElementById('btnBuNegUnlock')?.addEventListener('click', function ()
                 `<span class="mv-chip" style="color:#1d4ed8; border-color:#93c5fd; background:#eff6ff;">🏥 Tổng trực: ${fmtSo(sumTruc)}</span>` +
                 `<span class="mv-chip ok">🛋️ Tổng nghỉ bù đã dùng: ${fmtSo(sumBuDung)}</span>` +
                 `<span class="mv-chip" style="color:#ea580c; border-color:#fed7aa; background:#fff7ed;">🏖️ Tổng phép: ${fmtSo(sumPhep)}</span>` +
+                (buCutoffDay < dim ? `<span class="mv-chip" style="color:#6d28d9; border-color:#c4b5fd; background:#f5f3ff;">⏱️ Nghỉ bù tính đến: ${buCutoffDay > 0 ? (pad(buCutoffDay) + '/' + pad(month) + '/' + year) : 'đầu tháng (chưa phát sinh)'}</span>` : '') +
                 (missCells > 0 ? `<span class="mv-chip warn">⚠️ ${missCells} ô ngày thường chưa chấm</span>` : '<span class="mv-chip ok">✅ Đã chấm đủ ngày thường</span>');
         }
 
@@ -7233,16 +7271,6 @@ function renderGrid() {
         const card = document.createElement('div'); card.className = 'nv-card' + (kyhieu ? ' done' : '') + (isDep ? ' dep-card' : '') + (isLocked ? ' cc-card-locked' : '');
         if (color) card.style.setProperty('--card-color', color);
         
-        let duHtml = '';
-        if (row.du !== undefined && row.du !== null && String(row.du).trim() !== '') {
-            const duNum = Number(String(row.du).replace(',', '.'));
-            if (!isNaN(duNum)) {
-                const duAbs = Math.abs(duNum).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
-                const duTxt = duNum < 0 ? '-' + duAbs : duAbs;
-                const duCls = duNum < 0 ? ' neg' : (duNum === 0 ? ' zero' : '');
-                duHtml = `<div class="nv-du${duCls}" title="Số ngày nghỉ bù còn lại trong tháng">${duTxt}</div>`;
-            }
-        }
         card.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
               <input type="checkbox" class="nv-pick" title="Chọn để chấm nhanh">
@@ -19978,7 +20006,7 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
 </div>
 
 <script src="./js/mod_qrbc.js?v=97.7"></script>
-<script src="./js/mod_canhan.js?v=97.7"></script>
+<script src="./js/mod_canhan.js?v=97.13"></script>
 
 
 <style id="inboxStyle">
