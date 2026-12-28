@@ -8894,7 +8894,22 @@ async function loadLichTrucData() {
         ltWeekIsos.push(d0.getFullYear() + '-' + pad(d0.getMonth() + 1) + '-' + pad(d0.getDate()));
     }
     const ltTodayCol = ltWeekIsos.indexOf(ltTodayIso);
-    let weekendCols = []; res.headers.forEach((h, i) => { if (h.startsWith('T7') || h.startsWith('CN')) weekendCols.push(i); let parts = String(h).split(' ('); const isTd = i === ltTodayCol; html += `<th class="${(h.startsWith('T7')||h.startsWith('CN') ? 'weekend-header' : '') + (isTd ? ' lt-today-th' : '')}">${esc(parts[0])}${isTd ? ' •' : ''}${parts[1] ? '<br><span style="font-size:0.65rem; font-weight:normal;">(' + esc(parts[1]) + '</span>' : ''}</th>`; });
+    const ltDayMeta = Array.isArray(res.dayMeta) ? res.dayMeta : [];
+    let weekendCols = [];
+    const colDayCls = [];
+    res.headers.forEach((h, i) => {
+        const dm = ltDayMeta[i] || null;
+        const kind = dm ? dm.kind : ((h.startsWith('T7') || h.startsWith('CN')) ? 'wk' : '');
+        const lbl = dm && dm.label ? dm.label : '';
+        if (kind === 'wk' || kind === 'nghi_bu') weekendCols.push(i);
+        const thDayCls = kind === 'tet' ? 'lt-tet-th' : (kind === 'le' ? 'lt-hol-th' : (kind === 'nghi_bu' ? 'lt-nghibu-th' : (kind === 'wk' ? 'weekend-header' : '')));
+        colDayCls[i] = kind === 'tet' ? 'lt-tet-td ' : (kind === 'le' ? 'lt-hol-td ' : (kind === 'nghi_bu' ? 'lt-nghibu-td ' : (kind === 'wk' ? 'weekend-cell ' : '')));
+        let parts = String(h).split(' (');
+        const isTd = i === ltTodayCol;
+        const badge = kind === 'tet' ? `<div class="lt-hl-tag tet">${esc(lbl.slice(0, 14) || 'Tết')}</div>` : (kind === 'le' ? `<div class="lt-hl-tag le">${esc(lbl.slice(0, 14) || 'Lễ')}</div>` : (kind === 'nghi_bu' ? `<div class="lt-hl-tag nb">Nghỉ bù</div>` : ''));
+        const tip = lbl ? ` title="${escAttr(lbl)}"` : '';
+        html += `<th class="${thDayCls}${isTd ? ' lt-today-th' : ''}"${tip}>${esc(parts[0])}${isTd ? ' •' : ''}${parts[1] ? '<br><span style="font-size:0.65rem; font-weight:normal;">(' + esc(parts[1]) + '</span>' : ''}${badge}</th>`;
+    });
     html += '</tr></thead><tbody>';
 
     // ===== BÁC SĨ TRỰC (từ file lịch trực bác sĩ) — nằm trên lịch ĐD/HL =====
@@ -8923,7 +8938,7 @@ async function loadLichTrucData() {
         for (let k = 0; k < maxK; k++) {
             h += '<tr>';
             for (let c = 0; c < nCols; c++) {
-                const it = arr[c] && arr[c][k], wk = weekendCols.includes(c) ? 'weekend-cell ' : '';
+                const it = arr[c] && arr[c][k], wk = colDayCls[c] || '';
                 if (it) {
                     const isBase = it.ca === 'N' || it.ca === 'D' || it.ca === '24';
                     const sp = isBase ? null : (window.xlSpecInfo ? window.xlSpecInfo(it.ca) : { kind: it.ca === 'P' ? 'P' : 'OT', short: CA_TXT[it.ca] || it.ca });
@@ -8949,7 +8964,7 @@ async function loadLichTrucData() {
             for (let k = 0; k < maxN; k++) {
                 bsHtml += '<tr>';
                 for (let c = 0; c < nCols; c++) {
-                    const it = bs.byDay[c] && bs.byDay[c][k]; const wk = weekendCols.includes(c) ? 'weekend-cell ' : '';
+                    const it = bs.byDay[c] && bs.byDay[c][k]; const wk = colDayCls[c] || '';
                     if (it) {
                         const txt = String(it.label || it.ten || '').trim();
                         const inner = txt.toUpperCase().startsWith('P (') ? `<span class="cell-p">${esc(txt)}</span>` : esc(txt);
@@ -8973,7 +8988,7 @@ async function loadLichTrucData() {
     else res.rows.forEach(row => {
         if (row.every(cell => String(cell || '').trim() === '')) return; hasData = true; ddHtml += '<tr>';
         for(let c = 0; c < row.length; c++) {
-            let val = String(row[c] || '').trim(); let tdClass = (weekendCols.includes(c) ? 'weekend-cell ' : '');
+            let val = String(row[c] || '').trim(); let tdClass = colDayCls[c] || '';
             if (val) { let contentHtml = esc(val); if (val.toUpperCase().startsWith('P (')) contentHtml = `<span class="cell-p">${esc(val)}</span>`; else if (val.includes('(')) contentHtml = `<span class="cell-other">${esc(val)}</span>`; ddHtml += `<td class="${tdClass}cell-has-val">${contentHtml}</td>`; } else { ddHtml += `<td class="${tdClass}cell-empty"></td>`; }
         }
         ddHtml += '</tr>';
@@ -9015,7 +9030,7 @@ async function loadLichTrucData() {
             if (tr.children.length === nCols && tr.children[ltTodayCol]) tr.children[ltTodayCol].classList.add('lt-today-td');
         });
     }
-    if (typeof window.enhanceLichTrucUi === 'function') window.enhanceLichTrucUi(res.headers, ltTodayCol, weekendCols);
+    if (typeof window.enhanceLichTrucUi === 'function') window.enhanceLichTrucUi(res.headers, ltTodayCol, weekendCols, ltDayMeta);
 }
 
 // ===== TAB ẨN LỊCH DỰ PHÒNG & ÁP LỊCH DỰ PHÒNG THEO TỪNG TUẦN (BS / ĐD / HL) =====
@@ -16697,9 +16712,19 @@ table.lt-m-tbl th, table.lt-m-tbl td {
   border: 1px solid #475569; padding: 3px 2px; text-align: center; vertical-align: middle; line-height: 1.25;
 }
 table.lt-m-tbl thead th { background: #f8fafc; font-weight: 700; color: #000; position: sticky; z-index: 3; }
-table.lt-m-tbl thead tr:nth-child(1) th { top: 0; }
-table.lt-m-tbl thead tr:nth-child(2) th { top: 22px; }
-table.lt-m-tbl thead tr:nth-child(3) th { top: 43px; }
+.lich-truc-table th.lt-hol-th { background: #d97706 !important; color: #fff !important; border-color: #b45309 !important; }
+.lich-truc-table th.lt-tet-th { background: #dc2626 !important; color: #fff !important; border-color: #b91c1c !important; }
+.lich-truc-table th.lt-nghibu-th { background: #ea580c !important; color: #fff !important; border-color: #c2410c !important; }
+.lich-truc-table td.lt-hol-td { background: #fef3c7 !important; }
+.lich-truc-table td.lt-tet-td { background: #fee2e2 !important; }
+.lich-truc-table td.lt-nghibu-td { background: #ffedd5 !important; }
+.lt-hl-tag { font-size: .56rem; font-weight: 800; line-height: 1.1; margin-top: 2px; padding: 1px 3px; border-radius: 3px; background: rgba(255,255,255,.22); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt-day-pill.hol { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+.lt-day-pill.tet { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+.lt-day-pill.nb  { background: #ffedd5; border-color: #fb923c; color: #9a3412; }
+table.lt-m-tbl thead tr:nth-child(1) th { top: 0; height: 24px; }
+table.lt-m-tbl thead tr:nth-child(2) th { top: 24px; height: 22px; }
+table.lt-m-tbl thead tr:nth-child(3) th { top: 46px; height: 21px; font-size: .72rem; }
 table.lt-m-tbl .lt-m-stt { width: 32px; min-width: 32px; position: sticky; left: 0; z-index: 2; background: #fff; }
 table.lt-m-tbl thead .lt-m-stt { z-index: 5; background: #f8fafc; }
 table.lt-m-tbl .lt-m-name {
@@ -16708,18 +16733,27 @@ table.lt-m-tbl .lt-m-name {
   font-weight: 600;
 }
 table.lt-m-tbl thead .lt-m-name { z-index: 5; text-align: center; background: #f8fafc; }
-table.lt-m-tbl .lt-m-day { min-width: 25px; width: 25px; font-weight: 700; }
-table.lt-m-tbl .lt-m-wk { background: #f8d7da !important; color: #7f1d1d; }
+table.lt-m-tbl .lt-m-day { min-width: 26px; width: 26px; font-weight: 700; }
+table.lt-m-tbl .lt-m-wk { background: #fce7f3 !important; color: #9d174d; }
+table.lt-m-tbl thead .lt-m-wk { background: #fbcfe8 !important; color: #831843; }
+table.lt-m-tbl .lt-m-nb { background: #ffedd5 !important; color: #9a3412; }
+table.lt-m-tbl thead .lt-m-nb { background: #fed7aa !important; color: #7c2d12; }
 table.lt-m-tbl .lt-m-hol { background: #fef3c7 !important; color: #92400e; }
+table.lt-m-tbl thead .lt-m-hol { background: #fde68a !important; color: #78350f; }
+table.lt-m-tbl .lt-m-tet { background: #fecaca !important; color: #991b1b; }
+table.lt-m-tbl thead .lt-m-tet { background: #fca5a5 !important; color: #7f1d1d; }
 table.lt-m-tbl .lt-m-today { box-shadow: inset 1.5px 0 0 #0f766e, inset -1.5px 0 0 #0f766e; }
 table.lt-m-tbl .lt-m-val { font-weight: 700; color: #000; }
 table.lt-m-tbl .lt-m-val.is-12 { color: #1d4ed8; font-size: .74rem; }
-table.lt-m-tbl .lt-m-val.is-le { color: #b91c1c; }
+table.lt-m-tbl .lt-m-val.is-le { color: #b91c1c; font-weight: 800; }
 table.lt-m-tbl .lt-m-tot { min-width: 38px; font-weight: 800; background: #f1f5f9; color: #0f172a; }
-table.lt-m-tbl tbody tr:hover td:not(.lt-m-wk):not(.lt-m-hol) { background: #eff6ff; }
+table.lt-m-tbl tbody tr:hover td:not(.lt-m-wk):not(.lt-m-nb):not(.lt-m-hol):not(.lt-m-tet) { background: #eff6ff; }
 table.lt-m-tbl tbody tr.lt-m-hit td { background: #fef08a !important; }
 table.lt-m-tbl tbody tr.lt-m-dim { opacity: .28; }
 table.lt-m-tbl tfoot td { background: #e2e8f0 !important; font-weight: 800; color: #0f172a; }
+.lt-m-legend { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 7px; font-family: system-ui, -apple-system, sans-serif; font-size: .72rem; color: #334155; }
+.lt-m-lg { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+.lt-m-sw { display: inline-block; width: 13px; height: 13px; border-radius: 3px; border: 1px solid #64748b; }
 html.night-mode .lt-month-bar { background: #1e293b; border-color: #334155; }
 html.night-mode .lt-m-pill { background: #0f172a; color: #e2e8f0; border-color: #475569; }
 html.night-mode .lt-m-pill.on { background: #2563eb; border-color: #3b82f6; color: #fff; }
@@ -16732,8 +16766,14 @@ html.night-mode table.lt-m-tbl { color: #f1f5f9; }
 html.night-mode table.lt-m-tbl th, html.night-mode table.lt-m-tbl td { border-color: #334155; }
 html.night-mode table.lt-m-tbl thead th, html.night-mode table.lt-m-tbl thead .lt-m-stt, html.night-mode table.lt-m-tbl thead .lt-m-name { background: #1e293b; color: #f8fafc; }
 html.night-mode table.lt-m-tbl .lt-m-stt, html.night-mode table.lt-m-tbl .lt-m-name { background: #0f172a; color: #f8fafc; }
-html.night-mode table.lt-m-tbl .lt-m-wk { background: #4c1d24 !important; color: #fecdd3; }
+html.night-mode table.lt-m-tbl .lt-m-wk { background: #4c1d24 !important; color: #fbcfe8; }
+html.night-mode table.lt-m-tbl .lt-m-nb { background: #431407 !important; color: #fed7aa; }
 html.night-mode table.lt-m-tbl .lt-m-hol { background: #451a03 !important; color: #fde68a; }
+html.night-mode table.lt-m-tbl .lt-m-tet { background: #7f1d1d !important; color: #fecaca; }
+html.night-mode .lt-m-legend { color: #cbd5e1; }
+html.night-mode .lich-truc-table td.lt-hol-td { background: #451a03 !important; }
+html.night-mode .lich-truc-table td.lt-tet-td { background: #7f1d1d !important; }
+html.night-mode .lich-truc-table td.lt-nghibu-td { background: #431407 !important; }
 html.night-mode table.lt-m-tbl .lt-m-val { color: #f8fafc; }
 html.night-mode table.lt-m-tbl .lt-m-val.is-12 { color: #7dd3fc; }
 html.night-mode table.lt-m-tbl .lt-m-tot, html.night-mode table.lt-m-tbl tfoot td { background: #1e293b !important; color: #f8fafc; }
@@ -17784,25 +17824,67 @@ html.night-mode .modal-x-btn:active {
       return code;
     }
 
+    function resolveMonthDayInfo(d, i) {
+      const dtMap = d.dayTypes || {};
+      if (dtMap[i]) return dtMap[i];
+      const tet = (d.tetDays || {})[i];
+      if (tet) return { kind: 'tet', label: tet };
+      const hol = (d.holidays || {})[i];
+      if (hol) return { kind: 'le', label: hol };
+      const nb = (d.nghiBuDays || {})[i];
+      if (nb) return { kind: 'nghi_bu', label: nb };
+      const lb = (d.lamBuDays || {})[i];
+      if (lb) return { kind: 'lam_bu', label: lb };
+      const wkSet = new Set(d.weekendDays || []);
+      if (wkSet.has(i)) return { kind: 'wk', label: 'Cuối tuần' };
+      // Dự phòng nếu Worker cũ chưa tính dowOf đúng -> tự tính T7/CN trên trình duyệt
+      const dw = new Date(d.year, (d.month || 1) - 1, i).getDay();
+      if (dw === 0 || dw === 6) return { kind: 'wk', label: dw === 0 ? 'Chủ nhật' : 'Thứ 7' };
+      return { kind: '', label: '' };
+    }
+    function monthDayClass(info) {
+      if (!info || !info.kind) return '';
+      if (info.kind === 'tet') return ' lt-m-tet';
+      if (info.kind === 'le') return ' lt-m-hol';
+      if (info.kind === 'nghi_bu') return ' lt-m-nb';
+      if (info.kind === 'wk') return ' lt-m-wk';
+      return '';
+    }
+    function monthDayDow(d, i) {
+      const v = d.dow && d.dow[i - 1];
+      if (v) return v;
+      const DOW_VN = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+      return DOW_VN[new Date(d.year, (d.month || 1) - 1, i).getDay()] || '';
+    }
+    function monthDayExcelRgb(info, isHeader) {
+      if (!info || !info.kind) return isHeader ? 'F8FAFC' : 'FFFFFF';
+      if (info.kind === 'tet') return isHeader ? 'FCA5A5' : 'FECACA';
+      if (info.kind === 'le') return isHeader ? 'FDE68A' : 'FEF3C7';
+      if (info.kind === 'nghi_bu') return isHeader ? 'FED7AA' : 'FFEDD5';
+      if (info.kind === 'wk') return isHeader ? 'FBCFE8' : 'FCE7F3';
+      return isHeader ? 'F8FAFC' : 'FFFFFF';
+    }
+
     function buildMonthSheetInnerHtml(d, rows, forPrint) {
       const dim = d.daysInMonth || 31;
-      const wkSet = new Set(d.weekendDays || []);
-      const hols = d.holidays || {};
       const tdIso = todayStr();
       const tdDay = tdIso.slice(0, 7) === d.thang ? parseInt(tdIso.slice(8, 10), 10) : -1;
       const daySums = {};
-      for (let i = 1; i <= dim; i++) daySums[i] = 0;
+      const dayInfos = {};
+      for (let i = 1; i <= dim; i++) {
+        daySums[i] = 0;
+        dayInfos[i] = resolveMonthDayInfo(d, i);
+      }
 
       const dayNumThs = [];
       const dowThs = [];
       for (let i = 1; i <= dim; i++) {
-        const isWk = wkSet.has(i);
-        const holName = hols[i] || '';
+        const info = dayInfos[i];
         const isTd = !forPrint && i === tdDay;
-        const cls = 'lt-m-day' + (holName ? ' lt-m-hol' : (isWk ? ' lt-m-wk' : '')) + (isTd ? ' lt-m-today' : '');
-        const tip = holName ? ` title="${escAttr(holName)}"` : '';
+        const cls = 'lt-m-day' + monthDayClass(info) + (isTd ? ' lt-m-today' : '');
+        const tip = info.label ? ` title="${escAttr(pad(i) + '/' + pad(d.month) + ': ' + info.label)}"` : '';
         dayNumThs.push(`<th class="${cls}"${tip}>${pad(i)}</th>`);
-        dowThs.push(`<th class="${cls}"${tip}>${esc((d.dow && d.dow[i - 1]) || '')}</th>`);
+        dowThs.push(`<th class="${cls}"${tip}>${esc(monthDayDow(d, i))}</th>`);
       }
 
       const bodyTrs = rows.map((r, idx) => {
@@ -17812,14 +17894,16 @@ html.night-mode .modal-x-btn:active {
           const raw = (r.days && r.days[i]) || '';
           const txt = displayDutyCell(raw);
           if (raw) { rowTot++; daySums[i]++; }
-          const isWk = wkSet.has(i);
-          const isHol = !!hols[i];
+          const info = dayInfos[i];
           const isTd = !forPrint && i === tdDay;
           const valCls = raw
             ? (' lt-m-val' + (!ltMonthSimpleT && (raw === 'TN' || raw === 'TĐ') ? ' is-12' : '') + (!ltMonthSimpleT && (raw === 'TL' || raw === 'TT') ? ' is-le' : ''))
             : '';
-          const cls = 'lt-m-day' + (isHol ? ' lt-m-hol' : (isWk ? ' lt-m-wk' : '')) + (isTd ? ' lt-m-today' : '') + valCls;
-          tds.push(`<td class="${cls}"${raw ? ` title="${escAttr(r.ten + ' · ' + pad(i) + '/' + pad(d.month) + ': ' + raw)}"` : ''}>${esc(txt)}</td>`);
+          const cls = 'lt-m-day' + monthDayClass(info) + (isTd ? ' lt-m-today' : '') + valCls;
+          const tipParts = [];
+          if (raw) tipParts.push(`${r.ten} · ${pad(i)}/${pad(d.month)}: ${raw}`);
+          if (info.label && info.kind !== 'wk') tipParts.push(info.label);
+          tds.push(`<td class="${cls}"${tipParts.length ? ` title="${escAttr(tipParts.join(' — '))}"` : ''}>${esc(txt)}</td>`);
         }
         return `<tr data-mname="${escAttr(normVi(r.ten + ' ' + (r.chucdanh || '')))}">
           <td class="lt-m-stt">${idx + 1}</td>
@@ -17832,16 +17916,24 @@ html.night-mode .modal-x-btn:active {
       const grandTotal = rows.reduce((acc, r) => acc + (r.total || 0), 0);
       const footTds = [];
       for (let i = 1; i <= dim; i++) {
-        const isWk = wkSet.has(i), isHol = !!hols[i];
-        const cls = 'lt-m-day' + (isHol ? ' lt-m-hol' : (isWk ? ' lt-m-wk' : ''));
+        const cls = 'lt-m-day' + monthDayClass(dayInfos[i]);
         footTds.push(`<td class="${cls}">${daySums[i] || ''}</td>`);
       }
 
-      const titleTxt = d.dp ? 'BẢNG CHẤM TRỰC DỰ PHÒNG' : 'BẢNG CHẤM TRỰC';
+      const titleTxt = d.dp ? 'LỊCH TRỰC DỰ PHÒNG THÁNG' : 'LỊCH TRỰC THÁNG';
       const headBlock = forPrint ? '' : `
         <div class="lt-m-hdr-org">${esc(d.orgParent || 'BỆNH VIỆN PHỔI ĐỒNG NAI')}<br>${esc(d.orgUnit || 'KHOA CẤP CỨU - HSTC - CĐ')}</div>
         <div class="lt-m-hdr-title">${titleTxt}</div>
         <div class="lt-m-hdr-sub">Tháng ${d.month} Năm ${d.year}</div>`;
+
+      const legendHtml = `<div class="lt-m-legend">
+        <span style="font-weight:800;">Chú thích:</span>
+        <span class="lt-m-lg"><span class="lt-m-sw" style="background:#fce7f3;border-color:#db2777;"></span>Thứ 7 / CN (Ngày nghỉ)</span>
+        <span class="lt-m-lg"><span class="lt-m-sw" style="background:#ffedd5;border-color:#ea580c;"></span>Nghỉ bù</span>
+        <span class="lt-m-lg"><span class="lt-m-sw" style="background:#fef3c7;border-color:#d97706;"></span>Ngày lễ (TL)</span>
+        <span class="lt-m-lg"><span class="lt-m-sw" style="background:#fecaca;border-color:#dc2626;"></span>Ngày Tết (TT)</span>
+        <span class="lt-m-lg" style="color:#1d4ed8;"><b>TN/TĐ</b>: Trực 12h</span>
+      </div>`;
 
       return `<div class="lt-month-sheet">
         ${headBlock}
@@ -17857,22 +17949,21 @@ html.night-mode .modal-x-btn:active {
             <tr>${dowThs.join('')}</tr>
           </thead>
           <tbody>
-            ${bodyTrs || `<tr><td colspan="${dim + 3}" style="padding:18px; color:#64748b; font-style:italic;">Không có nhân sự phù hợp bộ lọc trong tháng ${d.month}/${d.year}.</td></tr>`}
+            ${bodyTrs || `<tr><td colspan="${dim + 3}" style="padding:18px; color:#64748b; font-style:italic;">Chưa có lịch trực được xếp phù hợp bộ lọc trong tháng ${d.month}/${d.year}.</td></tr>`}
           </tbody>
           ${rows.length ? `<tfoot><tr><td colspan="2" style="text-align:right; padding-right:8px;">Tổng trực / ngày</td>${footTds.join('')}<td class="lt-m-tot">${grandTotal}</td></tr></tfoot>` : ''}
         </table>
+        ${legendHtml}
       </div>`;
     }
 
     function exportLichTrucMonthExcel() {
       const d = ltMonthCache;
-      if (!d || !d.success) return showToast('⚠️ Chưa có dữ liệu bảng chấm trực tháng để xuất Excel.', 'warn', 2800);
+      if (!d || !d.success) return showToast('⚠️ Chưa có dữ liệu lịch trực tháng để xuất Excel.', 'warn', 2800);
       if (typeof XLSX === 'undefined') return showToast('⚠️ Thư viện Excel đang tải, vui lòng thử lại sau vài giây.', 'warn', 3000);
       const rows = getFilteredMonthRows(d);
       if (!rows.length) return showToast('ℹ️ Không có dòng nhân sự nào để xuất Excel.', 'warn', 2600);
       const dim = d.daysInMonth || 31;
-      const wkSet = new Set(d.weekendDays || []);
-      const hols = d.holidays || {};
       const lastCol = dim + 2;
       const ws = {};
       const thin = { style: 'thin', color: { rgb: '334155' } };
@@ -17882,7 +17973,7 @@ html.night-mode .modal-x-btn:active {
 
       put(0, 0, String(d.orgParent || 'BỆNH VIỆN PHỔI ĐỒNG NAI').toLocaleUpperCase('vi-VN'), { font: F(11, true), alignment: { horizontal: 'left' } });
       put(1, 0, String(d.orgUnit || 'KHOA CẤP CỨU - HSTC - CĐ').toLocaleUpperCase('vi-VN'), { font: F(11, true), alignment: { horizontal: 'left' } });
-      put(2, 0, d.dp ? 'BẢNG CHẤM TRỰC DỰ PHÒNG' : 'BẢNG CHẤM TRỰC', { font: F(14, true), alignment: { horizontal: 'center' } });
+      put(2, 0, d.dp ? 'LỊCH TRỰC DỰ PHÒNG THÁNG' : 'LỊCH TRỰC THÁNG', { font: F(14, true), alignment: { horizontal: 'center' } });
       put(3, 0, `Tháng ${d.month} Năm ${d.year}`, { font: F(12, true, true), alignment: { horizontal: 'center' } });
 
       const merges = [
@@ -17896,6 +17987,9 @@ html.night-mode .modal-x-btn:active {
         { s: { r: 5, c: lastCol }, e: { r: 7, c: lastCol } },
       ];
 
+      const dayInfos = {};
+      for (let i = 1; i <= dim; i++) dayInfos[i] = resolveMonthDayInfo(d, i);
+
       const hdrSty = { font: F(11, true), alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: bdr, fill: { fgColor: { rgb: 'F8FAFC' } } };
       for (let rr = 5; rr <= 7; rr++) {
         put(rr, 0, rr === 5 ? 'STT' : '', hdrSty);
@@ -17905,10 +17999,12 @@ html.night-mode .modal-x-btn:active {
       for (let i = 1; i <= dim; i++) {
         const col = 1 + i;
         put(5, col, i === 1 ? 'Ngày trong tháng' : '', hdrSty);
-        const fillRgb = hols[i] ? 'FEF3C7' : (wkSet.has(i) ? 'F8D7DA' : 'F8FAFC');
-        const cSty = { font: F(10, true), alignment: { horizontal: 'center', vertical: 'center' }, border: bdr, fill: { fgColor: { rgb: fillRgb } } };
+        const info = dayInfos[i];
+        const fillRgb = monthDayExcelRgb(info, true);
+        const txtCol = info.kind === 'tet' ? '7F1D1D' : (info.kind === 'le' ? '78350F' : (info.kind === 'nghi_bu' ? '7C2D12' : (info.kind === 'wk' ? '831843' : '000000')));
+        const cSty = { font: F(10, true, false, txtCol), alignment: { horizontal: 'center', vertical: 'center' }, border: bdr, fill: { fgColor: { rgb: fillRgb } } };
         put(6, col, pad(i), cSty);
-        put(7, col, (d.dow && d.dow[i - 1]) || '', cSty);
+        put(7, col, monthDayDow(d, i), cSty);
       }
 
       const daySums = {};
@@ -17923,9 +18019,11 @@ html.night-mode .modal-x-btn:active {
           const raw = (r.days && r.days[i]) || '';
           const txt = displayDutyCell(raw);
           if (raw) { rowTot++; daySums[i]++; }
-          const fillRgb = hols[i] ? 'FEF3C7' : (wkSet.has(i) ? 'F8D7DA' : 'FFFFFF');
+          const info = dayInfos[i];
+          const fillRgb = monthDayExcelRgb(info, false);
+          const fCol = (raw === 'TL' || raw === 'TT') ? 'B91C1C' : ((raw === 'TN' || raw === 'TĐ') ? '1D4ED8' : '000000');
           put(rr, 1 + i, txt, {
-            font: F(11, !!txt),
+            font: F(11, !!txt, false, fCol),
             alignment: { horizontal: 'center', vertical: 'center' },
             border: bdr,
             fill: { fgColor: { rgb: fillRgb } },
@@ -17942,7 +18040,9 @@ html.night-mode .modal-x-btn:active {
       let grand = 0;
       for (let i = 1; i <= dim; i++) {
         grand += daySums[i];
-        put(footR, 1 + i, daySums[i] || '', fSty);
+        const info = dayInfos[i];
+        const fFill = info.kind ? monthDayExcelRgb(info, false) : 'E2E8F0';
+        put(footR, 1 + i, daySums[i] || '', { ...fSty, fill: { fgColor: { rgb: fFill } } });
       }
       put(footR, lastCol, grand, fSty);
 
@@ -17952,9 +18052,9 @@ html.night-mode .modal-x-btn:active {
       ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: footR, c: lastCol } });
 
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, `Truc_${pad(d.month)}_${d.year}`);
-      XLSX.writeFile(wb, `${d.dp ? 'BangChamTrucDuPhong' : 'BangChamTruc'}_${d.year}_${pad(d.month)}.xlsx`);
-      showToast(`✅ Đã xuất Excel Bảng chấm trực tháng ${d.month}/${d.year}!`, 'ok', 2800);
+      XLSX.utils.book_append_sheet(wb, ws, `LichTruc_${pad(d.month)}_${d.year}`);
+      XLSX.writeFile(wb, `${d.dp ? 'LichTrucDuPhongThang' : 'LichTrucThang'}_${d.year}_${pad(d.month)}.xlsx`);
+      showToast(`✅ Đã xuất Excel Lịch trực tháng ${d.month}/${d.year}!`, 'ok', 2800);
     }
 
     function renderLichTrucMonthUi() {
@@ -17962,7 +18062,7 @@ html.night-mode .modal-x-btn:active {
       if (!d || !d.success) return;
       const rows = getFilteredMonthRows(d);
       const dpBanner = d.dp
-        ? `<div class="xl-dp-banner">🛡️ BẢNG CHẤM TRỰC DỰ PHÒNG THÁNG ${d.month}/${d.year}</div>`
+        ? `<div class="xl-dp-banner">🛡️ LỊCH TRỰC DỰ PHÒNG THÁNG ${d.month}/${d.year}</div>`
         : '';
       const barHtml = `<div class="lt-month-bar">
         <div class="lt-m-pills">
@@ -17972,8 +18072,8 @@ html.night-mode .modal-x-btn:active {
           <button type="button" class="lt-m-pill${ltMonthGrp === 'HL' ? ' on' : ''}" data-mgrp="HL">🧹 Hộ lý</button>
         </div>
         <div class="lt-m-opts">
-          <label class="lt-m-chk" title="Ẩn những người chưa có tua trực nào trong tháng"><input type="checkbox" id="ltMOnlyHas"${ltMonthOnlyHas ? ' checked' : ''}> Chỉ có trực</label>
-          <label class="lt-m-chk" title="Hiển thị thống nhất chữ T cho mọi tua trực như mẫu giấy Bảng chấm trực"><input type="checkbox" id="ltMSimpleT"${ltMonthSimpleT ? ' checked' : ''}> Gộp thành "T"</label>
+          <label class="lt-m-chk" title="Ẩn những người chưa có lịch trực nào trong tháng"><input type="checkbox" id="ltMOnlyHas"${ltMonthOnlyHas ? ' checked' : ''}> Chỉ có trực</label>
+          <label class="lt-m-chk" title="Hiển thị thống nhất chữ T cho mọi ca trực"><input type="checkbox" id="ltMSimpleT"${ltMonthSimpleT ? ' checked' : ''}> Gộp thành "T"</label>
           <button type="button" class="btn btn-green" id="btnLtMonthXlsx" style="padding:4px 10px; font-size:.74rem; background:#15803d;">📊 Xuất Excel</button>
         </div>
       </div>`;
@@ -17995,7 +18095,7 @@ html.night-mode .modal-x-btn:active {
       const dateVal = ($('lichTrucDate')?.value || todayStr()).slice(0, 10);
       const thang = /^\d{4}-\d{2}/.test(dateVal) ? dateVal.slice(0, 7) : todayStr().slice(0, 7);
       const isLtDp = !!window.__ltDpMode;
-      content.innerHTML = `<div style="padding: 40px 10px; text-align: center; color: var(--primary); font-weight: 700;">⏳ Đang tải Bảng chấm trực tháng ${thang.slice(5)}/${thang.slice(0, 4)}...</div>`;
+      content.innerHTML = `<div style="padding: 40px 10px; text-align: center; color: var(--primary); font-weight: 700;">⏳ Đang tải Lịch trực tháng ${thang.slice(5)}/${thang.slice(0, 4)}...</div>`;
       const r = await apiFetch(loggedToken ? 'POST' : 'GET', 'xl_thang_truc', {
         thang,
         dp: isLtDp ? '1' : '0',
@@ -18009,7 +18109,7 @@ html.night-mode .modal-x-btn:active {
       if (!r || !r.success) {
         ltMonthCache = null;
         window.__ltMonthData = null;
-        content.innerHTML = `<div style="padding: 24px 12px; color: #dc2626; text-align: center; font-weight: 700;">⚠️ ${esc((r && r.message) || 'Không tải được Bảng chấm trực tháng.')}</div>`;
+        content.innerHTML = `<div style="padding: 24px 12px; color: #dc2626; text-align: center; font-weight: 700;">⚠️ ${esc((r && r.message) || 'Không tải được Lịch trực tháng.')}</div>`;
         return;
       }
       ltMonthCache = r;
@@ -18021,24 +18121,29 @@ html.night-mode .modal-x-btn:active {
 
     window.printLichTrucMonthA4 = function () {
       const d = ltMonthCache;
-      if (!d || !d.success) { showToast('⚠️ Bảng chấm trực tháng chưa tải xong hoặc chưa có dữ liệu.'); return; }
+      if (!d || !d.success) { showToast('⚠️ Lịch trực tháng chưa tải xong hoặc chưa có dữ liệu.'); return; }
       const rows = getFilteredMonthRows(d);
       const printBody = `<style>
         .lt-month-sheet{padding:0!important;min-width:0!important;font-family:"Times New Roman",Times,serif!important;}
         table.lt-m-tbl{width:100%!important;border-collapse:collapse!important;font-size:9.5pt!important;color:#000!important;}
         table.lt-m-tbl th,table.lt-m-tbl td{border:1px solid #000!important;padding:2.5px 2px!important;text-align:center!important;position:static!important;box-shadow:none!important;}
         table.lt-m-tbl .lt-m-name{text-align:left!important;padding:2.5px 5px!important;min-width:130px!important;white-space:nowrap!important;}
-        table.lt-m-tbl .lt-m-wk{background:#f8d7da!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-        table.lt-m-tbl .lt-m-hol{background:#fef3c7!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+        table.lt-m-tbl .lt-m-wk{background:#fce7f3!important;color:#9d174d!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+        table.lt-m-tbl .lt-m-nb{background:#ffedd5!important;color:#9a3412!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+        table.lt-m-tbl .lt-m-hol{background:#fef3c7!important;color:#92400e!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+        table.lt-m-tbl .lt-m-tet{background:#fecaca!important;color:#991b1b!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
         table.lt-m-tbl .lt-m-tot,table.lt-m-tbl tfoot td{background:#f1f5f9!important;font-weight:bold!important;}
+        .lt-m-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;font-size:9pt;color:#000;}
+        .lt-m-lg{display:inline-flex;align-items:center;gap:4px;}
+        .lt-m-sw{display:inline-block;width:10px;height:10px;border:0.75pt solid #000;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
       </style>` + buildMonthSheetInnerHtml(d, rows, true);
       window.ndOpenPrint({
-        title: d.dp ? 'BẢNG CHẤM TRỰC DỰ PHÒNG' : 'BẢNG CHẤM TRỰC',
+        title: d.dp ? 'LỊCH TRỰC DỰ PHÒNG THÁNG' : 'LỊCH TRỰC THÁNG',
         subtitle: `Tháng ${d.month} Năm ${d.year}`,
-        soPrefix: d.dp ? 'BCTDP' : 'BCT',
+        soPrefix: d.dp ? 'LTDP' : 'LT',
         orient: 'landscape',
         sigProfile: 'chamtruc',
-        fileName: `${d.dp ? 'BangChamTrucDuPhong' : 'BangChamTruc'}_${d.year}_${pad(d.month)}`,
+        fileName: `${d.dp ? 'LichTrucDuPhongThang' : 'LichTrucThang'}_${d.year}_${pad(d.month)}`,
         bodyHtml: printBody,
         maint: null,
       });
@@ -18096,7 +18201,7 @@ html.night-mode .modal-x-btn:active {
       });
     }
 
-    window.enhanceLichTrucUi = function (headers, todayCol, weekendCols) {
+    window.enhanceLichTrucUi = function (headers, todayCol, weekendCols, dayMetaList) {
       const tbl = content.querySelector('.lich-truc-table');
       if (!tbl || !Array.isArray(headers) || !headers.length) return;
       const nCols = headers.length;
@@ -18129,9 +18234,12 @@ html.night-mode .modal-x-btn:active {
         const parts = String(h).split(' (');
         const dow = parts[0] || '';
         const dt = parts[1] ? parts[1].replace(/\)$/, '') : '';
-        const isWk = (weekendCols || []).includes(i);
+        const dm = (Array.isArray(dayMetaList) && dayMetaList[i]) || null;
+        const kind = dm ? dm.kind : ((weekendCols || []).includes(i) ? 'wk' : '');
+        const pillCls = kind === 'tet' ? ' tet' : (kind === 'le' ? ' hol' : (kind === 'nghi_bu' ? ' nb' : (kind === 'wk' ? ' wk' : '')));
         const isTd = i === todayCol;
-        stripHtml += `<button type="button" class="lt-day-pill${isWk ? ' wk' : ''}${isTd ? ' today' : ''}" data-day-idx="${i}"><span class="lt-dp-dow">${esc(dow)}</span><span class="lt-dp-dt">${esc(dt)}</span></button>`;
+        const tip = dm && dm.label ? ` title="${escAttr(dm.label)}"` : '';
+        stripHtml += `<button type="button" class="lt-day-pill${pillCls}${isTd ? ' today' : ''}" data-day-idx="${i}"${tip}><span class="lt-dp-dow">${esc(dow)}</span><span class="lt-dp-dt">${esc(dt)}</span></button>`;
       });
       stripHtml += '</div>';
 
