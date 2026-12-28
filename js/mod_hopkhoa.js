@@ -2152,7 +2152,7 @@
     const rows = d.rows || [];
     if (info) {
       info.innerHTML = rows.length
-        ? `<span>✅ Năm <b>${d.year}</b>: đã tổng hợp tự động từ <b>${ms.length}</b> biên bản họp khoa (${esc(monthsRangeLabel(ms))}) · Tổng <b>${rows.length}</b> viên chức, người lao động${(() => { const nc = Object.keys(st.nckhMap || {}).filter((k) => st.nckhMap[k]).length; if (!nc) return ''; const tip = (st.nckhMeta && st.nckhMeta.updatedAt) ? ('Cập nhật ' + st.nckhMeta.updatedAt + (st.nckhMeta.updatedBy ? ' bởi ' + st.nckhMeta.updatedBy : '')) : 'Đồng bộ Cloudflare D1'; return ` · <span style="color:#0f766e; font-weight:800;" title="${escAttr(tip)}">☁️ +5đ NCKH: ${nc} người (D1)</span>`; })()}${st.canEdit ? '' : ' · <span style="color:#64748b;">👁️ Chỉ xem</span>'}.</span>
+        ? `<span>✅ Năm <b>${d.year}</b>: đã tổng hợp tự động từ <b>${ms.length}</b> biên bản họp khoa (${esc(monthsRangeLabel(ms))}) · Tổng <b>${rows.length}</b> viên chức, người lao động${(() => { const nc = Object.keys(st.nckhMap || {}).filter((k) => st.nckhMap[k]).length; if (!nc) return ''; const tip = (st.nckhMeta && st.nckhMeta.updatedAt) ? ('Cập nhật ' + st.nckhMeta.updatedAt + (st.nckhMeta.updatedBy ? ' bởi ' + st.nckhMeta.updatedBy : '')) : 'Đồng bộ Cloudflare D1'; return ` · <span style="color:#0f766e; font-weight:800;" title="${escAttr(tip)}">☁️ +5đ NCKH: ${nc} người (D1)</span>`; })()}${d.excelImportMeta ? ` · <span style="color:#6d28d9; font-weight:800;" title="${escAttr('File: ' + (d.excelImportMeta.fileName || 'Excel mẫu') + ' · Lưu ' + (d.excelImportMeta.updatedAt || '') + (d.excelImportMeta.updatedBy ? ' bởi ' + d.excelImportMeta.updatedBy : ''))}">📤 Excel mẫu: ${d.excelImportMeta.count} người (${d.excelImportMeta.mode === 'replace' ? 'Ưu tiên Excel' : 'Gộp bổ sung'})</span>${st.canEdit ? ' <button type="button" id="ytdBtnDelExcel" style="border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;border-radius:5px;padding:1px 6px;font-size:.69rem;font-weight:800;cursor:pointer;">🗑️ Xóa Excel</button>' : ''}` : ''}${st.canEdit ? '' : ' · <span style="color:#64748b;">👁️ Chỉ xem</span>'}.</span>
            <span style="font-size:.73rem; color:#475569;">Chủ trì: <b>${esc(d.chairName || '—')}</b> · Thư ký: <b>${esc(d.secName || '—')}</b></span>`
         : `<span>⚠️ Năm <b>${d.year}</b> chưa có biên bản họp khoa nào có bảng bình xét thi đua được lưu trên Cloudflare D1. Hãy lưu biên bản họp khoa từng tháng (Bước 5 có nhập điểm/xếp loại) rồi bấm 🔄 Tải lại.</span>`;
     }
@@ -2183,10 +2183,12 @@
         ${mCols.map((m) => {
           const cell = r.months && r.months[m];
           const isPrev = !!(cell && cell.fromPrevDept);
+          const isExcel = !!(cell && cell.fromExcel);
           const tip = cell && cell.ghiChu ? ` title="${escAttr('Tháng ' + m + ': ' + cell.ghiChu)}"` : '';
-          const cls = isPrev ? 'c-prev' : cellScoreClass(cell);
+          const cls = isPrev ? 'c-prev' : (isExcel ? 'c-excel' : cellScoreClass(cell));
           const txt = cellScoreText(cell);
-          return `<td class="${cls}"${tip}>${esc(txt)}${isPrev && txt ? '<sup style="font-size:.62em;margin-left:1px;">*</sup>' : ''}</td>`;
+          const supMk = isPrev && txt ? '<sup style="font-size:.62em;margin-left:1px;">*</sup>' : (isExcel && txt ? '<sup style="font-size:.58em;margin-left:1px;">xl</sup>' : '');
+          return `<td class="${cls}"${tip}>${esc(txt)}${supMk}</td>`;
         }).join('')}
         <td><b>${r.soThangCoDiem || 0}</b></td>
         <td><b>${fmtAvg(r.diemTB)}</b></td>
@@ -2206,7 +2208,8 @@
           • <b>Ô trống:</b> người đó không có tên trong biên bản bình xét tháng đó (chưa vào khoa / chưa luân chuyển đến hoặc đã không còn trong danh sách).<br>
           • <b>“Không xét”:</b> nghỉ không lương, hậu sản, đi học tập trung… · <b>“Xin HĐ xét”:</b> khoa đề nghị Hội đồng thi đua xem xét.<br>
           • <b>Màu sắc:</b> <span style="background:#fef3c7; color:#92400e; padding:0 5px; border-radius:4px; font-weight:700;">vàng = 90–94 điểm</span> · <span style="background:#fed7aa; color:#9a3412; padding:0 5px; border-radius:4px; font-weight:700;">cam = dưới 90 điểm</span> · <span style="background:#e2e8f0; color:#475569; padding:0 5px; border-radius:4px; font-weight:700;">xám = không xét / xin HĐ xét</span>. Điểm trung bình chỉ tính các tháng có điểm số.<br>
-          • <b>Ô tím có dấu (*):</b> điểm bình xét chuyển từ khoa cũ của nhân sự chuyển khoa đến (kèm số ngày phép đã nghỉ ở khoa cũ <code>P:...</code>).
+          • <b>Ô tím có dấu (*):</b> điểm bình xét chuyển từ khoa cũ của nhân sự chuyển khoa đến (kèm số ngày phép đã nghỉ ở khoa cũ <code>P:...</code>).<br>
+          • <b>Ô xanh dương có dấu (<sup>xl</sup>):</b> điểm nhập từ <b>file Excel mẫu</b> (không ghi đè biên bản họp tháng gốc; có thể xóa lớp Excel bất kỳ lúc nào).
         </div>`;
       return;
     }
@@ -2708,6 +2711,8 @@
         }).catch(() => {});
       }
     }
+    if ($('ytdBtnImportXlsx')) $('ytdBtnImportXlsx').style.display = st.canEdit ? '' : 'none';
+    if ($('ytdImportPreview')) { $('ytdImportPreview').style.display = 'none'; $('ytdImportPreview').innerHTML = ''; }
     say('');
     const ySel = $('ytdYearSel');
     if (ySel) {
@@ -2922,7 +2927,390 @@
   $('ytdDetMonth')?.addEventListener('change', renderCurrentTab);
   $('ytdDetSearch')?.addEventListener('input', renderCurrentTab);
 
-  $('ytdBtnXlsx')?.addEventListener('click', exportYearTdExcel);
+  function downloadYearTdTemplateExcel() {
+    if (typeof XLSX === 'undefined') return say('⚠️ Thư viện Excel đang tải, vui lòng thử lại sau vài giây.', true);
+    const { orgParent, orgUnit, place } = getOrgCfg();
+    const yr = st.year || new Date().getFullYear();
+    const thin = { style: 'thin', color: { rgb: '94A3B8' } };
+    const bdr = { top: thin, bottom: thin, left: thin, right: thin };
+    const F = (sz, bold, italic, rgb) => ({ name: 'Times New Roman', sz, bold: !!bold, italic: !!italic, color: { rgb: rgb || '0F172A' } });
+    const put = (ws, r, c, v, s, f) => {
+      const addr = XLSX.utils.encode_cell({ r, c });
+      const cell = { s: s || { font: F(11) } };
+      if (f) { cell.f = f; cell.t = 'n'; }
+      else if (typeof v === 'number') { cell.v = v; cell.t = 'n'; }
+      else { cell.v = v == null ? '' : String(v); cell.t = 's'; }
+      ws[addr] = cell;
+    };
+    const colL = (c) => XLSX.utils.encode_col(c);
+
+    // Lấy sẵn danh sách nhân sự hiện có từ bảng điểm năm hoặc từ currentData đang mở
+    let seedStaff = [];
+    if (st.data && Array.isArray(st.data.rows) && st.data.rows.length) {
+      seedStaff = st.data.rows.map((r) => ({ ten: r.ten, chucdanh: r.chucdanh || '', months: r.months || {}, nckh: st.nckhMap[norm(r.ten)] ? 5 : 0 }));
+    } else if (typeof currentData !== 'undefined' && Array.isArray(currentData) && currentData.length) {
+      seedStaff = currentData.filter((r) => r && r.ten && !r.ck).map((r) => ({ ten: r.ten, chucdanh: r.chucdanh || '', months: {}, nckh: 0 }));
+    } else {
+      seedStaff = [
+        { ten: 'NGUYỄN VĂN A (Ví dụ)', chucdanh: 'BS', months: { 1: { score: 95 }, 2: { score: 95 }, 3: { score: 94 } }, nckh: 5 },
+        { ten: 'TRẦN THỊ B (Ví dụ)', chucdanh: 'ĐD', months: { 1: { score: 95 }, 2: { score: 90 }, 3: { xepLoai: 'Không xét' } }, nckh: 0 },
+      ];
+    }
+
+    const ws1 = {};
+    const C1_LAST = 20;
+    const merges1 = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }, { s: { r: 0, c: 7 }, e: { r: 0, c: C1_LAST } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }, { s: { r: 1, c: 7 }, e: { r: 1, c: C1_LAST } },
+      { s: { r: 2, c: 7 }, e: { r: 2, c: C1_LAST } },
+      { s: { r: 4, c: 0 }, e: { r: 4, c: C1_LAST } },
+      { s: { r: 5, c: 0 }, e: { r: 5, c: C1_LAST } },
+    ];
+    put(ws1, 0, 0, orgParent.toUpperCase(), { font: F(12, false), alignment: { horizontal: 'center', vertical: 'center' } });
+    put(ws1, 1, 0, orgUnit.toUpperCase(), { font: F(12, true), alignment: { horizontal: 'center', vertical: 'center' } });
+    put(ws1, 0, 7, 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', { font: F(12, true), alignment: { horizontal: 'center', vertical: 'center' } });
+    put(ws1, 1, 7, 'Độc lập - Tự do - Hạnh phúc', { font: F(13, true), alignment: { horizontal: 'center', vertical: 'center' } });
+    put(ws1, 2, 7, `${place}, ngày ...... tháng ...... năm ${yr}`, { font: F(12, false, true), alignment: { horizontal: 'center', vertical: 'center' } });
+    put(ws1, 4, 0, `BẢNG TỔNG HỢP ĐIỂM THI ĐUA THEO THÁNG NĂM ${yr}`, { font: F(14, true, false, '1B3A5C'), alignment: { horizontal: 'center', vertical: 'center' } });
+    put(ws1, 5, 0, '(File mẫu điền điểm các tháng để nhập trực tiếp lên hệ thống Chấm công - Họp khoa)', { font: F(11, false, true, '475569'), alignment: { horizontal: 'center', vertical: 'center' } });
+
+    const hdr1 = ['STT', 'Họ và tên', 'Chức vụ', ...Array.from({ length: 12 }, (_, i) => `Tháng ${i + 1}`), 'Số tháng có điểm', 'Điểm TB', '+NCKH', 'Điểm cuối năm', 'Số tháng loại A', 'Mốc xét / Ghi chú'];
+    const R_HDR = 7;
+    hdr1.forEach((t, c) => put(ws1, R_HDR, c, t, {
+      font: F(11, true, false, 'FFFFFF'),
+      fill: { fgColor: { rgb: '1B3A5C' } },
+      alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+      border: bdr,
+    }));
+
+    const rowCount = Math.max(seedStaff.length + 5, 15);
+    const R_START = R_HDR + 1;
+    const R_END = R_START + rowCount - 1;
+    for (let i = 0; i < rowCount; i++) {
+      const rr = R_START + i, exR = rr + 1;
+      const s = seedStaff[i] || null;
+      const fillBg = i % 2 === 1 ? 'F7FAFC' : 'FFFFFF';
+      const baseSty = { font: F(11), alignment: { horizontal: 'center', vertical: 'center' }, border: bdr, fill: { fgColor: { rgb: fillBg } } };
+      put(ws1, rr, 0, s ? (i + 1) : '', { ...baseSty, font: F(11, true) }, s ? null : `IF(COUNTA(B${exR})>0,${i + 1},"")`);
+      put(ws1, rr, 1, s ? s.ten : '', { ...baseSty, alignment: { horizontal: 'left', vertical: 'center' } });
+      put(ws1, rr, 2, s ? s.chucdanh : '', baseSty);
+      for (let m = 1; m <= 12; m++) {
+        const mc = s && s.months && s.months[m];
+        const val = mc ? (mc.score !== null && mc.score !== undefined ? mc.score : (mc.xepLoai || '')) : '';
+        put(ws1, rr, 2 + m, val, baseSty);
+      }
+      put(ws1, rr, 15, null, { ...baseSty, font: F(11, true) }, `IF(COUNTA(B${exR})=0,"",COUNT(D${exR}:O${exR}))`);
+      put(ws1, rr, 16, null, { ...baseSty, font: F(11, true), numFmt: '0.##' }, `IF(COUNT(D${exR}:O${exR})>0,ROUND(AVERAGE(D${exR}:O${exR}),2),"")`);
+      put(ws1, rr, 17, s && s.nckh ? 5 : '', { ...baseSty, font: F(11, true, false, '0F766E') });
+      put(ws1, rr, 18, null, { ...baseSty, font: F(11, true, false, '0F766E'), numFmt: '0.##', fill: { fgColor: { rgb: 'E6F4F1' } } }, `IF(ISNUMBER(Q${exR}),MIN(100,ROUND(Q${exR}+N(R${exR}),2)),"")`);
+      put(ws1, rr, 19, null, { ...baseSty, font: F(11, true) }, `IF(COUNTA(B${exR})=0,"",COUNTIF(D${exR}:O${exR},">=91"))`);
+      put(ws1, rr, 20, null, { ...baseSty, alignment: { horizontal: 'left', vertical: 'center' } }, `IF(COUNTA(B${exR})=0,"",IF(P${exR}>=10,"Xét cả năm",IF(P${exR}>=6,"Xét 6 tháng","Chưa đủ 6 tháng")))`);
+    }
+
+    const sumDefs = [
+      [R_END + 1, 'Số người được chấm điểm', (L) => `COUNT(${L}${R_START + 1}:${L}${R_END + 1})`, '0'],
+      [R_END + 2, 'Điểm trung bình tháng', (L) => `IF(COUNT(${L}${R_START + 1}:${L}${R_END + 1})>0,ROUND(AVERAGE(${L}${R_START + 1}:${L}${R_END + 1}),2),"")`, '0.##'],
+      [R_END + 3, 'Điểm thấp nhất tháng', (L) => `IF(COUNT(${L}${R_START + 1}:${L}${R_END + 1})>0,MIN(${L}${R_START + 1}:${L}${R_END + 1}),"")`, '0.##'],
+    ];
+    sumDefs.forEach(([sr, lbl, fn, nf]) => {
+      merges1.push({ s: { r: sr, c: 0 }, e: { r: sr, c: 2 } });
+      const sSty = { font: F(11, true, false, '1B3A5C'), alignment: { horizontal: 'center', vertical: 'center' }, border: bdr, fill: { fgColor: { rgb: 'E2E8F0' } }, numFmt: nf };
+      put(ws1, sr, 0, lbl, { ...sSty, alignment: { horizontal: 'left', vertical: 'center' } });
+      put(ws1, sr, 1, '', sSty); put(ws1, sr, 2, '', sSty);
+      for (let m = 1; m <= 12; m++) put(ws1, sr, 2 + m, null, sSty, fn(colL(2 + m)));
+      for (let c = 15; c <= C1_LAST; c++) put(ws1, sr, c, '', sSty);
+    });
+
+    ws1['!merges'] = merges1;
+    ws1['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 10 }, ...Array.from({ length: 12 }, () => ({ wch: 8.5 })), { wch: 10 }, { wch: 9.5 }, { wch: 8 }, { wch: 11 }, { wch: 10 }, { wch: 24 }];
+    ws1['!rows'] = [{ hpt: 20 }, { hpt: 20 }, { hpt: 18 }, { hpt: 8 }, { hpt: 25 }, { hpt: 18 }, { hpt: 8 }, { hpt: 32 }];
+    ws1['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: R_END + 3, c: C1_LAST } });
+
+    // Sheet 2: Hướng dẫn nhập
+    const wsG = {};
+    put(wsG, 0, 0, 'HƯỚNG DẪN ĐIỀN & NHẬP FILE EXCEL MẪU ĐIỂM THI ĐUA NĂM', { font: F(13, true, false, 'FFFFFF'), fill: { fgColor: { rgb: '1B3A5C' } }, alignment: { horizontal: 'center', vertical: 'center' } });
+    const gLines = [
+      '1. Điền Họ và tên (cột B), Chức vụ (cột C) và điểm số các tháng vào cột Tháng 1 → Tháng 12 (VD: 95, 92, 88.5) hoặc chữ "Không xét" / "Xin HĐ xét".',
+      '2. Cột "+NCKH" (cột R): điền 5 nếu có đề tài NCKH/sáng kiến cuối năm (hoặc để trống/0). Các cột tổng hợp tự tính bằng công thức.',
+      '3. Lưu file (.xlsx) rồi vào mục "🏆 Bảng tổng hợp điểm thi đua theo tháng của năm" → chọn đúng năm → bấm "📤 Nhập Excel mẫu".',
+      '4. Có thể chọn chế độ "Gộp bổ sung" (ưu tiên giữ biên bản họp tháng gốc, chỉ bổ sung tháng còn thiếu) hoặc "Ưu tiên file Excel".',
+    ];
+    gLines.forEach((txt, i) => put(wsG, i + 2, 0, txt, { font: F(11), alignment: { horizontal: 'left', vertical: 'center', wrapText: true } }));
+    wsG['!cols'] = [{ wch: 105 }];
+    wsG['!ref'] = 'A1:A7';
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws1, 'Diem_Thi_Dua_Nam');
+    XLSX.utils.book_append_sheet(wb, wsG, 'Huong_Dan_Nhap');
+    XLSX.writeFile(wb, `Mau_Bang_Tong_Hop_Diem_Thi_Dua_${yr}.xlsx`);
+    say(`✅ Đã tải file Excel mẫu năm ${yr} (có sẵn ${seedStaff.length} nhân sự & công thức sống)!`, false);
+  }
+
+  let pendingImport = null;
+
+  function parseYearTdWorkbook(wb, fileName) {
+    const firstName = wb.SheetNames[0];
+    const ws = wb.Sheets[firstName];
+    if (!ws) return { err: 'File Excel không có sheet dữ liệu.' };
+    const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+    if (!aoa || !aoa.length) return { err: 'Sheet đầu tiên đang trống.' };
+
+    // Tự phát hiện năm trong tiêu đề file nếu có
+    let detectedYear = st.year;
+    for (let r = 0; r < Math.min(8, aoa.length); r++) {
+      const joined = (aoa[r] || []).join(' ');
+      const ym = joined.match(/N[AĂÂ]M\s*(20\d{2})/i);
+      if (ym) { detectedYear = parseInt(ym[1], 10); break; }
+    }
+
+    // Tìm dòng tiêu đề chứa cột "Họ và tên" + các cột Tháng 1..12 / T1..T12
+    let hdrRow = -1, colName = -1, colCd = -1, colNckh = -1, colNote = -1;
+    const monthCols = {};
+    for (let r = 0; r < Math.min(20, aoa.length); r++) {
+      const row = aoa[r] || [];
+      let tmpName = -1, tmpCd = -1, tmpNckh = -1, tmpNote = -1;
+      const tmpM = {};
+      row.forEach((cell, c) => {
+        const s = norm(cell);
+        if (!s) return;
+        if (tmpName < 0 && (s.includes('ho va ten') || s === 'ho ten' || s === 'ten nhan vien')) tmpName = c;
+        else if (tmpCd < 0 && (s.includes('chuc vu') || s.includes('chuc danh') || s === 'cv')) tmpCd = c;
+        else if (tmpNckh < 0 && s.includes('nckh')) tmpNckh = c;
+        else if (tmpNote < 0 && (s.includes('ghi chu') || s.includes('moc xet'))) tmpNote = c;
+        else {
+          const mm = s.match(/^(?:thang\s*|t\s*)(\d{1,2})$/);
+          if (mm) {
+            const mn = parseInt(mm[1], 10);
+            if (mn >= 1 && mn <= 12 && tmpM[mn] === undefined) tmpM[mn] = c;
+          }
+        }
+      });
+      if (tmpName >= 0 && Object.keys(tmpM).length >= 1) {
+        hdrRow = r; colName = tmpName; colCd = tmpCd; colNckh = tmpNckh; colNote = tmpNote;
+        Object.assign(monthCols, tmpM);
+        break;
+      }
+    }
+    if (hdrRow < 0) {
+      return { err: 'Không nhận diện được dòng tiêu đề chứa cột "Họ và tên" và các cột "Tháng 1..12" (hoặc "T1..T12"). Hãy dùng đúng file Excel mẫu!' };
+    }
+
+    // Đọc thêm Sheet 2 ("Xep_Loai" / "Xếp loại") nếu có để lấy xếp loại A/B/C/D tường minh
+    const xlSheetMap = {};
+    const xlShName = wb.SheetNames.find((sn, idx) => idx > 0 && /xep.?loai/i.test(norm(sn)));
+    if (xlShName && wb.Sheets[xlShName]) {
+      const aoa2 = XLSX.utils.sheet_to_json(wb.Sheets[xlShName], { header: 1, raw: true, defval: '' });
+      let h2 = -1, n2 = -1; const m2 = {};
+      for (let r = 0; r < Math.min(15, aoa2.length); r++) {
+        let tn = -1; const tm = {};
+        (aoa2[r] || []).forEach((cell, c) => {
+          const s = norm(cell);
+          if (tn < 0 && (s.includes('ho va ten') || s === 'ho ten')) tn = c;
+          const mm = s.match(/^(?:thang\s*|t\s*)(\d{1,2})$/);
+          if (mm) { const mn = parseInt(mm[1], 10); if (mn >= 1 && mn <= 12) tm[mn] = c; }
+        });
+        if (tn >= 0 && Object.keys(tm).length >= 1) { h2 = r; n2 = tn; Object.assign(m2, tm); break; }
+      }
+      if (h2 >= 0) {
+        for (let r = h2 + 1; r < aoa2.length; r++) {
+          const nm = String((aoa2[r] || [])[n2] || '').trim();
+          if (!nm) continue;
+          const nk = norm(nm);
+          xlSheetMap[nk] = xlSheetMap[nk] || {};
+          Object.entries(m2).forEach(([mn, ci]) => {
+            const v = String((aoa2[r] || [])[ci] || '').trim();
+            if (v) xlSheetMap[nk][mn] = v;
+          });
+        }
+      }
+    }
+
+    const stopRe = /^(so nguoi duoc cham diem|diem trung binh|diem thap nhat|tong cong|thu ky|chu tri|phu trach khoa|ghi chu)/;
+    const parsedRows = [];
+    const monthsHit = new Set();
+    let nckhCount = 0;
+
+    for (let r = hdrRow + 1; r < aoa.length; r++) {
+      const row = aoa[r] || [];
+      const firstCellNorm = norm(row[0] || '');
+      const nameRaw = String(row[colName] || '').trim();
+      const nameNorm = norm(nameRaw);
+      if (stopRe.test(firstCellNorm) || stopRe.test(nameNorm)) break;
+      if (!nameRaw || nameRaw.length < 2) continue;
+      if (/\(vi du/i.test(nameNorm)) continue;
+
+      const cd = colCd >= 0 ? String(row[colCd] || '').trim() : '';
+      const rawNote = colNote >= 0 ? String(row[colNote] || '').trim() : '';
+      const nckhRaw = colNckh >= 0 ? row[colNckh] : '';
+      const hasNckh = nckhRaw === true || Number(String(nckhRaw).replace(',', '.')) >= 5 || /^(x|co|yes|true|\+?5)$/i.test(norm(nckhRaw));
+      if (hasNckh) nckhCount++;
+
+      const months = {};
+      const xlRow = xlSheetMap[nameNorm] || {};
+      Object.entries(monthCols).forEach(([mn, ci]) => {
+        const rawV = row[ci];
+        const s = rawV === null || rawV === undefined ? '' : String(rawV).trim();
+        const xlExplicit = String(xlRow[mn] || '').trim();
+        if (!s && !xlExplicit) return;
+        const num = /^-?\d+(?:[.,]\d+)?$/.test(s) ? parseFloat(s.replace(',', '.')) : null;
+        if (num !== null) {
+          months[mn] = { diem: String(Math.round(num * 100) / 100), xl: xlExplicit || (num >= 91 ? 'A' : (num >= 81 ? 'B' : (num >= 70 ? 'C' : 'D'))), ghiChu: rawNote && !/^xet (ca nam|6 thang)|^chua du 6 thang/i.test(norm(rawNote)) ? rawNote : '' };
+          monthsHit.add(Number(mn));
+        } else {
+          const u = norm(s || xlExplicit);
+          let xlTxt = xlExplicit || s;
+          if (/khong xet|k\.?\s*xet|^kx$/.test(u)) xlTxt = 'Không xét';
+          else if (/hd|hoi dong/.test(u)) xlTxt = 'Xin HĐ xét';
+          else if (/^[abcd]$/.test(u)) xlTxt = u.toUpperCase();
+          months[mn] = { diem: '', xl: xlTxt, ghiChu: '' };
+          monthsHit.add(Number(mn));
+        }
+      });
+
+      if (Object.keys(months).length) {
+        parsedRows.push({ ten: nameRaw, chucdanh: cd, months, nckh: hasNckh ? 5 : 0 });
+      }
+    }
+
+    if (!parsedRows.length) {
+      return { err: 'Không đọc được dòng nhân sự có điểm/xếp loại tháng nào (các dòng có chữ "(Ví dụ...)" được tự động bỏ qua).' };
+    }
+    return {
+      fileName: fileName || 'Excel_Mau.xlsx',
+      detectedYear,
+      rows: parsedRows,
+      months: [...monthsHit].sort((a, b) => a - b),
+      nckhCount,
+    };
+  }
+
+  function renderImportPreviewBox() {
+    const box = $('ytdImportPreview');
+    if (!box) return;
+    if (!pendingImport) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    const p = pendingImport;
+    const curY = new Date().getFullYear();
+    const yrOpts = [curY - 2, curY - 1, curY, curY + 1, p.detectedYear].filter((v, i, a) => v >= 2000 && a.indexOf(v) === i).sort((a, b) => b - a);
+    const previewRows = p.rows.slice(0, 8).map((r, i) => {
+      const ms = Object.keys(r.months).map(Number).sort((a, b) => a - b).map((m) => `T${m}:${r.months[m].diem || r.months[m].xl}`).join(', ');
+      return `<tr><td style="text-align:center;">${i + 1}</td><td style="text-align:left;font-weight:700;">${esc(r.ten)}</td><td style="text-align:center;">${esc(r.chucdanh || '')}</td><td style="text-align:left;font-size:.73rem;">${esc(ms)}</td><td style="text-align:center;color:#0f766e;font-weight:800;">${r.nckh ? '+5' : ''}</td></tr>`;
+    }).join('');
+    box.style.display = 'block';
+    box.innerHTML = `
+      <h4>
+        <span>📤 Xem trước dữ liệu nhập từ file: <code>${esc(p.fileName)}</code> (${p.rows.length} nhân sự · ${p.months.length} tháng: T${p.months.join(', T')}${p.nckhCount ? ' · ' + p.nckhCount + ' người +5đ NCKH' : ''})</span>
+        <button type="button" id="ytdImpCancelX" style="border:none;background:transparent;font-weight:900;cursor:pointer;color:inherit;">✖</button>
+      </h4>
+      <div class="ytd-imp-opts">
+        <label>📅 Nhập vào năm:
+          <select id="ytdImpYearSel" style="border:1px solid #a78bfa;border-radius:6px;padding:3px 7px;font-weight:800;">
+            ${yrOpts.map((yy) => `<option value="${yy}"${yy === p.detectedYear ? ' selected' : ''}>Năm ${yy}</option>`).join('')}
+          </select>
+        </label>
+        <label title="Giữ nguyên điểm từ biên bản họp tháng đã lưu trên D1, chỉ bổ sung tháng/người còn trống"><input type="radio" name="ytdImpMode" value="merge" checked> Gộp bổ sung (giữ BB tháng gốc)</label>
+        <label title="Hiển thị ưu tiên số liệu từ file Excel cho các tháng có trong file (biên bản tháng gốc vẫn không bị xóa)"><input type="radio" name="ytdImpMode" value="replace"> Ưu tiên file Excel</label>
+        <label><input type="checkbox" id="ytdImpSyncNckh" checked> Đồng bộ cột +5đ NCKH lên D1</label>
+      </div>
+      <div class="ytd-tbl-wrap" style="max-height:200px;margin-bottom:8px;">
+        <table class="ytd-tbl"><thead><tr><th style="width:36px;">STT</th><th style="min-width:160px;">Họ và tên</th><th style="width:66px;">CV</th><th>Điểm / Xếp loại các tháng đọc được</th><th style="width:54px;">+NCKH</th></tr></thead><tbody>${previewRows}</tbody></table>
+      </div>
+      ${p.rows.length > 8 ? `<div style="font-size:.73rem;color:#64748b;margin-bottom:6px;">… và ${p.rows.length - 8} nhân sự khác.</div>` : ''}
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+        <button type="button" id="ytdImpCancelBtn" class="btn-ghost-light" style="padding:5px 12px;font-size:.76rem;">✖ Hủy</button>
+        <button type="button" id="ytdImpConfirmBtn" class="btn btn-green" style="padding:5px 14px;font-size:.78rem;background:#6d28d9;">💾 Xác nhận lưu bảng điểm lên D1</button>
+      </div>`;
+  }
+
+  $('ytdBtnTplXlsx')?.addEventListener('click', downloadYearTdTemplateExcel);
+  $('ytdBtnImportXlsx')?.addEventListener('click', () => {
+    if (!st.canEdit) return say('🔒 Tài khoản chỉ xem không được nhập Excel.', true);
+    if (typeof XLSX === 'undefined') return say('⚠️ Thư viện Excel đang tải, vui lòng thử lại sau vài giây.', true);
+    const inp = $('ytdImportFile');
+    if (inp) { inp.value = ''; inp.click(); }
+  });
+  $('ytdImportFile')?.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    say('⏳ Đang đọc file Excel mẫu...', false);
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = new Uint8Array(ev.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+        const parsed = parseYearTdWorkbook(wb, file.name);
+        if (parsed.err) {
+          pendingImport = null;
+          renderImportPreviewBox();
+          return say('⚠️ ' + parsed.err, true);
+        }
+        pendingImport = parsed;
+        renderImportPreviewBox();
+        say(`✅ Đã đọc ${parsed.rows.length} nhân sự (${parsed.months.length} tháng). Kiểm tra xem trước rồi bấm Lưu lên D1.`, false);
+      } catch (err) {
+        pendingImport = null;
+        renderImportPreviewBox();
+        say('❌ Không đọc được file Excel: ' + ((err && err.message) || err), true);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  });
+  $('ytdImportPreview')?.addEventListener('click', async (e) => {
+    if (e.target.closest('#ytdImpCancelX') || e.target.closest('#ytdImpCancelBtn')) {
+      pendingImport = null;
+      renderImportPreviewBox();
+      say('');
+      return;
+    }
+    const goBtn = e.target.closest('#ytdImpConfirmBtn');
+    if (goBtn && pendingImport) {
+      const targetY = parseInt($('ytdImpYearSel')?.value || pendingImport.detectedYear || st.year, 10) || st.year;
+      const modeEl = document.querySelector('input[name="ytdImpMode"]:checked');
+      const mode = (modeEl && modeEl.value === 'replace') ? 'replace' : 'merge';
+      const syncNckh = $('ytdImpSyncNckh')?.checked !== false;
+      goBtn.disabled = true; goBtn.textContent = '⏳ Đang lưu lên D1...';
+      say(`⏳ Đang lưu ${pendingImport.rows.length} nhân sự năm ${targetY} lên D1...`, false);
+      try {
+        const r = await apiFetch('POST', 'bb_hop_year_import', {
+          user: loggedUser || '',
+          token: loggedToken || '',
+          nam: targetY,
+          mode,
+          sync_nckh: syncNckh ? '1' : '0',
+          file_name: pendingImport.fileName,
+          rows: JSON.stringify(pendingImport.rows),
+        });
+        if (r && r.success) {
+          pendingImport = null;
+          renderImportPreviewBox();
+          await loadYearTd(targetY);
+          say('✅ ' + r.message, false);
+        } else {
+          say('⚠️ ' + ((r && r.message) || 'Nhập dữ liệu Excel thất bại.'), true);
+        }
+      } catch (err) {
+        say('❌ Lỗi mạng khi nhập Excel: ' + ((err && err.message) || err), true);
+      } finally {
+        if (goBtn) { goBtn.disabled = false; goBtn.textContent = '💾 Xác nhận lưu bảng điểm lên D1'; }
+      }
+    }
+  });
+  $('ytdInfoBar')?.addEventListener('click', async (e) => {
+    const delBtn = e.target.closest('#ytdBtnDelExcel');
+    if (!delBtn || !st.canEdit) return;
+    if (!confirm(`Xóa lớp dữ liệu điểm thi đua nhập từ file Excel của năm ${st.year}?\n(Các biên bản họp khoa từng tháng lưu trên D1 vẫn được giữ nguyên.)`)) return;
+    delBtn.disabled = true;
+    try {
+      const r = await apiFetch('POST', 'bb_hop_year_import_del', { user: loggedUser || '', token: loggedToken || '', nam: st.year });
+      if (r && r.success) {
+        await loadYearTd(st.year);
+        say('✅ ' + r.message, false);
+      } else {
+        say('⚠️ ' + ((r && r.message) || 'Không xóa được dữ liệu Excel.'), true);
+      }
+    } finally { delBtn.disabled = false; }
+  });
+
+    $('ytdBtnXlsx')?.addEventListener('click', exportYearTdExcel);
   $('ytdBtnWord')?.addEventListener('click', () => {
     const docHtml = buildYearTdNd30Html(true);
     if (!docHtml) return say('⚠️ Chưa có dữ liệu thi đua năm để xuất Word.', true);

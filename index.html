@@ -5407,6 +5407,8 @@ function logHistory(action, params, out) {
         else if (action === 'bb_hop_del') entry.summary = 'Xóa Biên bản họp khoa';
         else if (action === 'bb_hop_year_nckh_save') entry.summary = 'Đồng bộ +5đ NCKH năm ' + (params.nam || '') + (params.ten ? ' (' + params.ten + ')' : '');
         else if (action === 'bb_hop_year_bb_save') entry.summary = 'Lưu Biên bản họp bình xét cuối năm ' + (params.nam || '');
+        else if (action === 'bb_hop_year_import') entry.summary = 'Nhập Bảng tổng hợp điểm thi đua năm ' + (params.nam || '') + ' từ Excel';
+        else if (action === 'bb_hop_year_import_del') entry.summary = 'Xóa dữ liệu Excel nhập năm ' + (params.nam || '');
         else if (action === 'xl_swap_create') {
             if (params.items) { try { const arr = JSON.parse(params.items || '[]'); entry.summary = 'Gửi đề xuất đổi trực (' + arr.length + ' tua)'; } catch (e) { entry.summary = 'Gửi đề xuất đổi trực nhiều tua'; } }
             else entry.summary = 'Gửi đề xuất đổi trực ' + (params.nguoi_gui_ten || '') + ' ↔ ' + (params.nguoi_doi_ten || '');
@@ -14810,6 +14812,15 @@ table.ytd-tbl tr:nth-child(even) td:not(.c-warn):not(.c-low):not(.c-gray):not(.c
 table.ytd-tbl tr.ytd-sum-row td { background: #ddebf7 !important; font-weight: 800; color: #1e3a8a; }
 table.ytd-tbl td.c-warn { background: #fef3c7 !important; color: #92400e; font-weight: 800; }
 table.ytd-tbl td.c-prev { background: #f3e8ff !important; color: #5b21b6 !important; font-weight: 800; }
+table.ytd-tbl td.c-excel { background: #e0f2fe !important; color: #0369a1 !important; font-weight: 800; }
+.ytd-imp-box { background:#f5f3ff; border:1.5px solid #8b5cf6; border-radius:10px; padding:10px 12px; margin-bottom:10px; font-size:.78rem; color:#1e1b4b; }
+.ytd-imp-box h4 { margin:0 0 6px; font-size:.84rem; color:#5b21b6; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+.ytd-imp-opts { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:6px 0 8px; }
+.ytd-imp-opts label { display:inline-flex; align-items:center; gap:5px; font-weight:700; cursor:pointer; }
+.ytd-imp-opts input[type="radio"], .ytd-imp-opts input[type="checkbox"] { width:auto; accent-color:#6d28d9; }
+html.night-mode table.ytd-tbl td.c-excel { background:#0c4a6e !important; color:#bae6fd !important; }
+html.night-mode .ytd-imp-box { background:#1e1b4b !important; border-color:#8b5cf6 !important; color:#ede9fe !important; }
+html.night-mode .ytd-imp-box h4 { color:#ddd6fe !important; }
 .ytd-prev-tag { display:inline-block; font-size:.63rem; font-weight:800; color:#6d28d9; background:#f3e8ff; border:1px solid #c4b5fd; border-radius:999px; padding:0 5px; margin-left:4px; vertical-align:middle; }
 .ytd-ye-card { background:#fff; border:1px solid #cbd5e1; border-radius:10px; padding:11px 13px; margin-bottom:10px; }
 .ytd-ye-card h4 { margin:0 0 8px; font-size:.86rem; color:#1e3a8a; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
@@ -14858,6 +14869,9 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
           <select id="ytdYearSel" style="border:1px solid #93c5fd; border-radius:7px; padding:4px 9px; font-size:13.5px !important; font-weight:800; color:#1e3a8a; background:#fff;"></select>
         </label>
         <button type="button" id="ytdBtnReload" class="btn-ghost-light" style="padding:4px 9px; font-size:.75rem; border:1px solid #93c5fd; color:#1d4ed8; background:#fff; font-weight:800;">🔄 Tải lại từ D1</button>
+        <button type="button" id="ytdBtnTplXlsx" class="btn-ghost-light" style="padding:4px 9px; font-size:.75rem; border:1px solid #86efac; color:#15803d; background:#f0fdf4; font-weight:800;" title="Tải file Excel mẫu (.xlsx) có sẵn công thức &amp; hướng dẫn để điền điểm thi đua cả năm">📋 Tải Excel mẫu</button>
+        <button type="button" id="ytdBtnImportXlsx" class="btn-ghost-light" style="display:none; padding:4px 9px; font-size:.75rem; border:1px solid #c4b5fd; color:#6d28d9; background:#f5f3ff; font-weight:800;" title="Nhập bảng tổng hợp điểm thi đua năm từ file Excel mẫu (.xlsx/.xls/.csv) lên Cloudflare D1">📤 Nhập Excel mẫu</button>
+        <input type="file" id="ytdImportFile" accept=".xlsx,.xls,.csv" style="display:none;">
         <span id="ytdMsg" style="font-size:.76rem; font-weight:700;"></span>
       </div>
       <div class="ytd-tabs" id="ytdTabs" role="tablist">
@@ -14870,6 +14884,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
 
     <div class="ytd-body">
       <div id="ytdInfoBar" class="ytd-info">⏳ Đang tổng hợp dữ liệu từ các biên bản họp khoa trên Cloudflare D1...</div>
+      <div id="ytdImportPreview" class="ytd-imp-box" style="display:none;"></div>
       <div id="ytdDetFilterBar" class="ytd-filter-det" style="display:none;">
         <select id="ytdDetMonth"><option value="">Tất cả các tháng</option></select>
         <input type="text" id="ytdDetSearch" placeholder="🔍 Lọc theo họ tên, xếp loại hoặc ghi chú..." style="flex:1 1 220px;">
@@ -14879,7 +14894,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   </div>
 </div>
 
-<script src="./js/mod_hopkhoa.js?v=97.33"></script>
+<script src="./js/mod_hopkhoa.js?v=97.35"></script>
 
 
 
