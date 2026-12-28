@@ -522,15 +522,35 @@
           }
         });
       } catch (e) {}
-      // 2) Chẩn đoán điều dưỡng & mã ICD-10 (chandoan.html)
+      // 2) Danh mục thí điểm 178 Chẩn đoán điều dưỡng QĐ 4036/QĐ-BYT (chandoan.html)
       try {
         const m = chandoanHtml.match(/<script[^>]*id=["']data["'][^>]*>([\s\S]*?)<\/script>/i);
         if (m) {
-          const arr = JSON.parse(m[1]);
-          (arr || []).forEach((d) => {
-            const dxs = (d.dx || []).map((x) => `${x.c}: ${x.n}${x.note ? ' (' + x.note + ')' : ''}`).join('; ');
-            pushPiece(`Chẩn đoán ĐD [${d.icd || ''}] ${d.name || ''}`, `Khoa: ${d.kh || ''} · ICD: ${d.icd || ''} · Bệnh: ${d.name || ''} · Chẩn đoán ĐD: ${dxs}`);
-          });
+          const parsed = JSON.parse(m[1]);
+          if (parsed && Array.isArray(parsed.list)) {
+            const domMap = {};
+            (parsed.domains || []).forEach((dm) => { domMap[dm.id] = dm.name; });
+            const typeMap = { HT: 'Vấn đề hiện tại', NC: 'Nguy cơ', TC: 'Tăng cường sức khỏe' };
+            parsed.list.forEach((x) => {
+              const parts = [
+                `Lĩnh vực ${x.d}: ${domMap[x.d] || ''}`,
+                `Loại: ${typeMap[x.t] || x.t}${x.dt ? ' [ĐT]' : ''}`,
+                x.pair ? `Mã cặp tương ứng: ${x.pair}` : '',
+                `Định nghĩa: ${x.def || ''}`,
+                x.dc && x.dc.length ? `Đặc điểm xác định: ${x.dc.join('; ')}` : '',
+                x.yt && x.yt.length ? `Yếu tố liên quan: ${x.yt.join('; ')}` : '',
+                x.nc && x.nc.length ? `Yếu tố nguy cơ: ${x.nc.join('; ')}` : '',
+                x.tt && x.tt.length ? `Tình trạng liên quan: ${x.tt.join('; ')}` : '',
+                x.ly && x.ly.length ? `Lưu ý chuyên môn: ${x.ly.join('; ')}` : '',
+              ].filter(Boolean).join(' · ');
+              pushPiece(`Chẩn đoán ĐD ${x.c} · ${x.n}`, parts);
+            });
+          } else if (Array.isArray(parsed)) {
+            parsed.forEach((d) => {
+              const dxs = (d.dx || []).map((x) => `${x.c}: ${x.n}${x.note ? ' (' + x.note + ')' : ''}`).join('; ');
+              pushPiece(`Chẩn đoán ĐD [${d.icd || ''}] ${d.name || ''}`, `Khoa: ${d.kh || ''} · ICD: ${d.icd || ''} · Bệnh: ${d.name || ''} · Chẩn đoán ĐD: ${dxs}`);
+            });
+          }
         }
       } catch (e) {}
       // 3) Ngân hàng câu hỏi ôn thi Điều dưỡng (ontap_dd.html)

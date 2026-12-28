@@ -1060,7 +1060,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
         <button class="btn-tool" id="btnCcHubJump" data-tgrp="cc" type="button" style="color:#0369a1; background:#e0f2fe; border-color:#7dd3fc; font-weight:800;" title="Mở nhanh cụm 6 Công cụ Điều dưỡng (Tra cứu, Tính toán, Chẩn đoán, Ôn tập, CME, Biểu mẫu)">🎓 Công cụ ĐD &amp; CME (6 mục) ▸</button>
         <button class="btn-tool tool-cc" id="btnCcTraCuu" data-tgrp="dd" type="button" data-ccdd-sub="tracuu" title="Tra cứu QĐ 162, TT 51 phản vệ kèm máy tính liều adrenalin">🔎 Tra cứu</button>
         <button class="btn-tool tool-cc" id="btnCcCongCu" data-tgrp="dd" type="button" data-ccdd-sub="congcu" title="Thang điểm lâm sàng (NEWS 2, GCS, RASS, Morse, Braden...), khí dung, truyền dịch">🧮 Công cụ tính</button>
-        <button class="btn-tool tool-cc" id="btnCcChanDoan" data-tgrp="dd" type="button" data-ccdd-sub="chandoan" title="Chẩn đoán điều dưỡng theo ICD-10 (75 bệnh, 93 chẩn đoán)">📋 Chẩn đoán ĐD</button>
+        <button class="btn-tool tool-cc" id="btnCcChanDoan" data-tgrp="dd" type="button" data-ccdd-sub="chandoan" title="Danh mục 178 Chẩn đoán điều dưỡng thí điểm (DD001–DD178 · QĐ 4036/QĐ-BYT · 14 lĩnh vực)">📋 Chẩn đoán ĐD</button>
         <button class="btn-tool tool-cc" id="btnCcOnTap" data-tgrp="dd" type="button" data-ccdd-sub="ontap" title="Ôn tập đề cương Điều dưỡng &amp; trắc nghiệm văn bản pháp quy">📚 Ôn tập</button>
         <button class="btn-tool tool-cc" id="btnCcCme" data-tgrp="dd" type="button" data-ccdd-sub="cme" title="Quản lý đào tạo liên tục (CME) trên Cloudflare D1">🎓 Quản lý CME</button>
         <button class="btn-tool tool-cc" id="btnCcBieuMau" data-tgrp="dd" type="button" data-ccdd-sub="bieumau" title="Kho biểu mẫu Word, Excel, PDF xem &amp; in nhanh">🖨️ Biểu mẫu in</button>
@@ -5276,6 +5276,7 @@ function logHistory(action, params, out) {
         else if (action === 'qr_bc_cfg') entry.summary = 'Cài đặt khung giờ & mã QR Báo công (' + (params.start_time || '') + ' – ' + (params.end_time || '') + ')';
         else if (action === 'bb_hop_save') entry.summary = 'Lưu Biên bản họp khoa ' + (params.thang || '');
         else if (action === 'bb_hop_del') entry.summary = 'Xóa Biên bản họp khoa';
+        else if (action === 'bb_hop_year_nckh_save') entry.summary = 'Đồng bộ +5đ NCKH năm ' + (params.nam || '') + (params.ten ? ' (' + params.ten + ')' : '');
         else if (action === 'xl_swap_create') {
             if (params.items) { try { const arr = JSON.parse(params.items || '[]'); entry.summary = 'Gửi đề xuất đổi trực (' + arr.length + ' tua)'; } catch (e) { entry.summary = 'Gửi đề xuất đổi trực nhiều tua'; } }
             else entry.summary = 'Gửi đề xuất đổi trực ' + (params.nguoi_gui_ten || '') + ' ↔ ' + (params.nguoi_doi_ten || '');
@@ -18376,7 +18377,7 @@ window.makeQrImgSrc = function (text, pxSize) {
         <button type="button" class="ccdd-topbar-btn ccdd-qbtn" data-ccdd-go="gate" title="Về màn hình chính công cụ">🏠 Danh mục</button>
         <button type="button" class="ccdd-topbar-btn ccdd-qbtn" data-ccdd-go="congcu" title="Mở nhanh Công cụ tính thang điểm lâm sàng">🧮 Công cụ tính</button>
         <button type="button" class="ccdd-topbar-btn ccdd-qbtn" data-ccdd-go="tracuu" title="Mở nhanh Tra cứu thông tư &amp; phản vệ">🔎 Tra cứu</button>
-        <button type="button" class="ccdd-topbar-btn ccdd-qbtn" data-ccdd-go="chandoan" title="Mở nhanh Chẩn đoán điều dưỡng (ICD-10)">📋 Chẩn đoán ĐD</button>
+        <button type="button" class="ccdd-topbar-btn ccdd-qbtn" data-ccdd-go="chandoan" title="Mở nhanh Tra cứu 178 Chẩn đoán điều dưỡng (DD001–DD178 · QĐ 4036/QĐ-BYT)">📋 Chẩn đoán ĐD</button>
         <button type="button" class="ccdd-topbar-btn ccdd-qbtn" data-ccdd-go="ontap" title="Mở nhanh Ôn tập &amp; Trắc nghiệm">📚 Ôn tập</button>
         <button type="button" class="ccdd-topbar-btn ccdd-qbtn" data-ccdd-go="cme" title="Mở nhanh Quản lý CME">🎓 CME</button>
         <button type="button" class="ccdd-topbar-btn ccdd-qbtn" data-ccdd-go="bieumau" title="Mở nhanh Biểu mẫu in">🖨️ Biểu mẫu</button>
@@ -19801,7 +19802,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   </div>
 </div>
 
-<script src="./js/mod_hopkhoa.js?v=97.18"></script>
+<script src="./js/mod_hopkhoa.js?v=97.20"></script>
 
 
 
@@ -22181,7 +22182,7 @@ html.night-mode .modal-x-btn:active {
   </div>
 </div>
 
-<script src="./js/mod_ai.js?v=97.7"></script>
+<script src="./js/mod_ai.js?v=97.21"></script>
 
 
 <script id="v89UiEnhancementsScript">
