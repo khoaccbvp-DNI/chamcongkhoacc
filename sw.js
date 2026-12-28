@@ -1,9 +1,13 @@
-// Service Worker — Khoa Cấp cứu (PWA)
+// Service Worker — Khoa Cấp cứu (PWA v97.2)
 // Quy tắc: KHÔNG bao giờ lưu đệm API (chấm công, lịch trực, thiết bị luôn là dữ liệu thời gian thực)
-const CACHE_NAME = 'chamcong-cc-pwa-v137';
+const CACHE_NAME = 'chamcong-cc-pwa-v138';
 const STATIC_ASSETS = [
   './',
   './index.html',
+  './js/mod_thietbi.js?v=97.2',
+  './js/mod_hopkhoa.js?v=97.2',
+  './js/mod_dashboard.js?v=97.2',
+  './js/mod_vanban.js?v=97.2',
   './baocaobenh.html',
   './thuchi.html',
   './manifest.json',
@@ -30,12 +34,17 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event && event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Chỉ xử lý tài nguyên cùng nguồn gốc; bỏ qua hoàn toàn các yêu cầu API & domain bên ngoài
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes('/api') || url.searchParams.has('action')) return;
 
@@ -56,8 +65,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Biểu tượng & manifest: dùng bản đệm trước, đồng thời cập nhật nền
-  if (url.pathname.includes('/icons/') || url.pathname.endsWith('/manifest.json')) {
+  // Module JS rời (đã có ?v=97.2), biểu tượng & manifest: dùng bản đệm tức thì + cập nhật nền
+  if (url.pathname.includes('/js/') || url.pathname.includes('/icons/') || url.pathname.endsWith('/manifest.json')) {
     event.respondWith(
       caches.match(req).then((cached) => {
         const net = fetch(req).then((res) => {

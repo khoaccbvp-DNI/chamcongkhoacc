@@ -1,0 +1,1807 @@
+// ================= MODULE BIÊN BẢN HỌP KHOA HÀNG THÁNG (TỪNG BƯỚC · CHUẨN NĐ 30/2020/NĐ-CP · D1) =================
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const dmy = (s) => (s && s.length === 10 ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : (s || ''));
+
+  const STEP_NAMES = [
+    '',
+    'Thông tin & Quân số',
+    'Đánh giá kết quả tháng',
+    'Phương hướng tháng tới',
+    'Ý kiến phát biểu',
+    'Bình xét điểm thi đua',
+    'Kết luận & Hoàn tất',
+  ];
+
+  const st = {
+    step: 1,
+    maxVisited: 1,
+    list: [],
+    canEdit: false,
+    isAdmin: false,
+    auto: null,
+    opinions: [],
+    thiDua: [],
+    autoSeq: 0,
+  };
+
+  function say(text, isErr) {
+    const el = $('bbhMsg'); if (!el) return;
+    el.style.color = isErr ? '#dc2626' : '#15803d';
+    el.textContent = text || '';
+  }
+
+  function syncSoBbToggleUi() {
+    const on = !!$('bbhShowSoBb')?.checked;
+    if ($('bbhSoBb')) $('bbhSoBb').disabled = !on;
+    if ($('bbhShowSoBbTxt')) $('bbhShowSoBbTxt').textContent = on ? 'Đang bật' : 'Đang tắt';
+    if ($('bbhShowSoBbLbl')) $('bbhShowSoBbLbl').classList.toggle('off', !on);
+  }
+
+  function syncNoiNhanToggleUi() {
+    const on = !!$('bbhShowNoiNhan')?.checked;
+    if ($('bbhNoiNhan')) $('bbhNoiNhan').disabled = !on;
+    if ($('bbhShowNoiNhanTxt')) $('bbhShowNoiNhanTxt').textContent = on ? 'Đang bật' : 'Đang tắt';
+    if ($('bbhShowNoiNhanLbl')) $('bbhShowNoiNhanLbl').classList.toggle('off', !on);
+  }
+
+  function syncThiDuaVisibilityUi() {
+    const on = !!$('bbhIncThiDua')?.checked;
+    if ($('bbhThiDuaBox')) $('bbhThiDuaBox').style.display = on ? 'flex' : 'none';
+    if ($('bbhThiDuaOffMsg')) $('bbhThiDuaOffMsg').style.display = on ? 'none' : '';
+    if ($('bbhStepTab5')) $('bbhStepTab5').classList.toggle('skipped', !on);
+  }
+
+  function updateFinalSummary() {
+    const el = $('bbhFinalSummary'); if (!el) return;
+    const d = collectFormPayload();
+    const soTxt = d.showSoBb ? `Số: ${d.soBb || '……/BB-KCC'}` : 'Không hiện số biên bản';
+    el.textContent = `${soTxt} · Ngày họp ${dmy(d.ngayHop)} · Có mặt ${d.coMat}/${d.tong} (Vắng ${d.vang}) · Chủ trì: ${d.chuTri || '—'} · Thư ký: ${d.thuKy || '—'}.`;
+  }
+
+  function goStep(n) {
+    const target = Math.max(1, Math.min(6, Number(n) || 1));
+    if (st.step === 4) syncOpinionsFromDom();
+    if (st.step === 5) syncThiDuaFromDom();
+    st.step = target;
+    if (target > st.maxVisited) st.maxVisited = target;
+
+    document.querySelectorAll('#bbHopModal .bbh-step-pane').forEach((p) => {
+      p.classList.toggle('on', +p.dataset.bbhPane === target);
+    });
+    document.querySelectorAll('#bbhStepper .bbh-step-tab').forEach((b) => {
+      const k = +b.dataset.bbhStep;
+      b.classList.toggle('on', k === target);
+      b.classList.toggle('done', k < target);
+    });
+    const activeTab = document.querySelector(`#bbhStepper .bbh-step-tab[data-bbh-step="${target}"]`);
+    if (activeTab && typeof activeTab.scrollIntoView === 'function') {
+      try { activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
+    }
+
+    if ($('bbhStepProg')) $('bbhStepProg').textContent = `Bước ${target} / 6 · ${STEP_NAMES[target]}`;
+    if ($('bbhStepPrev')) $('bbhStepPrev').disabled = target <= 1;
+    const nxt = $('bbhStepNext');
+    if (nxt) {
+      if (target < 6) {
+        nxt.textContent = `Tiếp theo: ${STEP_NAMES[target + 1]} ➡️`;
+        nxt.className = 'bbh-nav-btn next';
+      } else if (st.canEdit) {
+        nxt.textContent = '💾 Hoàn tất & Lưu D1';
+        nxt.className = 'bbh-nav-btn done';
+      } else {
+        nxt.textContent = '🖨️ In A4 (NĐ 30)';
+        nxt.className = 'bbh-nav-btn next';
+      }
+    }
+    if (target === 6) updateFinalSummary();
+    if ($('bbhBodyScroll')) $('bbhBodyScroll').scrollTop = 0;
+  }
+
+  function nextMonthOf(ym) {
+    const p = String(ym || '').split('-').map(Number);
+    if (p.length !== 2 || !p[0] || !p[1]) return { m: 1, y: new Date().getFullYear() };
+    return p[1] === 12 ? { m: 1, y: p[0] + 1 } : { m: p[1] + 1, y: p[0] };
+  }
+
+  function getOrgCfg() {
+    let orgParent = 'BỆNH VIỆN PHỔI ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ';
+    try {
+      const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
+      if (c.orgParent) orgParent = c.orgParent;
+      if (c.orgUnit) orgUnit = c.orgUnit;
+    } catch (e) {}
+    return { orgParent, orgUnit };
+  }
+
+  function updateSectionLabels() {
+    const ym = $('bbhThang')?.value || todayStr().slice(0, 7);
+    const y = +ym.slice(0, 4) || new Date().getFullYear();
+    const m = +ym.slice(5, 7) || (new Date().getMonth() + 1);
+    const nm = nextMonthOf(ym);
+    if ($('bbhSec1Hdr')) $('bbhSec1Hdr').textContent = `Bước 2/6 · 1. Đánh giá kết quả hoạt động tháng ${m} năm ${y}`;
+    if ($('bbhBtnPullGbMonth')) $('bbhBtnPullGbMonth').textContent = `📊 Lấy số liệu tháng ${String(m).padStart(2, '0')}/${y}`;
+    if ($('bbhSec2Hdr')) $('bbhSec2Hdr').textContent = `Bước 3/6 · 2. Triển khai văn bản và phương hướng nhiệm vụ tháng ${nm.m} năm ${nm.y}`;
+    if ($('bbhSec4Hdr')) $('bbhSec4Hdr').textContent = `Bước 5/6 · 4. Bình xét thi đua, đánh giá xếp loại tháng ${m} năm ${y}`;
+  }
+
+  function defaultConclusion(ym) {
+    const y = +ym.slice(0, 4) || new Date().getFullYear();
+    const m = +ym.slice(5, 7) || (new Date().getMonth() + 1);
+    const nm = nextMonthOf(ym);
+    return `Thống nhất đánh giá kết quả hoạt động tháng ${m}/${y} và phương hướng, nhiệm vụ tháng ${nm.m}/${nm.y}.\nYêu cầu toàn thể viên chức, người lao động trong khoa nghiêm túc thực hiện các nội dung đã kết luận và khắc phục kịp thời những tồn tại đã nêu.`;
+  }
+
+  function populateRoleSelects(staffList) {
+    const list = Array.isArray(staffList) ? staffList : [];
+    const buildOpts = (curVal) => {
+      const hasCur = curVal && list.some((s) => norm(s.ten) === norm(curVal));
+      return '<option value="">— Chọn nhân sự trong khoa —</option>'
+        + (!hasCur && curVal ? `<option value="${escAttr(curVal)}" selected>${esc(curVal)}</option>` : '')
+        + list.map((s) => `<option value="${escAttr(s.ten)}" data-cd="${escAttr(s.chucdanh || '')}">${esc(s.ten)}${s.chucdanh ? ' (' + esc(s.chucdanh) + ')' : ''}</option>`).join('');
+    };
+    const cSel = $('bbhChuTriSel'), sSel = $('bbhThuKySel');
+    if (cSel) {
+      const v = $('bbhChuTri')?.value || '';
+      cSel.innerHTML = buildOpts(v);
+      const match = list.find((s) => norm(s.ten) === norm(v));
+      if (match) cSel.value = match.ten;
+    }
+    if (sSel) {
+      const v = $('bbhThuKy')?.value || '';
+      sSel.innerHTML = buildOpts(v);
+      const match = list.find((s) => norm(s.ten) === norm(v));
+      if (match) sSel.value = match.ten;
+    }
+  }
+
+  function prettyTitleFromCd(cd, fallback) {
+    const n = norm(cd || '');
+    if (n.includes('truongkhoa')) return 'Trưởng khoa';
+    if (n.includes('bstk') || n.includes('phutrachkhoa')) return 'Bác sĩ Phụ trách khoa';
+    if (n.includes('ddtk') || n.includes('dieuduongtruong')) return 'Điều dưỡng trưởng khoa';
+    if (n.includes('ptdd') || n.includes('phutrachdieuduong')) return 'Phụ trách điều dưỡng';
+    if (n.includes('ddhc')) return 'Điều dưỡng hành chính';
+    return cd || fallback || '';
+  }
+
+  function renderOpinions() {
+    const wrap = $('bbhOpinionsWrap'); if (!wrap) return;
+    const staff = (st.auto && st.auto.staff) || [];
+    if (!st.opinions.length) {
+      st.opinions = [{ nguoi: '', noiDung: '' }, { nguoi: '', noiDung: '' }];
+    }
+    const staffOpts = (cur) => {
+      const hasCur = cur && staff.some((s) => norm(s.ten) === norm(cur));
+      return '<option value="">— Chọn người phát biểu —</option>'
+        + (!hasCur && cur ? `<option value="${escAttr(cur)}" selected>${esc(cur)}</option>` : '')
+        + staff.map((s) => `<option value="${escAttr(s.ten)}"${norm(s.ten) === norm(cur) ? ' selected' : ''}>${esc(s.ten)}${s.chucdanh ? ' (' + esc(s.chucdanh) + ')' : ''}</option>`).join('');
+    };
+    wrap.innerHTML = st.opinions.map((op, idx) => `
+      <div class="bbh-op-row" data-op-idx="${idx}">
+        <select class="bbh-op-person">${staffOpts(op.nguoi || '')}</select>
+        <textarea class="bbh-op-text" placeholder="Nội dung ý kiến phát biểu, đề xuất...">${esc(op.noiDung || '')}</textarea>
+        <button type="button" class="bbh-op-del" data-op-del="${idx}" title="Xóa ý kiến">✕</button>
+      </div>`).join('');
+  }
+
+  function syncOpinionsFromDom() {
+    const rows = [...document.querySelectorAll('#bbhOpinionsWrap .bbh-op-row')];
+    if (!rows.length) return;
+    st.opinions = rows.map((r) => ({
+      nguoi: (r.querySelector('.bbh-op-person')?.value || '').trim(),
+      noiDung: (r.querySelector('.bbh-op-text')?.value || '').trim(),
+    }));
+  }
+
+  function updateThiDuaSummary() {
+    let a = 0, b = 0, c = 0, dCnt = 0, khac = 0;
+    (st.thiDua || []).forEach((r) => {
+      const xl = String(r.xepLoai || '').trim().toUpperCase();
+      if (xl === 'A') a++;
+      else if (xl === 'B') b++;
+      else if (xl === 'C') c++;
+      else if (xl === 'D') dCnt++;
+      else if (xl) khac++;
+    });
+    const txt = `Tổng hợp kết quả: ${a} loại A; ${b} loại B; ${c} loại C; ${dCnt} loại D` + (khac ? `; ${khac} không xét` : '') + ` (Tổng: ${(st.thiDua || []).length} thành viên).`;
+    if ($('bbhTdSumText')) $('bbhTdSumText').textContent = txt;
+  }
+
+  function renderThiDuaTable() {
+    const tbody = $('bbhThiDuaBody'); if (!tbody) return;
+    if (!st.thiDua.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:14px; color:#64748b;">Chưa có danh sách nhân sự tháng này.</td></tr>';
+      updateThiDuaSummary();
+      return;
+    }
+    const xls = ['A', 'B', 'C', 'D', 'Không xét', 'Xin HĐ xét', ''];
+    tbody.innerHTML = st.thiDua.map((r, idx) => `
+      <tr data-td-idx="${idx}">
+        <td style="text-align:center; font-weight:700; color:#475569;">${idx + 1}</td>
+        <td><b>${esc(r.ten)}</b></td>
+        <td style="text-align:center; font-size:.73rem; color:#475569;">${esc(r.chucdanh || '')}</td>
+        <td>
+          <select class="bbh-td-xl">
+            ${xls.map((v) => `<option value="${escAttr(v)}"${(r.xepLoai || '') === v ? ' selected' : ''}>${v ? (['A', 'B', 'C', 'D'].includes(v) ? 'Loại ' + v : v) : '— Chưa xếp —'}</option>`).join('')}
+          </select>
+        </td>
+        <td><input type="text" class="bbh-td-diem" value="${escAttr(r.diem || '')}" placeholder="Điểm"></td>
+        <td><input type="text" class="bbh-td-note" value="${escAttr(r.ghiChu || '')}" placeholder="Nghỉ phép, nghỉ bệnh, đi học..."></td>
+      </tr>`).join('');
+    updateThiDuaSummary();
+  }
+
+  function syncThiDuaFromDom() {
+    document.querySelectorAll('#bbhThiDuaBody tr[data-td-idx]').forEach((tr) => {
+      const i = +tr.dataset.tdIdx;
+      if (!st.thiDua[i]) return;
+      st.thiDua[i].xepLoai = tr.querySelector('.bbh-td-xl')?.value || '';
+      st.thiDua[i].diem = (tr.querySelector('.bbh-td-diem')?.value || '').trim();
+      st.thiDua[i].ghiChu = (tr.querySelector('.bbh-td-note')?.value || '').trim();
+    });
+  }
+
+  function renderAttendanceBanner(att) {
+    const box = $('bbhAttBanner'); if (!box || !att) return;
+    const dTxt = dmy(att.ngay);
+    if (!att.hasData) {
+      box.className = 'bbh-att-banner warn';
+      box.innerHTML = `<span>⚠️ Ngày họp <b>${esc(dTxt)}</b> hiện <b>chưa có dữ liệu chấm công</b> (tổng danh sách khoa: <b>${att.tong}</b> người). Bạn có thể chọn ngày đã chấm công hoặc nhập tay số có mặt/vắng.</span>`;
+      return;
+    }
+    const vDet = (att.vangList || []).map((x) => `${esc(x.ten)} (${esc(x.ma)}: ${esc(x.lyDo)})`).join(', ');
+    box.className = 'bbh-att-banner';
+    box.innerHTML = `<span>✅ Tự động lấy theo chấm công ngày <b>${esc(dTxt)}</b>: Có mặt <b>${att.coMat}/${att.tong}</b> · Vắng <b>${att.vang}</b> (có lý do: ${att.vangCoLyDo}, không lý do: ${att.vangKhongLyDo})${att.chuaCham ? ` · Chưa chấm: ${att.chuaCham}` : ''}.${vDet ? `<br><span style="font-size:.72rem; color:#334155;">📋 Danh sách vắng: ${vDet}</span>` : ''}</span>`;
+  }
+
+  async function fetchAutoSnapshot(opts) {
+    const o = opts || {};
+    const seq = ++st.autoSeq;
+    const thang = $('bbhThang')?.value || todayStr().slice(0, 7);
+    const ngayHop = $('bbhNgayHop')?.value || todayStr();
+    updateSectionLabels();
+    if ($('bbhAttBanner')) {
+      $('bbhAttBanner').className = 'bbh-att-banner';
+      $('bbhAttBanner').textContent = `⏳ Đang lấy quân số ngày ${dmy(ngayHop)} & phép/bệnh tháng ${thang.slice(5)}/${thang.slice(0, 4)}...`;
+    }
+    const r = await apiFetch('POST', 'bb_hop_auto', { thang, ngay_hop: ngayHop, user: loggedUser || '', token: loggedToken || '' });
+    if (seq !== st.autoSeq) return null;
+    if (!r || !r.success) {
+      if ($('bbhAttBanner')) {
+        $('bbhAttBanner').className = 'bbh-att-banner warn';
+        $('bbhAttBanner').textContent = '⚠️ Không tải được số liệu chấm công tự động.';
+      }
+      return null;
+    }
+    st.auto = r;
+    const att = r.attendanceSummary || {};
+    renderAttendanceBanner(att);
+
+    if (o.applyAttendance) {
+      $('bbhTong').value = String(att.tong || 0);
+      $('bbhCoMat').value = String(att.hasData ? (att.coMat || 0) : (att.tong || 0));
+      $('bbhVang').value = String(att.hasData ? (att.vang || 0) : 0);
+      $('bbhVangLd').value = String(att.hasData ? (att.vangCoLyDo || 0) : 0);
+      $('bbhVangKld').value = String(att.hasData ? (att.vangKhongLyDo || 0) : 0);
+      const vTxt = (att.vangList || []).map((x) => `${x.ten} (${x.lyDo})`).join(', ');
+      $('bbhVangChiTiet').value = vTxt;
+    }
+
+    if (o.applyRoles) {
+      if (r.chairDefault && r.chairDefault.ten && (o.forceRoles || !$('bbhChuTri').value.trim())) {
+        $('bbhChuTri').value = r.chairDefault.ten;
+        $('bbhChuTriCv').value = r.chairDefault.chucvu || 'Trưởng khoa';
+      }
+      if (r.secDefault && r.secDefault.ten && (o.forceRoles || !$('bbhThuKy').value.trim())) {
+        $('bbhThuKy').value = r.secDefault.ten;
+        $('bbhThuKyCv').value = r.secDefault.chucvu || 'Phụ trách điều dưỡng';
+      }
+    }
+    populateRoleSelects(r.staff || []);
+
+    if (o.applyThiDua) {
+      const prevByNk = {};
+      (st.thiDua || []).forEach((x) => { prevByNk[norm(x.ten)] = x; });
+      st.thiDua = (r.staff || []).map((s) => {
+        const old = prevByNk[norm(s.ten)];
+        return {
+          ten: s.ten,
+          chucdanh: s.chucdanh || '',
+          xepLoai: (old && !o.resetGrades) ? (old.xepLoai || 'A') : 'A',
+          diem: (old && !o.resetGrades) ? (old.diem || '') : '',
+          ghiChu: s.autoNote || '',
+        };
+      });
+      renderThiDuaTable();
+    }
+    renderOpinions();
+    if (st.step === 6) updateFinalSummary();
+    return r;
+  }
+
+  function findLatestSavedMinute(excludeId) {
+    const pool = (st.list || []).filter((x) => x && x.id && x.id !== excludeId);
+    if (!pool.length) return null;
+    return pool.find((x) => x.loai === 'thuong_ky') || pool[0];
+  }
+
+  function applyLatestContentIntoForm(latestItem, targetThang) {
+    if (!latestItem) return false;
+    const d = latestItem.data || {};
+    if (typeof d.showSoBb === 'boolean') {
+      $('bbhShowSoBb').checked = d.showSoBb;
+      syncSoBbToggleUi();
+    }
+    if (d.gioBd) $('bbhGioBd').value = d.gioBd;
+    if (d.gioKt) $('bbhGioKt').value = d.gioKt;
+    if (d.diaDiem) $('bbhDiaDiem').value = d.diaDiem;
+    if (latestItem.chu_tri || d.chuTri) {
+      $('bbhChuTri').value = latestItem.chu_tri || d.chuTri || '';
+      $('bbhChuTriCv').value = d.chuTriCv || '';
+    }
+    if (latestItem.thu_ky || d.thuKy) {
+      $('bbhThuKy').value = latestItem.thu_ky || d.thuKy || '';
+      $('bbhThuKyCv').value = d.thuKyCv || '';
+    }
+    $('bbhS1ChuyenMon').value = d.s1ChuyenMon || '';
+    $('bbhS1HoSo').value = d.s1HoSo || '';
+    $('bbhS1DieuDuong').value = d.s1DieuDuong || '';
+    $('bbhS1KyLuat').value = d.s1KyLuat || '';
+    $('bbhS1TonTai').value = d.s1TonTai || '';
+    $('bbhS2VanBan').value = d.s2VanBan || '';
+    $('bbhS2TrongTam').value = d.s2TrongTam || '';
+    $('bbhS2PhanCong').value = d.s2PhanCong || '';
+    if (Array.isArray(d.opinions) && d.opinions.length) {
+      st.opinions = d.opinions.map((x) => ({ nguoi: x.nguoi || '', noiDung: x.noiDung || '' }));
+    }
+    if (d.ketLuan) {
+      const ym = targetThang || $('bbhThang').value || todayStr().slice(0, 7);
+      const y = +ym.slice(0, 4), m = +ym.slice(5, 7), nm = nextMonthOf(ym);
+      $('bbhKetLuan').value = String(d.ketLuan).replace(
+        /Thống nhất đánh giá kết quả hoạt động tháng\s+\d{1,2}\/\d{4}\s+và phương hướng,\s*nhiệm vụ tháng\s+\d{1,2}\/\d{4}\.?/i,
+        `Thống nhất đánh giá kết quả hoạt động tháng ${m}/${y} và phương hướng, nhiệm vụ tháng ${nm.m}/${nm.y}.`
+      );
+    }
+    if (typeof d.showNoiNhan === 'boolean') {
+      $('bbhShowNoiNhan').checked = d.showNoiNhan;
+      syncNoiNhanToggleUi();
+    }
+    if (d.noiNhan !== undefined) $('bbhNoiNhan').value = d.noiNhan;
+    if (Array.isArray(d.thiDua) && d.thiDua.length) {
+      st.thiDua = d.thiDua.map((x) => ({
+        ten: x.ten || '',
+        chucdanh: x.chucdanh || '',
+        xepLoai: x.xepLoai || 'A',
+        diem: x.diem || '',
+        ghiChu: '',
+      }));
+    }
+    return true;
+  }
+
+  async function resetNewMinute(prefThang, prefNgay, blankMode) {
+    const ngay = prefNgay || (ngayInput && ngayInput.value) || todayStr();
+    const thang = prefThang || ngay.slice(0, 7);
+    const y = +thang.slice(0, 4), m = +thang.slice(5, 7);
+    $('bbhId').value = '';
+    $('bbhLoai').value = 'thuong_ky';
+    $('bbhThang').value = thang;
+    $('bbhNgayHop').value = ngay;
+    $('bbhShowSoBb').checked = true;
+    syncSoBbToggleUi();
+    $('bbhSoBb').value = `${String(m).padStart(2, '0')}/BB-KCC`;
+    $('bbhGioBd').value = '14:00';
+    $('bbhGioKt').value = '15:30';
+    $('bbhTieuDe').value = `Họp khoa thường kỳ tháng ${m} năm ${y}`;
+    $('bbhDiaDiem').value = 'Phòng giao ban Khoa Cấp cứu - Hồi sức tích cực - Chống độc, Bệnh viện Phổi Đồng Nai.';
+    $('bbhChuTri').value = ''; $('bbhChuTriCv').value = '';
+    $('bbhThuKy').value = ''; $('bbhThuKyCv').value = '';
+    ['bbhS1ChuyenMon', 'bbhS1HoSo', 'bbhS1DieuDuong', 'bbhS1KyLuat', 'bbhS1TonTai', 'bbhS2VanBan', 'bbhS2TrongTam', 'bbhS2PhanCong'].forEach((id) => { if ($(id)) $(id).value = ''; });
+    $('bbhIncThiDua').checked = true;
+    syncThiDuaVisibilityUi();
+    $('bbhKetLuan').value = defaultConclusion(thang);
+    $('bbhShowNoiNhan').checked = true;
+    syncNoiNhanToggleUi();
+    $('bbhNoiNhan').value = 'Ban Giám đốc (để báo cáo);\nPhòng Kế hoạch tổng hợp (nếu có);\nLưu: Khoa CC-HSTC-CĐ.';
+    st.opinions = [{ nguoi: '', noiDung: '' }, { nguoi: '', noiDung: '' }];
+    st.thiDua = [];
+    if ($('bbhTdLyDo')) $('bbhTdLyDo').value = '';
+    if ($('bbhHistSelect')) $('bbhHistSelect').value = '';
+    if ($('bbhBtnDel')) $('bbhBtnDel').style.display = 'none';
+    updateSectionLabels();
+    goStep(1);
+
+    let copiedFrom = null;
+    if (!blankMode) {
+      const latestMeta = findLatestSavedMinute('');
+      if (latestMeta) {
+        try {
+          const g = await apiFetch('POST', 'bb_hop_get', { id: latestMeta.id, user: loggedUser || '', token: loggedToken || '' });
+          if (g && g.success && g.found && g.item) {
+            applyLatestContentIntoForm(g.item, thang);
+            copiedFrom = g.item;
+          }
+        } catch (e) {}
+      }
+    }
+
+    if ($('bbhMetaTag')) {
+      $('bbhMetaTag').textContent = copiedFrom
+        ? `Biên bản mới · Kế thừa từ BB tháng ${copiedFrom.thang ? (copiedFrom.thang.slice(5) + '/' + copiedFrom.thang.slice(0, 4)) : dmy(copiedFrom.ngay_hop)} (chưa lưu)`
+        : 'Biên bản mới (chưa lưu)';
+    }
+
+    await fetchAutoSnapshot({
+      applyAttendance: true,
+      applyRoles: true,
+      forceRoles: !copiedFrom,
+      applyThiDua: true,
+      resetGrades: !copiedFrom,
+    });
+    if (copiedFrom) {
+      const srcLabel = copiedFrom.thang ? `Tháng ${copiedFrom.thang.slice(5)}/${copiedFrom.thang.slice(0, 4)}` : dmy(copiedFrom.ngay_hop);
+      say(`📋 Đã lấy sẵn dữ liệu từ biên bản gần nhất (${srcLabel}) & cập nhật quân số/phép bệnh tháng mới.`, false);
+    }
+  }
+
+  function fillMinuteFromItem(item) {
+    if (!item) return;
+    const d = item.data || {};
+    $('bbhId').value = item.id || '';
+    $('bbhLoai').value = item.loai || d.loai || 'thuong_ky';
+    $('bbhThang').value = item.thang || d.thang || todayStr().slice(0, 7);
+    $('bbhNgayHop').value = item.ngay_hop || d.ngayHop || todayStr();
+    $('bbhShowSoBb').checked = d.showSoBb !== false;
+    syncSoBbToggleUi();
+    $('bbhSoBb').value = item.so_bb || d.soBb || '';
+    $('bbhGioBd').value = d.gioBd || '14:00';
+    $('bbhGioKt').value = d.gioKt || '15:30';
+    $('bbhTieuDe').value = item.tieu_de || d.tieuDe || '';
+    $('bbhDiaDiem').value = d.diaDiem || 'Phòng giao ban Khoa Cấp cứu - Hồi sức tích cực - Chống độc, Bệnh viện Phổi Đồng Nai.';
+    $('bbhTong').value = String(d.tong ?? 0);
+    $('bbhCoMat').value = String(d.coMat ?? 0);
+    $('bbhVang').value = String(d.vang ?? 0);
+    $('bbhVangLd').value = String(d.vangLd ?? 0);
+    $('bbhVangKld').value = String(d.vangKld ?? 0);
+    $('bbhVangChiTiet').value = d.vangChiTiet || '';
+    $('bbhChuTri').value = item.chu_tri || d.chuTri || '';
+    $('bbhChuTriCv').value = d.chuTriCv || '';
+    $('bbhThuKy').value = item.thu_ky || d.thuKy || '';
+    $('bbhThuKyCv').value = d.thuKyCv || '';
+    $('bbhS1ChuyenMon').value = d.s1ChuyenMon || '';
+    $('bbhS1HoSo').value = d.s1HoSo || '';
+    $('bbhS1DieuDuong').value = d.s1DieuDuong || '';
+    $('bbhS1KyLuat').value = d.s1KyLuat || '';
+    $('bbhS1TonTai').value = d.s1TonTai || '';
+    $('bbhS2VanBan').value = d.s2VanBan || '';
+    $('bbhS2TrongTam').value = d.s2TrongTam || '';
+    $('bbhS2PhanCong').value = d.s2PhanCong || '';
+    $('bbhIncThiDua').checked = d.incThiDua !== false;
+    syncThiDuaVisibilityUi();
+    $('bbhKetLuan').value = d.ketLuan || defaultConclusion($('bbhThang').value);
+    $('bbhShowNoiNhan').checked = d.showNoiNhan !== false;
+    syncNoiNhanToggleUi();
+    $('bbhNoiNhan').value = d.noiNhan || 'Ban Giám đốc (để báo cáo);\nPhòng Kế hoạch tổng hợp (nếu có);\nLưu: Khoa CC-HSTC-CĐ.';
+    st.opinions = Array.isArray(d.opinions) && d.opinions.length ? d.opinions.map((x) => ({ nguoi: x.nguoi || '', noiDung: x.noiDung || '' })) : [{ nguoi: '', noiDung: '' }];
+    st.thiDua = Array.isArray(d.thiDua) ? d.thiDua.map((x) => ({ ten: x.ten || '', chucdanh: x.chucdanh || '', xepLoai: x.xepLoai || '', diem: x.diem || '', ghiChu: x.ghiChu || '' })) : [];
+    if ($('bbhTdLyDo')) $('bbhTdLyDo').value = d.tdLyDo || '';
+    renderOpinions();
+    renderThiDuaTable();
+    updateSectionLabels();
+    if ($('bbhMetaTag')) $('bbhMetaTag').textContent = `Cập nhật: ${item.cap_nhat || '—'}${item.boi ? ' · ' + item.boi : ''}`;
+    if ($('bbhBtnDel')) $('bbhBtnDel').style.display = st.canEdit ? '' : 'none';
+    goStep(1);
+    fetchAutoSnapshot({ applyAttendance: false, applyRoles: false, applyThiDua: false });
+  }
+
+  function collectFormPayload() {
+    syncOpinionsFromDom();
+    syncThiDuaFromDom();
+    const showSoBb = !!$('bbhShowSoBb')?.checked;
+    return {
+      thang: $('bbhThang').value || todayStr().slice(0, 7),
+      loai: $('bbhLoai').value || 'thuong_ky',
+      showSoBb,
+      soBb: showSoBb ? $('bbhSoBb').value.trim() : '',
+      ngayHop: $('bbhNgayHop').value || todayStr(),
+      gioBd: $('bbhGioBd').value || '',
+      gioKt: $('bbhGioKt').value || '',
+      tieuDe: $('bbhTieuDe').value.trim(),
+      diaDiem: $('bbhDiaDiem').value.trim(),
+      tong: parseInt($('bbhTong').value, 10) || 0,
+      coMat: parseInt($('bbhCoMat').value, 10) || 0,
+      vang: parseInt($('bbhVang').value, 10) || 0,
+      vangLd: parseInt($('bbhVangLd').value, 10) || 0,
+      vangKld: parseInt($('bbhVangKld').value, 10) || 0,
+      vangChiTiet: $('bbhVangChiTiet').value.trim(),
+      chuTri: $('bbhChuTri').value.trim(),
+      chuTriCv: $('bbhChuTriCv').value.trim(),
+      thuKy: $('bbhThuKy').value.trim(),
+      thuKyCv: $('bbhThuKyCv').value.trim(),
+      s1ChuyenMon: $('bbhS1ChuyenMon').value.trim(),
+      s1HoSo: $('bbhS1HoSo').value.trim(),
+      s1DieuDuong: $('bbhS1DieuDuong').value.trim(),
+      s1KyLuat: $('bbhS1KyLuat').value.trim(),
+      s1TonTai: $('bbhS1TonTai').value.trim(),
+      s2VanBan: $('bbhS2VanBan').value.trim(),
+      s2TrongTam: $('bbhS2TrongTam').value.trim(),
+      s2PhanCong: $('bbhS2PhanCong').value.trim(),
+      opinions: st.opinions.filter((x) => x.nguoi || x.noiDung),
+      incThiDua: $('bbhIncThiDua').checked,
+      thiDua: st.thiDua.slice(),
+      tdLyDo: ($('bbhTdLyDo')?.value || '').trim(),
+      ketLuan: $('bbhKetLuan').value.trim(),
+      showNoiNhan: !!$('bbhShowNoiNhan')?.checked,
+      noiNhan: $('bbhNoiNhan').value.trim(),
+    };
+  }
+
+  function buildNd30DocumentHtml(d, forWord) {
+    const { orgParent, orgUnit } = getOrgCfg();
+    const ym = d.thang || todayStr().slice(0, 7);
+    const y = +ym.slice(0, 4) || new Date().getFullYear();
+    const m = +ym.slice(5, 7) || (new Date().getMonth() + 1);
+    const nm = nextMonthOf(ym);
+    const pNgay = String(d.ngayHop || todayStr()).split('-');
+    const ngDay = pNgay[2] || '…', ngMon = pNgay[1] || '…', ngYear = pNgay[0] || String(y);
+    const [hBd, mBd] = String(d.gioBd || '14:00').split(':');
+    const [hKt, mKt] = String(d.gioKt || '15:30').split(':');
+    const fmtMulti = (txt, placeholder) => {
+      const s = String(txt || '').trim();
+      if (!s) return esc(placeholder || '……………………………………………………………………………………………');
+      return esc(s).replace(/\n/g, '<br>');
+    };
+    const ops = (d.opinions || []).filter((x) => x.nguoi || x.noiDung);
+    const opsHtml = ops.length
+      ? ops.map((x) => `<p class="body-p">- Ý kiến của Ông/Bà <b>${esc(x.nguoi || '………………………')}</b>: ${fmtMulti(x.noiDung, '……………………………………………')}</p>`).join('')
+      : `<p class="body-p">- Ý kiến của Ông/Bà ……………………………: …………………………………………………………………</p>
+         <p class="body-p">- Ý kiến của Ông/Bà ……………………………: …………………………………………………………………</p>`;
+
+    let sec4Html = '';
+    if (d.incThiDua) {
+      let cA = 0, cB = 0, cC = 0, cD = 0, cK = 0;
+      const tdRows = (d.thiDua || []).map((r, i) => {
+        const xl = String(r.xepLoai || '').trim().toUpperCase();
+        if (xl === 'A') cA++; else if (xl === 'B') cB++; else if (xl === 'C') cC++; else if (xl === 'D') cD++; else if (xl) cK++;
+        const xlScore = [r.xepLoai ? (['A', 'B', 'C', 'D'].includes(r.xepLoai) ? 'Loại ' + r.xepLoai : r.xepLoai) : '', r.diem ? (r.diem + ' đ') : ''].filter(Boolean).join(' / ');
+        return `<tr>
+          <td class="c">${i + 1}</td>
+          <td>${esc(r.ten)}</td>
+          <td class="c">${esc(r.chucdanh || '')}</td>
+          <td class="c"><b>${esc(xlScore)}</b></td>
+          <td>${esc(r.ghiChu || '')}</td>
+        </tr>`;
+      }).join('');
+      const lyDoLines = String(d.tdLyDo || '').split('\n').map((s) => s.trim()).filter(Boolean);
+      let lyDoHtml = '';
+      if (lyDoLines.length === 1) {
+        lyDoHtml = `<p class="body-p">- Lý do xếp loại B, C, D: ${esc(lyDoLines[0].replace(/^[-+•]\s*/, ''))}</p>`;
+      } else if (lyDoLines.length > 1) {
+        lyDoHtml = `<p class="body-p">- Lý do xếp loại B, C, D:</p>`
+          + lyDoLines.map((l) => `<p class="body-p">+ ${esc(l.replace(/^[-+•]\s*/, ''))}</p>`).join('');
+      }
+      sec4Html = `
+        <p class="sec-h">4. Bình xét thi đua, đánh giá xếp loại tháng ${m} năm ${y}</p>
+        <table class="td-tbl">
+          <thead>
+            <tr>
+              <th style="width:7%;">STT</th>
+              <th style="width:28%;">Họ và tên</th>
+              <th style="width:14%;">Chức danh</th>
+              <th style="width:18%;">Xếp loại / Điểm</th>
+              <th style="width:33%;">Ghi chú<br><span style="font-weight:normal; font-style:italic;">(nghỉ phép, nghỉ bệnh, đi học…)</span></th>
+            </tr>
+          </thead>
+          <tbody>${tdRows || '<tr><td class="c">1</td><td></td><td></td><td></td><td></td></tr>'}</tbody>
+        </table>
+        <p class="body-p">- Tổng hợp kết quả: <b>${cA}</b> loại A; <b>${cB}</b> loại B; <b>${cC}</b> loại C; <b>${cD}</b> loại D${cK ? `; <b>${cK}</b> không xét` : ''}.</p>
+        ${lyDoHtml}`;
+    }
+
+    const sec5Num = d.incThiDua ? '5' : '4';
+    const klLines = String(d.ketLuan || '').split('\n').map((s) => s.trim()).filter(Boolean);
+    const klHtml = (klLines.length ? klLines : [
+      `Thống nhất đánh giá kết quả hoạt động tháng ${m}/${y} và phương hướng, nhiệm vụ tháng ${nm.m}/${nm.y}.`,
+      'Yêu cầu toàn thể viên chức, người lao động trong khoa nghiêm túc thực hiện các nội dung đã kết luận và khắc phục kịp thời những tồn tại đã nêu.',
+    ]).map((l) => `<p class="body-p">- ${esc(l.replace(/^[-•]\s*/, ''))}</p>`).join('');
+
+    const nnLines = String(d.noiNhan || '').split('\n').map((s) => s.trim()).filter(Boolean);
+    const nnHtml = nnLines.map((l) => `<div>- ${esc(l.replace(/^[-•]\s*/, ''))}</div>`).join('');
+    const soLineHtml = d.showSoBb !== false ? `<div class="so-bb">Số: ${esc(d.soBb || '……/BB-KCC')}</div>` : '';
+
+    const wordHead = forWord
+      ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">`
+      : `<html lang="vi">`;
+
+    return `<!DOCTYPE html>${wordHead}<head><meta charset="UTF-8"><title>Biên bản họp khoa tháng ${m}/${y}</title>
+    <style>
+      @page WordSection1 { size: 210mm 297mm; margin: 20mm 15mm 20mm 30mm; mso-header-margin: 10mm; mso-footer-margin: 10mm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
+      @page { size: A4 portrait; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; vertical-align: bottom; padding-bottom: 6pt; } }
+      @page :first { @top-center { content: none; } }
+      div.WordSection1 { page: WordSection1; }
+      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; }
+      * { box-sizing: border-box; }
+      body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.35; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '14px'}; }
+      .no-print { max-width: 210mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
+      .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
+      .page { width: ${forWord ? '100%' : '210mm'}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '20mm 15mm 20mm 30mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
+      table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
+      table.hdr > tbody > tr > td, table.hdr > tr > td { vertical-align: top; text-align: center; padding: 0; border: none; }
+      table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
+      table.nd-ctr td { border: none; padding: 0; text-align: center; vertical-align: top; }
+      .org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; }
+      table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; white-space: nowrap; }
+      table.nd-ctr td.nd-sp { height: 1pt; font-size: 1pt; line-height: 1pt; }
+      table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; height: 1pt; font-size: 1pt; line-height: 1pt; }
+      .so-bb { font-size: 13pt; font-weight: normal; margin-top: 5pt; }
+      .qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; }
+      table.nd-ctr td.dl { font-size: 13pt; font-weight: bold; line-height: 1.25; padding: 1pt 0 3pt; white-space: nowrap; border-bottom: 1pt solid #000; }
+      .title-main { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 12pt 0 2pt; }
+      table.nd-ctr td.title-sub-td { font-size: 13pt; font-weight: bold; line-height: 1.3; padding: 0 0 4pt; }
+      .title-gap { height: 10pt; }
+      p.body-p { margin: 0 0 6pt 0; text-align: justify; text-indent: 1cm; }
+      p.sec-h { margin: 8pt 0 6pt 0; font-weight: bold; text-align: justify; text-indent: 1cm; }
+      table.td-tbl { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt; font-size: 11.5pt; }
+      table.td-tbl th, table.td-tbl td { border: 0.75pt solid #000; padding: 4pt 5pt; vertical-align: middle; }
+      table.td-tbl th { text-align: center; font-weight: bold; background: #f3f4f6; }
+      table.td-tbl tr { page-break-inside: avoid; break-inside: avoid; }
+      .c { text-align: center; }
+      table.sign { width: 100%; border-collapse: collapse; margin-top: 14pt; page-break-inside: avoid; break-inside: avoid; }
+      table.sign td { width: 50%; text-align: center; vertical-align: top; border: none; padding: 0; }
+      .sign-t { font-weight: bold; font-size: 13pt; text-transform: uppercase; }
+      .sign-n { font-style: italic; font-size: 13pt; margin-top: 1pt; }
+      .sign-nm { font-weight: bold; font-size: 13pt; margin-top: 56pt; }
+      .noi-nhan { margin-top: 14pt; font-size: 11pt; line-height: 1.3; page-break-inside: avoid; break-inside: avoid; }
+      .noi-nhan-h { font-weight: bold; font-style: italic; font-size: 12pt; }
+      @media print {
+        body { background: #fff; padding: 0; }
+        .no-print { display: none !important; }
+        .page { width: auto; margin: 0; padding: 0; box-shadow: none; }
+      }
+    </style></head><body>
+    ${forWord ? '' : `<div class="no-print"><span>📑 Biên bản họp khoa chuẩn Nghị định 30/2020/NĐ-CP (Khổ A4)</span><button type="button" onclick="window.print()">🖨️ In A4 / Lưu PDF</button></div>`}
+    <div class="WordSection1 page">
+      <table class="hdr">
+        <tr>
+          <td style="width:42%;">
+            <div class="org-p">${esc(orgParent)}</div>
+            <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+              <tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr>
+              <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
+            </table>
+            ${soLineHtml}
+          </td>
+          <td style="width:58%;">
+            <div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+            <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+              <tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+
+      <div class="title-main">BIÊN BẢN</div>
+      <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+        <tr><td colspan="3" class="title-sub-td">${esc(d.tieuDe || `Họp khoa thường kỳ tháng ${m} năm ${y}`)}</td></tr>
+        <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
+      </table>
+      <div class="title-gap"></div>
+
+      <p class="body-p"><b>Thời gian bắt đầu:</b> ${esc(hBd || '…')} giờ ${esc(mBd || '…')} phút, ngày ${esc(ngDay)} tháng ${esc(ngMon)} năm ${esc(ngYear)}.</p>
+      <p class="body-p"><b>Địa điểm:</b> ${esc(d.diaDiem || 'Phòng giao ban Khoa Cấp cứu - Hồi sức tích cực - Chống độc, Bệnh viện Phổi Đồng Nai.')}</p>
+      <p class="body-p"><b>Thành phần tham dự:</b></p>
+      <p class="body-p">- Tổng số viên chức, người lao động: <b>${d.tong}</b> người.</p>
+      <p class="body-p">- Có mặt: <b>${d.coMat}/${d.tong}</b> người.</p>
+      <p class="body-p">- Vắng mặt: <b>${d.vang}</b> người (có lý do: <b>${d.vangLd}</b>; không lý do: <b>${d.vangKld}</b>)${d.vangChiTiet ? `: ${esc(d.vangChiTiet)}` : ''}.</p>
+      <p class="body-p">- Chủ trì: Ông/Bà <b>${esc(d.chuTri || '…………………………………')}</b> – Chức vụ: ${esc(d.chuTriCv || '………………………')}.</p>
+      <p class="body-p">- Thư ký: Ông/Bà <b>${esc(d.thuKy || '…………………………………')}</b> – Chức vụ: ${esc(d.thuKyCv || '………………………')}.</p>
+
+      <p class="sec-h">Nội dung:</p>
+      <p class="sec-h">1. Đánh giá kết quả hoạt động tháng ${m} năm ${y}</p>
+      <p class="body-p">- Công tác chuyên môn, cấp cứu, hồi sức và chỉ tiêu giường bệnh: ${fmtMulti(d.s1ChuyenMon)}</p>
+      <p class="body-p">- Công tác hồ sơ bệnh án, quy chế chuyên môn và an toàn người bệnh: ${fmtMulti(d.s1HoSo)}</p>
+      <p class="body-p">- Công tác điều dưỡng, kiểm soát nhiễm khuẩn, quản lý trang thiết bị, vật tư y tế: ${fmtMulti(d.s1DieuDuong)}</p>
+      <p class="body-p">- Công tác chấp hành giờ giấc, kỷ luật lao động và giao tiếp ứng xử: ${fmtMulti(d.s1KyLuat)}</p>
+      <p class="body-p">- Tồn tại, hạn chế cần khắc phục: ${fmtMulti(d.s1TonTai)}</p>
+
+      <p class="sec-h">2. Triển khai văn bản và phương hướng nhiệm vụ tháng ${nm.m} năm ${nm.y}</p>
+      <p class="body-p">- Triển khai các văn bản, thông báo mới của Bệnh viện và Sở Y tế: ${fmtMulti(d.s2VanBan)}</p>
+      <p class="body-p">- Nhiệm vụ trọng tâm về chuyên môn, trực cấp cứu, đào tạo liên tục (CME): ${fmtMulti(d.s2TrongTam)}</p>
+      <p class="body-p">- Phân công nhiệm vụ cụ thể, công tác bảo dưỡng trang thiết bị và thực hành tiết kiệm điện, nước: ${fmtMulti(d.s2PhanCong)}</p>
+
+      <p class="sec-h">3. Ý kiến phát biểu, thảo luận</p>
+      ${opsHtml}
+
+      ${sec4Html}
+
+      <p class="sec-h">${sec5Num}. Kết luận của Chủ trì cuộc họp</p>
+      ${klHtml}
+
+      <p class="body-p" style="margin-top:8pt;">Cuộc họp kết thúc vào lúc ${esc(hKt || '…')} giờ ${esc(mKt || '…')} phút cùng ngày.</p>
+      <p class="body-p">Nội dung biên bản đã được thông qua trước toàn thể cuộc họp và được các thành viên dự họp nhất trí./.</p>
+
+      <table class="sign">
+        <tr>
+          <td>
+            <div class="sign-t">THƯ KÝ</div>
+            <div class="sign-n">(Ký, ghi rõ họ tên)</div>
+            <div class="sign-nm">${esc(d.thuKy || '……………………………')}</div>
+          </td>
+          <td>
+            <div class="sign-t">CHỦ TRÌ</div>
+            <div class="sign-n">(Ký, ghi rõ họ tên)</div>
+            <div class="sign-nm">${esc(d.chuTri || '……………………………')}</div>
+          </td>
+        </tr>
+      </table>
+
+      ${d.showNoiNhan !== false && nnHtml ? `<div class="noi-nhan">
+        <div class="noi-nhan-h">Nơi nhận:</div>
+        ${nnHtml}
+      </div>` : ''}
+    </div>
+    ${forWord ? `<div style="mso-element:header" id="fh1"><p class="MsoHeader">&nbsp;</p></div>
+    <div style="mso-element:header" id="h1"><p class="MsoHeader"><span style="mso-field-code:' PAGE '"></span></p></div>` : ''}
+    </body></html>`;
+  }
+
+  async function refreshHistoryList(selectId) {
+    const r = await apiFetch('POST', 'bb_hop_list', { user: loggedUser || '', token: loggedToken || '' });
+    if (!r || !r.success) return null;
+    st.list = r.list || [];
+    st.canEdit = !!r.canEdit;
+    st.isAdmin = !!r.isAdmin;
+    const sel = $('bbhHistSelect');
+    if (sel) {
+      sel.innerHTML = '<option value="">— Tạo biên bản mới —</option>' + st.list.map((it) => {
+        const tg = it.thang ? `Tháng ${it.thang.slice(5)}/${it.thang.slice(0, 4)}` : '';
+        return `<option value="${escAttr(it.id)}">${esc(tg)} · ${esc(it.tieu_de || 'Biên bản họp khoa')} (${dmy(it.ngay_hop)})</option>`;
+      }).join('');
+      if (selectId) sel.value = selectId;
+    }
+    ['bbhBtnSave', 'bbhBtnSave2', 'bbhBtnNew', 'bbhBtnCopyLatest', 'bbhBtnBlank', 'bbhBtnRefreshAuto'].forEach((id) => {
+      const el = $(id); if (el) el.style.display = st.canEdit ? '' : 'none';
+    });
+    if (!st.canEdit && $('bbhBtnDel')) $('bbhBtnDel').style.display = 'none';
+    return r;
+  }
+
+  async function saveCurrentMinute(triggerBtn) {
+    if (!isLoggedIn()) return say('⚠️ Cần đăng nhập để lưu biên bản lên D1.', true);
+    const payload = collectFormPayload();
+    if (triggerBtn) triggerBtn.disabled = true;
+    say('⏳ Đang lưu Biên bản họp khoa lên Cloudflare D1...', false);
+    const r = await apiFetch('POST', 'bb_hop_save', {
+      id: $('bbhId').value || '',
+      thang: payload.thang,
+      loai: payload.loai,
+      so_bb: payload.soBb,
+      ngay_hop: payload.ngayHop,
+      tieu_de: payload.tieuDe,
+      chu_tri: payload.chuTri,
+      thu_ky: payload.thuKy,
+      data: JSON.stringify(payload),
+      user: loggedUser,
+      token: loggedToken,
+    });
+    if (triggerBtn) triggerBtn.disabled = false;
+    if (r && r.success) {
+      $('bbhId').value = r.id;
+      if ($('bbhMetaTag')) $('bbhMetaTag').textContent = `Cập nhật: ${r.cap_nhat || ''}${r.boi ? ' · ' + r.boi : ''}`;
+      if ($('bbhBtnDel')) $('bbhBtnDel').style.display = '';
+      await refreshHistoryList(r.id);
+      say('✅ ' + r.message, false);
+    } else {
+      say('⚠️ ' + ((r && r.message) || 'Lưu biên bản thất bại.'), true);
+    }
+  }
+
+  function printCurrentMinute() {
+    const docHtml = buildNd30DocumentHtml(collectFormPayload(), false);
+    const win = window.open('', '_blank', 'width=1024,height=780');
+    if (win && !win.closed) {
+      win.document.open();
+      win.document.write(docHtml.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>'));
+      win.document.close();
+      return;
+    }
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
+    document.body.appendChild(f);
+    f.contentDocument.open(); f.contentDocument.write(docHtml); f.contentDocument.close();
+    setTimeout(() => {
+      const rm = () => { try { f.remove(); } catch (e) {} };
+      try { f.contentWindow.addEventListener('afterprint', rm, { once: true }); } catch (e) {}
+      f.contentWindow.focus(); f.contentWindow.print();
+      setTimeout(rm, 60000);
+    }, 300);
+  }
+
+  function exportWordCurrentMinute() {
+    const d = collectFormPayload();
+    const docHtml = buildNd30DocumentHtml(d, true);
+    const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `BienBan_HopKhoa_${d.thang || todayStr().slice(0, 7)}_${d.ngayHop || todayStr()}.doc`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    say('✅ Đã xuất file Word (.doc) đúng chuẩn Nghị định 30!', false);
+  }
+
+  async function openBienBanHopModal() {
+    if (!isLoggedIn()) {
+      const t = $('loginModalTitle'); if (t) t.textContent = '👤 Đăng nhập để dùng Biên bản họp khoa';
+      if ($('lgMsg')) { $('lgMsg').style.color = '#0369a1'; $('lgMsg').textContent = 'Vui lòng đăng nhập tài khoản được cấp quyền Biên bản họp khoa.'; }
+      if ($('loginModal')) $('loginModal').style.display = 'flex';
+      return;
+    }
+    if (!hasPerm('xem_bb_hop') && !hasPerm('bb_hop')) {
+      showToast('🔒 Tài khoản của bạn chưa được cấp quyền Xem / Lập Biên bản họp khoa. Liên hệ Admin để được phân quyền.');
+      return;
+    }
+    say('');
+    $('bbHopModal').style.display = 'flex';
+    const curNgay = (ngayInput && ngayInput.value) || todayStr();
+    const curThang = curNgay.slice(0, 7);
+    const hr = await refreshHistoryList('');
+    if (!hr) {
+      $('bbHopModal').style.display = 'none';
+      showToast('🔒 Tài khoản của bạn chưa được cấp quyền Xem / Lập Biên bản họp khoa.');
+      return;
+    }
+    const existing = st.list.find((x) => x.thang === curThang && x.loai === 'thuong_ky') || (!st.canEdit && st.list[0]);
+    if (existing) {
+      $('bbhHistSelect').value = existing.id;
+      const g = await apiFetch('POST', 'bb_hop_get', { id: existing.id, user: loggedUser || '', token: loggedToken || '' });
+      if (g && g.success && g.found && g.item) {
+        fillMinuteFromItem(g.item);
+        return;
+      }
+    }
+    await resetNewMinute(curThang, curNgay, false);
+  }
+
+  window.openBienBanHop = openBienBanHopModal;
+
+  $('btnShowBienBanHop')?.addEventListener('click', openBienBanHopModal);
+  $('bbhBtnClose')?.addEventListener('click', () => { $('bbHopModal').style.display = 'none'; });
+  $('bbHopModal')?.addEventListener('click', (e) => { if (e.target.id === 'bbHopModal') $('bbHopModal').style.display = 'none'; });
+
+  // Điều hướng từng bước (Stepper & Quay lại / Tiếp theo)
+  $('bbhStepper')?.addEventListener('click', (e) => {
+    const b = e.target.closest('.bbh-step-tab[data-bbh-step]');
+    if (b) goStep(+b.dataset.bbhStep);
+  });
+  $('bbhStepPrev')?.addEventListener('click', () => {
+    if (st.step > 1) goStep(st.step - 1);
+  });
+  $('bbhStepNext')?.addEventListener('click', function () {
+    if (st.step < 6) goStep(st.step + 1);
+    else if (st.canEdit) saveCurrentMinute(this);
+    else printCurrentMinute();
+  });
+
+  // Bật / tắt Số biên bản
+  $('bbhShowSoBb')?.addEventListener('change', syncSoBbToggleUi);
+  $('bbhShowNoiNhan')?.addEventListener('change', syncNoiNhanToggleUi);
+
+  $('bbhBtnNew')?.addEventListener('click', () => { say(''); resetNewMinute($('bbhThang')?.value, $('bbhNgayHop')?.value, false); });
+  $('bbhBtnBlank')?.addEventListener('click', () => {
+    if (!confirm('Xóa trắng các ô nội dung để soạn mới từ đầu? (Quân số ngày họp và bảng nhân sự vẫn tự động điền)')) return;
+    say('');
+    resetNewMinute($('bbhThang')?.value, $('bbhNgayHop')?.value, true);
+  });
+  $('bbhBtnCopyLatest')?.addEventListener('click', async function () {
+    const curId = $('bbhId')?.value || '';
+    const latestMeta = findLatestSavedMinute(curId);
+    if (!latestMeta) return say('⚠️ Chưa có biên bản họp nào đã lưu trước đó để lấy dữ liệu.', true);
+    const srcLabel = latestMeta.thang ? `Tháng ${latestMeta.thang.slice(5)}/${latestMeta.thang.slice(0, 4)}` : dmy(latestMeta.ngay_hop);
+    if (!confirm(`Lấy nội dung từ biên bản gần nhất (${srcLabel} · ${latestMeta.tieu_de || ''}) đè vào các mục văn bản hiện tại?\n(Quân số ngày họp & số ngày nghỉ phép/bệnh của tháng hiện tại vẫn được giữ đúng.)`)) return;
+    this.disabled = true;
+    say('⏳ Đang tải biên bản gần nhất...', false);
+    const g = await apiFetch('POST', 'bb_hop_get', { id: latestMeta.id, user: loggedUser || '', token: loggedToken || '' });
+    this.disabled = false;
+    if (!g || !g.success || !g.found || !g.item) return say('⚠️ Không tải được biên bản gần nhất.', true);
+    applyLatestContentIntoForm(g.item, $('bbhThang')?.value);
+    await fetchAutoSnapshot({ applyAttendance: false, applyRoles: true, forceRoles: false, applyThiDua: true, resetGrades: false });
+    say(`✅ Đã lấy dữ liệu từ biên bản gần nhất (${srcLabel}) — nhớ bấm 💾 Lưu D1 sau khi chỉnh sửa.`, false);
+  });
+  async function pullGiaoBanMonthToChuyenMon(btnEl) {
+    const ym = $('bbhThang')?.value || todayStr().slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(ym)) return say('⚠️ Tháng đánh giá chưa hợp lệ.', true);
+    const y = +ym.slice(0, 4), m = +ym.slice(5, 7);
+    const dim = new Date(y, m, 0).getDate();
+    if (btnEl) btnEl.disabled = true;
+    say(`⏳ Đang lấy dữ liệu giao ban tháng ${String(m).padStart(2, '0')}/${y} từ Cloudflare D1...`, false);
+    try {
+      const r = await apiFetch('GET', 'get_giao_ban', { thang: ym });
+      if (!r || !r.success || !Array.isArray(r.list)) {
+        return say('⚠️ ' + ((r && r.message) || 'Không tải được dữ liệu giao ban tháng.'), true);
+      }
+      const num = (row, k) => parseInt((row && row[k]) || 0, 10) || 0;
+      const days = r.list.filter((row) => {
+        if (!row) return false;
+        const anyN = ['benh_cu', 'nhap_vien', 'chuyen_toi', 'xuat_vien', 'chuyen_khoa', 'chuyen_tuyen', 'chuyen_dia_phuong', 'xin_ve', 'nang_xin_ve', 'tu_vong', 'tu_vong_ngoai_vien', 'xuat_vien_ngoai_vien', 'cs1', 'cs2', 'cs3', 'hien_dien']
+          .some((k) => num(row, k) > 0);
+        return anyN || !!String(row.nguoi_gui || '').trim();
+      });
+      if (!days.length) {
+        return say(`⚠️ Chưa có dữ liệu báo cáo giao ban nào trong tháng ${String(m).padStart(2, '0')}/${y}.`, true);
+      }
+
+      const sum = {
+        nhap_vien: 0, chuyen_toi: 0,
+        xuat_vien: 0, chuyen_khoa: 0, chuyen_tuyen: 0, chuyen_dp: 0,
+        xin_ve: 0, nang_xin_ve: 0, tu_vong: 0, tv_nv: 0, xv_nv: 0,
+        cs1: 0, cs2: 0, cs3: 0, hd: 0,
+      };
+      days.forEach((row) => {
+        sum.nhap_vien += num(row, 'nhap_vien');
+        sum.chuyen_toi += num(row, 'chuyen_toi');
+        sum.xuat_vien += num(row, 'xuat_vien');
+        sum.chuyen_khoa += num(row, 'chuyen_khoa');
+        sum.chuyen_tuyen += num(row, 'chuyen_tuyen');
+        sum.chuyen_dp += num(row, 'chuyen_dia_phuong');
+        sum.xin_ve += num(row, 'xin_ve');
+        sum.nang_xin_ve += num(row, 'nang_xin_ve');
+        sum.tu_vong += num(row, 'tu_vong');
+        sum.tv_nv += num(row, 'tu_vong_ngoai_vien');
+        sum.xv_nv += num(row, 'xuat_vien_ngoai_vien');
+        sum.cs1 += num(row, 'cs1');
+        sum.cs2 += num(row, 'cs2');
+        sum.cs3 += num(row, 'cs3');
+        sum.hd += num(row, 'hien_dien');
+      });
+
+      const nDays = days.length;
+      const tongNhap = sum.nhap_vien + sum.chuyen_toi;
+      const xinVeAll = sum.xin_ve + sum.nang_xin_ve;
+      const tongRa = sum.xuat_vien + sum.chuyen_khoa + sum.chuyen_tuyen + sum.chuyen_dp + xinVeAll + sum.tu_vong + sum.tv_nv;
+      const fmt1 = (v) => (Math.round(v * 10) / 10).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+      const hdAvg = sum.hd / nDays;
+      const cs1Avg = sum.cs1 / nDays;
+      const cs2Avg = sum.cs2 / nDays;
+      const cs3Avg = sum.cs3 / nDays;
+      const bedsPlan = Math.max(1, parseInt(typeof totalBedsKhoa !== 'undefined' ? totalBedsKhoa : (localStorage.getItem('total_beds') || 20), 10) || 20);
+      const bedPct = (sum.hd / (bedsPlan * nDays)) * 100;
+
+      const nhapParts = [`nhập viện: ${sum.nhap_vien} BN`];
+      if (sum.chuyen_toi > 0) nhapParts.push(`khoa khác chuyển tới: ${sum.chuyen_toi} BN`);
+
+      const raParts = [`ra viện: ${sum.xuat_vien} BN`];
+      if (sum.chuyen_khoa > 0) raParts.push(`chuyển khoa: ${sum.chuyen_khoa} BN`);
+      if (sum.chuyen_tuyen > 0) raParts.push(`chuyển tuyến: ${sum.chuyen_tuyen} BN`);
+      if (sum.chuyen_dp > 0) raParts.push(`chuyển địa phương: ${sum.chuyen_dp} BN`);
+      if (xinVeAll > 0) raParts.push(`xin về: ${xinVeAll} BN` + (sum.nang_xin_ve > 0 ? ` (trong đó nặng xin về: ${sum.nang_xin_ve} BN)` : ''));
+      if (sum.tu_vong > 0) raParts.push(`tử vong tại khoa: ${sum.tu_vong} BN`);
+      if (sum.tv_nv > 0) raParts.push(`tử vong ngoại viện: ${sum.tv_nv} BN`);
+
+      const lines = [
+        `Trong tháng ${m}/${y} (tổng hợp ${nDays}/${dim} ngày có báo cáo giao ban):`,
+        `+ Tổng số BN vào khoa: ${tongNhap} BN (${nhapParts.join('; ')}).`,
+        `+ Tổng số BN ra khoa: ${tongRa} BN (${raParts.join('; ')}).` + (sum.xv_nv > 0 ? ` Xuất viện ngoại viện: ${sum.xv_nv} BN.` : ''),
+        `+ Chỉ tiêu giường bệnh (${bedsPlan} giường kế hoạch): tổng ${sum.hd.toLocaleString('vi-VN')} lượt ngày điều trị, trung bình ${fmt1(hdAvg)} BN/ngày (CS cấp I: ${fmt1(cs1Avg)}; CS cấp II: ${fmt1(cs2Avg)}; CS cấp III: ${fmt1(cs3Avg)} BN/ngày); công suất sử dụng giường bệnh đạt ${fmt1(bedPct)}%.`,
+      ];
+      const summaryText = lines.join('\n');
+
+      const ta = $('bbhS1ChuyenMon');
+      if (ta) {
+        const cur = ta.value.trim();
+        if (!cur) {
+          ta.value = summaryText;
+        } else {
+          const replaceAll = confirm(`Ô "Công tác chuyên môn..." đang có nội dung.\n\n• Bấm [OK] để THAY THẾ bằng số liệu tháng ${m}/${y}.\n• Bấm [Hủy] để CHÈN THÊM số liệu xuống cuối ô.`);
+          ta.value = replaceAll ? summaryText : (cur + '\n' + summaryText);
+        }
+        ta.focus();
+      }
+      say(`✅ Đã lấy dữ liệu tháng ${String(m).padStart(2, '0')}/${y} (${nDays} ngày giao ban · ${tongNhap} BN vào · ${tongRa} BN ra · CS giường ${fmt1(bedPct)}%).`, false);
+    } catch (e) {
+      say('⚠️ Lỗi tải dữ liệu giao ban tháng: ' + ((e && e.message) || e), true);
+    } finally {
+      if (btnEl) btnEl.disabled = false;
+    }
+  }
+
+  $('bbhBtnPullGbMonth')?.addEventListener('click', function () {
+    pullGiaoBanMonthToChuyenMon(this);
+  });
+
+  $('bbhBtnRefreshAuto')?.addEventListener('click', async () => {
+    say('⏳ Đang cập nhật lại quân số & phép/bệnh từ chấm công...', false);
+    await fetchAutoSnapshot({ applyAttendance: true, applyRoles: false, applyThiDua: true, resetGrades: false });
+    say('✅ Đã đồng bộ lại quân số ngày họp và số ngày nghỉ phép, nghỉ bệnh của tháng!', false);
+  });
+
+  $('bbhHistSelect')?.addEventListener('change', async function () {
+    const id = this.value;
+    say('');
+    if (!id) { await resetNewMinute('', '', false); return; }
+    say('⏳ Đang tải biên bản...', false);
+    const g = await apiFetch('POST', 'bb_hop_get', { id, user: loggedUser || '', token: loggedToken || '' });
+    if (g && g.success && g.found && g.item) {
+      fillMinuteFromItem(g.item);
+      say('');
+    } else {
+      say('⚠️ Không tải được biên bản đã chọn.', true);
+    }
+  });
+
+  $('bbhLoai')?.addEventListener('change', () => {
+    const loai = $('bbhLoai').value;
+    const ym = $('bbhThang').value || todayStr().slice(0, 7);
+    const y = +ym.slice(0, 4), m = +ym.slice(5, 7);
+    $('bbhTieuDe').value = loai === 'dot_xuat' ? `Họp khoa đột xuất tháng ${m} năm ${y}` : `Họp khoa thường kỳ tháng ${m} năm ${y}`;
+    $('bbhIncThiDua').checked = loai !== 'dot_xuat';
+    syncThiDuaVisibilityUi();
+  });
+
+  $('bbhThang')?.addEventListener('change', () => {
+    const ym = $('bbhThang').value; if (!ym) return;
+    const y = +ym.slice(0, 4), m = +ym.slice(5, 7);
+    const loai = $('bbhLoai').value;
+    $('bbhTieuDe').value = loai === 'dot_xuat' ? `Họp khoa đột xuất tháng ${m} năm ${y}` : `Họp khoa thường kỳ tháng ${m} năm ${y}`;
+    if (!$('bbhId').value) {
+      $('bbhSoBb').value = `${String(m).padStart(2, '0')}/BB-KCC`;
+      $('bbhKetLuan').value = defaultConclusion(ym);
+    }
+    fetchAutoSnapshot({ applyAttendance: false, applyRoles: !$('bbhId').value, forceRoles: false, applyThiDua: true, resetGrades: false });
+  });
+
+  $('bbhNgayHop')?.addEventListener('change', () => {
+    fetchAutoSnapshot({ applyAttendance: true, applyRoles: false, applyThiDua: false });
+  });
+
+  $('bbhChuTriSel')?.addEventListener('change', function () {
+    const opt = this.options[this.selectedIndex];
+    if (!this.value) return;
+    $('bbhChuTri').value = this.value;
+    $('bbhChuTriCv').value = prettyTitleFromCd(opt?.dataset?.cd || '', 'Chủ trì');
+  });
+  $('bbhThuKySel')?.addEventListener('change', function () {
+    const opt = this.options[this.selectedIndex];
+    if (!this.value) return;
+    $('bbhThuKy').value = this.value;
+    $('bbhThuKyCv').value = prettyTitleFromCd(opt?.dataset?.cd || '', 'Thư ký');
+  });
+
+  $('bbhAddOpinion')?.addEventListener('click', () => {
+    syncOpinionsFromDom();
+    st.opinions.push({ nguoi: '', noiDung: '' });
+    renderOpinions();
+  });
+  $('bbhOpinionsWrap')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-op-del]'); if (!b) return;
+    syncOpinionsFromDom();
+    const idx = +b.dataset.opDel;
+    st.opinions.splice(idx, 1);
+    renderOpinions();
+  });
+
+  $('bbhIncThiDua')?.addEventListener('change', syncThiDuaVisibilityUi);
+  $('bbhBtnAllA')?.addEventListener('click', () => {
+    syncThiDuaFromDom();
+    st.thiDua.forEach((r) => { r.xepLoai = 'A'; });
+    renderThiDuaTable();
+  });
+  $('bbhBtnAutoTdLyDo')?.addEventListener('click', () => {
+    syncThiDuaFromDom();
+    const byGrade = { B: [], C: [], D: [], KHAC: [] };
+    (st.thiDua || []).forEach((r) => {
+      const xl = String(r.xepLoai || '').trim().toUpperCase();
+      if (!xl || xl === 'A') return;
+      const item = r.ten + (r.ghiChu ? ` (${r.ghiChu})` : '');
+      if (byGrade[xl]) byGrade[xl].push(item);
+      else byGrade.KHAC.push(`${r.ten} (${r.xepLoai}${r.ghiChu ? ' - ' + r.ghiChu : ''})`);
+    });
+    const lines = [];
+    ['B', 'C', 'D'].forEach((g) => {
+      if (byGrade[g].length) lines.push(`Loại ${g}: ${byGrade[g].join('; ')}.`);
+    });
+    if (byGrade.KHAC.length) lines.push(`Không xét: ${byGrade.KHAC.join('; ')}.`);
+    if (!lines.length) {
+      say('ℹ️ Hiện không có thành viên nào xếp loại B, C, D hoặc Không xét trong bảng.', false);
+      return;
+    }
+    if ($('bbhTdLyDo')) $('bbhTdLyDo').value = lines.join('\n');
+    say(`✅ Đã tự gom ${lines.length} nhóm xếp loại B, C, D vào ô lý do — bạn có thể ghi thêm lý do cụ thể.`, false);
+  });
+  $('bbhBtnSyncTd')?.addEventListener('click', async () => {
+    syncThiDuaFromDom();
+    await fetchAutoSnapshot({ applyAttendance: false, applyRoles: false, applyThiDua: true, resetGrades: false });
+    say('✅ Đã cập nhật lại danh sách thành viên & ghi chú nghỉ phép/nghỉ bệnh tháng!', false);
+  });
+  $('bbhThiDuaBody')?.addEventListener('change', (e) => {
+    if (e.target.classList.contains('bbh-td-xl')) { syncThiDuaFromDom(); updateThiDuaSummary(); }
+  });
+  $('bbhThiDuaBody')?.addEventListener('input', () => { syncThiDuaFromDom(); });
+
+  $('bbhBtnSave')?.addEventListener('click', function () { saveCurrentMinute(this); });
+  $('bbhBtnSave2')?.addEventListener('click', function () { saveCurrentMinute(this); });
+  $('bbhBtnPrint')?.addEventListener('click', printCurrentMinute);
+  $('bbhBtnPrint2')?.addEventListener('click', printCurrentMinute);
+  $('bbhBtnWord')?.addEventListener('click', exportWordCurrentMinute);
+  $('bbhBtnWord2')?.addEventListener('click', exportWordCurrentMinute);
+
+  $('bbhBtnDel')?.addEventListener('click', async function () {
+    const id = $('bbhId').value; if (!id) return;
+    if (!confirm('Xóa biên bản họp khoa này khỏi Cloudflare D1?')) return;
+    this.disabled = true;
+    const r = await apiFetch('POST', 'bb_hop_del', { id, user: loggedUser, token: loggedToken });
+    this.disabled = false;
+    if (r && r.success) {
+      await refreshHistoryList('');
+      await resetNewMinute('', '', false);
+      say('✅ ' + r.message, false);
+    } else {
+      say('⚠️ ' + ((r && r.message) || 'Xóa biên bản thất bại.'), true);
+    }
+  });
+
+  function checkBbhHash() {
+    if (/^#(bbhop|hopkhoa)\b/i.test(String(location.hash || ''))) openBienBanHopModal();
+  }
+  window.addEventListener('hashchange', checkBbhHash);
+  setTimeout(checkBbhHash, 530);
+})();
+
+// ================= TỔNG HỢP ĐIỂM THI ĐUA CỦA NĂM (TỪ BIÊN BẢN HỌP KHOA D1 · CHUẨN NĐ 30/2020/NĐ-CP) =================
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const fmtAvg = (v) => (v === null || v === undefined || isNaN(v)) ? '' : Number(v).toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
+  const st = {
+    tab: 'scores',
+    year: new Date().getFullYear(),
+    data: null,
+  };
+
+  function say(txt, isErr) {
+    const el = $('ytdMsg'); if (!el) return;
+    el.style.color = isErr ? '#dc2626' : '#15803d';
+    el.textContent = txt || '';
+  }
+
+  function getOrgCfg() {
+    let orgParent = 'BỆNH VIỆN PHỔI ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ', place = 'Đồng Nai';
+    try {
+      const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
+      if (c.orgParent) orgParent = c.orgParent;
+      if (c.orgUnit) orgUnit = c.orgUnit;
+      if (c.place) place = c.place;
+    } catch (e) {}
+    return { orgParent, orgUnit, place };
+  }
+
+  function cellScoreText(cell) {
+    if (!cell) return '';
+    if (cell.score !== null && cell.score !== undefined) return String(cell.score);
+    if (cell.xepLoai && !['A', 'B', 'C', 'D'].includes(cell.xepLoai.toUpperCase())) return cell.xepLoai;
+    return cell.diemRaw || '';
+  }
+
+  function cellScoreClass(cell) {
+    if (!cell) return '';
+    if (cell.score !== null && cell.score !== undefined) {
+      if (cell.score < 90) return 'c-low';
+      if (cell.score <= 94) return 'c-warn';
+      return '';
+    }
+    if (cell.xepLoai && !['A', 'B', 'C', 'D'].includes(cell.xepLoai.toUpperCase())) return 'c-gray';
+    return '';
+  }
+
+  function cellGradeClass(xl) {
+    const u = String(xl || '').trim().toUpperCase();
+    if (u === 'A') return 'c-a';
+    if (u === 'B') return 'c-b';
+    if (u === 'C') return 'c-c';
+    if (u === 'D') return 'c-d';
+    if (u) return 'c-gray';
+    return '';
+  }
+
+  function monthsRangeLabel(ms) {
+    if (!ms || !ms.length) return 'chưa có biên bản';
+    const sorted = [...ms].sort((a, b) => a - b);
+    const p2 = (n) => String(n).padStart(2, '0');
+    if (sorted.length === 1) return `tháng ${p2(sorted[0])}/${st.year}`;
+    return `tháng ${p2(sorted[0])}–${p2(sorted[sorted.length - 1])}/${st.year} (${sorted.length} tháng có biên bản)`;
+  }
+
+  function renderCurrentTab() {
+    const wrap = $('ytdContent'), info = $('ytdInfoBar'), detBar = $('ytdDetFilterBar');
+    if (!wrap) return;
+    const d = st.data;
+    if (detBar) detBar.style.display = (d && d.rows && d.rows.length && st.tab === 'details') ? 'flex' : 'none';
+    if (!d) return;
+
+    const ms = d.monthsWithData || [];
+    const rows = d.rows || [];
+    if (info) {
+      info.innerHTML = rows.length
+        ? `<span>✅ Năm <b>${d.year}</b>: đã tổng hợp tự động từ <b>${ms.length}</b> biên bản họp khoa (${esc(monthsRangeLabel(ms))}) · Tổng <b>${rows.length}</b> viên chức, người lao động.</span>
+           <span style="font-size:.73rem; color:#475569;">Chủ trì: <b>${esc(d.chairName || '—')}</b> · Thư ký: <b>${esc(d.secName || '—')}</b></span>`
+        : `<span>⚠️ Năm <b>${d.year}</b> chưa có biên bản họp khoa nào có bảng bình xét thi đua được lưu trên Cloudflare D1. Hãy lưu biên bản họp khoa từng tháng (Bước 5 có nhập điểm/xếp loại) rồi bấm 🔄 Tải lại.</span>`;
+    }
+
+    if (!rows.length) {
+      wrap.innerHTML = '<div style="padding:28px; text-align:center; color:#64748b; background:#fff; border:1px dashed #cbd5e1; border-radius:10px; font-size:.84rem;">Chưa có dữ liệu điểm thi đua trong năm ' + d.year + '.</div>';
+      return;
+    }
+
+    const mCols = Array.from({ length: 12 }, (_, i) => i + 1);
+
+    if (st.tab === 'scores') {
+      const thead = `<thead><tr>
+        <th style="width:42px;">STT</th>
+        <th style="min-width:175px; left:0; z-index:3;">Họ và tên</th>
+        <th style="width:74px;">Chức vụ</th>
+        ${mCols.map((m) => `<th style="min-width:56px;">T${m}</th>`).join('')}
+        <th style="min-width:66px;">Số tháng<br>có điểm</th>
+        <th style="min-width:68px;">Điểm<br>TB</th>
+        <th style="min-width:66px;">Số tháng<br>loại A</th>
+      </tr></thead>`;
+      const bodyRows = rows.map((r) => `<tr>
+        <td><b>${r.stt}</b></td>
+        <td class="nm">${esc(r.ten)}</td>
+        <td>${esc(r.chucdanh || '')}</td>
+        ${mCols.map((m) => {
+          const cell = r.months && r.months[m];
+          const tip = cell && cell.ghiChu ? ` title="${escAttr('Tháng ' + m + ': ' + cell.ghiChu)}"` : '';
+          return `<td class="${cellScoreClass(cell)}"${tip}>${esc(cellScoreText(cell))}</td>`;
+        }).join('')}
+        <td><b>${r.soThangCoDiem || 0}</b></td>
+        <td><b>${fmtAvg(r.diemTB)}</b></td>
+        <td><b>${r.soThangA || 0}</b></td>
+      </tr>`).join('');
+
+      const msSum = d.monthSummary || {};
+      const sumCnt = `<tr class="ytd-sum-row"><td colspan="3" style="text-align:left; padding-left:10px;">Số người được chấm điểm</td>${mCols.map((m) => `<td>${msSum[m]?.count || ''}</td>`).join('')}<td colspan="3"></td></tr>`;
+      const sumAvg = `<tr class="ytd-sum-row"><td colspan="3" style="text-align:left; padding-left:10px;">Điểm trung bình tháng</td>${mCols.map((m) => `<td>${fmtAvg(msSum[m]?.avg)}</td>`).join('')}<td colspan="3"></td></tr>`;
+      const sumMin = `<tr class="ytd-sum-row"><td colspan="3" style="text-align:left; padding-left:10px;">Điểm thấp nhất</td>${mCols.map((m) => `<td>${msSum[m]?.min != null ? msSum[m].min : ''}</td>`).join('')}<td colspan="3"></td></tr>`;
+
+      wrap.innerHTML = `<div class="ytd-tbl-wrap"><table class="ytd-tbl">${thead}<tbody>${bodyRows}${sumCnt}${sumAvg}${sumMin}</tbody></table></div>
+        <div class="ytd-legend">
+          <b>Ghi chú:</b><br>
+          • <b>Ô trống:</b> người đó không có tên trong biên bản bình xét tháng đó (chưa vào khoa / chưa luân chuyển đến hoặc đã không còn trong danh sách).<br>
+          • <b>“Không xét”:</b> nghỉ không lương, hậu sản, đi học tập trung… · <b>“Xin HĐ xét”:</b> khoa đề nghị Hội đồng thi đua xem xét.<br>
+          • <b>Màu sắc:</b> <span style="background:#fef3c7; color:#92400e; padding:0 5px; border-radius:4px; font-weight:700;">vàng = 90–94 điểm</span> · <span style="background:#fed7aa; color:#9a3412; padding:0 5px; border-radius:4px; font-weight:700;">cam = dưới 90 điểm</span> · <span style="background:#e2e8f0; color:#475569; padding:0 5px; border-radius:4px; font-weight:700;">xám = không xét / xin HĐ xét</span>. Điểm trung bình chỉ tính các tháng có điểm số.
+        </div>`;
+      return;
+    }
+
+    if (st.tab === 'grades') {
+      const thead = `<thead><tr>
+        <th style="width:42px;">STT</th>
+        <th style="min-width:175px; left:0; z-index:3;">Họ và tên</th>
+        <th style="width:74px;">Chức vụ</th>
+        ${mCols.map((m) => `<th style="min-width:54px;">T${m}</th>`).join('')}
+        <th style="width:48px;">Loại A</th>
+        <th style="width:48px;">Loại B</th>
+        <th style="width:48px;">Loại C</th>
+        <th style="width:48px;">Loại D</th>
+        <th style="width:68px;">K.xét/HĐ</th>
+      </tr></thead>`;
+      const bodyRows = rows.map((r) => `<tr>
+        <td><b>${r.stt}</b></td>
+        <td class="nm">${esc(r.ten)}</td>
+        <td>${esc(r.chucdanh || '')}</td>
+        ${mCols.map((m) => {
+          const cell = r.months && r.months[m];
+          const xl = cell ? (cell.xepLoai || '') : '';
+          const tip = cell && (cell.diemRaw || cell.ghiChu) ? ` title="${escAttr([cell.diemRaw ? cell.diemRaw + ' điểm' : '', cell.ghiChu || ''].filter(Boolean).join(' · '))}"` : '';
+          return `<td class="${cellGradeClass(xl)}"${tip}>${esc(xl)}</td>`;
+        }).join('')}
+        <td><b>${r.soThangA || 0}</b></td>
+        <td>${r.soThangB || ''}</td>
+        <td>${r.soThangC || ''}</td>
+        <td>${r.soThangD || ''}</td>
+        <td>${(r.soThangKhongXet || 0) + (r.soThangXinHd || 0) || ''}</td>
+      </tr>`).join('');
+      wrap.innerHTML = `<div class="ytd-tbl-wrap"><table class="ytd-tbl">${thead}<tbody>${bodyRows}</tbody></table></div>`;
+      return;
+    }
+
+    // Tab 3: Chi tiết & ghi chú
+    const mFilt = $('ytdDetMonth')?.value || '';
+    const q = norm($('ytdDetSearch')?.value || '');
+    const dets = (d.details || []).filter((x) => {
+      if (mFilt && String(x.thang) !== mFilt) return false;
+      if (q && !norm(`${x.ten} ${x.chucdanh} ${x.xepLoai} ${x.ghiChu}`).includes(q)) return false;
+      return true;
+    });
+    const thead = `<thead><tr>
+      <th style="width:64px;">Tháng</th>
+      <th style="min-width:185px;">Họ và tên</th>
+      <th style="width:82px;">Chức vụ</th>
+      <th style="width:68px;">Điểm</th>
+      <th style="width:120px;">Xếp loại / Kết quả</th>
+      <th style="min-width:250px;">Ghi chú (theo biên bản)</th>
+    </tr></thead>`;
+    const bodyRows = dets.length
+      ? dets.map((x) => `<tr>
+          <td><b>Tháng ${x.thang}</b></td>
+          <td class="nm">${esc(x.ten)}</td>
+          <td>${esc(x.chucdanh || '')}</td>
+          <td><b>${esc(x.diem)}</b></td>
+          <td class="${cellGradeClass(x.xepLoai)}">${esc(x.xepLoai)}</td>
+          <td class="note-c">${esc(x.ghiChu)}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="6" style="padding:18px; color:#64748b;">Không có dòng chi tiết khớp bộ lọc.</td></tr>';
+    wrap.innerHTML = `<div class="ytd-tbl-wrap"><table class="ytd-tbl">${thead}<tbody>${bodyRows}</tbody></table></div>`;
+  }
+
+  function buildYearTdNd30Html(forWord) {
+    const d = st.data;
+    if (!d || !d.rows || !d.rows.length) return '';
+    const { orgParent, orgUnit, place } = getOrgCfg();
+    const nw = new Date();
+    const dd = String(nw.getDate()).padStart(2, '0'), mm = String(nw.getMonth() + 1).padStart(2, '0'), yy = nw.getFullYear();
+    const mCols = Array.from({ length: 12 }, (_, i) => i + 1);
+    const msSum = d.monthSummary || {};
+    const subText = `(Tổng hợp từ biên bản họp khoa ${monthsRangeLabel(d.monthsWithData)})`;
+
+    const scoreRowsHtml = d.rows.map((r) => `<tr>
+      <td class="c">${r.stt}</td>
+      <td class="l"><b>${esc(r.ten)}</b></td>
+      <td class="c">${esc(r.chucdanh || '')}</td>
+      ${mCols.map((m) => {
+        const cell = r.months && r.months[m];
+        const cls = cellScoreClass(cell);
+        const bg = cls === 'c-warn' ? ' style="background:#fff2cc;font-weight:bold;"' : (cls === 'c-low' ? ' style="background:#fce4d6;font-weight:bold;"' : (cls === 'c-gray' ? ' style="background:#e2e8f0;font-style:italic;font-size:9pt;"' : ''));
+        return `<td class="c"${bg}>${esc(cellScoreText(cell))}</td>`;
+      }).join('')}
+      <td class="c"><b>${r.soThangCoDiem || 0}</b></td>
+      <td class="c"><b>${fmtAvg(r.diemTB)}</b></td>
+      <td class="c"><b>${r.soThangA || 0}</b></td>
+    </tr>`).join('');
+
+    const sumRowsHtml = `
+      <tr class="sum-r"><td colspan="3" class="l"><b>Số người được chấm điểm</b></td>${mCols.map((m) => `<td class="c"><b>${msSum[m]?.count || ''}</b></td>`).join('')}<td colspan="3"></td></tr>
+      <tr class="sum-r"><td colspan="3" class="l"><b>Điểm trung bình tháng</b></td>${mCols.map((m) => `<td class="c"><b>${fmtAvg(msSum[m]?.avg)}</b></td>`).join('')}<td colspan="3"></td></tr>
+      <tr class="sum-r"><td colspan="3" class="l"><b>Điểm thấp nhất</b></td>${mCols.map((m) => `<td class="c"><b>${msSum[m]?.min != null ? msSum[m].min : ''}</b></td>`).join('')}<td colspan="3"></td></tr>`;
+
+    const gradeRowsHtml = d.rows.map((r) => `<tr>
+      <td class="c">${r.stt}</td>
+      <td class="l"><b>${esc(r.ten)}</b></td>
+      <td class="c">${esc(r.chucdanh || '')}</td>
+      ${mCols.map((m) => {
+        const cell = r.months && r.months[m];
+        const xl = cell ? (cell.xepLoai || '') : '';
+        const cls = cellGradeClass(xl);
+        const bg = cls === 'c-b' ? ' style="background:#fff2cc;font-weight:bold;"' : ((cls === 'c-c' || cls === 'c-d') ? ' style="background:#fce4d6;font-weight:bold;"' : (cls === 'c-gray' ? ' style="background:#e2e8f0;font-style:italic;font-size:9pt;"' : ''));
+        return `<td class="c"${bg}>${esc(xl)}</td>`;
+      }).join('')}
+      <td class="c"><b>${r.soThangA || 0}</b></td>
+      <td class="c">${r.soThangB || ''}</td>
+      <td class="c">${r.soThangC || ''}</td>
+      <td class="c">${r.soThangD || ''}</td>
+      <td class="c">${(r.soThangKhongXet || 0) + (r.soThangXinHd || 0) || ''}</td>
+    </tr>`).join('');
+
+    const wordHead = forWord
+      ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">`
+      : `<html lang="vi">`;
+
+    return `<!DOCTYPE html>${wordHead}<head><meta charset="UTF-8"><title>Bảng tổng hợp điểm thi đua năm ${d.year}</title>
+    ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->' : ''}
+    <style>
+      @page WordSection1 { size: 297mm 210mm; mso-page-orientation: landscape; margin: 20mm 15mm 20mm 25mm; mso-header-margin: 10mm; mso-footer-margin: 10mm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
+      @page { size: A4 landscape; margin: 20mm 15mm 20mm 25mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; vertical-align: bottom; padding-bottom: 5pt; } }
+      @page :first { @top-center { content: none; } }
+      div.WordSection1 { page: WordSection1; }
+      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; }
+      * { box-sizing: border-box; }
+      body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.3; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '12px'}; }
+      .no-print { max-width: 297mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
+      .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
+      .page { width: ${forWord ? '100%' : '297mm'}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '18mm 15mm 18mm 25mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
+      table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 8pt; }
+      table.hdr > tbody > tr > td, table.hdr > tr > td { vertical-align: top; text-align: center; padding: 0; border: none; }
+      table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
+      table.nd-ctr td { border: none; padding: 0; text-align: center; vertical-align: top; }
+      .org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; }
+      table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; white-space: nowrap; }
+      table.nd-ctr td.nd-sp { height: 1pt; font-size: 1pt; line-height: 1pt; }
+      table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; height: 1pt; font-size: 1pt; line-height: 1pt; }
+      .qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; }
+      table.nd-ctr td.dl { font-size: 13pt; font-weight: bold; line-height: 1.25; padding: 1pt 0 3pt; white-space: nowrap; border-bottom: 1pt solid #000; }
+      .dt { font-size: 13pt; font-style: italic; margin-top: 4pt; }
+      .title-main { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 10pt 0 2pt; }
+      .title-sub { text-align: center; font-size: 13pt; font-style: italic; margin: 0 0 8pt; }
+      .sec-t { font-size: 13pt; font-weight: bold; margin: 12pt 0 5pt; text-transform: uppercase; }
+      table.data-tbl { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 6pt; }
+      table.data-tbl th, table.data-tbl td { border: 0.5pt solid #000; padding: 3pt 3.5pt; vertical-align: middle; }
+      table.data-tbl thead { display: table-header-group; }
+      table.data-tbl th { text-align: center; font-weight: bold; background: #ddebf7; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      table.data-tbl tr { page-break-inside: avoid; break-inside: avoid; }
+      table.data-tbl tr.sum-r td { background: #eef6fc; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .c { text-align: center; } .l { text-align: left; }
+      .note-blk { font-size: 11pt; line-height: 1.38; margin: 4pt 0 10pt; text-align: justify; }
+      .brk { page-break-before: always; break-before: page; }
+      table.sign { width: 100%; border-collapse: collapse; margin-top: 14pt; page-break-inside: avoid; break-inside: avoid; }
+      table.sign td { width: 50%; text-align: center; vertical-align: top; border: none; padding: 0; }
+      .sign-t { font-weight: bold; font-size: 13pt; text-transform: uppercase; }
+      .sign-n { font-style: italic; font-size: 13pt; margin-top: 1pt; }
+      .sign-nm { font-weight: bold; font-size: 13pt; margin-top: 52pt; }
+      @media print {
+        body { background: #fff; padding: 0; }
+        .no-print { display: none !important; }
+        .page { width: auto; margin: 0; padding: 0; box-shadow: none; }
+      }
+    </style></head><body>
+    ${forWord ? '' : `<div class="no-print"><span>🏆 Bảng tổng hợp điểm thi đua năm ${d.year} — Chuẩn Nghị định 30/2020/NĐ-CP (Khổ A4 ngang)</span><button type="button" onclick="window.print()">🖨️ In A4 ngang / Lưu PDF</button></div>`}
+    <div class="WordSection1 page">
+      <table class="hdr">
+        <tr>
+          <td style="width:42%;">
+            <div class="org-p">${esc(orgParent)}</div>
+            <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+              <tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr>
+              <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
+            </table>
+          </td>
+          <td style="width:58%;">
+            <div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+            <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+              <tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr>
+            </table>
+            <div class="dt">${esc(place)}, ngày ${dd} tháng ${mm} năm ${yy}</div>
+          </td>
+        </tr>
+      </table>
+
+      <div class="title-main">BẢNG TỔNG HỢP ĐIỂM THI ĐUA THEO THÁNG NĂM ${d.year}</div>
+      <div class="title-sub">${esc(subText)}</div>
+
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th style="width:3.5%;">STT</th>
+            <th style="width:18%;">Họ và tên</th>
+            <th style="width:6.5%;">Chức vụ</th>
+            ${mCols.map((m) => `<th>T${m}</th>`).join('')}
+            <th style="width:5.5%;">Số tháng<br>có điểm</th>
+            <th style="width:6%;">Điểm<br>TB</th>
+            <th style="width:5.5%;">Số tháng<br>loại A</th>
+          </tr>
+        </thead>
+        <tbody>${scoreRowsHtml}${sumRowsHtml}</tbody>
+      </table>
+
+      <div class="note-blk">
+        <b>Ghi chú:</b> Ô trống: không có tên trong biên bản bình xét tháng đó; “Không xét”: nghỉ không lương, hậu sản, đi học tập trung…; “Xin HĐ xét”: khoa đề nghị Hội đồng thi đua xem xét. Màu vàng = 90–94 điểm; cam = dưới 90 điểm; xám = không xét / xin Hội đồng xét. Điểm trung bình chỉ tính các tháng có điểm số.
+      </div>
+
+      <table class="sign">
+        <tr>
+          <td>
+            <div class="sign-t">NGƯỜI LẬP BIỂU</div>
+            <div class="sign-n">(Ký, ghi rõ họ tên)</div>
+            <div class="sign-nm">${esc(d.secName || '……………………………')}</div>
+          </td>
+          <td>
+            <div class="sign-t">PHỤ TRÁCH KHOA</div>
+            <div class="sign-n">(Ký, ghi rõ họ tên)</div>
+            <div class="sign-nm">${esc(d.chairName || '……………………………')}</div>
+          </td>
+        </tr>
+      </table>
+
+      <div class="brk"></div>
+      <div class="sec-t">PHỤ LỤC: XẾP LOẠI THI ĐUA THEO THÁNG NĂM ${d.year}</div>
+      <table class="data-tbl">
+        <thead>
+          <tr>
+            <th style="width:3.5%;">STT</th>
+            <th style="width:18%;">Họ và tên</th>
+            <th style="width:6.5%;">Chức vụ</th>
+            ${mCols.map((m) => `<th>T${m}</th>`).join('')}
+            <th>Loại A</th><th>Loại B</th><th>Loại C</th><th>Loại D</th><th>K.xét/HĐ</th>
+          </tr>
+        </thead>
+        <tbody>${gradeRowsHtml}</tbody>
+      </table>
+    </div>
+    ${forWord ? `<div style="mso-element:header" id="fh1"><p class="MsoHeader">&nbsp;</p></div>
+    <div style="mso-element:header" id="h1"><p class="MsoHeader"><span style="mso-field-code:' PAGE '"></span></p></div>` : ''}
+    </body></html>`;
+  }
+
+  function exportYearTdExcel() {
+    const d = st.data;
+    if (!d || !d.rows || !d.rows.length) return say('⚠️ Chưa có dữ liệu thi đua năm để xuất Excel.', true);
+    if (typeof XLSX === 'undefined') return say('⚠️ Thư viện Excel chưa tải xong, vui lòng thử lại sau vài giây.', true);
+
+    const { orgParent, orgUnit, place } = getOrgCfg();
+    const nw = new Date();
+    const dd = String(nw.getDate()).padStart(2, '0'), mm = String(nw.getMonth() + 1).padStart(2, '0'), yy = nw.getFullYear();
+    const dateLine = `${place}, ngày ${dd} tháng ${mm} năm ${yy}`;
+    const subText = `Tổng hợp từ biên bản họp khoa ${monthsRangeLabel(d.monthsWithData)}`;
+    const thin = { style: 'thin', color: { rgb: '000000' } };
+    const bdr = { top: thin, bottom: thin, left: thin, right: thin };
+    const F = (sz, bold, italic, rgb) => ({ name: 'Times New Roman', sz, bold: !!bold, italic: !!italic, color: { rgb: rgb || '000000' } });
+    const put = (ws, r, c, v, s, f) => {
+      const addr = XLSX.utils.encode_cell({ r, c });
+      const cell = { s: s || { font: F(11) } };
+      if (f) { cell.f = f; cell.t = 'n'; }
+      else if (typeof v === 'number') { cell.v = v; cell.t = 'n'; }
+      else { cell.v = v == null ? '' : String(v); cell.t = 's'; }
+      ws[addr] = cell;
+    };
+    const colL = (c) => XLSX.utils.encode_col(c);
+
+    // ===== SHEET 1: Điểm thi đua (Chuẩn NĐ 30: Quốc hiệu - Tiêu ngữ + Times New Roman + Công thức sống + Chữ ký) =====
+    const ws1 = {};
+    const C1_LAST = 17; // cols 0..17 (A..R: STT, Họ tên, Chức vụ, T1..T12, Số tháng có điểm, Điểm TB, Số tháng loại A)
+    const merges1 = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }, { s: { r: 0, c: 7 }, e: { r: 0, c: C1_LAST } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }, { s: { r: 1, c: 7 }, e: { r: 1, c: C1_LAST } },
+      { s: { r: 2, c: 7 }, e: { r: 2, c: C1_LAST } },
+      { s: { r: 4, c: 0 }, e: { r: 4, c: C1_LAST } },
+      { s: { r: 5, c: 0 }, e: { r: 5, c: C1_LAST } },
+    ];
+    put(ws1, 0, 0, orgParent.toUpperCase(), { font: F(12, false), alignment: { horizontal: 'center', vertical: 'center' } });
+    put(ws1, 1, 0, orgUnit.toUpperCase(), { font: F(12, true), alignment: { horizontal: 'center', vertical: 'center' } });
+    put(ws1, 0, 7, 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', { font: F(12, true), alignment: { horizontal: 'center', vertical: 'center' } });
+    put(ws1, 1, 7, 'Độc lập - Tự do - Hạnh phúc', { font: F(13, true), alignment: { horizontal: 'center', vertical: 'center' } });
+    put(ws1, 2, 7, dateLine, { font: F(12, false, true), alignment: { horizontal: 'center', vertical: 'center' } });
+    put(ws1, 4, 0, `BẢNG TỔNG HỢP ĐIỂM THI ĐUA THEO THÁNG NĂM ${d.year}`, { font: F(14, true), alignment: { horizontal: 'center', vertical: 'center' } });
+    put(ws1, 5, 0, subText, { font: F(12, false, true), alignment: { horizontal: 'center', vertical: 'center' } });
+
+    const hdr1 = ['STT', 'Họ và tên', 'Chức vụ', ...Array.from({ length: 12 }, (_, i) => `Tháng ${i + 1}`), 'Số tháng có điểm', 'Điểm trung bình', 'Số tháng xếp loại A'];
+    const R_HDR = 7;
+    hdr1.forEach((t, c) => put(ws1, R_HDR, c, t, {
+      font: F(11, true, false, 'FFFFFF'),
+      fill: { fgColor: { rgb: '1F4E78' } },
+      alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+      border: bdr,
+    }));
+
+    const R_START = R_HDR + 1; // 0-indexed row 8 => Excel row 9
+    d.rows.forEach((r, idx) => {
+      const rr = R_START + idx, exR = rr + 1;
+      put(ws1, rr, 0, r.stt, { font: F(11), alignment: { horizontal: 'center', vertical: 'center' }, border: bdr });
+      put(ws1, rr, 1, r.ten, { font: F(11, true), alignment: { horizontal: 'left', vertical: 'center' }, border: bdr });
+      put(ws1, rr, 2, r.chucdanh || '', { font: F(11), alignment: { horizontal: 'center', vertical: 'center' }, border: bdr });
+      for (let m = 1; m <= 12; m++) {
+        const cell = r.months && r.months[m];
+        const cIdx = 2 + m;
+        let val = '', fillRgb = null, italic = false, bold = false;
+        if (cell) {
+          if (cell.score !== null && cell.score !== undefined) {
+            val = cell.score;
+            if (cell.score < 90) { fillRgb = 'FCE4D6'; bold = true; }
+            else if (cell.score <= 94) { fillRgb = 'FFF2CC'; bold = true; }
+          } else {
+            val = cellScoreText(cell);
+            if (val) { fillRgb = 'E2E8F0'; italic = true; }
+          }
+        }
+        const sty = { font: F(11, bold, italic), alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: bdr };
+        if (fillRgb) sty.fill = { fgColor: { rgb: fillRgb } };
+        put(ws1, rr, cIdx, val, sty);
+      }
+      put(ws1, rr, 15, '', { font: F(11, true), alignment: { horizontal: 'center', vertical: 'center' }, border: bdr }, `COUNT(D${exR}:O${exR})`);
+      put(ws1, rr, 16, '', { font: F(11, true), alignment: { horizontal: 'center', vertical: 'center' }, border: bdr, numFmt: '0.00' }, `IFERROR(AVERAGE(D${exR}:O${exR}),"")`);
+      put(ws1, rr, 17, '', { font: F(11, true), alignment: { horizontal: 'center', vertical: 'center' }, border: bdr }, `COUNTIF('Xếp loại'!D${exR}:O${exR},"A")`);
+    });
+
+    const R_END = R_START + d.rows.length - 1;
+    const exStart = R_START + 1, exEnd = R_END + 1;
+    const sumDefs = [
+      ['Số người được chấm điểm', (cl) => `IFERROR(COUNT(${cl}${exStart}:${cl}${exEnd}),"")`, '0'],
+      ['Điểm trung bình tháng',   (cl) => `IFERROR(AVERAGE(${cl}${exStart}:${cl}${exEnd}),"")`, '0.00'],
+      ['Điểm thấp nhất',          (cl) => `IFERROR(MIN(${cl}${exStart}:${cl}${exEnd}),"")`, '0'],
+    ];
+    sumDefs.forEach(([lbl, fFn, nf], si) => {
+      const rr = R_END + 1 + si;
+      merges1.push({ s: { r: rr, c: 0 }, e: { r: rr, c: 2 } });
+      for (let c = 0; c <= C1_LAST; c++) {
+        const sty = { font: F(11, true), fill: { fgColor: { rgb: 'DDEBF7' } }, alignment: { horizontal: c < 3 ? 'left' : 'center', vertical: 'center' }, border: bdr };
+        if (c >= 3 && c <= 14) { sty.numFmt = nf; put(ws1, rr, c, '', sty, fFn(colL(c))); }
+        else put(ws1, rr, c, c === 0 ? lbl : '', sty);
+      }
+    });
+
+    let curR = R_END + 5;
+    const notes = [
+      'Ghi chú:',
+      '• Ô trống: người đó không có tên trong biên bản bình xét tháng đó (chưa vào khoa / chưa luân chuyển đến hoặc đã không còn trong danh sách).',
+      '• “Không xét”: nghỉ không lương, hậu sản, đi học tập trung…; “Xin HĐ xét”: khoa đề nghị Hội đồng thi đua xem xét.',
+      '• Màu: vàng = 90–94 điểm; cam = dưới 90 điểm; xám = không xét / xin Hội đồng xét. Điểm trung bình chỉ tính các tháng có điểm số.',
+      '• Chi tiết xếp loại, lý do trừ điểm và ghi chú từng tháng xem ở sheet “Xếp loại” và “Chi tiết & ghi chú”.',
+    ];
+    notes.forEach((nt, ni) => {
+      merges1.push({ s: { r: curR, c: 0 }, e: { r: curR, c: C1_LAST } });
+      put(ws1, curR, 0, nt, { font: F(10.5, ni === 0, ni > 0), alignment: { horizontal: 'left', vertical: 'center', wrapText: true } });
+      curR++;
+    });
+
+    curR += 1;
+    merges1.push({ s: { r: curR, c: 0 }, e: { r: curR, c: 7 } }, { s: { r: curR, c: 8 }, e: { r: curR, c: C1_LAST } });
+    merges1.push({ s: { r: curR + 1, c: 0 }, e: { r: curR + 1, c: 7 } }, { s: { r: curR + 1, c: 8 }, e: { r: curR + 1, c: C1_LAST } });
+    merges1.push({ s: { r: curR + 5, c: 0 }, e: { r: curR + 5, c: 7 } }, { s: { r: curR + 5, c: 8 }, e: { r: curR + 5, c: C1_LAST } });
+    put(ws1, curR, 0, 'NGƯỜI LẬP BIỂU', { font: F(12, true), alignment: { horizontal: 'center' } });
+    put(ws1, curR, 8, 'PHỤ TRÁCH KHOA', { font: F(12, true), alignment: { horizontal: 'center' } });
+    put(ws1, curR + 1, 0, '(Ký, ghi rõ họ tên)', { font: F(11, false, true), alignment: { horizontal: 'center' } });
+    put(ws1, curR + 1, 8, '(Ký, ghi rõ họ tên)', { font: F(11, false, true), alignment: { horizontal: 'center' } });
+    put(ws1, curR + 5, 0, d.secName || '', { font: F(12, true), alignment: { horizontal: 'center' } });
+    put(ws1, curR + 5, 8, d.chairName || '', { font: F(12, true), alignment: { horizontal: 'center' } });
+
+    ws1['!merges'] = merges1;
+    ws1['!cols'] = [{ wch: 6 }, { wch: 25 }, { wch: 10 }, ...Array.from({ length: 12 }, () => ({ wch: 9.5 })), { wch: 12 }, { wch: 12 }, { wch: 13 }];
+    ws1['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: curR + 5, c: C1_LAST } });
+
+    // ===== SHEET 2: Xếp loại =====
+    const ws2 = {};
+    const C2_LAST = 19; // A..T: STT, Họ tên, Chức vụ, T1..T12, Loại A, B, C, D, K.xét/HĐ
+    const merges2 = [
+      { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }, { s: { r: 0, c: 7 }, e: { r: 0, c: C2_LAST } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }, { s: { r: 1, c: 7 }, e: { r: 1, c: C2_LAST } },
+      { s: { r: 2, c: 7 }, e: { r: 2, c: C2_LAST } },
+      { s: { r: 4, c: 0 }, e: { r: 4, c: C2_LAST } },
+      { s: { r: 5, c: 0 }, e: { r: 5, c: C2_LAST } },
+    ];
+    put(ws2, 0, 0, orgParent.toUpperCase(), { font: F(12, false), alignment: { horizontal: 'center' } });
+    put(ws2, 1, 0, orgUnit.toUpperCase(), { font: F(12, true), alignment: { horizontal: 'center' } });
+    put(ws2, 0, 7, 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', { font: F(12, true), alignment: { horizontal: 'center' } });
+    put(ws2, 1, 7, 'Độc lập - Tự do - Hạnh phúc', { font: F(13, true), alignment: { horizontal: 'center' } });
+    put(ws2, 2, 7, dateLine, { font: F(12, false, true), alignment: { horizontal: 'center' } });
+    put(ws2, 4, 0, `XẾP LOẠI THI ĐUA THEO THÁNG NĂM ${d.year}`, { font: F(14, true), alignment: { horizontal: 'center' } });
+    put(ws2, 5, 0, subText, { font: F(12, false, true), alignment: { horizontal: 'center' } });
+
+    const hdr2 = ['STT', 'Họ và tên', 'Chức vụ', ...Array.from({ length: 12 }, (_, i) => `Tháng ${i + 1}`), 'Loại A', 'Loại B', 'Loại C', 'Loại D', 'K.xét/HĐ'];
+    hdr2.forEach((t, c) => put(ws2, R_HDR, c, t, {
+      font: F(11, true, false, 'FFFFFF'),
+      fill: { fgColor: { rgb: '1F4E78' } },
+      alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+      border: bdr,
+    }));
+    d.rows.forEach((r, idx) => {
+      const rr = R_START + idx, exR = rr + 1;
+      put(ws2, rr, 0, r.stt, { font: F(11), alignment: { horizontal: 'center' }, border: bdr });
+      put(ws2, rr, 1, r.ten, { font: F(11, true), alignment: { horizontal: 'left' }, border: bdr });
+      put(ws2, rr, 2, r.chucdanh || '', { font: F(11), alignment: { horizontal: 'center' }, border: bdr });
+      for (let m = 1; m <= 12; m++) {
+        const cell = r.months && r.months[m];
+        const xl = cell ? (cell.xepLoai || '') : '';
+        const cls = cellGradeClass(xl);
+        const sty = { font: F(11, ['c-b', 'c-c', 'c-d'].includes(cls), cls === 'c-gray'), alignment: { horizontal: 'center', wrapText: true }, border: bdr };
+        if (cls === 'c-b') sty.fill = { fgColor: { rgb: 'FFF2CC' } };
+        else if (cls === 'c-c' || cls === 'c-d') sty.fill = { fgColor: { rgb: 'FCE4D6' } };
+        else if (cls === 'c-gray') sty.fill = { fgColor: { rgb: 'E2E8F0' } };
+        put(ws2, rr, 2 + m, xl, sty);
+      }
+      put(ws2, rr, 15, '', { font: F(11, true), alignment: { horizontal: 'center' }, border: bdr }, `COUNTIF(D${exR}:O${exR},"A")`);
+      put(ws2, rr, 16, '', { font: F(11), alignment: { horizontal: 'center' }, border: bdr }, `COUNTIF(D${exR}:O${exR},"B")`);
+      put(ws2, rr, 17, '', { font: F(11), alignment: { horizontal: 'center' }, border: bdr }, `COUNTIF(D${exR}:O${exR},"C")`);
+      put(ws2, rr, 18, '', { font: F(11), alignment: { horizontal: 'center' }, border: bdr }, `COUNTIF(D${exR}:O${exR},"D")`);
+      put(ws2, rr, 19, (r.soThangKhongXet || 0) + (r.soThangXinHd || 0) || '', { font: F(11), alignment: { horizontal: 'center' }, border: bdr });
+    });
+    ws2['!merges'] = merges2;
+    ws2['!cols'] = [{ wch: 6 }, { wch: 25 }, { wch: 10 }, ...Array.from({ length: 12 }, () => ({ wch: 10.5 })), { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 10 }];
+    ws2['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: R_END, c: C2_LAST } });
+
+    // ===== SHEET 3: Chi tiết & ghi chú =====
+    const ws3 = {};
+    const merges3 = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
+    put(ws3, 0, 0, `CHI TIẾT ĐIỂM THI ĐUA VÀ GHI CHÚ TỪNG THÁNG NĂM ${d.year}`, { font: F(13, true), alignment: { horizontal: 'center' } });
+    ['Tháng', 'Họ và tên', 'Chức vụ', 'Điểm', 'Xếp loại / Kết quả', 'Ghi chú (theo biên bản)'].forEach((t, c) => put(ws3, 2, c, t, {
+      font: F(11, true, false, 'FFFFFF'), fill: { fgColor: { rgb: '1F4E78' } }, alignment: { horizontal: 'center', vertical: 'center' }, border: bdr,
+    }));
+    (d.details || []).forEach((x, i) => {
+      const rr = 3 + i;
+      put(ws3, rr, 0, x.thang, { font: F(11), alignment: { horizontal: 'center' }, border: bdr });
+      put(ws3, rr, 1, x.ten, { font: F(11, true), alignment: { horizontal: 'left' }, border: bdr });
+      put(ws3, rr, 2, x.chucdanh || '', { font: F(11), alignment: { horizontal: 'center' }, border: bdr });
+      put(ws3, rr, 3, x.diem === '' ? '' : x.diem, { font: F(11), alignment: { horizontal: 'center' }, border: bdr });
+      put(ws3, rr, 4, x.xepLoai || '', { font: F(11), alignment: { horizontal: 'center' }, border: bdr });
+      put(ws3, rr, 5, x.ghiChu || '', { font: F(11), alignment: { horizontal: 'left', wrapText: true }, border: bdr });
+    });
+    ws3['!merges'] = merges3;
+    ws3['!cols'] = [{ wch: 8 }, { wch: 25 }, { wch: 11 }, { wch: 8 }, { wch: 18 }, { wch: 52 }];
+    ws3['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(3, 2 + (d.details || []).length), c: 5 } });
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws1, 'Điểm thi đua');
+    XLSX.utils.book_append_sheet(wb, ws2, 'Xếp loại');
+    XLSX.utils.book_append_sheet(wb, ws3, 'Chi tiết & ghi chú');
+    XLSX.writeFile(wb, `TongHop_DiemThiDua_${d.year}_ChuanND30.xlsx`);
+    say(`✅ Đã xuất Excel 3 sheet chuẩn NĐ 30 năm ${d.year}!`, false);
+  }
+
+  async function loadYearTd(targetYear) {
+    const y = parseInt(targetYear || $('ytdYearSel')?.value || st.year, 10) || new Date().getFullYear();
+    st.year = y;
+    say('⏳ Đang tải...', false);
+    if ($('ytdInfoBar')) $('ytdInfoBar').textContent = `⏳ Đang tổng hợp bảng điểm thi đua năm ${y} từ các biên bản họp khoa trên D1...`;
+    const r = await apiFetch('POST', 'bb_hop_year_td', { nam: y, user: loggedUser || '', token: loggedToken || '' });
+    if (!r || !r.success) {
+      say('⚠️ ' + ((r && r.message) || 'Không tải được tổng hợp thi đua năm.'), true);
+      if ($('ytdInfoBar')) $('ytdInfoBar').textContent = '⚠️ ' + ((r && r.message) || 'Không tải được dữ liệu.');
+      return;
+    }
+    st.data = r;
+    say('');
+    const ySel = $('ytdYearSel');
+    if (ySel) {
+      const yrs = Array.isArray(r.availableYears) && r.availableYears.length ? r.availableYears : [y];
+      ySel.innerHTML = yrs.map((yy) => `<option value="${yy}"${yy === r.year ? ' selected' : ''}>Năm ${yy}</option>`).join('');
+    }
+    const mSel = $('ytdDetMonth');
+    if (mSel) {
+      mSel.innerHTML = '<option value="">Tất cả các tháng</option>' + (r.monthsWithData || []).map((m) => `<option value="${m}">Tháng ${m}/${r.year}</option>`).join('');
+    }
+    renderCurrentTab();
+  }
+
+  function openYearTdModal() {
+    const prefY = parseInt(String($('bbhThang')?.value || todayStr()).slice(0, 4), 10) || new Date().getFullYear();
+    st.tab = 'scores';
+    document.querySelectorAll('#ytdTabs .ytd-tab').forEach((b) => b.classList.toggle('on', b.dataset.ytdTab === 'scores'));
+    if ($('ytdDetSearch')) $('ytdDetSearch').value = '';
+    $('bbhYearTdModal').style.display = 'flex';
+    loadYearTd(prefY);
+  }
+
+  window.openYearThiDuaModal = openYearTdModal;
+
+  $('bbhBtnYearTd')?.addEventListener('click', openYearTdModal);
+  $('bbhBtnYearTdStep5')?.addEventListener('click', openYearTdModal);
+  $('ytdBtnClose')?.addEventListener('click', () => { $('bbhYearTdModal').style.display = 'none'; });
+  $('bbhYearTdModal')?.addEventListener('click', (e) => { if (e.target.id === 'bbhYearTdModal') $('bbhYearTdModal').style.display = 'none'; });
+  $('ytdYearSel')?.addEventListener('change', () => loadYearTd($('ytdYearSel').value));
+  $('ytdBtnReload')?.addEventListener('click', () => loadYearTd($('ytdYearSel')?.value));
+  $('ytdTabs')?.addEventListener('click', (e) => {
+    const b = e.target.closest('.ytd-tab[data-ytd-tab]'); if (!b) return;
+    st.tab = b.dataset.ytdTab;
+    document.querySelectorAll('#ytdTabs .ytd-tab').forEach((x) => x.classList.toggle('on', x.dataset.ytdTab === st.tab));
+    renderCurrentTab();
+  });
+  $('ytdDetMonth')?.addEventListener('change', renderCurrentTab);
+  $('ytdDetSearch')?.addEventListener('input', renderCurrentTab);
+
+  $('ytdBtnXlsx')?.addEventListener('click', exportYearTdExcel);
+  $('ytdBtnWord')?.addEventListener('click', () => {
+    const docHtml = buildYearTdNd30Html(true);
+    if (!docHtml) return say('⚠️ Chưa có dữ liệu thi đua năm để xuất Word.', true);
+    const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `TongHop_DiemThiDua_${st.year}_ChuanND30.doc`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    say(`✅ Đã xuất Word chuẩn NĐ 30 năm ${st.year}!`, false);
+  });
+  $('ytdBtnPrint')?.addEventListener('click', () => {
+    const docHtml = buildYearTdNd30Html(false);
+    if (!docHtml) return say('⚠️ Chưa có dữ liệu thi đua năm để in.', true);
+    const win = window.open('', '_blank', 'width=1180,height=780');
+    if (win && !win.closed) {
+      win.document.open();
+      win.document.write(docHtml.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>'));
+      win.document.close();
+      return;
+    }
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
+    document.body.appendChild(f);
+    f.contentDocument.open(); f.contentDocument.write(docHtml); f.contentDocument.close();
+    setTimeout(() => {
+      const rm = () => { try { f.remove(); } catch (e) {} };
+      try { f.contentWindow.addEventListener('afterprint', rm, { once: true }); } catch (e) {}
+      f.contentWindow.focus(); f.contentWindow.print();
+      setTimeout(rm, 60000);
+    }, 300);
+  });
+})();
