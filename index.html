@@ -788,6 +788,10 @@
 .cc-presub-list { margin:6px 0 10px; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; font-size:.82rem; color:#1e293b; }
 .cc-presub-list li { padding:7px 10px; border-radius:8px; background:#fffbeb; border:1px solid #fcd34d; line-height:1.4; }
 .cc-presub-list li.crit { background:#fef2f2; border-color:#fca5a5; color:#991b1b; }
+.bbh-qa-btn { padding:3px 8px; border-radius:6px; font-size:.71rem; font-weight:800; cursor:pointer; }
+.bbh-td-yduc { width:100%; box-sizing:border-box; border:1px solid #cbd5e1; border-radius:5px; padding:3px 4px; font-size:12px !important; text-align:center; }
+.bbh-td-sub { font-size:.66rem; color:#64748b; margin-top:1px; line-height:1.25; }
+.bbh-td-sub.warn { color:#b45309; font-weight:700; }
 html.night-mode .cc-presub-list li { background:#451a03 !important; border-color:#b45309 !important; color:#fef3c7 !important; }
 html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-color:#dc2626 !important; color:#fecaca !important; }
         .pwa-banner img { width:26px; height:26px; border-radius:6px; flex-shrink:0; box-shadow:0 1px 3px rgba(0,0,0,.15); }
@@ -20139,7 +20143,8 @@ window.makeQrImgSrc = function (text, pxSize) {
             <label style="font-size:.74rem; font-weight:800; color:#334155; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
               <input type="checkbox" id="bbhIncThiDua" checked style="width:auto;"> Hiện mục 4 trong biên bản
             </label>
-            <button type="button" id="bbhBtnAllA" class="btn-ghost-light" style="padding:3px 9px; font-size:.73rem; border:1px solid #86efac; color:#15803d; background:#f0fdf4; font-weight:800;">✅ Tất cả loại A</button>
+            <button type="button" id="bbhBtnAutoScoreTd" class="btn-ghost-light" style="padding:3px 10px; font-size:.73rem; border:1.5px solid #0ea5e9; color:#fff; background:linear-gradient(135deg,#0284c7,#0f766e); font-weight:800;" title="Tự động tính Điểm thi đua, Điểm Y đức &amp; Xếp loại A/B/C/D/Không xét theo đúng Bảng điểm thi đua BV Phổi Đồng Nai từ dữ liệu chấm công tháng">⚡ Tự chấm từ Chấm công</button>
+            <button type="button" id="bbhBtnAllA" class="btn-ghost-light" style="padding:3px 9px; font-size:.73rem; border:1px solid #86efac; color:#15803d; background:#f0fdf4; font-weight:800;">✅ Tất cả A (95/39)</button>
             <button type="button" id="bbhBtnSyncTd" class="btn-ghost-light" style="padding:3px 9px; font-size:.73rem; border:1px solid #93c5fd; color:#1d4ed8; background:#eff6ff; font-weight:800;" title="Đồng bộ lại danh sách thành viên & số ngày nghỉ phép, nghỉ bệnh từ chấm công tháng (giữ nguyên xếp loại đã chọn)">🔄 Đồng bộ phép/bệnh</button>
             <button type="button" id="bbhBtnYearTdStep5" class="btn-ghost-light" style="padding:3px 9px; font-size:.73rem; border:1px solid #fcd34d; color:#b45309; background:#fffbeb; font-weight:800;" title="Xem &amp; xuất bảng tổng hợp điểm thi đua cả năm từ các biên bản đã lưu">🏆 Tổng điểm năm</button>
           </div>
@@ -20147,22 +20152,43 @@ window.makeQrImgSrc = function (text, pxSize) {
         <div id="bbhThiDuaBox" style="display:flex; flex-direction:column; gap:8px;">
           <div class="bbh-td-sum">
             <span id="bbhTdSumText">Tổng hợp kết quả: 0 loại A; 0 loại B; 0 loại C; 0 loại D.</span>
-            <span style="font-size:.71rem; font-weight:600; color:#475569;">* Cột Ghi chú tự động tổng hợp ngày Nghỉ phép, Nghỉ bệnh trong tháng từ bảng chấm công</span>
+            <span style="font-size:.71rem; font-weight:600; color:#475569;">* Áp dụng Bảng điểm BV Phổi Đồng Nai (tháng thường: 95đ Thi đua · 39/40đ Y đức; sửa Điểm/Y đức tự nhảy Xếp loại A/B/C/D theo tỷ lệ TB)</span>
           </div>
           <div class="bbh-td-wrap">
             <table class="bbh-td-tbl">
               <thead>
                 <tr>
-                  <th style="width:36px; text-align:center;">STT</th>
-                  <th style="min-width:170px;">Họ và tên</th>
-                  <th style="width:76px; text-align:center;">Chức danh</th>
-                  <th style="width:98px;">Xếp loại</th>
-                  <th style="width:78px;">Điểm</th>
-                  <th style="min-width:210px;">Ghi chú (nghỉ phép, nghỉ bệnh, đi học…)</th>
+                  <th style="width:34px; text-align:center;">STT</th>
+                  <th style="min-width:165px;">Họ và tên</th>
+                  <th style="width:68px; text-align:center;">Chức danh</th>
+                  <th style="width:94px;">Xếp loại</th>
+                  <th style="width:62px; text-align:center;" title="Điểm thi đua tháng (thang 95–100đ)">Điểm</th>
+                  <th style="width:58px; text-align:center;" title="Điểm Y đức (thang 40đ)">Y đức</th>
+                  <th style="width:42px; text-align:center;" title="Cộng/trừ nhanh tiêu chí Bảng điểm BV">±</th>
+                  <th style="min-width:200px;">Ghi chú (công, phép, ốm, đi học, cộng/trừ…)</th>
                 </tr>
               </thead>
               <tbody id="bbhThiDuaBody"></tbody>
             </table>
+          </div>
+          <div id="bbhTdQuickAdj" style="display:none; padding:8px 10px; border:1.5px solid #38bdf8; border-radius:8px; background:#f0f9ff; font-size:.74rem; line-height:1.45;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:5px;">
+              <b id="bbhTdQaTitle" style="color:#0369a1;">⚙️ Cộng / Trừ nhanh theo Bảng điểm BV Phổi Đồng Nai</b>
+              <button type="button" id="bbhTdQaClose" style="background:none; border:none; color:#475569; font-weight:900; cursor:pointer; font-size:.85rem;">✕</button>
+            </div>
+            <div id="bbhTdQaMeta" style="color:#334155; margin-bottom:6px; font-size:.71rem;"></div>
+            <div style="display:flex; flex-wrap:wrap; gap:5px;">
+              <button type="button" class="bbh-qa-btn" data-qa="shcm_ok" style="border:1px solid #86efac; background:#dcfce7; color:#166534;">+2đ Báo cáo SHCM (I.2b)</button>
+              <button type="button" class="bbh-qa-btn" data-qa="nckh" style="border:1px solid #86efac; background:#dcfce7; color:#166534;">+5đ NCKH cuối năm (I.2a)</button>
+              <button type="button" class="bbh-qa-btn" data-qa="tre_gb" style="border:1px solid #fcd34d; background:#fef9c3; color:#854d0e;">−1đ Trễ/vắng GB · Chào cờ (I.3c)</button>
+              <button type="button" class="bbh-qa-btn" data-qa="no_shcm" style="border:1px solid #fca5a5; background:#fee2e2; color:#991b1b;">−5đ Không BC SHCM (I.2)</button>
+              <button type="button" class="bbh-qa-btn" data-qa="vp_tn" style="border:1px solid #fca5a5; background:#fee2e2; color:#991b1b;">−5đ Vi phạm trách nhiệm/tiết kiệm (II.2b)</button>
+              <button type="button" class="bbh-qa-btn" data-qa="vp_nq" style="border:1px solid #fca5a5; background:#fee2e2; color:#991b1b;">−5đ Vi phạm nội quy/QC CM (III.1-2)</button>
+              <button type="button" class="bbh-qa-btn" data-qa="vang_sh" style="border:1px solid #fca5a5; background:#fee2e2; color:#991b1b;">−5đ Vắng sinh hoạt 1 buổi (IV.1b)</button>
+              <button type="button" class="bbh-qa-btn" data-qa="hoc_ngan" style="border:1px solid #93c5fd; background:#dbeafe; color:#1e40af;">🎓 Học ngắn hạn BV (A · 95/37)</button>
+              <button type="button" class="bbh-qa-btn" data-qa="benh_nn" style="border:1px solid #93c5fd; background:#dbeafe; color:#1e40af;">🏥 Bệnh nghề nghiệp (A · 95/37)</button>
+              <button type="button" class="bbh-qa-btn" data-qa="reset_auto" style="border:1px solid #cbd5e1; background:#fff; color:#334155;">↺ Về điểm tự tính</button>
+            </div>
           </div>
           <div class="bbh-f" style="margin-top:2px;">
             <div class="bbh-so-hdr">
@@ -20221,7 +20247,7 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
   </div>
 </div>
 
-<script src="./js/mod_hopkhoa.js?v=97.2"></script>
+<script src="./js/mod_hopkhoa.js?v=97.3"></script>
 
 
 <style id="bbhYearTdStyle">
