@@ -4561,6 +4561,7 @@
   } catch (e) {}
   let vbStepIdx = 0;
   let vbStepList = [];
+  let vbStepSnapshot = null; // { beforeText, afterText, secOrder } chống lệch mục khi sửa tiêu đề đang gõ
 
   function shortStepTitle(str, maxLen) {
     const s = String(str || '').replace(/\s+/g, ' ').trim();
@@ -4703,6 +4704,7 @@
     const box = $('vbStepSecEditor');
     if (!box || !activeStep) return;
     if (activeStep.kind === 'empty') {
+      vbStepSnapshot = null;
       box.innerHTML = `
         <div class="vb-step-sec-head">
           <h4>Bước ${vbStepIdx + 1}/${totalSteps} · Nội dung văn bản</h4>
@@ -4717,7 +4719,16 @@
       return;
     }
 
-    if (activeStep.kind !== 'sec') return;
+    if (activeStep.kind !== 'sec') { vbStepSnapshot = null; return; }
+    const allRawSecs = parseBodySections($('vbDocNoiDung')?.value || '');
+    const idxs = (activeStep.secIndices || []).slice().sort((a, b) => a - b);
+    const firstI = idxs.length ? idxs[0] : 0;
+    const lastI = idxs.length ? idxs[idxs.length - 1] : -1;
+    vbStepSnapshot = {
+      beforeText: joinSectionsToBodyText(allRawSecs.slice(0, firstI)),
+      afterText: joinSectionsToBodyText(allRawSecs.slice(lastI + 1)),
+      secOrder: idxs,
+    };
     const secs = activeStep.secs || [];
     const root = secs[0];
     const children = secs.slice(1);
@@ -4832,7 +4843,6 @@
       scheduleVbAutoDraft();
       return;
     }
-    const sections = parseBodySections(ta.value || '');
     const editedMap = {};
     box.querySelectorAll('[data-step-sidx]').forEach((el) => {
       const idx = Number(el.dataset.stepSidx);
@@ -4840,18 +4850,41 @@
       if (!editedMap[idx]) editedMap[idx] = {};
       editedMap[idx][part] = el.value;
     });
-    Object.entries(editedMap).forEach(([idxStr, vals]) => {
-      const sec = sections[Number(idxStr)];
-      if (!sec) return;
-      if (vals.full !== undefined) {
-        sec.lines = String(vals.full || '').replace(/\r\n?/g, '\n').split('\n');
-      } else {
-        const hd = String(vals.head || '').replace(/\r?\n/g, ' ').trim();
-        const bd = String(vals.body || '').replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
-        sec.lines = bd ? [hd, ...bd.split('\n')] : [hd];
-      }
-    });
-    ta.value = joinSectionsToBodyText(sections);
+    if (vbStepSnapshot && Array.isArray(vbStepSnapshot.secOrder) && vbStepSnapshot.secOrder.length) {
+      const curChunks = [];
+      vbStepSnapshot.secOrder.forEach((secIdx) => {
+        const vals = editedMap[secIdx];
+        if (!vals) return;
+        let block = '';
+        if (vals.full !== undefined) {
+          block = String(vals.full || '').replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
+        } else {
+          const hd = String(vals.head || '').replace(/\r?\n/g, ' ').trim();
+          const bd = String(vals.body || '').replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
+          block = hd && bd ? (hd + '\n' + bd) : (hd || bd);
+        }
+        if (block) curChunks.push(block);
+      });
+      const allParts = [];
+      if (vbStepSnapshot.beforeText) allParts.push(vbStepSnapshot.beforeText);
+      if (curChunks.length) allParts.push(curChunks.join('\n\n'));
+      if (vbStepSnapshot.afterText) allParts.push(vbStepSnapshot.afterText);
+      ta.value = allParts.join('\n\n');
+    } else {
+      const sections = parseBodySections(ta.value || '');
+      Object.entries(editedMap).forEach(([idxStr, vals]) => {
+        const sec = sections[Number(idxStr)];
+        if (!sec) return;
+        if (vals.full !== undefined) {
+          sec.lines = String(vals.full || '').replace(/\r\n?/g, '\n').split('\n');
+        } else {
+          const hd = String(vals.head || '').replace(/\r?\n/g, ' ').trim();
+          const bd = String(vals.body || '').replace(/\r\n?/g, '\n').replace(/^\n+|\n+$/g, '');
+          sec.lines = bd ? [hd, ...bd.split('\n')] : [hd];
+        }
+      });
+      ta.value = joinSectionsToBodyText(sections);
+    }
     renderPreviewA4(true);
     scheduleVbAutoDraft();
   }
