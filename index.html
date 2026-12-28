@@ -836,6 +836,7 @@ html.night-mode .ms-sec-h, html.night-mode .ms-dcell .d-m { color:#f8fafc !impor
 html.night-mode .ms-dcell { background:#0f172a !important; border-color:#334155 !important; }
 html.night-mode .ms-dcell.has { background:#052e16 !important; border-color:#166534 !important; }
 html.night-mode .ms-chip { background:#0f172a !important; border-color:#475569 !important; color:#e2e8f0 !important; }
+html.night-mode .vb-autodraft-bar { background:#451a03 !important; border-color:#f59e0b !important; color:#fde68a !important; }
 @media (max-width: 720px) {
   #ccAfterSavePop.cc-as-pop { position:fixed; left:50%; right:auto; top:auto; bottom:calc(74px + env(safe-area-inset-bottom)); transform:translateX(-50%); width:min(320px, calc(100vw - 20px)); z-index:460; }
 }
@@ -19286,8 +19287,8 @@ window.makeQrImgSrc = function (text, pxSize) {
 
 
 <style id="bbHopStyle">
-#bbHopModal { padding: 8px; }
-#bbHopModal .bbh-shell { max-width: 1020px; width: 97vw; height: 94vh; max-height: 94vh; padding: 0; overflow: hidden; display: flex; flex-direction: column; border-radius: 12px; background: #f8fafc; }
+#bbHopModal { padding: 0; }
+#bbHopModal .bbh-shell { max-width: none; width: 100vw; height: 100dvh; max-height: 100dvh; padding: 0; overflow: hidden; display: flex; flex-direction: column; border-radius: 0; background: #f8fafc; }
 .bbh-topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 9px 14px; background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; flex-shrink: 0; }
 .bbh-topbar h3 { margin: 0; font-size: .96rem; color: #fff; display: flex; align-items: center; gap: 6px; text-align: left; }
 .bbh-topbar-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -19418,6 +19419,13 @@ window.makeQrImgSrc = function (text, pxSize) {
 
     <div class="bbh-body" id="bbhBodyScroll">
       <input type="hidden" id="bbhId" value="">
+      <div id="bbhAutoDraftBar" class="vb-autodraft-bar" style="margin-bottom:8px;">
+        <span id="bbhAutoDraftBarTxt">📝 Phát hiện bản nháp biên bản tự lưu gần đây trên máy này.</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="bbhBtnRestoreDraft" class="btn btn-green" style="padding:4px 10px;font-size:.74rem;font-weight:800;">♻️ Khôi phục nháp</button>
+          <button type="button" id="bbhBtnDiscardDraft" class="btn-ghost-light" style="padding:4px 9px;font-size:.74rem;border:1px solid #cbd5e1;background:#fff;">✕ Bỏ nháp</button>
+        </div>
+      </div>
 
       <!-- BƯỚC 1: THÔNG TIN CHUNG, SỐ BIÊN BẢN (TẮT/BẬT), QUÂN SỐ, CHỦ TỌA / THƯ KÝ -->
       <div class="bbh-step-pane on" data-bbh-pane="1">
@@ -19672,7 +19680,7 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
   </div>
 </div>
 
-<script src="./js/mod_hopkhoa.js?v=97.7"></script>
+<script src="./js/mod_hopkhoa.js?v=97.9"></script>
 
 
 <style id="bbhYearTdStyle">
@@ -20596,8 +20604,14 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
 
 
 <style id="vanBanStyle">
-#vanBanModal { z-index: 445; padding: 6px; }
-#vanBanModal .vb-shell { max-width: 1780px; width: 99vw; height: 97vh; max-height: 97vh; padding: 0; overflow: hidden; display: flex; flex-direction: column; border-radius: 12px; background: #f8fafc; }
+#vanBanModal { z-index: 445; padding: 0; }
+#vanBanModal .vb-shell { max-width: none; width: 100vw; height: 100dvh; max-height: 100dvh; padding: 0; overflow: hidden; display: flex; flex-direction: column; border-radius: 0; background: #f8fafc; }
+.vb-autodraft-bar { display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 7px 10px; border-radius: 8px; background: #fffbeb; border: 1.5px solid #f59e0b; color: #92400e; font-size: .75rem; font-weight: 700; }
+.vb-autodraft-bar.on { display: flex; }
+.vb-autodraft-tag { font-size: .69rem; font-weight: 800; color: #0f766e; background: #ccfbf1; border: 1px solid #99f6e4; border-radius: 999px; padding: 1px 7px; display: none; }
+.vb-autodraft-tag.on { display: inline-block; }
+.vb-autodraft-tag.local { color: #92400e; background: #fef3c7; border-color: #fcd34d; }
+#vbDocNoiDung { min-height: 280px; }
 .vb-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; background: linear-gradient(135deg, #0f766e, #1e3a8a); color: #fff; flex-shrink: 0; flex-wrap: wrap; }
 .vb-head h3 { margin: 0; font-size: .98rem; color: #fff; text-align: left; }
 .vb-head-acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
@@ -20740,8 +20754,8 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
 .vb-doc-link { color: #0f172a; font-weight: 800; cursor: pointer; text-decoration: none; }
 .vb-doc-link:hover { color: #0f766e; text-decoration: underline; }
 
-#vbViewerModal { z-index: 470; padding: 6px; }
-#vbViewerModal .vbv-shell { max-width: 1620px; width: 99vw; height: 96vh; max-height: 96vh; padding: 0; overflow: hidden; display: flex; flex-direction: column; border-radius: 12px; background: #f8fafc; }
+#vbViewerModal { z-index: 470; padding: 0; }
+#vbViewerModal .vbv-shell { max-width: none; width: 100vw; height: 100dvh; max-height: 100dvh; padding: 0; overflow: hidden; display: flex; flex-direction: column; border-radius: 0; background: #f8fafc; }
 .vbv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 9px 14px; background: linear-gradient(135deg, #1e3a8a, #0f766e); color: #fff; flex-shrink: 0; }
 .vbv-head h3 { margin: 0; font-size: .95rem; color: #fff; text-align: left; }
 .vbv-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 7px 12px; background: #f1f5f9; border-bottom: 1px solid #cbd5e1; flex-shrink: 0; }
@@ -20824,6 +20838,13 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
       <div class="vb-pane on" id="vbPaneCompose">
         <div class="vb-compose-wrap">
           <div class="vb-col-scroll">
+            <div id="vbAutoDraftBar" class="vb-autodraft-bar">
+              <span id="vbAutoDraftBarTxt">📝 Phát hiện bản nháp tự lưu gần đây trên máy này.</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" id="vbBtnRestoreDraft" class="vb-sbtn pri" style="background:#0f766e;border-color:#0f766e;">♻️ Khôi phục nháp</button>
+                <button type="button" id="vbBtnDiscardDraft" class="vb-sbtn">✕ Bỏ nháp</button>
+              </div>
+            </div>
             <div class="vb-card" style="background:#f0fdfa; border-color:#99f6e4;">
               <div class="vb-card-h">
                 <span>1. Chọn mẫu văn bản để soạn</span>
@@ -20908,6 +20929,7 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
                 <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                   <button type="button" id="vbBtnDocNormalizeNd30" class="vb-sbtn blu" title="Tự chuẩn hóa nhanh dấu câu (;, ., ./.), ngày 01-09, tháng 01-02 và in hoa tiêu đề theo NĐ 30">⚖️ Chuẩn hóa NĐ 30</button>
                   <span id="vbEditModeTag" style="font-size:.7rem;color:#64748b;font-weight:700;">Văn bản mới</span>
+                  <span id="vbAutoDraftTag" class="vb-autodraft-tag"></span>
                 </div>
               </div>
               <div class="vb-grid3">
@@ -20944,7 +20966,7 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
                   <textarea id="vbDocKinhGui" rows="2" placeholder="Ban Giám đốc Bệnh viện Phổi Đồng Nai;"></textarea>
                 </label>
                 <label class="vb-f full">Nội dung văn bản (hỗ trợ dòng mục I., II., gạch đầu dòng -, và bảng | Cột 1 | Cột 2 |)
-                  <textarea id="vbDocNoiDung" rows="11" placeholder="Nhập nội dung văn bản..."></textarea>
+                  <textarea id="vbDocNoiDung" rows="15" placeholder="Nhập nội dung văn bản..."></textarea>
                 </label>
                 <label class="vb-f full">Nơi nhận (góc trái dưới, mỗi dòng 1 mục — cỡ 12pt nghiêng đậm &amp; 11pt chuẩn NĐ 30)
                   <textarea id="vbDocNoiNhan" rows="2" placeholder="- Như trên;&#10;- Lưu: Khoa Cấp cứu."></textarea>
@@ -21193,7 +21215,7 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
   </div>
 </div>
 
-<script src="./js/mod_vanban.js?v=97.7"></script>
+<script src="./js/mod_vanban.js?v=97.9"></script>
 
 
 <style id="aiAssistantStyle">

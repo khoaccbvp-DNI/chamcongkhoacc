@@ -638,6 +638,7 @@
     renderVarsForm(tpl);
     applyVarsToComposeFields();
     if (typeof loadXlFromDocText === 'function') loadXlFromDocText();
+    if (!keepId) markVbBaseline(true);
   }
 
   function collectComposeDoc() {
@@ -677,6 +678,189 @@
       source_format: ($('vbDocSourceFmt')?.value || 'word'),
       org_place: org.orgPlace,
     };
+  }
+
+  // ---- Tự động lưu nháp thông minh 2 lớp (Local tức thì 1,2s + Đồng bộ D1 6s khi đã điền chữ · v97.9) ----
+  let vbCurrentIsDraft = true;
+  let vbBaselineSig = '';
+  let vbLocalTimer = null;
+  let vbCloudTimer = null;
+  let vbAutoSavingCloud = false;
+  let vbLastCloudSig = '';
+
+  const vbAutoDraftKey = () => 'kcc_vb_autodraft_v1_' + String(loggedUser || 'guest').toLowerCase();
+  const vbNowHM = () => { const n = new Date(); return String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); };
+
+  function setVbAutoDraftTag(txt, isLocalOnly) {
+    const el = $('vbAutoDraftTag'); if (!el) return;
+    if (!txt) { el.textContent = ''; el.className = 'vb-autodraft-tag'; return; }
+    el.textContent = txt;
+    el.className = 'vb-autodraft-tag on' + (isLocalOnly ? ' local' : '');
+  }
+
+  function vbDocContentSig(d) {
+    if (!d) return '';
+    return JSON.stringify({
+      nhom: d.nhom || '',
+      the_thuc: d.the_thuc || '',
+      so_vb: d.so_vb || '',
+      ngay_vb: d.ngay_vb || '',
+      tieu_de: d.tieu_de || '',
+      trich_yeu: d.trich_yeu || '',
+      kinh_gui: d.kinh_gui || '',
+      noi_dung: d.noi_dung || '',
+      noi_nhan: d.noi_nhan || '',
+      chuc_danh_ky: d.chuc_danh_ky || '',
+      nguoi_ky: d.nguoi_ky || '',
+      vars: d.vars || {},
+    });
+  }
+
+  function hasTypedVbContent(d) {
+    if (!d) return false;
+    const hasVars = Object.values(d.vars || {}).some((v) => String(v || '').trim().length > 0);
+    return !!(
+      String(d.tieu_de || '').trim()
+      || String(d.trich_yeu || '').trim()
+      || String(d.kinh_gui || '').trim()
+      || String(d.noi_dung || '').trim()
+      || String(d.so_vb || '').trim()
+      || hasVars
+    );
+  }
+
+  function markVbBaseline(isDraftDoc) {
+    vbCurrentIsDraft = isDraftDoc !== false;
+    clearTimeout(vbLocalTimer);
+    clearTimeout(vbCloudTimer);
+    const snap = collectComposeDoc();
+    vbBaselineSig = vbDocContentSig(snap);
+    vbLastCloudSig = vbBaselineSig;
+    setVbAutoDraftTag('', false);
+  }
+
+  function readVbLocalDraft() {
+    try {
+      const raw = localStorage.getItem(vbAutoDraftKey());
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      return (obj && obj.doc && hasTypedVbContent(obj.doc)) ? obj : null;
+    } catch (e) { return null; }
+  }
+
+  function clearVbLocalDraft() {
+    try { localStorage.removeItem(vbAutoDraftKey()); } catch (e) {}
+    if ($('vbAutoDraftBar')) $('vbAutoDraftBar').classList.remove('on');
+  }
+
+  function persistVbLocalDraftNow() {
+    const d = collectComposeDoc();
+    if (!hasTypedVbContent(d)) return false;
+    const sig = vbDocContentSig(d);
+    if (sig === vbBaselineSig) return false;
+    const hm = vbNowHM();
+    try {
+      localStorage.setItem(vbAutoDraftKey(), JSON.stringify({
+        savedAt: Date.now(),
+        savedHM: hm,
+        isOfficialEdit: !vbCurrentIsDraft && !!d.id,
+        doc: d,
+      }));
+    } catch (e) { return false; }
+    if (!vbCurrentIsDraft && d.id) {
+      setVbAutoDraftTag(`🟡 Nháp cục bộ ${hm} (chưa ghi đè bản chính thức)`, true);
+    } else {
+      setVbAutoDraftTag(`🟢 Tự lưu nháp ${hm}`, true);
+    }
+    return true;
+  }
+
+  async function syncVbCloudDraftQuietly() {
+    if (vbAutoSavingCloud || !canEditVb || !isLoggedIn()) return false;
+    const d = collectComposeDoc();
+    if (!hasTypedVbContent(d)) return false;
+    if (!vbCurrentIsDraft && d.id) return false;
+    const sig = vbDocContentSig(d);
+    if (sig === vbBaselineSig || sig === vbLastCloudSig) return false;
+
+    vbAutoSavingCloud = true;
+    try {
+      const payload = Object.assign({}, d, { is_draft: true });
+      if (!payload.tieu_de) {
+        const dtStr = (payload.ngay_vb || todayStr()).split('-').reverse().slice(0, 2).join('/');
+        payload.tieu_de = 'BẢN NHÁP VĂN BẢN (' + dtStr + ')';
+      }
+      const r = await apiFetch('POST', 'vb_soan_save', { user: loggedUser, token: loggedToken, data: JSON.stringify(payload) });
+      if (r && r.success) {
+        if (r.id && $('vbDocId') && !$('vbDocId').value) $('vbDocId').value = r.id;
+        vbCurrentIsDraft = true;
+        vbLastCloudSig = sig;
+        const hm = vbNowHM();
+        setVbAutoDraftTag(`☁️ Tự lưu nháp D1 · ${hm}`, false);
+        if ($('vbEditModeTag')) $('vbEditModeTag').textContent = '📝 Đã tự lưu nháp D1' + (payload.so_vb ? ' · ' + payload.so_vb : '');
+        return true;
+      }
+    } catch (e) {} finally {
+      vbAutoSavingCloud = false;
+    }
+    return false;
+  }
+
+  function scheduleVbAutoDraft() {
+    if ($('vanBanModal')?.style.display !== 'flex') return;
+    clearTimeout(vbLocalTimer);
+    vbLocalTimer = setTimeout(() => { persistVbLocalDraftNow(); }, 1200);
+    if (canEditVb && isLoggedIn() && (vbCurrentIsDraft || !$('vbDocId')?.value)) {
+      clearTimeout(vbCloudTimer);
+      vbCloudTimer = setTimeout(() => { syncVbCloudDraftQuietly(); }, 6000);
+    }
+  }
+
+  function refreshVbAutoDraftBar() {
+    const bar = $('vbAutoDraftBar');
+    if (!bar) return;
+    const draft = readVbLocalDraft();
+    if (!draft) { bar.classList.remove('on'); return; }
+    const titlePreview = String(draft.doc.tieu_de || draft.doc.trich_yeu || 'Chưa có tiêu đề').slice(0, 60);
+    if ($('vbAutoDraftBarTxt')) {
+      $('vbAutoDraftBarTxt').textContent = `📝 Có bản nháp tự lưu lúc ${draft.savedHM || ''}: "${titlePreview}"`;
+    }
+    bar.classList.add('on');
+  }
+
+  function restoreVbLocalDraft(draft) {
+    if (!draft || !draft.doc) return;
+    const d = draft.doc;
+    activeTpl = templates.find((t) => t.id === d.mau_id) || null;
+    if ($('vbPickTpl')) $('vbPickTpl').value = activeTpl ? activeTpl.id : '';
+    $('vbDocId').value = d.id || '';
+    vbCurrentIsDraft = !draft.isOfficialEdit;
+    $('vbEditModeTag').textContent = draft.isOfficialEdit ? '🟡 Khôi phục nháp cục bộ' : '📝 Khôi phục bản nháp tự lưu';
+    if ($('vbDocNhom')) $('vbDocNhom').value = d.nhom || 'Khác';
+    if ($('vbDocTheThuc')) $('vbDocTheThuc').value = normTheThuc(d.the_thuc);
+    if ($('vbDocSourceFmt')) $('vbDocSourceFmt').value = (d.source_format === 'excel' || d.source_format === 'doc') ? d.source_format : 'word';
+    if ($('vbDocSo')) $('vbDocSo').value = d.so_vb || '';
+    if ($('vbDocNgay')) $('vbDocNgay').value = d.ngay_vb || todayStr();
+    if ($('vbDocTieuDe')) $('vbDocTieuDe').value = d.tieu_de || '';
+    if ($('vbDocTrichYeu')) $('vbDocTrichYeu').value = d.trich_yeu || '';
+    if ($('vbDocKinhGui')) $('vbDocKinhGui').value = d.kinh_gui || '';
+    if ($('vbDocNoiDung')) $('vbDocNoiDung').value = d.noi_dung || '';
+    if ($('vbDocNoiNhan')) $('vbDocNoiNhan').value = d.noi_nhan || '';
+    if ($('vbDocChucDanhKy')) $('vbDocChucDanhKy').value = d.chuc_danh_ky || '';
+    if ($('vbDocNguoiKy')) $('vbDocNguoiKy').value = d.nguoi_ky || '';
+    if (window.ND30Sig && typeof window.ND30Sig.setState === 'function') {
+      window.ND30Sig.setState('vanban', d.sig_cfg || buildSigCfgFromTemplate(d, d.ngay_vb), true);
+    }
+    varValues = Object.assign({}, d.vars || {});
+    const pt = (d.part_toggles && typeof d.part_toggles === 'object') ? d.part_toggles : {};
+    hiddenMetaParts = Object.assign({}, pt.hiddenMeta || {});
+    hiddenSecParts = Object.assign({}, pt.hiddenSecs || {});
+    autoRenumberOn = pt.autoRenumber !== false;
+    renderVarsForm(activeTpl);
+    renderPreviewA4();
+    if ($('vbAutoDraftBar')) $('vbAutoDraftBar').classList.remove('on');
+    setVbAutoDraftTag(`♻️ Đã khôi phục nháp (${draft.savedHM || ''})`, true);
+    say('♻️ Đã khôi phục toàn bộ nội dung bản nháp tự lưu!', false);
   }
 
   // ---- Chuyển nội dung văn bản (có đoạn văn, mục I./II., và bảng Markdown | a | b |) sang HTML chuẩn NĐ 30 ----
@@ -1366,6 +1550,7 @@
     autoRenumberOn = pt.autoRenumber !== false;
     renderVarsForm(activeTpl);
     renderPreviewA4();
+    markVbBaseline(asCopy ? true : !!d.is_draft);
     switchVbTab('compose');
   }
 
@@ -1440,6 +1625,7 @@
     }
     switchVbTab('compose');
     await refreshAllVbData(!!$('vbDocNoiDung')?.value);
+    refreshVbAutoDraftBar();
   }
   window.openVanBanModal = openVanBanModal;
   window.getVbComposeTextForAi = () => {
@@ -1455,7 +1641,30 @@
 
   // ---- Gắn sự kiện ----
   $('btnShowVanBan')?.addEventListener('click', openVanBanModal);
-  $('vbBtnClose')?.addEventListener('click', () => { $('vanBanModal').style.display = 'none'; });
+  $('vbBtnClose')?.addEventListener('click', () => {
+    const savedLocal = persistVbLocalDraftNow();
+    if (savedLocal) {
+      if (canEditVb && isLoggedIn() && (vbCurrentIsDraft || !$('vbDocId')?.value)) {
+        syncVbCloudDraftQuietly();
+      }
+      showToast('📝 Đã tự động lưu nháp văn bản đang soạn.', 'info', 2600);
+    }
+    $('vanBanModal').style.display = 'none';
+  });
+  $('vbPaneCompose')?.addEventListener('input', scheduleVbAutoDraft);
+  $('vbPaneCompose')?.addEventListener('change', scheduleVbAutoDraft);
+  $('vbBtnRestoreDraft')?.addEventListener('click', () => {
+    const dr = readVbLocalDraft();
+    if (dr) restoreVbLocalDraft(dr);
+  });
+  $('vbBtnDiscardDraft')?.addEventListener('click', () => {
+    clearVbLocalDraft();
+    setVbAutoDraftTag('', false);
+    say('Đã bỏ bản nháp cục bộ.', false);
+  });
+  window.addEventListener('beforeunload', () => {
+    if ($('vanBanModal')?.style.display === 'flex') persistVbLocalDraftNow();
+  });
   $('vbZoomFit')?.addEventListener('click', () => { vbZoomMode = 'fit'; fitVbPreviewZoom(); });
   $('vbZoom100')?.addEventListener('click', () => { vbZoomMode = 'manual'; vbManualZoom = 1; fitVbPreviewZoom(); });
   $('vbZoomIn')?.addEventListener('click', () => {
@@ -1485,7 +1694,7 @@
   if (typeof ResizeObserver !== 'undefined' && $('vbPrevScroll')) {
     new ResizeObserver(() => { if ($('vanBanModal')?.style.display === 'flex') fitVbPreviewZoom(); }).observe($('vbPrevScroll'));
   }
-  $('vanBanModal')?.addEventListener('click', (e) => { if (e.target.id === 'vanBanModal') $('vanBanModal').style.display = 'none'; });
+  // Toàn màn hình & chống bấm nhầm ra ngoài làm mất văn bản đang soạn (chỉ đóng qua nút ✖ Đóng)
 
   document.querySelectorAll('#vanBanModal .vb-tab').forEach((b) => {
     b.addEventListener('click', () => switchVbTab(b.dataset.vbTab));
@@ -1518,6 +1727,7 @@
       window.ND30Sig.setState('vanban', buildSigCfgFromTemplate({ chuc_danh_ky: 'PHỤ TRÁCH KHOA', the_thuc: 'nd30' }, todayStr()), true);
     }
     renderVarsForm(null); renderPreviewA4();
+    clearVbLocalDraft(); markVbBaseline(true);
   });
 
   ['vbDocNhom', 'vbDocTheThuc', 'vbDocSo', 'vbDocTieuDe', 'vbDocTrichYeu', 'vbDocKinhGui', 'vbDocNoiDung', 'vbDocNoiNhan'].forEach((id) => {
@@ -1560,6 +1770,8 @@
         $('vbDocId').value = r.id;
         $('vbEditModeTag').textContent = (isDraft ? '📝 Đã lưu nháp D1' : '✅ Đã lưu D1') + (d.so_vb ? ' · ' + d.so_vb : '');
       }
+      clearVbLocalDraft();
+      markVbBaseline(!!isDraft);
       await refreshAllVbData(true);
       say(isDraft ? '📝 Đã lưu bản nháp lên D1 (chưa chốt chính thức — bạn có thể mở lại soạn tiếp bất cứ lúc nào).' : ('✅ ' + r.message), false);
     } finally { btn.disabled = false; btn.textContent = old; }

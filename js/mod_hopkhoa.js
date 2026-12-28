@@ -25,6 +25,9 @@
     opinions: [],
     thiDua: [],
     autoSeq: 0,
+    isCurrentDraft: true,
+    baselineSig: '',
+    lastCloudSig: '',
   };
 
   function say(text, isErr) {
@@ -489,6 +492,7 @@
       const srcLabel = copiedFrom.thang ? `Tháng ${copiedFrom.thang.slice(5)}/${copiedFrom.thang.slice(0, 4)}` : dmy(copiedFrom.ngay_hop);
       say(`📋 Đã lấy sẵn dữ liệu từ biên bản gần nhất (${srcLabel}) & cập nhật quân số/phép bệnh tháng mới.`, false);
     }
+    markBbhBaseline(true);
   }
 
   function fillMinuteFromItem(item) {
@@ -540,6 +544,7 @@
     if ($('bbhMetaTag')) $('bbhMetaTag').textContent = `${d.isDraft ? '📝 Bản nháp · ' : ''}Cập nhật: ${item.cap_nhat || '—'}${item.boi ? ' · ' + item.boi : ''}`;
     if ($('bbhBtnDel')) $('bbhBtnDel').style.display = st.canEdit ? '' : 'none';
     goStep(1);
+    markBbhBaseline(!!d.isDraft);
     fetchAutoSnapshot({ applyAttendance: false, applyRoles: false, applyThiDua: false });
   }
 
@@ -583,6 +588,141 @@
       showNoiNhan: !!$('bbhShowNoiNhan')?.checked,
       noiNhan: $('bbhNoiNhan').value.trim(),
     };
+  }
+
+  // ---- Tự động lưu nháp Biên bản họp khoa 2 lớp (Local tức thì 1,5s + D1 8s khi đã điền chữ · v97.9) ----
+  let bbhLocalTimer = null;
+  let bbhCloudTimer = null;
+  let bbhAutoSavingCloud = false;
+  const bbhAutoDraftKey = () => 'kcc_bbh_autodraft_v1_' + String(loggedUser || 'guest').toLowerCase();
+  const bbhNowHM = () => { const n = new Date(); return String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); };
+
+  function bbhPayloadSig(p) {
+    if (!p) return '';
+    return JSON.stringify({
+      loai: p.loai, thang: p.thang, ngayHop: p.ngayHop, soBb: p.soBb, tieuDe: p.tieuDe,
+      diaDiem: p.diaDiem, chuTri: p.chuTri, thuKy: p.thuKy,
+      s1ChuyenMon: p.s1ChuyenMon, s1HoSo: p.s1HoSo, s1DieuDuong: p.s1DieuDuong,
+      s1KyLuat: p.s1KyLuat, s1TonTai: p.s1TonTai,
+      s2VanBan: p.s2VanBan, s2TrongTam: p.s2TrongTam, s2PhanCong: p.s2PhanCong,
+      opinions: p.opinions, thiDua: p.thiDua, tdLyDo: p.tdLyDo, ketLuan: p.ketLuan, noiNhan: p.noiNhan,
+    });
+  }
+
+  function hasTypedBbhContent(p) {
+    if (!p) return false;
+    const opHas = Array.isArray(p.opinions) && p.opinions.some((x) => (x && (String(x.nguoi || '').trim() || String(x.noiDung || '').trim())));
+    return !!(
+      String(p.s1ChuyenMon || '').trim() || String(p.s1HoSo || '').trim()
+      || String(p.s1DieuDuong || '').trim() || String(p.s1KyLuat || '').trim()
+      || String(p.s1TonTai || '').trim() || String(p.s2VanBan || '').trim()
+      || String(p.s2TrongTam || '').trim() || String(p.s2PhanCong || '').trim()
+      || String(p.tdLyDo || '').trim() || String(p.ketLuan || '').trim() || opHas
+    );
+  }
+
+  function markBbhBaseline(isDraftFlag) {
+    st.isCurrentDraft = isDraftFlag !== false;
+    clearTimeout(bbhLocalTimer);
+    clearTimeout(bbhCloudTimer);
+    const sig = bbhPayloadSig(collectFormPayload());
+    st.baselineSig = sig;
+    st.lastCloudSig = sig;
+  }
+
+  function readBbhLocalDraft() {
+    try {
+      const raw = localStorage.getItem(bbhAutoDraftKey());
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      return (obj && obj.payload && hasTypedBbhContent(obj.payload)) ? obj : null;
+    } catch (e) { return null; }
+  }
+
+  function clearBbhLocalDraft() {
+    try { localStorage.removeItem(bbhAutoDraftKey()); } catch (e) {}
+    if ($('bbhAutoDraftBar')) $('bbhAutoDraftBar').classList.remove('on');
+  }
+
+  function persistBbhLocalDraftNow() {
+    const p = collectFormPayload();
+    if (!hasTypedBbhContent(p)) return false;
+    const sig = bbhPayloadSig(p);
+    if (sig === st.baselineSig) return false;
+    const hm = bbhNowHM();
+    try {
+      localStorage.setItem(bbhAutoDraftKey(), JSON.stringify({
+        savedAt: Date.now(),
+        savedHM: hm,
+        id: $('bbhId')?.value || '',
+        isOfficialEdit: !st.isCurrentDraft && !!($('bbhId')?.value),
+        payload: p,
+      }));
+    } catch (e) { return false; }
+    if ($('bbhMetaTag')) {
+      $('bbhMetaTag').textContent = (!st.isCurrentDraft && $('bbhId')?.value)
+        ? `🟡 Nháp cục bộ lúc ${hm} (chưa ghi đè bản chính thức)`
+        : `🟢 Tự lưu nháp lúc ${hm}`;
+    }
+    return true;
+  }
+
+  async function syncBbhCloudDraftQuietly() {
+    if (bbhAutoSavingCloud || !st.canEdit || !isLoggedIn()) return false;
+    const p = collectFormPayload();
+    if (!hasTypedBbhContent(p)) return false;
+    if (!st.isCurrentDraft && $('bbhId')?.value) return false;
+    const sig = bbhPayloadSig(p);
+    if (sig === st.baselineSig || sig === st.lastCloudSig) return false;
+
+    bbhAutoSavingCloud = true;
+    try {
+      p.isDraft = true;
+      const r = await apiFetch('POST', 'bb_hop_save', {
+        id: $('bbhId').value || '',
+        thang: p.thang,
+        loai: p.loai,
+        so_bb: p.soBb,
+        ngay_hop: p.ngayHop,
+        tieu_de: p.tieuDe,
+        chu_tri: p.chuTri,
+        thu_ky: p.thuKy,
+        data: JSON.stringify(p),
+        user: loggedUser,
+        token: loggedToken,
+      });
+      if (r && r.success) {
+        if (r.id && $('bbhId')) $('bbhId').value = r.id;
+        st.isCurrentDraft = true;
+        st.lastCloudSig = sig;
+        if ($('bbhMetaTag')) $('bbhMetaTag').textContent = `☁️ Tự lưu nháp D1 lúc ${bbhNowHM()}`;
+        return true;
+      }
+    } catch (e) {} finally {
+      bbhAutoSavingCloud = false;
+    }
+    return false;
+  }
+
+  function scheduleBbhAutoDraft() {
+    if ($('bbHopModal')?.style.display !== 'flex' || !st.canEdit) return;
+    clearTimeout(bbhLocalTimer);
+    bbhLocalTimer = setTimeout(() => { persistBbhLocalDraftNow(); }, 1500);
+    if (isLoggedIn() && (st.isCurrentDraft || !$('bbhId')?.value)) {
+      clearTimeout(bbhCloudTimer);
+      bbhCloudTimer = setTimeout(() => { syncBbhCloudDraftQuietly(); }, 8000);
+    }
+  }
+
+  function refreshBbhAutoDraftBar() {
+    const bar = $('bbhAutoDraftBar'); if (!bar) return;
+    const dr = readBbhLocalDraft();
+    if (!dr) { bar.classList.remove('on'); return; }
+    const titleP = String(dr.payload.tieuDe || 'Biên bản họp khoa').slice(0, 60);
+    if ($('bbhAutoDraftBarTxt')) {
+      $('bbhAutoDraftBarTxt').textContent = `📝 Có bản nháp biên bản tự lưu lúc ${dr.savedHM || ''}: "${titleP}"`;
+    }
+    bar.classList.add('on');
   }
 
   function buildNd30DocumentHtml(d, forWord) {
@@ -840,6 +980,8 @@
       $('bbhId').value = r.id;
       if ($('bbhMetaTag')) $('bbhMetaTag').textContent = `${isDraft ? '📝 Bản nháp · ' : ''}Cập nhật: ${r.cap_nhat || ''}${r.boi ? ' · ' + r.boi : ''}`;
       if ($('bbhBtnDel')) $('bbhBtnDel').style.display = '';
+      clearBbhLocalDraft();
+      markBbhBaseline(!!isDraft);
       await refreshHistoryList(r.id);
       say(isDraft ? '📝 Đã lưu nháp Biên bản họp khoa (bản nháp chưa tính vào Tổng hợp thi đua năm cho tới khi bấm Lưu D1 chính thức).' : ('✅ ' + r.message), false);
     } else {
@@ -908,17 +1050,54 @@
       const g = await apiFetch('POST', 'bb_hop_get', { id: existing.id, user: loggedUser || '', token: loggedToken || '' });
       if (g && g.success && g.found && g.item) {
         fillMinuteFromItem(g.item);
+        refreshBbhAutoDraftBar();
         return;
       }
     }
     await resetNewMinute(curThang, curNgay, false);
+    refreshBbhAutoDraftBar();
   }
 
   window.openBienBanHop = openBienBanHopModal;
 
   $('btnShowBienBanHop')?.addEventListener('click', openBienBanHopModal);
-  $('bbhBtnClose')?.addEventListener('click', () => { $('bbHopModal').style.display = 'none'; });
-  $('bbHopModal')?.addEventListener('click', (e) => { if (e.target.id === 'bbHopModal') $('bbHopModal').style.display = 'none'; });
+  $('bbhBtnClose')?.addEventListener('click', () => {
+    const savedLocal = persistBbhLocalDraftNow();
+    if (savedLocal) {
+      if (st.canEdit && isLoggedIn() && (st.isCurrentDraft || !$('bbhId')?.value)) {
+        syncBbhCloudDraftQuietly();
+      }
+      showToast('📝 Đã tự động lưu nháp Biên bản họp khoa.', 'info', 2600);
+    }
+    $('bbHopModal').style.display = 'none';
+  });
+  // Toàn màn hình & chống bấm nhầm ra ngoài làm mất biên bản đang soạn (chỉ đóng qua nút ✖ Đóng)
+  $('bbhBodyScroll')?.addEventListener('input', scheduleBbhAutoDraft);
+  $('bbhBodyScroll')?.addEventListener('change', scheduleBbhAutoDraft);
+  $('bbhBtnRestoreDraft')?.addEventListener('click', () => {
+    const dr = readBbhLocalDraft();
+    if (!dr || !dr.payload) return;
+    fillMinuteFromItem({
+      id: dr.id || '',
+      thang: dr.payload.thang,
+      loai: dr.payload.loai,
+      so_bb: dr.payload.soBb,
+      ngay_hop: dr.payload.ngayHop,
+      tieu_de: dr.payload.tieuDe,
+      chu_tri: dr.payload.chuTri,
+      thu_ky: dr.payload.thuKy,
+      data: Object.assign({}, dr.payload, { isDraft: !dr.isOfficialEdit }),
+    });
+    if ($('bbhAutoDraftBar')) $('bbhAutoDraftBar').classList.remove('on');
+    say(`♻️ Đã khôi phục bản nháp biên bản tự lưu lúc ${dr.savedHM || ''}!`, false);
+  });
+  $('bbhBtnDiscardDraft')?.addEventListener('click', () => {
+    clearBbhLocalDraft();
+    say('Đã bỏ bản nháp cục bộ.', false);
+  });
+  window.addEventListener('beforeunload', () => {
+    if ($('bbHopModal')?.style.display === 'flex') persistBbhLocalDraftNow();
+  });
 
   // Điều hướng từng bước (Stepper & Quay lại / Tiếp theo)
   $('bbhStepper')?.addEventListener('click', (e) => {
