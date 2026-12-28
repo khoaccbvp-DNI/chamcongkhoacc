@@ -8475,10 +8475,11 @@ async function loadLichTrucData() {
     const ltSwaps = (xlw && xlw.success && Array.isArray(xlw.swaps)) ? xlw.swaps : [];
     const ltSwapCellMap = {};
     const fmtSwD = (s) => (s && s.length === 10 ? s.slice(8, 10) + '/' + s.slice(5, 7) : s);
+    const caLblSw = (c) => c === '24' ? '24h' : (c === 'N' ? 'Ngày' : (c === 'D' ? 'Đêm' : (c || '24h')));
     ltSwaps.forEach(sw => {
         const desc = sw.kieu === 'doi_hai_chieu' && sw.ngay_doi
-            ? `Đổi trực: ${trucShort(sw.nguoi_gui_ten)} (${fmtSwD(sw.ngay_gui)}) ↔ ${trucShort(sw.nguoi_doi_ten)} (${fmtSwD(sw.ngay_doi)})${sw.ly_do ? ' · ' + sw.ly_do : ''}${sw.duyet_boi ? ' · Duyệt: ' + sw.duyet_boi : ''}`
-            : `Trực thay: ${trucShort(sw.nguoi_doi_ten)} thay ${trucShort(sw.nguoi_gui_ten)} ngày ${fmtSwD(sw.ngay_gui)}${sw.ly_do ? ' · ' + sw.ly_do : ''}${sw.duyet_boi ? ' · Duyệt: ' + sw.duyet_boi : ''}`;
+            ? `Đổi trực: ${trucShort(sw.nguoi_gui_ten)} (${fmtSwD(sw.ngay_gui)} · ${caLblSw(sw.ca_gui)}) ↔ ${trucShort(sw.nguoi_doi_ten)} (${fmtSwD(sw.ngay_doi)} · ${caLblSw(sw.ca_doi)})`
+            : `Trực thay: ${trucShort(sw.nguoi_doi_ten)} trực thay ${trucShort(sw.nguoi_gui_ten)} (${fmtSwD(sw.ngay_gui)} · ${caLblSw(sw.ca_gui)})`;
         if (sw.ngay_gui && sw.nguoi_doi_ten) ltSwapCellMap[sw.ngay_gui + '|' + trucNorm(sw.nguoi_doi_ten)] = desc;
         if (sw.kieu === 'doi_hai_chieu' && sw.ngay_doi && sw.nguoi_gui_ten) ltSwapCellMap[sw.ngay_doi + '|' + trucNorm(sw.nguoi_gui_ten)] = desc;
     });
@@ -8560,13 +8561,14 @@ async function loadLichTrucData() {
         html += window.ltDnBoxes(xlw.dn, iso => { const p = String(iso || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}` : iso; }, 'trong tuần ');
     }
     if (ltSwaps.length) {
-        html += `<div class="lt-swaps-box"><b class="t">🔄 Ghi chú đổi trực đã duyệt (${ltSwaps.length})</b>` + ltSwaps.map(sw => {
-            const caLbl = (c) => c === '24' ? '24h' : (c === 'N' ? 'Ngày' : (c === 'D' ? 'Đêm' : c));
-            const mainTxt = sw.kieu === 'doi_hai_chieu' && sw.ngay_doi
-                ? `<b>${esc(trucShort(sw.nguoi_gui_ten))}</b> (${fmtSwD(sw.ngay_gui)} · ${caLbl(sw.ca_gui)}) ↔ <b>${esc(trucShort(sw.nguoi_doi_ten))}</b> (${fmtSwD(sw.ngay_doi)} · ${caLbl(sw.ca_doi)})`
-                : `<b>${esc(trucShort(sw.nguoi_doi_ten))}</b> trực thay <b>${esc(trucShort(sw.nguoi_gui_ten))}</b> ngày <b>${fmtSwD(sw.ngay_gui)}</b> (${caLbl(sw.ca_gui)})`;
-            return `<div>• ${mainTxt}${sw.ly_do ? ` — <i>${esc(sw.ly_do)}</i>` : ''}${sw.duyet_boi ? ` <span style="opacity:.78;">(Duyệt: ${esc(sw.duyet_boi)})</span>` : ''}</div>`;
-        }).join('') + `</div>`;
+        const swLineHtml = (sw) => sw.kieu === 'doi_hai_chieu' && sw.ngay_doi
+            ? `<b>${esc(trucShort(sw.nguoi_gui_ten))}</b> (${fmtSwD(sw.ngay_gui)} · ${caLblSw(sw.ca_gui)}) ↔ <b>${esc(trucShort(sw.nguoi_doi_ten))}</b> (${fmtSwD(sw.ngay_doi)} · ${caLblSw(sw.ca_doi)})`
+            : `<b>${esc(trucShort(sw.nguoi_doi_ten))}</b> trực thay <b>${esc(trucShort(sw.nguoi_gui_ten))}</b> (${fmtSwD(sw.ngay_gui)} · ${caLblSw(sw.ca_gui)})`;
+        if (ltSwaps.length === 1) {
+            html += `<div class="lt-swaps-box"><b>🔄 Ghi chú đổi trực:</b> ${swLineHtml(ltSwaps[0])}</div>`;
+        } else {
+            html += `<div class="lt-swaps-box"><b class="t">🔄 Ghi chú đổi trực:</b>` + ltSwaps.map(sw => `<div>• ${swLineHtml(sw)}</div>`).join('') + `</div>`;
+        }
     }
         if (dt && dt.success && Array.isArray(dt.list) && dt.list.length) {
         html += `<div class="lt-doitruc"><b class="t">🔄 Đổi trực trong tuần (${dt.list.length})</b>` + dt.list.map(x => {
@@ -12188,10 +12190,11 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         renderBalanceBar(bal);
         const swCellMap = {};
         const fmtSw = (s) => (s && s.length === 10 ? s.slice(8, 10) + '/' + s.slice(5, 7) : s);
+        const caLblXl = (c) => c === '24' ? '24h' : (c === 'N' ? 'Ngày' : (c === 'D' ? 'Đêm' : (c || '24h')));
         (xl.swaps || []).forEach(sw => {
             const desc = sw.kieu === 'doi_hai_chieu' && sw.ngay_doi
-                ? `Đổi trực: ${trucShort(sw.nguoi_gui_ten)} (${fmtSw(sw.ngay_gui)}) ↔ ${trucShort(sw.nguoi_doi_ten)} (${fmtSw(sw.ngay_doi)})${sw.ly_do ? ' · ' + sw.ly_do : ''}${sw.duyet_boi ? ' · Duyệt: ' + sw.duyet_boi : ''}`
-                : `Trực thay: ${trucShort(sw.nguoi_doi_ten)} thay ${trucShort(sw.nguoi_gui_ten)} (${fmtSw(sw.ngay_gui)})${sw.ly_do ? ' · ' + sw.ly_do : ''}${sw.duyet_boi ? ' · Duyệt: ' + sw.duyet_boi : ''}`;
+                ? `Đổi trực: ${trucShort(sw.nguoi_gui_ten)} (${fmtSw(sw.ngay_gui)} · ${caLblXl(sw.ca_gui)}) ↔ ${trucShort(sw.nguoi_doi_ten)} (${fmtSw(sw.ngay_doi)} · ${caLblXl(sw.ca_doi)})`
+                : `Trực thay: ${trucShort(sw.nguoi_doi_ten)} trực thay ${trucShort(sw.nguoi_gui_ten)} (${fmtSw(sw.ngay_gui)} · ${caLblXl(sw.ca_gui)})`;
             if (sw.ngay_gui && sw.nguoi_doi_ten) swCellMap[sw.ngay_gui + '|' + trucNorm(sw.nguoi_doi_ten)] = desc;
             if (sw.kieu === 'doi_hai_chieu' && sw.ngay_doi && sw.nguoi_gui_ten) swCellMap[sw.ngay_doi + '|' + trucNorm(sw.nguoi_gui_ten)] = desc;
         });
@@ -12199,10 +12202,10 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         if (swBar) {
             if (!xl.dp && (xl.swaps || []).length) {
                 swBar.style.display = '';
-                swBar.innerHTML = `<b>🔄 Đổi trực đã duyệt tháng ${m}/${y} (${xl.swaps.length}):</b> ` + xl.swaps.map(sw =>
+                swBar.innerHTML = `<b>🔄 Ghi chú đổi trực:</b> ` + xl.swaps.map(sw =>
                     sw.kieu === 'doi_hai_chieu' && sw.ngay_doi
-                        ? `${esc(trucShort(sw.nguoi_gui_ten))} (${fmtSw(sw.ngay_gui)}) ↔ ${esc(trucShort(sw.nguoi_doi_ten))} (${fmtSw(sw.ngay_doi)})${sw.ly_do ? ' <i>(' + esc(sw.ly_do) + ')</i>' : ''}`
-                        : `${esc(trucShort(sw.nguoi_doi_ten))} thay ${esc(trucShort(sw.nguoi_gui_ten))} (${fmtSw(sw.ngay_gui)})${sw.ly_do ? ' <i>(' + esc(sw.ly_do) + ')</i>' : ''}`
+                        ? `<b>${esc(trucShort(sw.nguoi_gui_ten))}</b> (${fmtSw(sw.ngay_gui)} · ${caLblXl(sw.ca_gui)}) ↔ <b>${esc(trucShort(sw.nguoi_doi_ten))}</b> (${fmtSw(sw.ngay_doi)} · ${caLblXl(sw.ca_doi)})`
+                        : `<b>${esc(trucShort(sw.nguoi_doi_ten))}</b> trực thay <b>${esc(trucShort(sw.nguoi_gui_ten))}</b> (${fmtSw(sw.ngay_gui)} · ${caLblXl(sw.ca_gui)})`
                 ).join(' · ');
             } else {
                 swBar.style.display = 'none';
@@ -14754,11 +14757,12 @@ h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
         const dnM = (xl.daiNgay || []).filter(x => x.tu <= ym + '-31' && x.den >= ym + '-01');
         if (!xl.dp && (xl.swaps || []).length) {
             const fSw = (s) => (s && s.length === 10 ? s.slice(8, 10) + '/' + s.slice(5, 7) : s);
-            extra += '<div class="nd-note" style="margin-top:4pt;"><b>Ghi chú đổi trực đã duyệt:</b> ' +
+            const caNd = (c) => c === '24' ? '24h' : (c === 'N' ? 'Ngày' : (c === 'D' ? 'Đêm' : (c || '24h')));
+            extra += '<div class="nd-note" style="margin-top:4pt;"><b>🔄 Ghi chú đổi trực:</b> ' +
                 xl.swaps.map(sw => sw.kieu === 'doi_hai_chieu' && sw.ngay_doi
-                    ? `${esc(sw.nguoi_gui_ten)} (${fSw(sw.ngay_gui)}) ↔ ${esc(sw.nguoi_doi_ten)} (${fSw(sw.ngay_doi)})${sw.ly_do ? ' – ' + esc(sw.ly_do) : ''}`
-                    : `${esc(sw.nguoi_doi_ten)} trực thay ${esc(sw.nguoi_gui_ten)} (${fSw(sw.ngay_gui)})${sw.ly_do ? ' – ' + esc(sw.ly_do) : ''}`
-                ).join('; ') + '.</div>';
+                    ? `${esc(trucShort(sw.nguoi_gui_ten))} (${fSw(sw.ngay_gui)} · ${caNd(sw.ca_gui)}) ↔ ${esc(trucShort(sw.nguoi_doi_ten))} (${fSw(sw.ngay_doi)} · ${caNd(sw.ca_doi)})`
+                    : `${esc(trucShort(sw.nguoi_doi_ten))} trực thay ${esc(trucShort(sw.nguoi_gui_ten))} (${fSw(sw.ngay_gui)} · ${caNd(sw.ca_gui)})`
+                ).join('; ') + '</div>';
         }
                 if (dnM.length) {
             extra += '<div class="nd-note" style="margin-top:4pt;"><b>Lịch dài ngày trong tháng:</b> ' +
@@ -23625,18 +23629,24 @@ window.makeQrImgSrc = function (text, pxSize) {
     renderSwapList();
   }
 
+  function isDirectSwapActive() {
+    return !!state.directMode || !!state.isAdmin || (typeof isAdminActive === 'function' && isAdminActive());
+  }
+
   function syncDirectModeUi() {
-    const dir = !!state.directMode;
+    const dir = isDirectSwapActive();
     const qCnt = (state.batchItems || []).length;
     const ttl = $('xlSwapModalTitle');
     if (ttl) {
-      ttl.textContent = dir ? '🔀 Đổi lịch trực chủ động (Áp dụng ngay)' : '🔄 Đề xuất & Duyệt Đổi trực';
+      ttl.textContent = state.directMode
+        ? '🔀 Đổi lịch trực chủ động (Áp dụng ngay)'
+        : (dir ? '🔄 Đổi trực (Admin — áp dụng ngay)' : '🔄 Đề xuất & Duyệt Đổi trực');
       ttl.style.color = dir ? '#0f766e' : '#b45309';
     }
     const btn = $('swBtnSubmit');
     if (btn) {
       btn.textContent = dir
-        ? (qCnt > 0 ? `⚡ Đổi lịch ngay (${qCnt} tua đã chọn)` : '⚡ Đổi lịch ngay (không cần đơn)')
+        ? (qCnt > 0 ? `⚡ Đổi trực ngay (${qCnt} tua đã chọn)` : '⚡ Đổi trực ngay (không cần duyệt)')
         : (qCnt > 0 ? `📨 Gửi duyệt ${qCnt} tua đổi trực` : '📨 Gửi yêu cầu duyệt đổi trực');
       btn.style.background = dir ? '#0f766e' : '#d97706';
     }
@@ -23655,12 +23665,16 @@ window.makeQrImgSrc = function (text, pxSize) {
     if ($('swLyDo')) $('swLyDo').value = '';
     $('xlSwapModal').style.display = 'flex';
     await loadSwapData(thang, true, !o.nhom && !state.directMode);
+    syncDirectModeUi();
     if (state.directMode) {
       showTab('new');
-      setMsg('swNewMsg', '🔀 Chế độ người xếp lịch: chọn 2 nhân sự & ngày trực rồi bấm Đổi lịch ngay (tự cập nhật Xếp lịch, Lịch trực, Chấm công & gửi thông báo cho 2 nhân viên).', false);
+      setMsg('swNewMsg', '🔀 Chế độ chủ động: chọn 2 nhân sự & ngày trực rồi bấm Đổi trực ngay (tự cập nhật Xếp lịch, Lịch trực, Chấm công).', false);
     } else {
       const hasRev = (state.isAdmin || state.canReviewBs || state.canReviewDd) && state.list.some((x) => x.trang_thai === 'cho');
       showTab(o.tab || (hasRev ? 'list' : 'new'));
+      if (isDirectSwapActive()) {
+        setMsg('swNewMsg', '⚡ Tài khoản Admin tự đổi trực sẽ áp dụng ngay vào Xếp lịch, Lịch trực & Chấm công — không cần qua bước duyệt.', false);
+      }
     }
   }
 
@@ -23833,14 +23847,14 @@ window.makeQrImgSrc = function (text, pxSize) {
       payloadItems = [it];
     }
 
-    const isDir = !!state.directMode;
-    if (isDir) {
-      const lines = payloadItems.map((it, idx) => (payloadItems.length > 1 ? `${idx + 1}. ` : '') + (
+    const isDir = isDirectSwapActive();
+    if (isDir && payloadItems.length > 1) {
+      const lines = payloadItems.map((it, idx) => `${idx + 1}. ` + (
         it.kieu === 'doi_hai_chieu'
           ? `${it.nguoi_gui_ten} (${dm(it.ngay_gui)}) ↔ ${it.nguoi_doi_ten} (${dm(it.ngay_doi)})`
           : `${it.nguoi_doi_ten} trực thay ${it.nguoi_gui_ten} (${dm(it.ngay_gui)})`
       ));
-      if (!confirm(`Chủ động đổi lịch trực ngay (${payloadItems.length} tua):\n${lines.join('\n')}\n\nHệ thống sẽ TỰ ĐỘNG cập nhật Xếp lịch, Lịch trực, Chấm công và gửi thông báo cho nhân viên. Xác nhận?`)) return;
+      if (!confirm(`Đổi lịch trực ngay (${payloadItems.length} tua):\n${lines.join('\n')}\n\nÁp dụng ngay vào Xếp lịch, Lịch trực và Chấm công?`)) return;
     }
     this.disabled = true;
     setMsg('swNewMsg', isDir ? `⏳ Đang đổi ${payloadItems.length} tua lịch & cập nhật Lịch trực + Xếp lịch + Chấm công...` : `⏳ Đang gửi ${payloadItems.length} tua yêu cầu đổi trực...`, false);
