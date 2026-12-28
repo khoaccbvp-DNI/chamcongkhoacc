@@ -919,7 +919,7 @@
       div.mso-hdr-wrap { mso-element: header; display: none; }
       p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }
       * { box-sizing: border-box; }
-      body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.35; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '14px'}; }
+      body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.4; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '14px'}; }
       .no-print { max-width: 210mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
       .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
       .page { width: ${forWord ? '100%' : '210mm'}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '20mm 15mm 20mm 30mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
@@ -937,8 +937,8 @@
       .title-main { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 12pt 0 2pt; }
       table.nd-ctr td.title-sub-td { font-size: 13pt; font-weight: bold; line-height: 1.3; padding: 0 0 4pt; }
       .title-gap { height: 10pt; }
-      p.body-p { margin: 0 0 6pt 0; text-align: justify; text-indent: 1cm; overflow-wrap: break-word; word-wrap: break-word; }
-      p.sec-h { margin: 8pt 0 6pt 0; font-weight: bold; text-align: justify; text-indent: 1cm; }
+      p.body-p { margin: 0 0 6pt 0; text-align: justify; text-indent: 1.27cm; overflow-wrap: break-word; word-wrap: break-word; }
+      p.sec-h { margin: 8pt 0 6pt 0; font-weight: bold; text-align: justify; text-indent: 1.27cm; }
       table.td-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 5pt 0 8pt; font-size: 11pt; line-height: 1.28; }
       table.td-tbl thead { display: table-header-group; }
       table.td-tbl th, table.td-tbl td { border: 0.75pt solid #000; padding: 3.5pt 3.5pt; vertical-align: middle; }
@@ -1880,78 +1880,128 @@
   function buildYearEndAwardListNd30Html(forWord) {
     const ye = ensureYearEndModel(false);
     if (!ye) return '';
-    const cfg = getOrgCfg();
+    const { orgParent, orgUnit, place } = getOrgCfg();
     const pNg = String(ye.ngayHop || '').split('-');
     const ngD = pNg[2] || '…', ngM = pNg[1] || '12', ngY = pNg[0] || String(ye.year);
     const groups = ['Chiến sĩ thi đua cơ sở', 'Lao động tiên tiến', 'Giấy khen'];
     const awarded = (ye.rows || []).filter((r) => groups.includes(String(r.danhHieu || '').trim()));
     let bodyTables = '';
-    groups.forEach((gName, gi) => {
+    let grpSeq = 0;
+    groups.forEach((gName) => {
       const list = awarded.filter((r) => String(r.danhHieu || '').trim() === gName);
       if (!list.length) return;
-      bodyTables += `<p class="sh">${gi + 1}. Đề nghị danh hiệu / hình thức: ${esc(gName)} (${list.length} cá nhân)</p>
+      grpSeq++;
+      bodyTables += `<p class="sh">${grpSeq}. Đề nghị danh hiệu / hình thức: ${esc(gName)} (${list.length} cá nhân)</p>
         <table class="dt">
-          <thead><tr><th style="width:6%;">STT</th><th style="width:24%;">Họ và tên</th><th style="width:11%;">Chức vụ</th><th style="width:9%;">Điểm TB</th><th style="width:8%;">+NCKH</th><th style="width:9%;">Điểm năm</th><th style="width:18%;">Xếp loại cuối năm</th><th style="width:15%;">Ghi chú</th></tr></thead>
+          <thead><tr>
+            <th style="width:4.5%;">STT</th>
+            <th style="width:22%;">Họ và tên</th>
+            <th style="width:9%;">Chức vụ</th>
+            <th style="width:7.5%;">Điểm TB</th>
+            <th style="width:7%;">+NCKH</th>
+            <th style="width:8.5%;">Điểm năm</th>
+            <th style="width:21.5%;">Xếp loại cuối năm</th>
+            <th style="width:20%;">Ghi chú</th>
+          </tr></thead>
           <tbody>${list.map((r, i) => `<tr>
-            <td class="c">${i + 1}</td><td class="l"><b>${esc(r.ten)}</b></td><td class="c">${esc(r.chucdanh || '')}</td>
-            <td class="c">${esc(r.diemTB || '—')}</td><td class="c">${r.nckh ? '+5' : ''}</td><td class="c"><b>${esc(r.diemNam || '—')}</b></td>
-            <td class="l">${esc(r.xepLoaiNam || '')}</td><td class="l">${esc(r.ghiChu || '')}</td>
+            <td class="c">${i + 1}</td>
+            <td class="l"><b>${esc(r.ten)}</b></td>
+            <td class="c">${esc(r.chucdanh || '')}</td>
+            <td class="c">${esc(r.diemTB || '—')}</td>
+            <td class="c">${r.nckh ? '+5' : ''}</td>
+            <td class="c"><b>${esc(r.diemNam || '—')}</b></td>
+            <td class="l">${esc(r.xepLoaiNam || '')}</td>
+            <td class="l">${esc(r.ghiChu || '')}</td>
           </tr>`).join('')}</tbody>
         </table>`;
     });
     if (!bodyTables) bodyTables = '<p class="bp">Chưa có cá nhân nào được chọn đề nghị danh hiệu thi đua / khen thưởng trong bảng bình xét.</p>';
     const sum = summarizeYearEndRows(ye.rows);
-    const wordAttrs = forWord ? ` xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"` : '';
-    return `<!DOCTYPE html><html lang="vi"${wordAttrs}><head><meta charset="UTF-8"><title>Danh sách đề nghị khen thưởng năm ${ye.year}</title><style>
-      @page WordSection1 { size: 297mm 210mm; mso-page-orientation: landscape; margin: 20mm 15mm 20mm 25mm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
-      div.WordSection1 { page: WordSection1; }
-      @page { size: A4 landscape; margin: 20mm 15mm 20mm 25mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
+    const wordHead = forWord
+      ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">`
+      : `<html lang="vi">`;
+    return `<!DOCTYPE html>${wordHead}<head><meta charset="UTF-8"><title>Danh sách đề nghị khen thưởng năm ${ye.year}</title>
+    ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->' : ''}
+    <style>
+      @page WordSection1 { size: 297mm 210mm; mso-page-orientation: landscape; margin: 20mm 15mm 20mm 30mm; mso-header-margin: 10mm; mso-footer-margin: 10mm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
+      @page { size: A4 landscape; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
       @page :first { @top-center { content: none; } }
-      body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.38; color: #000; margin: 0; background: ${forWord ? '#fff' : '#e2e8f0'}; }
-      .page { width: ${forWord ? '100%' : '297mm'}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '16mm 14mm 16mm 22mm'}; }
-      table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 8pt; }
-      table.hdr td { vertical-align: top; text-align: center; border: none; padding: 0; }
-      .org-p { font-size: 12pt; text-transform: uppercase; } .org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; }
-      .line-s { width: 38%; margin: 2pt auto 4pt; border-bottom: 1pt solid #000; }
-      .qg { font-size: 12pt; font-weight: bold; text-transform: uppercase; } .dl { font-size: 13pt; font-weight: bold; }
-      .line-q { width: 66%; margin: 2pt auto 4pt; border-bottom: 1pt solid #000; }
-      .ngay { font-size: 12.5pt; font-style: italic; margin-top: 3pt; }
-      .ttl { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 10pt 0 2pt; }
-      .sub { text-align: center; font-size: 12.5pt; font-style: italic; margin: 0 0 10pt; }
-      p.sh { margin: 8pt 0 4pt; font-weight: bold; font-size: 13pt; }
-      p.bp { margin: 3pt 0; text-align: justify; }
-      table.dt { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 4pt 0 10pt; font-size: 11.5pt; }
-      table.dt th, table.dt td { border: 0.75pt solid #000; padding: 4pt; vertical-align: middle; word-wrap: break-word; }
-      table.dt th { background: #f1f5f9; font-weight: bold; text-align: center; }
+      div.WordSection1 { page: WordSection1; }
+      div.mso-hdr-wrap { mso-element: header; display: none; }
+      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }
+      * { box-sizing: border-box; }
+      body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.4; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '14px'}; }
+      .no-print { max-width: 297mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
+      .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
+      .page { width: ${forWord ? '100%' : '297mm'}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '20mm 15mm 20mm 30mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
+      table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
+      table.hdr > tbody > tr > td, table.hdr > tr > td { vertical-align: top; text-align: center; padding: 0; border: none; }
+      table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
+      table.nd-ctr td { border: none; padding: 0; text-align: center; vertical-align: top; }
+      .org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; }
+      table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; white-space: nowrap; }
+      table.nd-ctr td.nd-sp { height: 1pt; font-size: 1pt; line-height: 1pt; }
+      table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; height: 1pt; font-size: 1pt; line-height: 1pt; }
+      .qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; }
+      table.nd-ctr td.dl { font-size: 13pt; font-weight: bold; line-height: 1.25; padding: 1pt 0 3pt; white-space: nowrap; border-bottom: 1pt solid #000; }
+      .dt { font-size: 13pt; font-style: italic; margin-top: 4pt; }
+      .title-main { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 12pt 0 2pt; }
+      table.nd-ctr td.title-sub-td { font-size: 13pt; font-style: italic; line-height: 1.3; padding: 0 0 4pt; }
+      .title-gap { height: 8pt; }
+      p.sh { margin: 8pt 0 4pt; font-weight: bold; font-size: 13pt; text-indent: 1.27cm; }
+      p.bp { margin: 0 0 6pt; text-align: justify; text-indent: 1.27cm; }
+      table.dt { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 4pt 0 10pt; font-size: 11.5pt; line-height: 1.3; }
+      table.dt thead { display: table-header-group; }
+      table.dt th, table.dt td { border: 0.75pt solid #000; padding: 4pt 4.5pt; vertical-align: middle; overflow-wrap: break-word; }
+      table.dt th { background: #edf2f7; font-weight: bold; text-align: center; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      table.dt tr { page-break-inside: avoid; break-inside: avoid; }
       table.dt td.c { text-align: center; } table.dt td.l { text-align: left; }
-      table.sig { width: 100%; border-collapse: collapse; margin-top: 16pt; page-break-inside: avoid; }
-      table.sig td { border: none; vertical-align: top; text-align: center; width: 50%; }
-      .no-print { background: #1e3a8a; color: #fff; padding: 9px 14px; font-family: system-ui, sans-serif; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
-      .no-print button { background: #fff; color: #1e3a8a; border: none; padding: 5px 12px; border-radius: 6px; font-weight: 800; cursor: pointer; }
-      @media print { body { background: #fff; } .page { width: auto; padding: 0; } .no-print { display: none !important; } }
+      table.sign { width: 100%; border-collapse: collapse; margin-top: 14pt; page-break-inside: avoid; break-inside: avoid; }
+      table.sign td { border: none; vertical-align: top; text-align: center; width: 50%; padding: 0; }
+      .sign-t { font-weight: bold; font-size: 13pt; text-transform: uppercase; }
+      .sign-n { font-style: italic; font-size: 13pt; margin-top: 1pt; }
+      .sign-nm { font-weight: bold; font-size: 13pt; margin-top: 54pt; }
+      @media print { body { background: #fff; padding: 0; } .page { width: auto; margin: 0; padding: 0; box-shadow: none; } .no-print { display: none !important; } }
     </style></head><body>
-    ${forWord ? `<div style="mso-element:header" id="fh1"><p style="margin:0;font-size:1pt;">&nbsp;</p></div><div style="mso-element:header" id="h1"><p align="center" style="margin:0;text-align:center;font-family:'Times New Roman',serif;font-size:13pt;"><!--[if supportFields]><span style="mso-element:field-begin"></span> PAGE <span style="mso-element:field-separator"></span><![endif]--><span style="mso-no-proof:yes">2</span><!--[if supportFields]><span style="mso-element:field-end"></span><![endif]--></p></div>` : ''}
-    ${forWord ? '' : `<div class="no-print"><span>🏅 Danh sách đề nghị danh hiệu thi đua &amp; khen thưởng năm ${ye.year} (Chuẩn NĐ 30/2020/NĐ-CP)</span><button onclick="window.print()">🖨️ In ngay</button></div>`}
-    <div class="WordSection1"><div class="page">
+    ${forWord ? '' : `<div class="no-print"><span>🏅 Danh sách đề nghị danh hiệu thi đua &amp; khen thưởng năm ${ye.year} — Chuẩn Nghị định 30/2020/NĐ-CP (Khổ A4 ngang)</span><button type="button" onclick="window.print()">🖨️ In A4 ngang / Lưu PDF</button></div>`}
+    <div class="WordSection1 page">
       <table class="hdr"><tr>
-        <td style="width:44%;"><div class="org-p">${esc(cfg.parent)}</div><div class="org-u">${esc(cfg.unit)}</div><div class="line-s"></div></td>
-        <td style="width:56%;"><div class="qg">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><div class="dl">Độc lập - Tự do - Hạnh phúc</div><div class="line-q"></div><div class="ngay">${esc(cfg.place)}, ngày ${esc(ngD)} tháng ${esc(ngM)} năm ${esc(ngY)}</div></td>
+        <td style="width:42%;">
+          <div class="org-p">${esc(orgParent)}</div>
+          <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+            <tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr>
+            <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
+          </table>
+        </td>
+        <td style="width:58%;">
+          <div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+          <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+            <tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr>
+          </table>
+          <div class="dt">${esc(place)}, ngày ${esc(ngD)} tháng ${esc(ngM)} năm ${esc(ngY)}</div>
+        </td>
       </tr></table>
-      <div class="ttl">DANH SÁCH ĐỀ NGHỊ DANH HIỆU THI ĐUA VÀ HÌNH THỨC KHEN THƯỞNG NĂM ${ye.year}</div>
-      <div class="sub">(Kèm theo Biên bản họp bình xét thi đua cuối năm số ${esc(ye.soBb || '…')} ngày ${esc(ngD)}/${esc(ngM)}/${esc(ngY)})</div>
+      <div class="title-main">DANH SÁCH ĐỀ NGHỊ DANH HIỆU THI ĐUA VÀ HÌNH THỨC KHEN THƯỞNG NĂM ${ye.year}</div>
+      <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+        <tr><td colspan="3" class="title-sub-td">(Kèm theo Biên bản họp bình xét thi đua cuối năm số ${esc(ye.soBb || '…')} ngày ${esc(ngD)}/${esc(ngM)}/${esc(ngY)})</td></tr>
+        <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
+      </table>
+      <div class="title-gap"></div>
       ${bodyTables}
       <p class="bp"><b>Tổng cộng đề nghị:</b> ${sum.dhHtml} (Tỷ lệ Hoàn thành xuất sắc nhiệm vụ: ${sum.cntXs}/${sum.cntGoodPlus} = ${sum.pctXs}%).</p>
-      <table class="sig"><tr>
-        <td><b>NGƯỜI LẬP BẢNG / THƯ KÝ</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br><b>${esc(ye.thuKy || '')}</b></td>
-        <td><b>PHỤ TRÁCH KHOA / CHỦ TRÌ</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br><b>${esc(ye.chuTri || '')}</b></td>
+      <table class="sign"><tr>
+        <td><div class="sign-t">NGƯỜI LẬP BẢNG / THƯ KÝ</div><div class="sign-n">(Ký, ghi rõ họ tên)</div><div class="sign-nm">${esc(ye.thuKy || '')}</div></td>
+        <td><div class="sign-t">PHỤ TRÁCH KHOA / CHỦ TRÌ</div><div class="sign-n">(Ký, ghi rõ họ tên)</div><div class="sign-nm">${esc(ye.chuTri || '')}</div></td>
       </tr></table>
-    </div></div></body></html>`;
+    </div>
+    ${forWord ? `<div class="mso-hdr-wrap"><div style="mso-element:header" id="fh1"><p class="MsoHeader" style="margin:0;text-align:center;font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;">&nbsp;</p></div><div style="mso-element:header" id="h1"><p class="MsoHeader" style="margin:0;text-align:center;font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;color:#000;"><!--[if supportFields]><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;"><span style="mso-element:field-begin"></span> PAGE <span style="mso-element:field-separator"></span></span><![endif]--><span>2</span><!--[if supportFields]><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;"><span style="mso-element:field-end"></span></span><![endif]--></p></div></div>` : ''}
+    </body></html>`;
   }
 
   function buildYearEndBbNd30Html(forWord) {
     const ye = ensureYearEndModel(false);
     if (!ye) return '';
-    const cfg = getOrgCfg();
+    const { orgParent, orgUnit } = getOrgCfg();
     const pNg = String(ye.ngayHop || '').split('-');
     const ngD = pNg[2] || '…', ngM = pNg[1] || '12', ngY = pNg[0] || String(ye.year);
     const [h1, m1] = String(ye.gioBd || '14:00').split(':');
@@ -1962,8 +2012,8 @@
 
     const rowsHtml = (ye.rows || []).map((r, i) => `<tr>
       <td class="c">${i + 1}</td>
-      <td class="l"><b>${esc(r.ten)}</b></td>
-      <td class="c">${esc(r.chucdanh || '')}</td>
+      <td class="l nm"><b>${esc(r.ten)}</b></td>
+      <td class="c nw">${esc(r.chucdanh || '')}</td>
       <td class="c">${r.soThangCoDiem || 0}</td>
       <td class="c">${esc(r.diemTB || '—')}</td>
       <td class="c">${r.nckh ? '+5' : ''}</td>
@@ -1981,84 +2031,130 @@
     const klSec = `<p class="sh">${secNo}. Kết luận của Chủ trì cuộc họp và kiến nghị, đề xuất</p>${fmtParas(ye.s4KetLuan)}`;
     const nnLines = String(ye.noiNhan || '').split('\n').map((s) => s.trim()).filter(Boolean)
       .map((s) => `<div>- ${esc(s.replace(/^[-•]\s*/, ''))}</div>`).join('');
+    const soLineHtml = ye.showSoBb !== false ? `<div class="so-bb">Số: ${esc(ye.soBb || '……/BB-KCC')}</div>` : '';
+    const subTitleTxt = String(ye.tieuDe || '').trim() || `Họp bình xét thi đua, đánh giá xếp loại viên chức, người lao động năm ${ye.year}`;
 
-    const wordAttrs = forWord
-      ? ` xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"`
-      : '';
-    const wordPageXml = forWord
-      ? `<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->`
-      : '';
+    const wordHead = forWord
+      ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">`
+      : `<html lang="vi">`;
 
-    return `<!DOCTYPE html><html lang="vi"${wordAttrs}><head><meta charset="UTF-8"><title>Biên bản họp bình xét cuối năm ${ye.year}</title>${wordPageXml}<style>
-      @page WordSection1 { size: 297mm 210mm; mso-page-orientation: landscape; margin: 20mm 15mm 20mm 25mm; mso-header-margin: 10mm; mso-footer-margin: 10mm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
-      div.WordSection1 { page: WordSection1; }
-      @page { size: A4 landscape; margin: 20mm 15mm 20mm 25mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
+    return `<!DOCTYPE html>${wordHead}<head><meta charset="UTF-8"><title>Biên bản họp bình xét cuối năm ${ye.year}</title>
+    ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->' : ''}
+    <style>
+      @page WordSection1 { size: 297mm 210mm; mso-page-orientation: landscape; margin: 20mm 15mm 20mm 30mm; mso-header-margin: 10mm; mso-footer-margin: 10mm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
+      @page { size: A4 landscape; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
       @page :first { @top-center { content: none; } }
+      div.WordSection1 { page: WordSection1; }
+      div.mso-hdr-wrap { mso-element: header; display: none; }
+      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }
       * { box-sizing: border-box; }
-      body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.38; color: #000; margin: 0; background: ${forWord ? '#fff' : '#e2e8f0'}; }
-      .page { width: ${forWord ? '100%' : '297mm'}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '16mm 14mm 16mm 22mm'}; }
-      table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 8pt; }
-      table.hdr td { vertical-align: top; text-align: center; padding: 0; border: none; }
-      .org-p { font-size: 12pt; text-transform: uppercase; }
-      .org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; }
-      .line-s { width: 38%; margin: 2pt auto 4pt; border-bottom: 1pt solid #000; }
-      .qg { font-size: 12pt; font-weight: bold; text-transform: uppercase; }
-      .dl { font-size: 13pt; font-weight: bold; }
-      .line-q { width: 66%; margin: 2pt auto 4pt; border-bottom: 1pt solid #000; }
-      .so { font-size: 12.5pt; margin-top: 3pt; }
-      .ngay { font-size: 12.5pt; font-style: italic; margin-top: 3pt; }
-      .ttl { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 10pt 0 2pt; }
-      .sub { text-align: center; font-size: 13pt; font-weight: bold; margin: 0 0 8pt; }
-      p.bp { margin: 2.5pt 0; text-align: justify; text-indent: 1.0cm; }
-      p.sh { margin: 8pt 0 3pt; font-weight: bold; font-size: 13pt; }
-      table.dt { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 6pt 0 8pt; font-size: 11pt; }
-      table.dt th, table.dt td { border: 0.75pt solid #000; padding: 3.5pt 4pt; vertical-align: middle; word-wrap: break-word; }
-      table.dt th { background: #f1f5f9; font-weight: bold; text-align: center; }
+      body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.4; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '14px'}; }
+      .no-print { max-width: 297mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
+      .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
+      .page { width: ${forWord ? '100%' : '297mm'}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '20mm 15mm 20mm 30mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
+      table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
+      table.hdr > tbody > tr > td, table.hdr > tr > td { vertical-align: top; text-align: center; padding: 0; border: none; }
+      table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
+      table.nd-ctr td { border: none; padding: 0; text-align: center; vertical-align: top; }
+      .org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; }
+      table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; white-space: nowrap; }
+      table.nd-ctr td.nd-sp { height: 1pt; font-size: 1pt; line-height: 1pt; }
+      table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; height: 1pt; font-size: 1pt; line-height: 1pt; }
+      .so-bb { font-size: 13pt; font-weight: normal; margin-top: 5pt; }
+      .qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; }
+      table.nd-ctr td.dl { font-size: 13pt; font-weight: bold; line-height: 1.25; padding: 1pt 0 3pt; white-space: nowrap; border-bottom: 1pt solid #000; }
+      .title-main { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 12pt 0 2pt; }
+      table.nd-ctr td.title-sub-td { font-size: 13pt; font-weight: bold; line-height: 1.3; padding: 0 0 4pt; }
+      .title-gap { height: 10pt; }
+      p.bp { margin: 0 0 6pt 0; text-align: justify; text-indent: 1.27cm; overflow-wrap: break-word; }
+      p.sh { margin: 8pt 0 6pt 0; font-weight: bold; font-size: 13pt; text-align: justify; text-indent: 1.27cm; }
+      table.dt { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 6pt 0 8pt; font-size: 11pt; line-height: 1.3; }
+      table.dt thead { display: table-header-group; }
+      table.dt th, table.dt td { border: 0.75pt solid #000; padding: 3.5pt 4pt; vertical-align: middle; overflow-wrap: break-word; }
+      table.dt th { background: #edf2f7; font-weight: bold; text-align: center; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 4.5pt 3pt; }
+      table.dt tr { page-break-inside: avoid; break-inside: avoid; }
       table.dt td.c { text-align: center; }
       table.dt td.l { text-align: left; }
-      table.sig { width: 100%; border-collapse: collapse; margin-top: 14pt; page-break-inside: avoid; }
-      table.sig td { border: none; vertical-align: top; text-align: center; width: 50%; padding: 0 8pt; }
-      .nn { font-size: 11pt; margin-top: 12pt; page-break-inside: avoid; }
-      .no-print { background: #1e3a8a; color: #fff; padding: 9px 14px; font-family: system-ui, sans-serif; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
-      .no-print button { background: #fff; color: #1e3a8a; border: none; padding: 5px 12px; border-radius: 6px; font-weight: 800; cursor: pointer; }
-      @media print { body { background: #fff; } .page { width: auto; padding: 0; } .no-print { display: none !important; } }
+      table.dt td.nm { padding-left: 5pt; }
+      .nw { white-space: nowrap; }
+      table.sign { width: 100%; border-collapse: collapse; margin-top: 14pt; page-break-inside: avoid; break-inside: avoid; }
+      table.sign td { border: none; vertical-align: top; text-align: center; width: 50%; padding: 0; }
+      .sign-t { font-weight: bold; font-size: 13pt; text-transform: uppercase; }
+      .sign-n { font-style: italic; font-size: 13pt; margin-top: 1pt; }
+      .sign-nm { font-weight: bold; font-size: 13pt; margin-top: 54pt; }
+      .nn { margin-top: 14pt; font-size: 11pt; line-height: 1.32; page-break-inside: avoid; break-inside: avoid; }
+      .nn-h { font-weight: bold; font-style: italic; font-size: 12pt; }
+      @media print { body { background: #fff; padding: 0; } .page { width: auto; margin: 0; padding: 0; box-shadow: none; } .no-print { display: none !important; } }
     </style></head><body>
-    ${forWord ? `<div style="mso-element:header" id="fh1"><p style="margin:0;font-size:1pt;">&nbsp;</p></div><div style="mso-element:header" id="h1"><p align="center" style="margin:0;text-align:center;font-family:'Times New Roman',serif;font-size:13pt;mso-bidi-font-size:13.0pt;"><!--[if supportFields]><span style="mso-element:field-begin"></span> PAGE <span style="mso-element:field-separator"></span><![endif]--><span style="mso-no-proof:yes">2</span><!--[if supportFields]><span style="mso-element:field-end"></span><![endif]--></p></div>` : ''}
-    ${forWord ? '' : `<div class="no-print"><span>📜 Biên bản họp bình xét thi đua cuối năm ${ye.year} — Chuẩn NĐ 30/2020/NĐ-CP</span><button onclick="window.print()">🖨️ In ngay</button></div>`}
-    <div class="WordSection1"><div class="page">
+    ${forWord ? '' : `<div class="no-print"><span>📜 Biên bản họp bình xét thi đua cuối năm ${ye.year} — Chuẩn Nghị định 30/2020/NĐ-CP (Khổ A4 ngang)</span><button type="button" onclick="window.print()">🖨️ In A4 ngang / Lưu PDF</button></div>`}
+    <div class="WordSection1 page">
       <table class="hdr"><tr>
-        <td style="width:44%;"><div class="org-p">${esc(cfg.parent)}</div><div class="org-u">${esc(cfg.unit)}</div><div class="line-s"></div>${ye.showSoBb ? `<div class="so">Số: ${esc(ye.soBb || '…/BB-KCC')}</div>` : ''}</td>
-        <td style="width:56%;"><div class="qg">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><div class="dl">Độc lập - Tự do - Hạnh phúc</div><div class="line-q"></div><div class="ngay">${esc(cfg.place)}, ngày ${esc(ngD)} tháng ${esc(ngM)} năm ${esc(ngY)}</div></td>
+        <td style="width:42%;">
+          <div class="org-p">${esc(orgParent)}</div>
+          <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+            <tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr>
+            <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
+          </table>
+          ${soLineHtml}
+        </td>
+        <td style="width:58%;">
+          <div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+          <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+            <tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr>
+          </table>
+        </td>
       </tr></table>
-      <div class="ttl">BIÊN BẢN HỌP BÌNH XÉT THI ĐUA, ĐÁNH GIÁ XẾP LOẠI CUỐI NĂM ${ye.year}</div>
-      <div class="sub">${esc(ye.tieuDe || '')}</div>
+
+      <div class="title-main">BIÊN BẢN</div>
+      <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+        <tr><td colspan="3" class="title-sub-td">${esc(subTitleTxt)}</td></tr>
+        <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
+      </table>
+      <div class="title-gap"></div>
+
       <p class="bp"><b>Thời gian bắt đầu:</b> ${esc(h1 || '…')} giờ ${esc(m1 || '…')} phút, ngày ${esc(ngD)} tháng ${esc(ngM)} năm ${esc(ngY)}.</p>
       <p class="bp"><b>Địa điểm:</b> ${esc(ye.diaDiem || '')}</p>
-      <p class="bp"><b>Thành phần tham dự:</b> Tổng số viên chức, người lao động: <b>${ye.tong || 0}</b> người; Có mặt: <b>${ye.coMat || 0}/${ye.tong || 0}</b> người; Vắng mặt: <b>${ye.vang || 0}</b> người${ye.vangChiTiet ? ' (' + esc(ye.vangChiTiet) + ')' : ''}.</p>
-      <p class="bp"><b>Chủ trì:</b> Ông/Bà <b>${esc(ye.chuTri || '…')}</b> – Chức vụ: ${esc(ye.chuTriCv || '…')}. &nbsp;&nbsp; <b>Thư ký:</b> Ông/Bà <b>${esc(ye.thuKy || '…')}</b> – Chức vụ: ${esc(ye.thuKyCv || '…')}.</p>
+      <p class="bp"><b>Thành phần tham dự:</b></p>
+      <p class="bp">- Tổng số viên chức, người lao động: <b>${ye.tong || 0}</b> người.</p>
+      <p class="bp">- Có mặt: <b>${ye.coMat || 0}/${ye.tong || 0}</b> người.</p>
+      <p class="bp">- Vắng mặt: <b>${ye.vang || 0}</b> người${ye.vangChiTiet ? ' (' + esc(ye.vangChiTiet) + ')' : ''}.</p>
+      <p class="bp">- Chủ trì: Ông/Bà <b>${esc(ye.chuTri || '…………………………………')}</b> – Chức vụ: ${esc(ye.chuTriCv || '………………………')}.</p>
+      <p class="bp">- Thư ký: Ông/Bà <b>${esc(ye.thuKy || '…………………………………')}</b> – Chức vụ: ${esc(ye.thuKyCv || '………………………')}.</p>
+
+      <p class="sh">Nội dung:</p>
       <p class="sh">1. Tóm tắt kết quả thực hiện nhiệm vụ năm ${ye.year}</p>
       ${fmtParas(ye.s1TongKet)}
-      <p class="sh">2. Kết quả tổng hợp điểm thi đua các tháng và bình xét xếp loại cuối năm ${ye.year}</p>
+      <p class="sh">2. Kết quả tổng hợp điểm thi đua các tháng và bình xét, đánh giá xếp loại cuối năm ${ye.year}</p>
       <table class="dt">
         <thead><tr>
-          <th style="width:4%;">STT</th><th style="width:16%;">Họ và tên</th><th style="width:7%;">Chức vụ</th>
-          <th style="width:5%;">Tháng</th><th style="width:6%;">Đ.TB</th><th style="width:5%;">+NCKH</th>
-          <th style="width:6%;">Đ.Năm</th><th style="width:5%;">Th.A</th>
-          <th style="width:17%;">Xếp loại cuối năm</th><th style="width:14%;">Danh hiệu / Đề nghị</th><th style="width:15%;">Ghi chú</th>
+          <th style="width:3.5%;">STT</th>
+          <th style="width:16%;">Họ và tên</th>
+          <th style="width:6.5%;">Chức vụ</th>
+          <th style="width:5.5%;">Tháng</th>
+          <th style="width:5.5%;">Đ.TB</th>
+          <th style="width:6%;">+NCKH</th>
+          <th style="width:6%;">Đ.Năm</th>
+          <th style="width:5%;">Th.A</th>
+          <th style="width:17.5%;">Xếp loại cuối năm</th>
+          <th style="width:14%;">Danh hiệu / Đề nghị</th>
+          <th style="width:14.5%;">Ghi chú</th>
         </tr></thead>
         <tbody>${rowsHtml}</tbody>
       </table>
       <p class="bp">- <b>Tổng hợp xếp loại cuối năm:</b> ${sum.xlHtml}.</p>
       <p class="bp">- <b>Đề nghị danh hiệu thi đua, khen thưởng:</b> ${sum.dhHtml}.</p>
+      ${sum.cntGoodPlus > 0 ? `<p class="bp">- <b>Tỷ lệ Hoàn thành xuất sắc nhiệm vụ:</b> ${sum.cntXs}/${sum.cntGoodPlus} người đạt từ Hoàn thành tốt nhiệm vụ trở lên (${sum.pctXs}%${sum.overQuota ? ` — lưu ý vượt trần 20%, tối đa ${sum.maxXs} người` : ` — đảm bảo trần ≤ 20% theo quy định`}).</p>` : ''}
       ${opSec}
       ${klSec}
       <p class="bp">Cuộc họp kết thúc vào lúc ${esc(h2 || '…')} giờ ${esc(m2 || '…')} phút cùng ngày. Nội dung biên bản đã được thông qua trước toàn thể cuộc họp và thống nhất ký tên./.</p>
-      <table class="sig"><tr>
-        <td><b>THƯ KÝ</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br><b>${esc(ye.thuKy || '')}</b></td>
-        <td><b>CHỦ TRÌ</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br><b>${esc(ye.chuTri || '')}</b></td>
+      <table class="sign"><tr>
+        <td><div class="sign-t">THƯ KÝ</div><div class="sign-n">(Ký, ghi rõ họ tên)</div><div class="sign-nm">${esc(ye.thuKy || '')}</div></td>
+        <td><div class="sign-t">CHỦ TRÌ</div><div class="sign-n">(Ký, ghi rõ họ tên)</div><div class="sign-nm">${esc(ye.chuTri || '')}</div></td>
       </tr></table>
-      ${ye.showNoiNhan && nnLines ? `<div class="nn"><b><i>Nơi nhận:</i></b>${nnLines}</div>` : ''}
-    </div></div></body></html>`;
+      ${ye.showNoiNhan && nnLines ? `<div class="nn"><div class="nn-h">Nơi nhận:</div>${nnLines}</div>` : ''}
+    </div>
+    ${forWord ? `<div class="mso-hdr-wrap"><div style="mso-element:header" id="fh1"><p class="MsoHeader" style="margin:0;text-align:center;font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;">&nbsp;</p></div><div style="mso-element:header" id="h1"><p class="MsoHeader" style="margin:0;text-align:center;font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;color:#000;"><!--[if supportFields]><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;"><span style="mso-element:field-begin"></span> PAGE <span style="mso-element:field-separator"></span></span><![endif]--><span>2</span><!--[if supportFields]><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;"><span style="mso-element:field-end"></span></span><![endif]--></p></div></div>` : ''}
+    </body></html>`;
   }
 
   function renderYearEndBbTab(wrap) {
@@ -2338,8 +2434,8 @@
     return `<!DOCTYPE html>${wordHead}<head><meta charset="UTF-8"><title>Bảng tổng hợp điểm thi đua năm ${d.year}</title>
     ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->' : ''}
     <style>
-      @page WordSection1 { size: 297mm 210mm; mso-page-orientation: landscape; margin: 20mm 15mm 20mm 25mm; mso-header-margin: 10mm; mso-footer-margin: 10mm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
-      @page { size: A4 landscape; margin: 20mm 15mm 20mm 25mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
+      @page WordSection1 { size: 297mm 210mm; mso-page-orientation: landscape; margin: 20mm 15mm 20mm 30mm; mso-header-margin: 10mm; mso-footer-margin: 10mm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
+      @page { size: A4 landscape; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
       @page :first { @top-center { content: none; } }
       div.WordSection1 { page: WordSection1; }
       div.mso-hdr-wrap { mso-element: header; display: none; }
@@ -2366,7 +2462,7 @@
       table.data-tbl { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 6pt; }
       table.data-tbl th, table.data-tbl td { border: 0.5pt solid #000; padding: 3pt 3.5pt; vertical-align: middle; }
       table.data-tbl thead { display: table-header-group; }
-      table.data-tbl th { text-align: center; font-weight: bold; background: #ddebf7; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      table.data-tbl th { text-align: center; font-weight: bold; white-space: nowrap; background: #ddebf7; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       table.data-tbl tr { page-break-inside: avoid; break-inside: avoid; }
       table.data-tbl tr.sum-r td { background: #eef6fc; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .c { text-align: center; } .l { text-align: left; }

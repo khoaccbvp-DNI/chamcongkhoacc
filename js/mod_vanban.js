@@ -954,11 +954,17 @@
 
     const isCongVan = doc.the_thuc === 'cong_van'
       || (doc.the_thuc !== 'don_gian' && /^(công văn|cong van)$/i.test(String(doc.tieu_de || '').trim()));
+    const isBienBan = doc.the_thuc !== 'don_gian' && (
+      String(doc.nhom || '').trim().toLowerCase() === 'biên bản'
+      || /^biên bản\b/i.test(String(doc.tieu_de || '').trim())
+    );
     const cvTrichYeuTxt = String(doc.trich_yeu || '').trim();
     const cvTrichYeuFmt = cvTrichYeuTxt ? (/^v\/v\b/i.test(cvTrichYeuTxt) ? cvTrichYeuTxt : ('V/v ' + cvTrichYeuTxt.replace(/^về việc\s+/i, ''))) : '';
     const cvTrichYeuUnderSo = (isCongVan && showTrichYeu && cvTrichYeuFmt)
       ? `<div style="font-size:12pt;line-height:1.3;margin-top:4pt;text-align:left;padding-left:2pt;">${esc(cvTrichYeuFmt)}</div>`
       : '';
+    // Theo Mẫu 1.5 Phụ lục III NĐ 30/2020/NĐ-CP: Biên bản không in dòng địa danh ngày tháng dưới Tiêu ngữ (thời gian đã ghi đầu nội dung)
+    const showTopDate = showNgay && !isBienBan;
 
     let headerHtml = '';
     if (showQH) {
@@ -966,32 +972,37 @@
         headerHtml = `<div style="text-align:center;margin-bottom:10pt;">${qhHtml}</div>`;
       } else {
         headerHtml = `<table class="vb-nd-hdr"><tr>
-          <td style="width:41%;vertical-align:top;text-align:center;">
-            <div style="font-size:12pt;line-height:1.25;">${esc(org.orgParent).toLocaleUpperCase('vi-VN')}</div>
-            <div style="font-weight:bold;font-size:12pt;line-height:1.25;margin-top:1pt;">${esc(org.orgUnit).toLocaleUpperCase('vi-VN')}</div>
-            <table align="center" style="width:45%;border-collapse:collapse;margin:3pt auto 6pt;"><tr><td style="border-bottom:1px solid #000;height:1px;font-size:1px;line-height:1px;padding:0;">&nbsp;</td></tr></table>
-            ${showSo ? `<div style="font-size:13pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}
+          <td style="width:42%;vertical-align:top;text-align:center;">
+            <div style="font-size:12pt;font-weight:normal;line-height:1.25;">${esc(org.orgParent).toLocaleUpperCase('vi-VN')}</div>
+            <table align="center" cellspacing="0" cellpadding="0" style="margin:1pt auto 0;border-collapse:collapse;width:auto;">
+              <tr><td colspan="3" style="font-weight:bold;font-size:12pt;line-height:1.25;padding:0 0 2.5pt;white-space:nowrap;text-align:center;border:none;">${esc(org.orgUnit).toLocaleUpperCase('vi-VN')}</td></tr>
+              <tr><td style="width:29%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;">&nbsp;</td><td style="width:42%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;border-top:0.75pt solid #000;">&nbsp;</td><td style="width:29%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;">&nbsp;</td></tr>
+            </table>
+            ${showSo ? `<div style="font-size:13pt;margin-top:5pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}
             ${cvTrichYeuUnderSo}
           </td>
-          <td style="width:59%;vertical-align:top;text-align:center;">
+          <td style="width:58%;vertical-align:top;text-align:center;">
             ${qhHtml}
-            ${showNgay ? `<div style="font-style:italic;font-size:13pt;margin-top:6pt;">${dateLine}</div>` : ''}
+            ${showTopDate ? `<div style="font-style:italic;font-size:13pt;margin-top:5pt;">${dateLine}</div>` : ''}
           </td>
         </tr></table>`;
       }
-    } else if (doc.the_thuc !== 'don_gian' && (showSo || showNgay)) {
+    } else if (doc.the_thuc !== 'don_gian' && (showSo || showTopDate)) {
       headerHtml = `<table class="vb-nd-hdr"><tr>
-        <td style="width:41%;text-align:center;">${showSo ? `<div style="font-size:13pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}${cvTrichYeuUnderSo}</td>
-        <td style="width:59%;text-align:center;">${showNgay ? `<div style="font-style:italic;font-size:13pt;">${dateLine}</div>` : ''}</td>
+        <td style="width:42%;text-align:center;">${showSo ? `<div style="font-size:13pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}${cvTrichYeuUnderSo}</td>
+        <td style="width:58%;text-align:center;">${showTopDate ? `<div style="font-style:italic;font-size:13pt;">${dateLine}</div>` : ''}</td>
       </tr></table>`;
     }
 
     // Công văn (Mẫu 1.5 Phụ lục III NĐ 30): không in chữ "CÔNG VĂN" ở giữa; trích yếu đã đặt bên trái dưới Số
-    // Văn bản có tên loại: Tên loại 14pt IN HOA đậm, Trích yếu 14pt đậm, gạch ngang giữa 36–40%
+    // Văn bản có tên loại: Tên loại 14pt IN HOA đậm, Trích yếu 13–14pt đậm, gạch ngang dài 1/3–1/2 độ dài dòng chữ trích yếu đặt cân đối
     const titleHtml = (!isCongVan && (showTieuDe || (showTrichYeu && doc.trich_yeu)))
       ? `<div style="text-align:center;margin:12pt 0 10pt;">
-          ${showTieuDe ? `<div style="font-weight:bold;font-size:14pt;text-transform:uppercase;">${esc(doc.tieu_de || 'VĂN BẢN')}</div>` : ''}
-          ${(showTrichYeu && doc.trich_yeu) ? `<div style="font-weight:bold;font-size:14pt;margin-top:3pt;">${esc(doc.trich_yeu)}</div><table align="center" style="width:38%;border-collapse:collapse;margin:5pt auto 0;"><tr><td style="border-bottom:1px solid #000;height:1px;font-size:1px;line-height:1px;padding:0;">&nbsp;</td></tr></table>` : ''}
+          ${showTieuDe ? `<div style="font-weight:bold;font-size:14pt;text-transform:uppercase;line-height:1.3;">${esc(doc.tieu_de || 'VĂN BẢN')}</div>` : ''}
+          ${(showTrichYeu && doc.trich_yeu) ? `<table align="center" cellspacing="0" cellpadding="0" style="margin:2pt auto 0;border-collapse:collapse;width:auto;">
+            <tr><td colspan="3" style="font-weight:bold;font-size:13.5pt;line-height:1.3;padding:0 0 4pt;text-align:center;border:none;">${esc(doc.trich_yeu)}</td></tr>
+            <tr><td style="width:29%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;">&nbsp;</td><td style="width:42%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;border-top:0.75pt solid #000;">&nbsp;</td><td style="width:29%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;">&nbsp;</td></tr>
+          </table>` : ''}
         </div>`
       : '';
 
@@ -1082,13 +1093,15 @@
       @page :first {
         @top-center { content: none; }
       }
-      body { font-family: 'Times New Roman', Times, serif; font-size: 13.5pt; line-height: 1.45; color: #000; margin: 0; padding: 0; }
+      body { font-family: 'Times New Roman', Times, serif; font-size: 13pt; line-height: 1.42; color: #000; margin: 0; padding: 0; }
       p { margin: 6pt 0; text-align: justify; overflow-wrap: break-word; word-wrap: break-word; }
       table.vb-nd-hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
       table.vb-nd-hdr td { vertical-align: top; text-align: center; padding: 0 4pt; }
-      table.vb-tbl-md { width: 100%; border-collapse: collapse; margin: 8pt 0; font-size: 12.5pt; }
-      table.vb-tbl-md th, table.vb-tbl-md td { border: 1px solid #000; padding: 4pt 6pt; text-align: left; }
-      table.vb-tbl-md th { font-weight: bold; text-align: center; background: #ffffff; }
+      table.vb-tbl-md { width: 100%; border-collapse: collapse; margin: 8pt 0; font-size: 12pt; }
+      table.vb-tbl-md thead { display: table-header-group; }
+      table.vb-tbl-md tr { page-break-inside: avoid; break-inside: avoid; }
+      table.vb-tbl-md th, table.vb-tbl-md td { border: 0.75pt solid #000; padding: 4pt 5pt; text-align: left; vertical-align: middle; }
+      table.vb-tbl-md th { font-weight: bold; text-align: center; background: #f3f4f6; }
     `;
     if (isWord) {
       const wordHdrCss = `

@@ -2973,8 +2973,15 @@
         msg.textContent = '';
         gpSetCv(gpCur()); gpResetForm();
     }
-    // ----- Mẫu "ĐƠN XIN NGHỈ PHÉP" (A5 ngang mặc định, Times New Roman) -----
+    // ----- Mẫu "ĐƠN XIN NGHỈ PHÉP" chuẩn thể thức NĐ 30/2020/NĐ-CP (A5/A4 ngang, Times New Roman) -----
     function gpForm(st, cv, pl, lyDo, daNghi) {
+        let orgParent = 'BỆNH VIỆN PHỔI ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ', place = 'Đồng Nai';
+        try {
+            const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
+            if (c.orgParent) orgParent = c.orgParent;
+            if (c.orgUnit) orgUnit = c.orgUnit;
+            if (c.place) place = c.place;
+        } catch (e) {}
         const dp = iso => { const [y, m, d] = iso.split('-'); return `${d} tháng ${m} năm ${y}`; };
         const ds = iso => xlDmy(iso);
         const now = new Date(), nd = `${p2(now.getDate())} tháng ${p2(now.getMonth() + 1)} năm ${now.getFullYear()}`;
@@ -2983,44 +2990,54 @@
         let tg;
         if (pl.ranges.length === 1) {
             const r = pl.ranges[0];
-            tg = `<p class="ln">Thời gian xin nghỉ phép : ${gpNum(pl.total)} ngày${bt(r.buoi)}, từ ngày: ${dp(r.tu)}</p><p class="ln ind">đến hết ngày : ${dp(r.den)}</p>`;
+            tg = `<p class="ln">Thời gian xin nghỉ phép: <b>${gpNum(pl.total)} ngày</b>${bt(r.buoi)}, từ ngày ${dp(r.tu)} đến hết ngày ${dp(r.den)}.</p>`;
         } else {
-            tg = `<p class="ln">Thời gian xin nghỉ phép : ${gpNum(pl.total)} ngày, gồm ${pl.ranges.length} đợt:</p>` + pl.ranges.map((r, i) => `<p class="ln ind2">Đợt ${i + 1}: từ ngày ${ds(r.tu)} đến hết ngày ${ds(r.den)} (${gpNum(r.total)} ngày${bt(r.buoi).replace(' (', ', ').replace(')', '')})</p>`).join('');
+            tg = `<p class="ln">Thời gian xin nghỉ phép: <b>${gpNum(pl.total)} ngày</b>, gồm ${pl.ranges.length} đợt:</p>` + pl.ranges.map((r, i) => `<p class="ln ind2">- Đợt ${i + 1}: từ ngày ${ds(r.tu)} đến hết ngày ${ds(r.den)} (${gpNum(r.total)} ngày${bt(r.buoi).replace(' (', ', ').replace(')', '')}).</p>`).join('');
         }
-        return `<table class="hd"><tr><td class="l"><div style="white-space:nowrap;">SỞ Y TẾ ĐỒNG NAI</div><table class="ctr" align="center"><tr><td colspan="3" class="cq">BỆNH VIỆN PHỔI</td></tr><tr><td class="sp" style="width:29%">&nbsp;</td><td class="sh" style="width:42%">&nbsp;</td><td class="sp" style="width:29%">&nbsp;</td></tr></table></td><td class="r"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="ctr" align="center" cellspacing="0" cellpadding="0"><tr><td class="tn">Độc lập - Tự do - Hạnh phúc</td></tr></table></td></tr></table>
+        return `<table class="hd"><tr><td class="l"><div class="op">${esc(orgParent)}</div><table class="ctr" align="center" cellspacing="0" cellpadding="0"><tr><td colspan="3" class="cq">${esc(orgUnit)}</td></tr><tr><td class="sp" style="width:29%">&nbsp;</td><td class="sh" style="width:42%">&nbsp;</td><td class="sp" style="width:29%">&nbsp;</td></tr></table></td><td class="r"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="ctr" align="center" cellspacing="0" cellpadding="0"><tr><td class="tn">Độc lập - Tự do - Hạnh phúc</td></tr></table></td></tr></table>
 <h1>ĐƠN XIN NGHỈ PHÉP</h1>
-<p class="ln">Họ và tên : <b>${esc(st.ten)}</b></p>
-<p class="ln">Chức vụ : ${esc(cv)}</p>
-<p class="ln">Đơn vị công tác : Khoa Cấp cứu</p>
+<p class="kg">Kính gửi: Ban Giám đốc ${esc(orgParent)}; Phụ trách ${esc(orgUnit)}.</p>
+<p class="ln">Họ và tên: <b>${esc(st.ten)}</b></p>
+<p class="ln">Chức vụ: ${esc(cv)}</p>
+<p class="ln">Đơn vị công tác: ${esc(orgUnit)}</p>
 ${tg}
-<p class="ln">Nơi xin nghỉ phép : ${(($('gpNoi') && $('gpNoi').value) || '').trim() ? esc($('gpNoi').value.trim()) : '&nbsp;'}</p>
-<p class="ln">Lý do xin nghỉ phép : ${esc(lyDo)}</p>
-<p class="ln">Tổng số ngày đã nghỉ phép trong năm : ${soNgay} ngày</p>
-<p class="dt">Đồng Nai, ngày ${nd}</p>
-<table class="sg"><tr><td>GIÁM ĐỐC</td><td>TRƯỞNG PHÒNG TCHC</td><td>TRƯỞNG KHOA</td><td>NGƯỜI XIN NGHỈ PHÉP</td></tr>
-<tr><td class="sp"></td><td></td><td></td><td></td></tr>
-<tr><td></td><td></td><td></td><td class="nm">${esc(st.ten)}</td></tr></table>`;
+<p class="ln">Nơi xin nghỉ phép: ${(($('gpNoi') && $('gpNoi').value) || '').trim() ? esc($('gpNoi').value.trim()) : '………………………………………………'}</p>
+<p class="ln">Lý do xin nghỉ phép: ${esc(lyDo)}</p>
+<p class="ln">Tổng số ngày đã nghỉ phép trong năm: ${soNgay} ngày.</p>
+<p class="dt">${esc(place)}, ngày ${nd}</p>
+<table class="sg">
+  <tr><td>GIÁM ĐỐC</td><td>TRƯỞNG PHÒNG TCHC</td><td>PHỤ TRÁCH KHOA</td><td>NGƯỜI LÀM ĐƠN</td></tr>
+  <tr class="sg-sub"><td><i>(Ký, ghi rõ họ tên)</i></td><td><i>(Ký, ghi rõ họ tên)</i></td><td><i>(Ký, ghi rõ họ tên)</i></td><td><i>(Ký, ghi rõ họ tên)</i></td></tr>
+  <tr><td class="sp"></td><td></td><td></td><td></td></tr>
+  <tr><td></td><td></td><td></td><td class="nm">${esc(st.ten)}</td></tr>
+</table>`;
     }
     const gpPx = kho => kho === 'A4' ? { w: 297, h: 210, pw: 1123, ph: 794 } : { w: 210, h: 148, pw: 794, ph: 559 };
     // mode: print (in), pdf (dựng ảnh -> PDF), doc (Word)
     function gpBuildHtml(mode, st, cv, pl, lyDo, daNghi, kho) {
         const A4 = kho === 'A4', px = gpPx(kho);
+        const fsBody = A4 ? '13pt' : '11.5pt';
+        const fsQh = A4 ? '12pt' : '11pt';
+        const fsTn = A4 ? '13pt' : '12pt';
         const base = `* { box-sizing: border-box; }
-body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.32; color: #000; margin: 0; }
+body { font-family: "Times New Roman", Times, serif; font-size: ${fsBody}; line-height: 1.38; color: #000; margin: 0; }
 .hd { width: 100%; border-collapse: collapse; text-align: center; } .hd td { vertical-align: top; padding: 0; }
-.hd .l { width: 42%; font-size: 13pt; } .hd .r { width: 58%; } .u { text-decoration: underline; }
-/* Thể thức theo Nghị định 30/2020/NĐ-CP: quốc hiệu in hoa 13pt đậm; tiêu ngữ 14pt đậm, kẻ ngang dài bằng dòng chữ; tên cơ quan in hoa 13pt, kẻ ngang dài 1/3–1/2 dòng tên */
-.qh { font-size: 13pt; font-weight: bold; white-space: nowrap; }
-.tn { font-size: 14pt; font-weight: bold; white-space: nowrap; padding-bottom: 2.5pt !important; border-bottom: 1pt solid #000; }
+.hd .l { width: 42%; } .hd .r { width: 58%; }
+.op { font-size: ${fsQh}; font-weight: normal; text-transform: uppercase; line-height: 1.25; }
+.qh { font-size: ${fsQh}; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; }
+.tn { font-size: ${fsTn}; font-weight: bold; line-height: 1.25; white-space: nowrap; padding-bottom: 2.5pt !important; border-bottom: 1pt solid #000; }
 .ctr { margin: 0 auto; border-collapse: collapse; text-align: center; width: auto; } .ctr td { padding: 0; }
-.cq { font-size: 13pt; font-weight: bold; white-space: nowrap; padding-bottom: 2.5pt !important; }
+.cq { font-size: ${fsQh}; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; padding-bottom: 2.5pt !important; }
 .ctr .sp { font-size: 1pt; line-height: 1pt; height: 1pt; }
 .ctr .sh { border-top: 0.75pt solid #000; font-size: 1pt; line-height: 1pt; height: 1pt; }
-h1 { font-size: 14pt; text-align: center; margin: 14px 0 6px; }
-.ln { margin: 0; } .ind { margin-left: 52mm; } .ind2 { margin-left: 8mm; }
-.dt { text-align: right; font-style: italic; margin: 4px 0 8px; }
-.sg { width: 100%; border-collapse: collapse; text-align: center; font-weight: bold; font-size: 10.5pt; page-break-inside: avoid; }
-.sg td { width: 25%; vertical-align: top; padding: 0; white-space: nowrap; } .sg .sp { height: 17mm; }`;
+h1 { font-size: 14pt; font-weight: bold; text-transform: uppercase; text-align: center; margin: 10pt 0 4pt; }
+.kg { text-align: center; margin: 0 0 6pt; }
+.ln { margin: 2pt 0; text-indent: 1cm; } .ind2 { margin-left: 6mm; text-indent: 0; }
+.dt { text-align: right; font-style: italic; margin: 6pt 0 8pt; }
+.sg { width: 100%; border-collapse: collapse; text-align: center; font-weight: bold; font-size: ${A4 ? '12pt' : '10pt'}; page-break-inside: avoid; }
+.sg td { width: 25%; vertical-align: top; padding: 0 2pt; white-space: nowrap; }
+.sg tr.sg-sub td { font-weight: normal; font-size: ${A4 ? '11pt' : '9.5pt'}; }
+.sg .sp { height: ${A4 ? '22mm' : '15mm'}; }`;
         const title = `Đơn xin nghỉ phép - ${esc(st.ten)}`, body = gpForm(st, cv, pl, lyDo, daNghi);
         if (mode === 'doc') {
             return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><title>${title}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>@page Section1 { size: ${A4 ? '29.7cm 21cm' : '21cm 14.8cm'}; mso-page-orientation: landscape; margin: 1cm 1.25cm 1.2cm 2cm; } div.Section1 { page: Section1; }\n${base}</style></head><body><div class="Section1">${body}</div></body></html>`;

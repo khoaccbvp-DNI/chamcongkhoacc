@@ -1299,7 +1299,7 @@ function wrapNd30DocHtml(title,bodyHtml,forWord){
     div.WordSection1{page:WordSection1}
     div.mso-hdr-wrap{mso-element:header;display:none}p.MsoHeader,div.MsoHeader{margin:0;text-align:center;font-family:"Times New Roman",Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000}
     *{box-sizing:border-box}
-    body{font-family:"Times New Roman",Times,serif;font-size:13pt;line-height:1.35;color:#000;background:${forWord?'#fff':'#e2e8f0'};margin:0;padding:${forWord?'0':'14px'}}
+    body{font-family:"Times New Roman",Times,serif;font-size:13pt;line-height:1.4;color:#000;background:${forWord?'#fff':'#e2e8f0'};margin:0;padding:${forWord?'0':'14px'}}
     .no-print{max-width:210mm;margin:0 auto 10px;background:#1e3a8a;color:#fff;padding:8px 14px;border-radius:8px;display:flex;align-items:center;justify-content:space-between;font-family:system-ui,sans-serif;font-size:13px}
     .no-print button{border:none;background:#fff;color:#1e3a8a;font-weight:800;padding:6px 14px;border-radius:6px;cursor:pointer}
     .page{width:${forWord?'100%':'210mm'};max-width:100%;margin:0 auto;background:#fff;padding:${forWord?'0':'20mm 15mm 20mm 30mm'};${forWord?'':'box-shadow:0 2px 12px rgba(0,0,0,.16)'}}
@@ -1318,11 +1318,12 @@ function wrapNd30DocHtml(title,bodyHtml,forWord){
     .title-sub{text-align:center;font-size:13pt;font-style:italic;margin:0 0 10pt}
     table.nd-ctr td.title-sub-b{font-size:13pt;font-weight:bold;line-height:1.3;padding:0 0 4pt}
     .title-gap{height:10pt}
-    p.p{margin:0 0 6pt 0;text-align:justify;text-indent:1cm}
-    p.sec{margin:8pt 0 6pt 0;font-weight:bold;text-align:justify;text-indent:1cm}
+    p.p{margin:0 0 6pt 0;text-align:justify;text-indent:1.27cm}
+    p.sec{margin:8pt 0 6pt 0;font-weight:bold;text-align:justify;text-indent:1.27cm}
     table.tbl{width:100%;border-collapse:collapse;margin:4pt 0 8pt;font-size:11.5pt}
+    table.tbl thead{display:table-header-group}
     table.tbl th,table.tbl td{border:.75pt solid #000;padding:4pt 5pt;vertical-align:middle}
-    table.tbl th{text-align:center;font-weight:bold;background:#f3f4f6}
+    table.tbl th{text-align:center;font-weight:bold;white-space:nowrap;background:#edf2f7;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     table.tbl tr{page-break-inside:avoid}
     .c{text-align:center}.r{text-align:right;white-space:nowrap}
     table.sign{width:100%;border-collapse:collapse;margin-top:16pt;page-break-inside:avoid}
@@ -1364,8 +1365,12 @@ function buildTcReportBodyHtml(f,a,b,op,i,o){
       <td style="width:42%;"><div class="org-p">${esc(orgParent)}</div><table class="nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr><tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr></table></td>
       <td style="width:58%;"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr></table><div class="dt">${esc(place)}, ngày ${dd} tháng ${mm} năm ${yy}</div></td>
     </tr></table>
-    <div class="title-main">BÁO CÁO THU CHI NỘI BỘ KHOA</div>
-    <div class="title-sub">(${a||b?'Từ ngày '+(a?dmy(a):'đầu')+' đến ngày '+(b?dmy(b):'nay'):'Toàn bộ thời gian'})</div>
+    <div class="title-main">BÁO CÁO</div>
+    <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+      <tr><td colspan="3" class="title-sub-b">Thu chi nội bộ khoa (${a||b?'Từ ngày '+(a?dmy(a):'đầu')+' đến ngày '+(b?dmy(b):'nay'):'Toàn bộ thời gian'})</td></tr>
+      <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
+    </table>
+    <div class="title-gap"></div>
     <table class="tbl"><thead><tr><th style="width:6%;">STT</th><th style="width:12%;">Ngày</th><th style="width:7%;">Loại</th><th style="width:16%;">Danh mục</th><th>Nội dung / Lý do</th><th style="width:14%;">Người TH</th><th style="width:15%;">Số tiền (đ)</th></tr></thead><tbody>
     ${f.map((r,idx)=>`<tr><td class="c">${idx+1}</td><td class="c">${dmy(r.date)}</td><td class="c">${esc(r.type)}</td><td>${esc(r.cat)}</td><td>${esc(r.reason)}${r.note?'<br><i>('+esc(r.note)+')</i>':''}</td><td>${esc(r.by)}</td><td class="r">${money(r.amount)}</td></tr>`).join('')}
     </tbody></table>

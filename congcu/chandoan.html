@@ -473,20 +473,62 @@ table.tbl tr.click-row:hover td{background:var(--acb)}
   }
 
   function openPrintHtml(title, bodyHtml) {
+    let orgParent = 'BỆNH VIỆN PHỔI ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ', place = 'Đồng Nai';
+    try {
+      const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
+      if (c.orgParent) orgParent = c.orgParent;
+      if (c.orgUnit) orgUnit = c.orgUnit;
+      if (c.place) place = c.place;
+    } catch (e) {}
+    const nw = new Date();
+    const dd = String(nw.getDate()).padStart(2, '0'), mm = String(nw.getMonth() + 1).padStart(2, '0'), yy = nw.getFullYear();
+    const ndHdr = `<table class="nd-hdr"><tr>
+      <td style="width:42%;">
+        <div class="org-p">${esc(orgParent)}</div>
+        <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+          <tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr>
+          <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
+        </table>
+      </td>
+      <td style="width:58%;">
+        <div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+        <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+          <tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr>
+        </table>
+        <div class="dt">${esc(place)}, ngày ${dd} tháng ${mm} năm ${yy}</div>
+      </td>
+    </tr></table>`;
     const doc = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>${esc(title)}</title>
-      <style>@page{size:A4 portrait;margin:20mm 15mm 20mm 30mm;@top-center{content:counter(page);font-family:"Times New Roman",Times,serif;font-size:13pt;font-weight:normal;font-style:normal;color:#000;vertical-align:bottom;padding-bottom:6pt;}}@page :first{@top-center{content:none;}}body{font-family:"Times New Roman",Times,serif;font-size:13pt;line-height:1.42;color:#000;margin:0;}
-      h1{font-size:14pt;text-align:center;margin:6px 0 4px;text-transform:uppercase;}
-      .sub{text-align:center;font-style:italic;font-size:11.5pt;margin:0 0 12px;}
-      .meta{margin:0 0 10px;font-size:12.5pt;}
-      table{width:100%;border-collapse:collapse;margin:8px 0 12px;font-size:12pt;}
-      th,td{border:1px solid #000;padding:5px 7px;vertical-align:top;text-align:left;}
-      th{background:#f1f5f9;font-weight:bold;text-align:center;}
-      .sig{display:flex;justify-content:space-between;margin-top:22px;font-size:12.5pt;}
-      .sig > div{width:46%;text-align:center;}
-      .no-print{background:#f1f5f9;padding:8px 12px;margin-bottom:14px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;font-family:system-ui,sans-serif;font-size:13px;}
-      @media print{.no-print{display:none!important}}</style></head><body>
-      <div class="no-print"><span>🖨️ ${esc(title)}</span><button onclick="window.print()" style="padding:5px 12px;border:0;border-radius:6px;background:#0f766e;color:#fff;font-weight:700;cursor:pointer;">In ngay</button></div>
-      ${bodyHtml}</body></html>`;
+      <style>@page{size:A4 portrait;margin:20mm 15mm 20mm 30mm;@top-center{content:counter(page);font-family:"Times New Roman",Times,serif;font-size:13pt;font-weight:normal;font-style:normal;color:#000;vertical-align:bottom;padding-bottom:6pt;}}@page :first{@top-center{content:none;}}
+      *{box-sizing:border-box}
+      body{font-family:"Times New Roman",Times,serif;font-size:13pt;line-height:1.4;color:#000;margin:0;background:#e2e8f0;padding:14px;}
+      .page{width:210mm;max-width:100%;margin:0 auto;background:#fff;padding:20mm 15mm 20mm 30mm;box-shadow:0 2px 12px rgba(0,0,0,.16);}
+      table.nd-hdr{width:100%;border-collapse:collapse;margin:0 0 10pt;border:none;}
+      table.nd-hdr > tbody > tr > td, table.nd-hdr > tr > td{border:none;padding:0;vertical-align:top;text-align:center;}
+      table.nd-ctr{margin:0 auto;border-collapse:collapse;width:auto;border:none;}
+      table.nd-ctr td{border:none;padding:0;text-align:center;vertical-align:top;}
+      .org-p{font-size:12pt;font-weight:normal;text-transform:uppercase;line-height:1.25;}
+      table.nd-ctr td.org-u{font-size:12pt;font-weight:bold;text-transform:uppercase;line-height:1.25;padding:1pt 0 2.5pt;white-space:nowrap;}
+      table.nd-ctr td.nd-sp{height:1pt;font-size:1pt;line-height:1pt;}
+      table.nd-ctr td.org-rule{border-top:0.75pt solid #000;height:1pt;font-size:1pt;line-height:1pt;}
+      .qh{font-size:12pt;font-weight:bold;text-transform:uppercase;line-height:1.25;white-space:nowrap;}
+      table.nd-ctr td.dl{font-size:13pt;font-weight:bold;line-height:1.25;padding:1pt 0 3pt;white-space:nowrap;border-bottom:1pt solid #000;}
+      .dt{font-size:13pt;font-style:italic;margin-top:4pt;}
+      h1{font-size:14pt;font-weight:bold;text-align:center;margin:10pt 0 3pt;text-transform:uppercase;line-height:1.3;}
+      .sub{text-align:center;font-style:italic;font-size:12.5pt;margin:0 0 10pt;}
+      .meta{margin:0 0 10pt;font-size:13pt;}
+      table.data, .page > table:not(.nd-hdr):not(.nd-ctr):not(.nd-sig){width:100%;border-collapse:collapse;margin:8pt 0 12pt;font-size:12pt;}
+      .page > table:not(.nd-hdr):not(.nd-ctr):not(.nd-sig) thead{display:table-header-group;}
+      .page > table:not(.nd-hdr):not(.nd-ctr):not(.nd-sig) tr{page-break-inside:avoid;}
+      .page > table:not(.nd-hdr):not(.nd-ctr):not(.nd-sig) th, .page > table:not(.nd-hdr):not(.nd-ctr):not(.nd-sig) td{border:0.75pt solid #000;padding:4.5pt 6pt;vertical-align:top;text-align:left;}
+      .page > table:not(.nd-hdr):not(.nd-ctr):not(.nd-sig) th{background:#edf2f7;font-weight:bold;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+      .sig{display:flex;justify-content:space-between;margin-top:18pt;font-size:13pt;page-break-inside:avoid;}
+      .sig > div{width:48%;text-align:center;}
+      .no-print{max-width:210mm;margin:0 auto 10px;background:#1e3a8a;color:#fff;padding:8px 14px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;font-family:system-ui,sans-serif;font-size:13px;}
+      .no-print button{padding:6px 14px;border:0;border-radius:6px;background:#fff;color:#1e3a8a;font-weight:800;cursor:pointer;}
+      @media print{body{background:#fff;padding:0;}.page{width:auto;margin:0;padding:0;box-shadow:none;}.no-print{display:none!important;}}</style></head><body>
+      <div class="no-print"><span>🖨️ ${esc(title)} (Chuẩn Nghị định 30/2020/NĐ-CP)</span><button onclick="window.print()">🖨️ In A4 / Lưu PDF</button></div>
+      <div class="page">${ndHdr}${bodyHtml}</div></body></html>`;
     const w = window.open('', '_blank', 'width=960,height=760');
     if (w && !w.closed) {
       w.document.open(); w.document.write(doc); w.document.close();
