@@ -15765,9 +15765,17 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
 .vb-pane.on { display: flex; }
 
 /* Tab 1: Soạn văn bản */
-.vb-compose-wrap { display: grid; grid-template-columns: minmax(370px, .82fr) minmax(0, 1.48fr); gap: 10px; width: 100%; height: 100%; padding: 8px 10px; overflow: hidden; }
-.vb-compose-wrap.prev-wide { grid-template-columns: 1fr; }
-.vb-compose-wrap.prev-wide > .vb-col-scroll { display: none; }
+.vb-compose-wrap { display: grid; grid-template-columns: var(--vb-left-w, minmax(360px, 38%)) 12px minmax(260px, 1fr); gap: 0; width: 100%; height: 100%; padding: 8px 10px; overflow: hidden; }
+.vb-compose-wrap.prev-wide { grid-template-columns: 1fr !important; }
+.vb-compose-wrap.prev-wide > .vb-col-scroll, .vb-compose-wrap.prev-wide > .vb-resizer { display: none; }
+.vb-compose-wrap.is-resizing { user-select: none; -webkit-user-select: none; cursor: col-resize; }
+.vb-resizer { position: relative; width: 12px; cursor: col-resize; touch-action: none; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 6px; transition: background .15s ease; }
+.vb-resizer::before { content: ''; width: 3px; height: 46px; border-radius: 999px; background: #cbd5e1; transition: background .15s ease, height .15s ease, width .15s ease; }
+.vb-resizer:hover, .vb-resizer:focus-visible, .vb-resizer.dragging { background: rgba(15,118,110,.12); outline: none; }
+.vb-resizer:hover::before, .vb-resizer:focus-visible::before, .vb-resizer.dragging::before { background: #0f766e; width: 4px; height: 72px; }
+html.night-mode .vb-resizer::before { background: #475569; }
+html.night-mode .vb-resizer:hover, html.night-mode .vb-resizer.dragging { background: rgba(45,212,191,.16); }
+html.night-mode .vb-resizer:hover::before, html.night-mode .vb-resizer.dragging::before { background: #2dd4bf; }
 .vb-col-scroll { overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .vb-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 9px; padding: 9px 11px; display: flex; flex-direction: column; gap: 7px; }
 .vb-card-h { font-weight: 800; font-size: .8rem; color: #0f766e; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; }
@@ -15889,7 +15897,8 @@ html.night-mode .vb-step-sec-head h4, html.night-mode .vb-step-prog { color: #5e
 .vb-cat-pill { border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 999px; padding: 2px 9px; font-size: .7rem; font-weight: 800; cursor: pointer; }
 .vb-cat-pill.on { background: #0f766e; border-color: #0f766e; color: #fff; }
 @media (max-width: 900px) {
-  .vb-compose-wrap, .vb-tpl-wrap { grid-template-columns: 1fr; overflow-y: auto; }
+  .vb-compose-wrap, .vb-tpl-wrap { grid-template-columns: 1fr !important; overflow-y: auto; gap: 10px; }
+  .vb-resizer { display: none !important; }
   .vb-col-scroll { overflow-y: visible; }
   .vb-prev-col { min-height: 62vh; }
   .vb-grid2, .vb-grid3 { grid-template-columns: 1fr; }
@@ -16028,7 +16037,7 @@ html.night-mode .vb-step-sec-head h4, html.night-mode .vb-step-prog { color: #5e
           </div>
         </div>
         <div class="vb-stepper" id="vbStepperBar" role="tablist" aria-label="Các phần của văn bản"></div>
-        <div class="vb-compose-wrap">
+        <div class="vb-compose-wrap" id="vbComposeWrap">
           <div class="vb-col-scroll" id="vbComposeColScroll">
             <div id="vbAutoDraftBar" class="vb-autodraft-bar">
               <span id="vbAutoDraftBarTxt">📝 Phát hiện bản nháp tự lưu gần đây trên máy này.</span>
@@ -16186,6 +16195,8 @@ html.night-mode .vb-step-sec-head h4, html.night-mode .vb-step-prog { color: #5e
               </div>
             </div>
           </div>
+
+          <div id="vbComposeResizer" class="vb-resizer" role="separator" aria-orientation="vertical" aria-label="Kéo để chỉnh độ rộng phần điền văn bản và phần xem trước" tabindex="0" title="Kéo sang trái/phải để chỉnh độ rộng · Nhấp đúp để đặt lại mặc định"></div>
 
           <div class="vb-prev-col" id="vbPrevCol">
             <div class="vb-prev-toolbar">
@@ -16427,7 +16438,7 @@ html.night-mode .vb-step-sec-head h4, html.night-mode .vb-step-prog { color: #5e
   </div>
 </div>
 
-<script src="./js/mod_vanban.js?v=97.40"></script>
+<script src="./js/mod_vanban.js?v=97.42"></script>
 
 
 <style id="aiAssistantStyle">

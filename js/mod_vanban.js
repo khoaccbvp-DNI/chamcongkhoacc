@@ -5035,6 +5035,111 @@
     }
   });
 
+
+  // ================= KÉO ĐIỀU CHỈNH ĐỘ RỘNG GIỮA PHẦN ĐIỀN VĂN BẢN & PHẦN XEM TRƯỚC A4 (v97.42) =================
+  (function initVbComposeResizer() {
+    const wrap = $('vbComposeWrap');
+    const handle = $('vbComposeResizer');
+    if (!wrap || !handle) return;
+
+    const SPLIT_LS_KEY = 'vb_compose_split_pct_v1';
+    const DEF_PCT = 38;
+    let curPct = DEF_PCT;
+    let rafId = 0;
+
+    function clampPct(pct, totalW) {
+      const w = totalW || wrap.clientWidth || window.innerWidth || 1200;
+      const minPct = Math.max(20, Math.min(42, (280 / w) * 100));
+      const maxPct = Math.min(80, Math.max(58, ((w - 280) / w) * 100));
+      return Math.max(minPct, Math.min(maxPct, pct));
+    }
+
+    function applySplitPct(pct, persist) {
+      if (pct == null || isNaN(pct)) {
+        curPct = DEF_PCT;
+        wrap.style.removeProperty('--vb-left-w');
+        if (persist) { try { localStorage.removeItem(SPLIT_LS_KEY); } catch (e) {} }
+      } else {
+        curPct = Math.round(clampPct(Number(pct)) * 100) / 100;
+        wrap.style.setProperty('--vb-left-w', curPct.toFixed(2) + '%');
+        if (persist) { try { localStorage.setItem(SPLIT_LS_KEY, String(curPct)); } catch (e) {} }
+      }
+      if (!rafId) {
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          fitVbPreviewZoom();
+        });
+      }
+    }
+
+    // Khôi phục độ rộng đã kéo trước đó
+    try {
+      const saved = parseFloat(localStorage.getItem(SPLIT_LS_KEY) || '');
+      if (isFinite(saved) && saved >= 18 && saved <= 82) {
+        curPct = saved;
+        wrap.style.setProperty('--vb-left-w', saved.toFixed(2) + '%');
+      }
+    } catch (e) {}
+
+    let dragging = false;
+    let activePointerId = null;
+
+    function updateFromClientX(clientX) {
+      const rect = wrap.getBoundingClientRect();
+      if (!rect || rect.width < 480) return;
+      const padL = parseFloat(getComputedStyle(wrap).paddingLeft) || 10;
+      const padR = parseFloat(getComputedStyle(wrap).paddingRight) || 10;
+      const innerW = Math.max(400, rect.width - padL - padR - 12);
+      const rawLeft = clientX - rect.left - padL - 6;
+      const pct = (rawLeft / innerW) * 100;
+      applySplitPct(pct, false);
+    }
+
+    function stopDrag() {
+      if (!dragging) return;
+      dragging = false;
+      wrap.classList.remove('is-resizing');
+      handle.classList.remove('dragging');
+      if (activePointerId !== null) {
+        try { handle.releasePointerCapture(activePointerId); } catch (e) {}
+        activePointerId = null;
+      }
+      applySplitPct(curPct, true);
+    }
+
+    handle.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      if (wrap.classList.contains('prev-wide') || window.innerWidth <= 900) return;
+      dragging = true;
+      activePointerId = e.pointerId;
+      wrap.classList.add('is-resizing');
+      handle.classList.add('dragging');
+      try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+
+    handle.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      updateFromClientX(e.clientX);
+    });
+    handle.addEventListener('pointerup', stopDrag);
+    handle.addEventListener('pointercancel', stopDrag);
+
+    // Nhấp đúp để khôi phục tỷ lệ mặc định
+    handle.addEventListener('dblclick', () => {
+      applySplitPct(null, true);
+      say('↔ Đã đặt lại độ rộng mặc định giữa phần soạn thảo và xem trước.', false);
+    });
+
+    // Hỗ trợ chỉnh bằng phím mũi tên khi focus thanh chia
+    handle.addEventListener('keydown', (e) => {
+      if (wrap.classList.contains('prev-wide') || window.innerWidth <= 900) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); applySplitPct(curPct - 3, true); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); applySplitPct(curPct + 3, true); }
+      else if (e.key === 'Home' || e.key === 'Enter') { e.preventDefault(); applySplitPct(null, true); }
+    });
+  })();
+
   // Áp chế độ hiển thị đã lưu (full / steps) ngay khi nạp module
   refreshVbStepperUi(false);
 })();
