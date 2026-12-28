@@ -136,7 +136,9 @@
         return JSON.stringify({ grid: xl.grid, mainDirty: !!xl.mainDirty, adj });
     }
     function restoreSnap(str) {
-        const st = JSON.parse(str);
+        let st = null;
+        try { st = JSON.parse(str); } catch (e) { return; }
+        if (!st || typeof st !== 'object') return;
         xl.grid = st.grid || {};
         xl.mainDirty = !!st.mainDirty;
         Object.keys(st.adj || {}).forEach(k => {
