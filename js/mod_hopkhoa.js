@@ -210,19 +210,12 @@
     if ($('bbhTdSumText')) $('bbhTdSumText').textContent = txt;
   }
 
-  function calcGradeFromScoresClient(diemRaw, yDucRaw) {
+  function calcGradeFromScoresClient(diemRaw) {
     const td = parseFloat(String(diemRaw == null ? '' : diemRaw).replace(',', '.'));
     if (isNaN(td)) return null;
     const clampedTd = Math.max(0, Math.min(100, td));
-    const gOf = (v) => (v >= 91 ? 'A' : (v >= 81 ? 'B' : (v >= 71 ? 'C' : 'D')));
-    const gTd = gOf(clampedTd);
-    const yd = parseFloat(String(yDucRaw == null ? '' : yDucRaw).replace(',', '.'));
-    if (isNaN(yd)) return { xepLoai: gTd, pct: Math.round(clampedTd * 10) / 10 };
-    const clampedYd = Math.max(0, Math.min(40, yd));
-    const gYd = clampedYd >= 37 ? 'A' : (clampedYd >= 33 ? 'B' : (clampedYd >= 28 ? 'C' : 'D'));
-    const pctYd = Math.round((clampedYd / 40) * 100);
-    const avgPct = Math.round(((clampedTd + pctYd) / 2) * 10) / 10;
-    return { xepLoai: gTd === gYd ? gTd : gOf(avgPct), pct: avgPct };
+    const xepLoai = clampedTd >= 91 ? 'A' : (clampedTd >= 81 ? 'B' : (clampedTd >= 71 ? 'C' : 'D'));
+    return { xepLoai, pct: Math.round(clampedTd * 10) / 10 };
   }
 
   function getAutoStaffByName(ten) {
@@ -236,7 +229,7 @@
   function renderThiDuaTable() {
     const tbody = $('bbhThiDuaBody'); if (!tbody) return;
     if (!st.thiDua.length) {
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:14px; color:#64748b;">Chưa có danh sách nhân sự tháng này.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:14px; color:#64748b;">Chưa có danh sách nhân sự tháng này.</td></tr>';
       updateThiDuaSummary();
       return;
     }
@@ -250,8 +243,11 @@
         if (autoS.benhDays > 0) extra.push(`ốm ${String(autoS.benhDays).replace('.', ',')}n`);
         if (autoS.phepDays > 0) extra.push(`phép ${String(autoS.phepDays).replace('.', ',')}n`);
         if (autoS.hocDays > 0) extra.push(`học ${String(autoS.hocDays).replace('.', ',')}n`);
-        const warnBu = (autoS.maxConsecBu || 0) >= 3 ? ` · ⚠️ bù liên tiếp ${autoS.maxConsecBu}n` : '';
-        subHtml = `<div class="bbh-td-sub${warnBu ? ' warn' : ''}">${wTxt} công${extra.length ? ' · ' + extra.join(', ') : ''}${warnBu}</div>`;
+        const warns = [];
+        if ((autoS.maxConsecBu || 0) >= 3 - 1e-9) warns.push(`⚠️ bù liên tiếp ${String(autoS.maxConsecBu).replace('.', ',')}n`);
+        if ((autoS.dxYearTimes || 0) > 3) warns.push(`⚠️ DX ${autoS.dxYearTimes} lần/năm`);
+        const warnTxt = warns.length ? (' · ' + warns.join(' · ')) : '';
+        subHtml = `<div class="bbh-td-sub${warns.length ? ' warn' : ''}">${wTxt} công${extra.length ? ' · ' + extra.join(', ') : ''}${warnTxt}</div>`;
       }
       return `
       <tr data-td-idx="${idx}">
@@ -264,7 +260,6 @@
           </select>
         </td>
         <td><input type="text" class="bbh-td-diem" value="${escAttr(r.diem || '')}" placeholder="95" style="text-align:center;"></td>
-        <td><input type="text" class="bbh-td-yduc" value="${escAttr(r.yDuc || '')}" placeholder="39"></td>
         <td style="text-align:center;"><button type="button" class="bbh-td-qa-open" data-qa-idx="${idx}"${st.canEdit ? '' : ' disabled'} title="Cộng / trừ nhanh theo Bảng điểm BV Phổi Đồng Nai" style="padding:2px 6px; border:1px solid #93c5fd; background:#eff6ff; color:#0369a1; border-radius:5px; font-size:.72rem; font-weight:900; cursor:pointer;${st.canEdit ? '' : ' opacity:.4;'}">±</button></td>
         <td><input type="text" class="bbh-td-note" value="${escAttr(r.ghiChu || '')}" placeholder="Nghỉ phép, nghỉ bệnh, đi học..."></td>
       </tr>`;
@@ -278,7 +273,6 @@
       if (!st.thiDua[i]) return;
       st.thiDua[i].xepLoai = tr.querySelector('.bbh-td-xl')?.value || '';
       st.thiDua[i].diem = (tr.querySelector('.bbh-td-diem')?.value || '').trim();
-      st.thiDua[i].yDuc = (tr.querySelector('.bbh-td-yduc')?.value || '').trim();
       st.thiDua[i].ghiChu = (tr.querySelector('.bbh-td-note')?.value || '').trim();
     });
   }
@@ -354,7 +348,6 @@
             chucdanh: s.chucdanh || '',
             xepLoai: atd.xepLoai || 'A',
             diem: atd.diem || '',
-            yDuc: atd.yDuc || '',
             ghiChu: atd.note || s.autoNote || '',
           };
         }
@@ -363,7 +356,6 @@
           chucdanh: s.chucdanh || '',
           xepLoai: (old && old.xepLoai) || (atd && atd.xepLoai) || 'A',
           diem: (old && old.diem !== undefined) ? old.diem : ((atd && atd.diem) || ''),
-          yDuc: (old && old.yDuc !== undefined) ? old.yDuc : ((atd && atd.yDuc) || ''),
           ghiChu: (old && old.ghiChu) ? old.ghiChu : ((atd && atd.note) || s.autoNote || ''),
         };
       });
@@ -428,7 +420,6 @@
         chucdanh: x.chucdanh || '',
         xepLoai: x.xepLoai || 'A',
         diem: x.diem || '',
-        yDuc: x.yDuc || '',
         ghiChu: '',
       }));
     }
@@ -539,14 +530,14 @@
     syncNoiNhanToggleUi();
     $('bbhNoiNhan').value = d.noiNhan || 'Ban Giám đốc (để báo cáo);\nPhòng Kế hoạch tổng hợp (nếu có);\nLưu: Khoa CC-HSTC-CĐ.';
     st.opinions = Array.isArray(d.opinions) && d.opinions.length ? d.opinions.map((x) => ({ nguoi: x.nguoi || '', noiDung: x.noiDung || '' })) : [{ nguoi: '', noiDung: '' }];
-    st.thiDua = Array.isArray(d.thiDua) ? d.thiDua.map((x) => ({ ten: x.ten || '', chucdanh: x.chucdanh || '', xepLoai: x.xepLoai || '', diem: x.diem || '', yDuc: x.yDuc || '', ghiChu: x.ghiChu || '' })) : [];
+    st.thiDua = Array.isArray(d.thiDua) ? d.thiDua.map((x) => ({ ten: x.ten || '', chucdanh: x.chucdanh || '', xepLoai: x.xepLoai || '', diem: x.diem || '', ghiChu: x.ghiChu || '' })) : [];
     if ($('bbhTdLyDo')) $('bbhTdLyDo').value = d.tdLyDo || '';
     qaActiveIdx = -1;
     if ($('bbhTdQuickAdj')) $('bbhTdQuickAdj').style.display = 'none';
     renderOpinions();
     renderThiDuaTable();
     updateSectionLabels();
-    if ($('bbhMetaTag')) $('bbhMetaTag').textContent = `Cập nhật: ${item.cap_nhat || '—'}${item.boi ? ' · ' + item.boi : ''}`;
+    if ($('bbhMetaTag')) $('bbhMetaTag').textContent = `${d.isDraft ? '📝 Bản nháp · ' : ''}Cập nhật: ${item.cap_nhat || '—'}${item.boi ? ' · ' + item.boi : ''}`;
     if ($('bbhBtnDel')) $('bbhBtnDel').style.display = st.canEdit ? '' : 'none';
     goStep(1);
     fetchAutoSnapshot({ applyAttendance: false, applyRoles: false, applyThiDua: false });
@@ -621,7 +612,7 @@
       const tdRows = (d.thiDua || []).map((r, i) => {
         const xl = String(r.xepLoai || '').trim().toUpperCase();
         if (xl === 'A') cA++; else if (xl === 'B') cB++; else if (xl === 'C') cC++; else if (xl === 'D') cD++; else if (xl) cK++;
-        const scoreTxt = r.diem ? (r.diem + (r.yDuc ? '/' + r.yDuc : '') + ' đ') : '';
+        const scoreTxt = r.diem ? (r.diem + ' đ') : '';
         const xlScore = [r.xepLoai ? (['A', 'B', 'C', 'D'].includes(r.xepLoai) ? 'Loại ' + r.xepLoai : r.xepLoai) : '', scoreTxt].filter(Boolean).join(' / ');
         return `<tr>
           <td class="c">${i + 1}</td>
@@ -814,22 +805,23 @@
     if (sel) {
       sel.innerHTML = '<option value="">— Tạo biên bản mới —</option>' + st.list.map((it) => {
         const tg = it.thang ? `Tháng ${it.thang.slice(5)}/${it.thang.slice(0, 4)}` : '';
-        return `<option value="${escAttr(it.id)}">${esc(tg)} · ${esc(it.tieu_de || 'Biên bản họp khoa')} (${dmy(it.ngay_hop)})</option>`;
+        return `<option value="${escAttr(it.id)}">${it.isDraft ? '[📝 Nháp] ' : ''}${esc(tg)} · ${esc(it.tieu_de || 'Biên bản họp khoa')} (${dmy(it.ngay_hop)})</option>`;
       }).join('');
       if (selectId) sel.value = selectId;
     }
-    ['bbhBtnSave', 'bbhBtnSave2', 'bbhBtnNew', 'bbhBtnCopyLatest', 'bbhBtnBlank', 'bbhBtnRefreshAuto', 'bbhBtnAutoScoreTd', 'bbhBtnAllA', 'bbhBtnSyncTd', 'bbhBtnAutoTdLyDo'].forEach((id) => {
+    ['bbhBtnSave', 'bbhBtnSave2', 'bbhBtnSaveDraft', 'bbhBtnSaveDraft2', 'bbhBtnNew', 'bbhBtnCopyLatest', 'bbhBtnBlank', 'bbhBtnRefreshAuto', 'bbhBtnAutoScoreTd', 'bbhBtnAllA', 'bbhBtnSyncTd', 'bbhBtnAutoTdLyDo'].forEach((id) => {
       const el = $(id); if (el) el.style.display = st.canEdit ? '' : 'none';
     });
     if (!st.canEdit && $('bbhBtnDel')) $('bbhBtnDel').style.display = 'none';
     return r;
   }
 
-  async function saveCurrentMinute(triggerBtn) {
+  async function saveCurrentMinute(triggerBtn, isDraft) {
     if (!isLoggedIn()) return say('⚠️ Cần đăng nhập để lưu biên bản lên D1.', true);
     const payload = collectFormPayload();
+    payload.isDraft = !!isDraft;
     if (triggerBtn) triggerBtn.disabled = true;
-    say('⏳ Đang lưu Biên bản họp khoa lên Cloudflare D1...', false);
+    say(isDraft ? '⏳ Đang lưu bản nháp Biên bản họp khoa lên Cloudflare D1...' : '⏳ Đang lưu Biên bản họp khoa lên Cloudflare D1...', false);
     const r = await apiFetch('POST', 'bb_hop_save', {
       id: $('bbhId').value || '',
       thang: payload.thang,
@@ -846,10 +838,10 @@
     if (triggerBtn) triggerBtn.disabled = false;
     if (r && r.success) {
       $('bbhId').value = r.id;
-      if ($('bbhMetaTag')) $('bbhMetaTag').textContent = `Cập nhật: ${r.cap_nhat || ''}${r.boi ? ' · ' + r.boi : ''}`;
+      if ($('bbhMetaTag')) $('bbhMetaTag').textContent = `${isDraft ? '📝 Bản nháp · ' : ''}Cập nhật: ${r.cap_nhat || ''}${r.boi ? ' · ' + r.boi : ''}`;
       if ($('bbhBtnDel')) $('bbhBtnDel').style.display = '';
       await refreshHistoryList(r.id);
-      say('✅ ' + r.message, false);
+      say(isDraft ? '📝 Đã lưu nháp Biên bản họp khoa (bản nháp chưa tính vào Tổng hợp thi đua năm cho tới khi bấm Lưu D1 chính thức).' : ('✅ ' + r.message), false);
     } else {
       say('⚠️ ' + ((r && r.message) || 'Lưu biên bản thất bại.'), true);
     }
@@ -1147,7 +1139,7 @@
       const r = await fetchAutoSnapshot({ applyAttendance: false, applyRoles: false, applyThiDua: true, autoScore: true, resetGrades: true });
       if (r && r.success) {
         if ($('bbhTdQuickAdj')) $('bbhTdQuickAdj').style.display = 'none';
-        say('✅ Đã tự chấm Điểm thi đua, Điểm Y đức & Xếp loại từ dữ liệu Chấm công theo Bảng điểm BV Phổi Đồng Nai!', false);
+        say('✅ Đã tự chấm Điểm thi đua & Xếp loại từ dữ liệu Chấm công theo Bảng điểm BV Phổi Đồng Nai!', false);
       }
     } finally {
       this.disabled = false; this.textContent = oldTxt;
@@ -1158,7 +1150,6 @@
     st.thiDua.forEach((r) => {
       r.xepLoai = 'A';
       if (!r.diem) r.diem = '95';
-      if (!r.yDuc) r.yDuc = '39';
     });
     renderThiDuaTable();
   });
@@ -1206,9 +1197,10 @@
         if (autoS.benhDays) parts.push(`Nghỉ ốm: ${String(autoS.benhDays).replace('.', ',')}n` + (autoS.prevBenhDays ? ` (tháng trước: ${String(autoS.prevBenhDays).replace('.', ',')}n)` : ''));
         if (autoS.phepDays) parts.push(`Nghỉ phép: ${String(autoS.phepDays).replace('.', ',')}n`);
         if (autoS.hocDays) parts.push(`Đi học: ${String(autoS.hocDays).replace('.', ',')}n`);
-        if (autoS.maxConsecBu >= 3) parts.push(`⚠️ Nghỉ bù liên tiếp ${autoS.maxConsecBu} ngày`);
+        if ((autoS.maxConsecBu || 0) >= 3 - 1e-9) parts.push(`⚠️ Nghỉ bù liên tiếp ${String(autoS.maxConsecBu).replace('.', ',')} ngày`);
+        if ((autoS.dxYearTimes || 0) > 3) parts.push(`⚠️ Phép đột xuất ${autoS.dxYearTimes} lần/năm`);
       }
-      parts.push(`Hiện tại: ${row.xepLoai || '—'} · Thi đua ${row.diem || '—'}đ · Y đức ${row.yDuc || '—'}/40đ`);
+      parts.push(`Hiện tại: ${row.xepLoai || '—'} · ${row.diem || '—'}đ`);
       $('bbhTdQaMeta').textContent = parts.join(' | ');
     }
     box.style.display = 'block';
@@ -1226,54 +1218,50 @@
     const kind = b.dataset.qa;
     const appendNote = (txt) => { row.ghiChu = row.ghiChu ? (row.ghiChu + '; ' + txt) : txt; };
     const curTd = parseFloat(String(row.diem || '95').replace(',', '.'));
-    const curYd = parseFloat(String(row.yDuc || '39').replace(',', '.'));
     const baseTd = isNaN(curTd) ? 95 : curTd;
-    const baseYd = isNaN(curYd) ? 39 : curYd;
 
     if (kind === 'reset_auto') {
       const autoS = getAutoStaffByName(row.ten);
       const atd = autoS && autoS.autoThiDua;
-      if (atd) { row.xepLoai = atd.xepLoai || 'A'; row.diem = atd.diem || ''; row.yDuc = atd.yDuc || ''; row.ghiChu = atd.note || ''; }
+      if (atd) { row.xepLoai = atd.xepLoai || 'A'; row.diem = atd.diem || ''; row.ghiChu = atd.note || ''; }
     } else if (kind === 'hoc_ngan') {
-      row.xepLoai = 'A'; row.diem = '95'; row.yDuc = '37'; appendNote('Đào tạo ngắn hạn theo nhu cầu BV (A 95/37đ)');
+      row.xepLoai = 'A'; row.diem = '95'; appendNote('Đào tạo ngắn hạn theo nhu cầu BV (Loại A · 95đ)');
     } else if (kind === 'benh_nn') {
-      row.xepLoai = 'A'; row.diem = '95'; row.yDuc = '37'; appendNote('Nghỉ bệnh nghề nghiệp (A, không hưởng TNTT)');
+      row.xepLoai = 'A'; row.diem = '95'; appendNote('Nghỉ bệnh nghề nghiệp (Loại A, không hưởng TNTT)');
     } else {
       const mapDelta = {
-        shcm_ok: [2, 0, '+2đ báo cáo SHCM đạt'],
-        nckh: [5, 1, '+5đ đề tài NCKH/sáng kiến'],
-        tre_gb: [-1, 0, '-1đ trễ/vắng giao ban hoặc chào cờ'],
-        no_shcm: [-5, 0, '-5đ không báo cáo SHCM theo phân công'],
-        vp_tn: [-5, -1, '-5đ vi phạm trách nhiệm/tiết kiệm (II.2b)'],
-        vp_nq: [-5, -1, '-5đ vi phạm nội quy/quy chế CM (III.1-2)'],
-        vang_sh: [-5, -1, '-5đ vắng sinh hoạt 1 buổi (IV.1b)'],
+        shcm_ok: [2, '+2đ báo cáo SHCM đạt'],
+        nckh: [5, '+5đ đề tài NCKH/sáng kiến'],
+        tre_gb: [-1, '-1đ trễ/vắng giao ban hoặc chào cờ'],
+        no_shcm: [-5, '-5đ không báo cáo SHCM theo phân công'],
+        vp_tn: [-5, '-5đ vi phạm trách nhiệm/tiết kiệm (II.2b)'],
+        vp_nq: [-5, '-5đ vi phạm nội quy/quy chế CM (III.1-2)'],
+        vang_sh: [-5, '-5đ vắng sinh hoạt 1 buổi (IV.1b)'],
       };
       const cfg = mapDelta[kind];
       if (!cfg) return;
       const nextTd = Math.max(0, Math.min(100, baseTd + cfg[0]));
-      const nextYd = Math.max(0, Math.min(40, baseYd + cfg[1]));
       row.diem = String(nextTd);
-      row.yDuc = String(nextYd);
-      const gr = calcGradeFromScoresClient(nextTd, nextYd);
+      const gr = calcGradeFromScoresClient(nextTd);
       if (gr && gr.xepLoai) row.xepLoai = gr.xepLoai;
-      appendNote(cfg[2]);
+      appendNote(cfg[1]);
     }
     renderThiDuaTable();
-    if ($('bbhTdQaMeta')) $('bbhTdQaMeta').textContent = `Đã cập nhật: ${row.ten} → Loại ${row.xepLoai || '—'} · Thi đua ${row.diem || '—'}đ · Y đức ${row.yDuc || '—'}/40đ`;
+    if ($('bbhTdQaMeta')) $('bbhTdQaMeta').textContent = `Đã cập nhật: ${row.ten} → Loại ${row.xepLoai || '—'} · ${row.diem || '—'}đ`;
   });
   $('bbhThiDuaBody')?.addEventListener('change', (e) => {
     if (e.target.classList.contains('bbh-td-xl')) { syncThiDuaFromDom(); updateThiDuaSummary(); }
   });
   $('bbhThiDuaBody')?.addEventListener('input', (e) => {
     syncThiDuaFromDom();
-    if (e.target.classList.contains('bbh-td-diem') || e.target.classList.contains('bbh-td-yduc')) {
+    if (e.target.classList.contains('bbh-td-diem')) {
       const tr = e.target.closest('tr[data-td-idx]');
       if (!tr) return;
       const i = +tr.dataset.tdIdx;
       const row = st.thiDua[i];
       if (!row) return;
       if (row.xepLoai === 'Không xét' || row.xepLoai === 'Xin HĐ xét') return;
-      const gr = calcGradeFromScoresClient(row.diem, row.yDuc);
+      const gr = calcGradeFromScoresClient(row.diem);
       if (gr && gr.xepLoai) {
         row.xepLoai = gr.xepLoai;
         const sel = tr.querySelector('.bbh-td-xl');
@@ -1283,8 +1271,10 @@
     }
   });
 
-  $('bbhBtnSave')?.addEventListener('click', function () { saveCurrentMinute(this); });
-  $('bbhBtnSave2')?.addEventListener('click', function () { saveCurrentMinute(this); });
+  $('bbhBtnSave')?.addEventListener('click', function () { saveCurrentMinute(this, false); });
+  $('bbhBtnSave2')?.addEventListener('click', function () { saveCurrentMinute(this, false); });
+  $('bbhBtnSaveDraft')?.addEventListener('click', function () { saveCurrentMinute(this, true); });
+  $('bbhBtnSaveDraft2')?.addEventListener('click', function () { saveCurrentMinute(this, true); });
   $('bbhBtnPrint')?.addEventListener('click', printCurrentMinute);
   $('bbhBtnPrint2')?.addEventListener('click', printCurrentMinute);
   $('bbhBtnWord')?.addEventListener('click', exportWordCurrentMinute);
@@ -1323,7 +1313,20 @@
     tab: 'scores',
     year: new Date().getFullYear(),
     data: null,
+    nckhMap: {},
   };
+  const NCKH_KEY = (y) => 'kcc_ytd_nckh_v1_' + String(y || '');
+  function loadNckhMap(y) {
+    try { const o = JSON.parse(localStorage.getItem(NCKH_KEY(y)) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+  }
+  function saveNckhMap(y, m) {
+    try { localStorage.setItem(NCKH_KEY(y), JSON.stringify(m || {})); } catch (e) {}
+  }
+  function finalYearScore(r) {
+    if (r.diemTB == null || r.isDepartedYear) return null;
+    const bonus = st.nckhMap[norm(r.ten)] ? 5 : 0;
+    return Math.min(100, Math.round((Number(r.diemTB) + bonus) * 100) / 100);
+  }
 
   function say(txt, isErr) {
     const el = $('ytdMsg'); if (!el) return;
@@ -1407,9 +1410,11 @@
         <th style="min-width:175px; left:0; z-index:3;">Họ và tên</th>
         <th style="width:74px;">Chức vụ</th>
         ${mCols.map((m) => `<th style="min-width:56px;">T${m}</th>`).join('')}
-        <th style="min-width:66px;">Số tháng<br>có điểm</th>
-        <th style="min-width:68px;">Điểm<br>TB</th>
-        <th style="min-width:66px;">Số tháng<br>loại A</th>
+        <th style="min-width:58px;">Tháng<br>có điểm</th>
+        <th style="min-width:62px;">Điểm<br>TB</th>
+        <th style="min-width:56px;" title="Tích chọn để cộng +5đ đề tài NCKH/sáng kiến tổng kết cuối năm (Mục I.2a)">+5đ<br>NCKH</th>
+        <th style="min-width:66px;" title="Điểm cuối năm = Điểm TB + 5đ NCKH (tối đa 100đ)">Điểm<br>cuối năm</th>
+        <th style="min-width:56px;">Tháng<br>loại A</th>
       </tr></thead>`;
       const bodyRows = rows.map((r) => `<tr>
         <td><b>${r.stt}</b></td>
@@ -1422,13 +1427,15 @@
         }).join('')}
         <td><b>${r.soThangCoDiem || 0}</b></td>
         <td><b>${fmtAvg(r.diemTB)}</b></td>
+        <td><input type="checkbox" class="ytd-nckh-chk" data-nk="${escAttr(norm(r.ten))}"${st.nckhMap[norm(r.ten)] ? ' checked' : ''}${r.isDepartedYear ? ' disabled' : ''} title="Cộng +5đ NCKH/sáng kiến cuối năm"></td>
+        <td style="color:#0f766e;"><b>${r.isDepartedYear ? 'K.xét' : fmtAvg(finalYearScore(r))}</b></td>
         <td><b>${r.soThangA || 0}</b></td>
       </tr>`).join('');
 
       const msSum = d.monthSummary || {};
-      const sumCnt = `<tr class="ytd-sum-row"><td colspan="3" style="text-align:left; padding-left:10px;">Số người được chấm điểm</td>${mCols.map((m) => `<td>${msSum[m]?.count || ''}</td>`).join('')}<td colspan="3"></td></tr>`;
-      const sumAvg = `<tr class="ytd-sum-row"><td colspan="3" style="text-align:left; padding-left:10px;">Điểm trung bình tháng</td>${mCols.map((m) => `<td>${fmtAvg(msSum[m]?.avg)}</td>`).join('')}<td colspan="3"></td></tr>`;
-      const sumMin = `<tr class="ytd-sum-row"><td colspan="3" style="text-align:left; padding-left:10px;">Điểm thấp nhất</td>${mCols.map((m) => `<td>${msSum[m]?.min != null ? msSum[m].min : ''}</td>`).join('')}<td colspan="3"></td></tr>`;
+      const sumCnt = `<tr class="ytd-sum-row"><td colspan="3" style="text-align:left; padding-left:10px;">Số người được chấm điểm</td>${mCols.map((m) => `<td>${msSum[m]?.count || ''}</td>`).join('')}<td colspan="5"></td></tr>`;
+      const sumAvg = `<tr class="ytd-sum-row"><td colspan="3" style="text-align:left; padding-left:10px;">Điểm trung bình tháng</td>${mCols.map((m) => `<td>${fmtAvg(msSum[m]?.avg)}</td>`).join('')}<td colspan="5"></td></tr>`;
+      const sumMin = `<tr class="ytd-sum-row"><td colspan="3" style="text-align:left; padding-left:10px;">Điểm thấp nhất</td>${mCols.map((m) => `<td>${msSum[m]?.min != null ? msSum[m].min : ''}</td>`).join('')}<td colspan="5"></td></tr>`;
 
       wrap.innerHTML = `<div class="ytd-tbl-wrap"><table class="ytd-tbl">${thead}<tbody>${bodyRows}${sumCnt}${sumAvg}${sumMin}</tbody></table></div>
         <div class="ytd-legend">
@@ -1523,13 +1530,16 @@
       }).join('')}
       <td class="c"><b>${r.soThangCoDiem || 0}</b></td>
       <td class="c"><b>${fmtAvg(r.diemTB)}</b></td>
+      <td class="c">${st.nckhMap[norm(r.ten)] ? '+5' : ''}</td>
+      <td class="c"><b>${r.isDepartedYear ? 'K.xét' : fmtAvg(finalYearScore(r))}</b></td>
       <td class="c"><b>${r.soThangA || 0}</b></td>
+      <td class="l" style="font-size:8.5pt;">${esc(r.xetNamMuc || '')}${r.has3ConsecCD ? ' (⚠️ 3T C/D)' : ''}</td>
     </tr>`).join('');
 
     const sumRowsHtml = `
-      <tr class="sum-r"><td colspan="3" class="l"><b>Số người được chấm điểm</b></td>${mCols.map((m) => `<td class="c"><b>${msSum[m]?.count || ''}</b></td>`).join('')}<td colspan="3"></td></tr>
-      <tr class="sum-r"><td colspan="3" class="l"><b>Điểm trung bình tháng</b></td>${mCols.map((m) => `<td class="c"><b>${fmtAvg(msSum[m]?.avg)}</b></td>`).join('')}<td colspan="3"></td></tr>
-      <tr class="sum-r"><td colspan="3" class="l"><b>Điểm thấp nhất</b></td>${mCols.map((m) => `<td class="c"><b>${msSum[m]?.min != null ? msSum[m].min : ''}</b></td>`).join('')}<td colspan="3"></td></tr>`;
+      <tr class="sum-r"><td colspan="3" class="l"><b>Số người được chấm điểm</b></td>${mCols.map((m) => `<td class="c"><b>${msSum[m]?.count || ''}</b></td>`).join('')}<td colspan="6"></td></tr>
+      <tr class="sum-r"><td colspan="3" class="l"><b>Điểm trung bình tháng</b></td>${mCols.map((m) => `<td class="c"><b>${fmtAvg(msSum[m]?.avg)}</b></td>`).join('')}<td colspan="6"></td></tr>
+      <tr class="sum-r"><td colspan="3" class="l"><b>Điểm thấp nhất</b></td>${mCols.map((m) => `<td class="c"><b>${msSum[m]?.min != null ? msSum[m].min : ''}</b></td>`).join('')}<td colspan="6"></td></tr>`;
 
     const gradeRowsHtml = d.rows.map((r) => `<tr>
       <td class="c">${r.stt}</td>
@@ -1631,9 +1641,12 @@
             <th style="width:18%;">Họ và tên</th>
             <th style="width:6.5%;">Chức vụ</th>
             ${mCols.map((m) => `<th>T${m}</th>`).join('')}
-            <th style="width:5.5%;">Số tháng<br>có điểm</th>
-            <th style="width:6%;">Điểm<br>TB</th>
-            <th style="width:5.5%;">Số tháng<br>loại A</th>
+            <th style="width:4.8%;">Tháng<br>có điểm</th>
+            <th style="width:5.2%;">Điểm<br>TB</th>
+            <th style="width:4.2%;">+NCKH</th>
+            <th style="width:5.5%;">Cuối<br>năm</th>
+            <th style="width:4.5%;">Loại A</th>
+            <th style="width:10%;">Mốc xét</th>
           </tr>
         </thead>
         <tbody>${scoreRowsHtml}${sumRowsHtml}</tbody>
@@ -1703,7 +1716,7 @@
 
     // ===== SHEET 1: Điểm thi đua (Chuẩn NĐ 30: Quốc hiệu - Tiêu ngữ + Times New Roman + Công thức sống + Chữ ký) =====
     const ws1 = {};
-    const C1_LAST = 17; // cols 0..17 (A..R: STT, Họ tên, Chức vụ, T1..T12, Số tháng có điểm, Điểm TB, Số tháng loại A)
+    const C1_LAST = 20; // cols 0..20 (A..U: STT, Họ tên, Chức vụ, T1..T12, Số tháng, Điểm TB, +NCKH, Điểm cuối năm, Loại A, Mốc xét)
     const merges1 = [
       { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }, { s: { r: 0, c: 7 }, e: { r: 0, c: C1_LAST } },
       { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }, { s: { r: 1, c: 7 }, e: { r: 1, c: C1_LAST } },
@@ -1719,7 +1732,7 @@
     put(ws1, 4, 0, `BẢNG TỔNG HỢP ĐIỂM THI ĐUA THEO THÁNG NĂM ${d.year}`, { font: F(14, true), alignment: { horizontal: 'center', vertical: 'center' } });
     put(ws1, 5, 0, subText, { font: F(12, false, true), alignment: { horizontal: 'center', vertical: 'center' } });
 
-    const hdr1 = ['STT', 'Họ và tên', 'Chức vụ', ...Array.from({ length: 12 }, (_, i) => `Tháng ${i + 1}`), 'Số tháng có điểm', 'Điểm trung bình', 'Số tháng xếp loại A'];
+    const hdr1 = ['STT', 'Họ và tên', 'Chức vụ', ...Array.from({ length: 12 }, (_, i) => `Tháng ${i + 1}`), 'Số tháng có điểm', 'Điểm TB', '+NCKH', 'Điểm cuối năm', 'Số tháng loại A', 'Mốc xét / Ghi chú'];
     const R_HDR = 7;
     hdr1.forEach((t, c) => put(ws1, R_HDR, c, t, {
       font: F(11, true, false, 'FFFFFF'),
@@ -1752,9 +1765,18 @@
         if (fillRgb) sty.fill = { fgColor: { rgb: fillRgb } };
         put(ws1, rr, cIdx, val, sty);
       }
+      const nckhVal = (!r.isDepartedYear && st.nckhMap[norm(r.ten)]) ? 5 : 0;
       put(ws1, rr, 15, '', { font: F(11, true), alignment: { horizontal: 'center', vertical: 'center' }, border: bdr }, `COUNT(D${exR}:O${exR})`);
       put(ws1, rr, 16, '', { font: F(11, true), alignment: { horizontal: 'center', vertical: 'center' }, border: bdr, numFmt: '0.00' }, `IFERROR(AVERAGE(D${exR}:O${exR}),"")`);
-      put(ws1, rr, 17, '', { font: F(11, true), alignment: { horizontal: 'center', vertical: 'center' }, border: bdr }, `COUNTIF('Xếp loại'!D${exR}:O${exR},"A")`);
+      put(ws1, rr, 17, nckhVal || '', { font: F(11, !!nckhVal), alignment: { horizontal: 'center', vertical: 'center' }, border: bdr });
+      if (r.isDepartedYear) {
+        put(ws1, rr, 18, 'Không xét', { font: F(10.5, true, true, 'B91C1C'), alignment: { horizontal: 'center', vertical: 'center' }, border: bdr });
+      } else {
+        put(ws1, rr, 18, '', { font: F(11, true, false, '0F766E'), alignment: { horizontal: 'center', vertical: 'center' }, border: bdr, numFmt: '0.00' }, `IF(ISNUMBER(Q${exR}),MIN(100,Q${exR}+N(R${exR})),"")`);
+      }
+      put(ws1, rr, 19, '', { font: F(11, true), alignment: { horizontal: 'center', vertical: 'center' }, border: bdr }, `COUNTIF('Xếp loại'!D${exR}:O${exR},"A")`);
+      const mocTxt = (r.xetNamMuc || '') + (r.has3ConsecCD ? ' · ⚠️ 3 tháng liền C/D' : '');
+      put(ws1, rr, 20, mocTxt, { font: F(10, !!r.has3ConsecCD || !!r.isDepartedYear, false, (r.has3ConsecCD || r.isDepartedYear) ? 'B91C1C' : '000000'), alignment: { horizontal: 'left', vertical: 'center', wrapText: true }, border: bdr });
     });
 
     const R_END = R_START + d.rows.length - 1;
@@ -1800,7 +1822,7 @@
     put(ws1, curR + 5, 8, d.chairName || '', { font: F(12, true), alignment: { horizontal: 'center' } });
 
     ws1['!merges'] = merges1;
-    ws1['!cols'] = [{ wch: 6 }, { wch: 25 }, { wch: 10 }, ...Array.from({ length: 12 }, () => ({ wch: 9.5 })), { wch: 12 }, { wch: 12 }, { wch: 13 }];
+    ws1['!cols'] = [{ wch: 6 }, { wch: 25 }, { wch: 10 }, ...Array.from({ length: 12 }, () => ({ wch: 8.5 })), { wch: 10 }, { wch: 10 }, { wch: 8 }, { wch: 11 }, { wch: 10 }, { wch: 24 }];
     ws1['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: curR + 5, c: C1_LAST } });
 
     // ===== SHEET 2: Xếp loại =====
@@ -1893,6 +1915,7 @@
       return;
     }
     st.data = r;
+    st.nckhMap = loadNckhMap(st.year);
     say('');
     const ySel = $('ytdYearSel');
     if (ySel) {
@@ -1917,6 +1940,14 @@
 
   window.openYearThiDuaModal = openYearTdModal;
 
+  $('ytdContent')?.addEventListener('change', (e) => {
+    const cb = e.target.closest('.ytd-nckh-chk[data-nk]');
+    if (!cb) return;
+    const k = cb.dataset.nk;
+    if (cb.checked) st.nckhMap[k] = true; else delete st.nckhMap[k];
+    saveNckhMap(st.year, st.nckhMap);
+    renderYearTable();
+  });
   $('bbhBtnYearTd')?.addEventListener('click', openYearTdModal);
   $('bbhBtnYearTdStep5')?.addEventListener('click', openYearTdModal);
   $('ytdBtnClose')?.addEventListener('click', () => { $('bbhYearTdModal').style.display = 'none'; });

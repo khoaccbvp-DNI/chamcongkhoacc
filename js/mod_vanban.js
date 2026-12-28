@@ -1204,7 +1204,9 @@
       if (mo && !ngay.startsWith(mo)) return false;
       if (dFrom && ngay && ngay < dFrom) return false;
       if (dTo && ngay && ngay > dTo) return false;
-      if (fmt && getDocFmtKey(d) !== fmt) return false;
+      if (fmt === 'draft') { if (!dt.is_draft) return false; }
+      else if (fmt === 'official') { if (dt.is_draft) return false; }
+      else if (fmt && getDocFmtKey(d) !== fmt) return false;
       if (q && !(`${d.so_vb} ${d.tieu_de} ${d.trich_yeu} ${d.boi} ${d.nhom} ${dt.orig_name || ''}`.toLowerCase().includes(q))) return false;
       return true;
     });
@@ -1222,6 +1224,7 @@
       const dt = (d && d.data) || {};
       const canModify = canEditVb && (isAdminVb || !d.boi_user || d.boi_user.toLowerCase() === myUserVb.toLowerCase());
       const isDrive = dt.file_storage === 'gdrive' && !!dt.drive_file_id;
+      const draftBadge = dt.is_draft ? '<span class="vb-orig-tag" style="background:#fef3c7;color:#92400e;border-color:#fcd34d;" title="Văn bản đang lưu nháp — mở lên soạn tiếp rồi bấm Lưu văn bản D1 để hoàn tất">📝 Nháp</span>' : '';
       const origBadge = dt.has_orig_file
         ? (isDrive
             ? (dt.drive_url
@@ -1235,7 +1238,7 @@
         : `<span class="vb-tpl-badge">${esc(d.nhom || 'Khác')}</span>`;
       return `<tr>
         <td style="white-space:nowrap;font-weight:700;">${esc(fmtD(d.ngay_vb))}</td>
-        <td style="white-space:nowrap;">${fmtBadgeHtml(d)}${origBadge}${ndBadge}${d.so_vb ? `<div style="margin-top:2px;"><code>${esc(d.so_vb)}</code></div>` : ''}</td>
+        <td style="white-space:nowrap;">${fmtBadgeHtml(d)}${draftBadge}${origBadge}${ndBadge}${d.so_vb ? `<div style="margin-top:2px;"><code>${esc(d.so_vb)}</code></div>` : ''}</td>
         <td>
           <a href="#" class="vb-doc-link" data-dact="view" data-id="${esc(d.id)}">${esc(d.tieu_de)}</a>
           ${dt.orig_name ? `<div style="font-size:.69rem;color:#0f766e;margin-top:1px;">📄 ${esc(dt.orig_name)}${dt.orig_size ? ' (' + (dt.orig_size >= 1048576 ? (dt.orig_size / 1048576).toFixed(2) + ' MB' : Math.max(1, Math.round(dt.orig_size / 1024)) + ' KB') + ')' : ''}</div>` : ''}
@@ -1339,7 +1342,7 @@
     activeTpl = templates.find((t) => t.id === d.mau_id) || null;
     if ($('vbPickTpl')) $('vbPickTpl').value = activeTpl ? activeTpl.id : '';
     $('vbDocId').value = asCopy ? '' : d.id;
-    $('vbEditModeTag').textContent = asCopy ? ('Nhân bản từ: ' + d.tieu_de) : ('Đang sửa văn bản đã lưu' + (d.so_vb ? ' · ' + d.so_vb : ''));
+    $('vbEditModeTag').textContent = asCopy ? ('Nhân bản từ: ' + d.tieu_de) : ((d.is_draft ? '📝 Đang sửa bản nháp' : 'Đang sửa văn bản đã lưu') + (d.so_vb ? ' · ' + d.so_vb : ''));
     $('vbDocNhom').value = d.nhom || 'Khác';
     $('vbDocTheThuc').value = normTheThuc(d.the_thuc);
     if (typeof resetVbAiEditUi === 'function') resetVbAiEditUi();
@@ -1376,7 +1379,7 @@
   }
 
   function applyReadOnlyUi() {
-    ['vbBtnSaveDoc', 'vbBtnQuickNewTpl', 'vbBtnQuickImportWE', 'vbBtnOpenTplMgr', 'vbBtnNewTplForm', 'vbBtnTplSave', 'vbBtnTplDel', 'vbBtnTplImport', 'vbTplDropZone', 'vbBtnDocNormalizeNd30'].forEach((id) => {
+    ['vbBtnSaveDoc', 'vbBtnSaveDraft', 'vbBtnQuickNewTpl', 'vbBtnQuickImportWE', 'vbBtnOpenTplMgr', 'vbBtnNewTplForm', 'vbBtnTplSave', 'vbBtnTplDel', 'vbBtnTplImport', 'vbTplDropZone', 'vbBtnDocNormalizeNd30'].forEach((id) => {
       const el = $(id);
       if (el) el.style.display = canEditVb ? '' : 'none';
     });
@@ -1529,20 +1532,40 @@
   $('vbBtnPrintDoc')?.addEventListener('click', () => { const doc = collectComposeDoc(); if ($('vbDocPrintExactFmt')?.checked && doc.source_format === 'excel') exportExcelDoc(doc); else printDoc(doc); });
   $('vbBtnWordDoc')?.addEventListener('click', () => exportWordDoc(collectComposeDoc()));
   $('vbBtnExcelDoc')?.addEventListener('click', () => exportExcelDoc(collectComposeDoc()));
-  $('vbBtnSaveDoc')?.addEventListener('click', async function () {
+  async function saveComposeDocToD1(btn, isDraft) {
     if (!canEditVb) return say('Tài khoản chỉ xem không được lưu văn bản.', true);
     const d = collectComposeDoc();
-    if (!d.tieu_de) return say('⚠️ Vui lòng nhập Tiêu đề văn bản trước khi lưu.', true);
-    if ($('vbDocAutoNd30')?.checked) { d.tieu_de = d.tieu_de.toLocaleUpperCase('vi-VN'); d.chuc_danh_ky = String(d.chuc_danh_ky || '').toLocaleUpperCase('vi-VN'); d.kinh_gui = normalizeKinhGuiNd30(d.kinh_gui); d.noi_dung = normalizeTextNd30(d.noi_dung, true); d.noi_nhan = normalizeNoiNhanNd30(d.noi_nhan); }
-    const old = this.textContent; this.disabled = true; this.textContent = '⏳ Đang lưu...';
+    d.is_draft = !!isDraft;
+    if (isDraft) {
+      if (!d.tieu_de) {
+        const dtStr = (d.ngay_vb || todayStr()).split('-').reverse().slice(0, 2).join('/');
+        d.tieu_de = 'BẢN NHÁP VĂN BẢN (' + dtStr + ')';
+        if ($('vbDocTieuDe')) $('vbDocTieuDe').value = d.tieu_de;
+      }
+    } else {
+      if (!d.tieu_de) return say('⚠️ Vui lòng nhập Tiêu đề văn bản trước khi lưu chính thức.', true);
+      if ($('vbDocAutoNd30')?.checked) {
+        d.tieu_de = d.tieu_de.toLocaleUpperCase('vi-VN');
+        d.chuc_danh_ky = String(d.chuc_danh_ky || '').toLocaleUpperCase('vi-VN');
+        d.kinh_gui = normalizeKinhGuiNd30(d.kinh_gui);
+        d.noi_dung = normalizeTextNd30(d.noi_dung, true);
+        d.noi_nhan = normalizeNoiNhanNd30(d.noi_nhan);
+      }
+    }
+    const old = btn.textContent; btn.disabled = true; btn.textContent = isDraft ? '⏳ Lưu nháp...' : '⏳ Đang lưu...';
     try {
       const r = await apiFetch('POST', 'vb_soan_save', { user: loggedUser, token: loggedToken, data: JSON.stringify(d) });
       if (!r || !r.success) return say('⚠️ ' + ((r && r.message) || 'Lưu văn bản thất bại.'), true);
-      if (r.id) { $('vbDocId').value = r.id; $('vbEditModeTag').textContent = 'Đã lưu D1' + (d.so_vb ? ' · ' + d.so_vb : ''); }
+      if (r.id) {
+        $('vbDocId').value = r.id;
+        $('vbEditModeTag').textContent = (isDraft ? '📝 Đã lưu nháp D1' : '✅ Đã lưu D1') + (d.so_vb ? ' · ' + d.so_vb : '');
+      }
       await refreshAllVbData(true);
-      say('✅ ' + r.message, false);
-    } finally { this.disabled = false; this.textContent = old; }
-  });
+      say(isDraft ? '📝 Đã lưu bản nháp lên D1 (chưa chốt chính thức — bạn có thể mở lại soạn tiếp bất cứ lúc nào).' : ('✅ ' + r.message), false);
+    } finally { btn.disabled = false; btn.textContent = old; }
+  }
+  $('vbBtnSaveDoc')?.addEventListener('click', function () { saveComposeDocToD1(this, false); });
+  $('vbBtnSaveDraft')?.addEventListener('click', function () { saveComposeDocToD1(this, true); });
 
   // Tab 2: Quản lý mẫu
   const openNewTpl = () => { fillTplForm(null, false); switchVbTab('templates'); $('vbTplTen')?.focus(); };
