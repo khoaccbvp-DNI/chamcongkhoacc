@@ -465,6 +465,10 @@
       $('bbhShowSoBb').checked = d.showSoBb;
       syncSoBbToggleUi();
     }
+    if (typeof d.incOpinions === 'boolean' && $('bbhIncOpinions')) {
+      $('bbhIncOpinions').checked = d.incOpinions;
+      syncOpinionsVisibilityUi();
+    }
     if (d.gioBd) $('bbhGioBd').value = d.gioBd;
     if (d.gioKt) $('bbhGioKt').value = d.gioKt;
     if (d.diaDiem) $('bbhDiaDiem').value = d.diaDiem;
@@ -1215,7 +1219,7 @@
   });
   $('bbhStepNext')?.addEventListener('click', function () {
     if (st.step < 6) goStep(st.step + 1);
-    else if (st.canEdit) saveCurrentMinute(this);
+    else if (st.canEdit) saveCurrentMinute(this, false);
     else printCurrentMinute();
   });
 
