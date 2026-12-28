@@ -50,11 +50,21 @@
     if ($('bbhShowNoiNhanLbl')) $('bbhShowNoiNhanLbl').classList.toggle('off', !on);
   }
 
+  function syncOpinionsVisibilityUi() {
+    const on = $('bbhIncOpinions') ? !!$('bbhIncOpinions').checked : true;
+    if ($('bbhOpinionsWrap')) $('bbhOpinionsWrap').style.display = on ? 'flex' : 'none';
+    if ($('bbhAddOpinion')) $('bbhAddOpinion').style.display = on ? '' : 'none';
+    if ($('bbhOpinionsOffMsg')) $('bbhOpinionsOffMsg').style.display = on ? 'none' : '';
+    if ($('bbhStepTab4')) $('bbhStepTab4').classList.toggle('skipped', !on);
+    updateSectionLabels();
+  }
+
   function syncThiDuaVisibilityUi() {
     const on = !!$('bbhIncThiDua')?.checked;
     if ($('bbhThiDuaBox')) $('bbhThiDuaBox').style.display = on ? 'flex' : 'none';
     if ($('bbhThiDuaOffMsg')) $('bbhThiDuaOffMsg').style.display = on ? 'none' : '';
     if ($('bbhStepTab5')) $('bbhStepTab5').classList.toggle('skipped', !on);
+    updateSectionLabels();
   }
 
   function updateFinalSummary() {
@@ -124,10 +134,24 @@
     const y = +ym.slice(0, 4) || new Date().getFullYear();
     const m = +ym.slice(5, 7) || (new Date().getMonth() + 1);
     const nm = nextMonthOf(ym);
+    const incOp = $('bbhIncOpinions') ? !!$('bbhIncOpinions').checked : true;
+    const incTd = $('bbhIncThiDua') ? !!$('bbhIncThiDua').checked : true;
+    let nextNo = 3;
+    const opNo = incOp ? nextNo++ : null;
+    const tdNextNo = nextNo;
+    const tdNo = incTd ? nextNo++ : null;
+    const klNo = nextNo;
     if ($('bbhSec1Hdr')) $('bbhSec1Hdr').textContent = `Bước 2/6 · 1. Đánh giá kết quả hoạt động tháng ${m} năm ${y}`;
     if ($('bbhBtnPullGbMonth')) $('bbhBtnPullGbMonth').textContent = `📊 Lấy số liệu tháng ${String(m).padStart(2, '0')}/${y}`;
     if ($('bbhSec2Hdr')) $('bbhSec2Hdr').textContent = `Bước 3/6 · 2. Triển khai văn bản và phương hướng nhiệm vụ tháng ${nm.m} năm ${nm.y}`;
-    if ($('bbhSec4Hdr')) $('bbhSec4Hdr').textContent = `Bước 5/6 · 4. Bình xét thi đua, đánh giá xếp loại tháng ${m} năm ${y}`;
+    if ($('bbhSec3Hdr')) $('bbhSec3Hdr').textContent = incOp
+      ? `Bước 4/6 · ${opNo}. Ý kiến phát biểu, thảo luận`
+      : 'Bước 4/6 · Ý kiến phát biểu, thảo luận (đang tắt)';
+    if ($('bbhIncThiDuaTxt')) $('bbhIncThiDuaTxt').textContent = `Hiện mục ${tdNextNo} trong biên bản`;
+    if ($('bbhSec4Hdr')) $('bbhSec4Hdr').textContent = incTd
+      ? `Bước 5/6 · ${tdNo}. Bình xét thi đua, đánh giá xếp loại tháng ${m} năm ${y}`
+      : `Bước 5/6 · Bình xét thi đua, đánh giá xếp loại tháng ${m} năm ${y} (đang tắt)`;
+    if ($('bbhSec5Hdr')) $('bbhSec5Hdr').textContent = `Bước 6/6 · ${klNo}. Kết luận của Chủ trì cuộc họp, Nơi nhận & Hoàn tất`;
   }
 
   function defaultConclusion(ym) {
@@ -199,17 +223,75 @@
     }));
   }
 
-  function updateThiDuaSummary() {
-    let a = 0, b = 0, c = 0, dCnt = 0, khac = 0;
-    (st.thiDua || []).forEach((r) => {
-      const xl = String(r.xepLoai || '').trim().toUpperCase();
-      if (xl === 'A') a++;
-      else if (xl === 'B') b++;
-      else if (xl === 'C') c++;
-      else if (xl === 'D') dCnt++;
-      else if (xl) khac++;
+  function normalizeScoreKey(raw) {
+    const s = String(raw == null ? '' : raw).trim().replace(/\s*đ$/i, '').trim();
+    if (!s) return { key: '', num: -Infinity, label: '' };
+    const n = parseFloat(s.replace(',', '.'));
+    if (!isNaN(n)) {
+      const rounded = Math.round(n * 100) / 100;
+      const lbl = String(rounded).replace('.', ',');
+      return { key: lbl, num: rounded, label: lbl + 'đ' };
+    }
+    return { key: s, num: -9999, label: s };
+  }
+
+  function summarizeThiDuaResults(list) {
+    const grades = {
+      A: { count: 0, scores: {} },
+      B: { count: 0, scores: {} },
+      C: { count: 0, scores: {} },
+      D: { count: 0, scores: {} },
+    };
+    let cKx = 0, cHd = 0;
+    (list || []).forEach((r) => {
+      const xlRaw = String((r && r.xepLoai) || '').trim();
+      const xl = xlRaw.toUpperCase();
+      if (grades[xl]) {
+        grades[xl].count++;
+        const sk = normalizeScoreKey(r.diem);
+        const k = sk.key || '__EMPTY__';
+        if (!grades[xl].scores[k]) grades[xl].scores[k] = { count: 0, num: sk.num, label: sk.label };
+        grades[xl].scores[k].count++;
+      } else if (xlRaw) {
+        if (/HĐ|HD|HỘI ĐỒNG|HOI DONG/i.test(xlRaw)) cHd++;
+        else cKx++;
+      }
     });
-    const txt = `Tổng hợp kết quả: ${a} loại A; ${b} loại B; ${c} loại C; ${dCnt} loại D` + (khac ? `; ${khac} không xét` : '') + ` (Tổng: ${(st.thiDua || []).length} thành viên).`;
+
+    const fmtGrade = (g, asHtml) => {
+      const info = grades[g];
+      const base = asHtml ? `<b>${info.count}</b> loại ${g}` : `${info.count} loại ${g}`;
+      if (!info.count) return base;
+      const buckets = Object.entries(info.scores)
+        .map(([k, v]) => ({ isEmpty: k === '__EMPTY__', count: v.count, num: v.num, label: v.label }))
+        .sort((x, y) => {
+          if (x.isEmpty !== y.isEmpty) return x.isEmpty ? 1 : -1;
+          return y.num - x.num;
+        });
+      const detail = buckets.map((b) => (b.isEmpty ? `${b.count} chưa ghi điểm` : `${b.count} đạt ${esc(b.label)}`)).join(', ');
+      return `${base} (${detail})`;
+    };
+
+    const partsPlain = ['A', 'B', 'C', 'D'].map((g) => fmtGrade(g, false));
+    const partsHtml = ['A', 'B', 'C', 'D'].map((g) => fmtGrade(g, true));
+    if (cKx) {
+      partsPlain.push(`${cKx} không xét`);
+      partsHtml.push(`<b>${cKx}</b> không xét`);
+    }
+    if (cHd) {
+      partsPlain.push(`${cHd} xin HĐ xét`);
+      partsHtml.push(`<b>${cHd}</b> xin HĐ xét`);
+    }
+    return {
+      plain: partsPlain.join('; '),
+      html: partsHtml.join('; '),
+      total: (list || []).length,
+    };
+  }
+
+  function updateThiDuaSummary() {
+    const sum = summarizeThiDuaResults(st.thiDua || []);
+    const txt = `Tổng hợp kết quả: ${sum.plain} (Tổng: ${sum.total} thành viên).`;
     if ($('bbhTdSumText')) $('bbhTdSumText').textContent = txt;
   }
 
@@ -447,6 +529,8 @@
     $('bbhChuTri').value = ''; $('bbhChuTriCv').value = '';
     $('bbhThuKy').value = ''; $('bbhThuKyCv').value = '';
     ['bbhS1ChuyenMon', 'bbhS1HoSo', 'bbhS1DieuDuong', 'bbhS1KyLuat', 'bbhS1TonTai', 'bbhS2VanBan', 'bbhS2TrongTam', 'bbhS2PhanCong'].forEach((id) => { if ($(id)) $(id).value = ''; });
+    if ($('bbhIncOpinions')) $('bbhIncOpinions').checked = true;
+    syncOpinionsVisibilityUi();
     $('bbhIncThiDua').checked = true;
     syncThiDuaVisibilityUi();
     $('bbhKetLuan').value = defaultConclusion(thang);
@@ -527,6 +611,8 @@
     $('bbhS2VanBan').value = d.s2VanBan || '';
     $('bbhS2TrongTam').value = d.s2TrongTam || '';
     $('bbhS2PhanCong').value = d.s2PhanCong || '';
+    if ($('bbhIncOpinions')) $('bbhIncOpinions').checked = d.incOpinions !== false;
+    syncOpinionsVisibilityUi();
     $('bbhIncThiDua').checked = d.incThiDua !== false;
     syncThiDuaVisibilityUi();
     $('bbhKetLuan').value = d.ketLuan || defaultConclusion($('bbhThang').value);
@@ -580,6 +666,7 @@
       s2VanBan: $('bbhS2VanBan').value.trim(),
       s2TrongTam: $('bbhS2TrongTam').value.trim(),
       s2PhanCong: $('bbhS2PhanCong').value.trim(),
+      incOpinions: $('bbhIncOpinions') ? !!$('bbhIncOpinions').checked : true,
       opinions: st.opinions.filter((x) => x.nguoi || x.noiDung),
       incThiDua: $('bbhIncThiDua').checked,
       thiDua: st.thiDua.slice(),
@@ -605,7 +692,7 @@
       s1ChuyenMon: p.s1ChuyenMon, s1HoSo: p.s1HoSo, s1DieuDuong: p.s1DieuDuong,
       s1KyLuat: p.s1KyLuat, s1TonTai: p.s1TonTai,
       s2VanBan: p.s2VanBan, s2TrongTam: p.s2TrongTam, s2PhanCong: p.s2PhanCong,
-      opinions: p.opinions, thiDua: p.thiDua, tdLyDo: p.tdLyDo, ketLuan: p.ketLuan, noiNhan: p.noiNhan,
+      incOpinions: p.incOpinions, opinions: p.opinions, incThiDua: p.incThiDua, thiDua: p.thiDua, tdLyDo: p.tdLyDo, ketLuan: p.ketLuan, noiNhan: p.noiNhan,
     });
   }
 
@@ -740,19 +827,29 @@
       if (!s) return esc(placeholder || '… … … … … … … … … … … … … … … …');
       return esc(s).replace(/\n/g, '<br>');
     };
-    const ops = (d.opinions || []).filter((x) => x.nguoi || x.noiDung);
-    const opsHtml = ops.length
-      ? ops.map((x) => `<p class="body-p">- Ý kiến của Ông/Bà <b>${esc(x.nguoi || '… … … … … …')}</b>: ${fmtMulti(x.noiDung, '… … … … … … … … … … …')}</p>`).join('')
-      : `<p class="body-p">- Ý kiến của Ông/Bà … … … … … …: … … … … … … … … … … … … …</p>
-         <p class="body-p">- Ý kiến của Ông/Bà … … … … … …: … … … … … … … … … … … … …</p>`;
+    const incOpinions = d.incOpinions !== false;
+    const incThiDua = d.incThiDua !== false;
+    let secCursor = 3;
+
+    let secOpHtml = '';
+    if (incOpinions) {
+      const secOpNum = secCursor++;
+      const ops = (d.opinions || []).filter((x) => x.nguoi || x.noiDung);
+      const opsHtml = ops.length
+        ? ops.map((x) => `<p class="body-p">- Ý kiến của Ông/Bà <b>${esc(x.nguoi || '… … … … … …')}</b>: ${fmtMulti(x.noiDung, '… … … … … … … … … … …')}</p>`).join('')
+        : `<p class="body-p">- Ý kiến của Ông/Bà … … … … … …: … … … … … … … … … … … … …</p>
+           <p class="body-p">- Ý kiến của Ông/Bà … … … … … …: … … … … … … … … … … … … …</p>`;
+      secOpHtml = `
+      <p class="sec-h">${secOpNum}. Ý kiến phát biểu, thảo luận</p>
+      ${opsHtml}`;
+    }
 
     let sec4Html = '';
-    if (d.incThiDua) {
-      let cA = 0, cB = 0, cC = 0, cD = 0, cK = 0;
+    if (incThiDua) {
+      const secTdNum = secCursor++;
+      const tdSummary = summarizeThiDuaResults(d.thiDua || []);
       const tdRows = (d.thiDua || []).map((r, i) => {
         const xlRaw = String(r.xepLoai || '').trim();
-        const xl = xlRaw.toUpperCase();
-        if (xl === 'A') cA++; else if (xl === 'B') cB++; else if (xl === 'C') cC++; else if (xl === 'D') cD++; else if (xl) cK++;
         const xlLbl = xlRaw ? (['A', 'B', 'C', 'D'].includes(xlRaw) ? 'Loại ' + xlRaw : xlRaw) : '';
         const isNoScore = /KHÔNG XÉT|KHONG XET/i.test(xlRaw);
         const diemTxt = isNoScore ? '—' : (String(r.diem || '').trim() || '—');
@@ -774,7 +871,7 @@
           + lyDoLines.map((l) => `<p class="body-p">+ ${esc(l.replace(/^[-+•]\s*/, ''))}</p>`).join('');
       }
       sec4Html = `
-        <p class="sec-h">4. Bình xét thi đua, đánh giá xếp loại tháng ${m} năm ${y}</p>
+        <p class="sec-h">${secTdNum}. Bình xét thi đua, đánh giá xếp loại tháng ${m} năm ${y}</p>
         <table class="td-tbl">
           <thead>
             <tr>
@@ -788,11 +885,11 @@
           </thead>
           <tbody>${tdRows || '<tr><td class="c">1</td><td></td><td></td><td></td><td></td><td></td></tr>'}</tbody>
         </table>
-        <p class="body-p">- Tổng hợp kết quả: <b>${cA}</b> loại A; <b>${cB}</b> loại B; <b>${cC}</b> loại C; <b>${cD}</b> loại D${cK ? `; <b>${cK}</b> không xét` : ''}.</p>
+        <p class="body-p">- Tổng hợp kết quả: ${tdSummary.html}.</p>
         ${lyDoHtml}`;
     }
 
-    const sec5Num = d.incThiDua ? '5' : '4';
+    const sec5Num = String(secCursor);
     const klLines = String(d.ketLuan || '').split('\n').map((s) => s.trim()).filter(Boolean);
     const klHtml = (klLines.length ? klLines : [
       `Thống nhất đánh giá kết quả hoạt động tháng ${m}/${y} và phương hướng, nhiệm vụ tháng ${nm.m}/${nm.y}.`,
@@ -909,8 +1006,7 @@
       <p class="body-p">- Nhiệm vụ trọng tâm về chuyên môn, trực cấp cứu, đào tạo liên tục (CME): ${fmtMulti(d.s2TrongTam)}</p>
       <p class="body-p">- Phân công nhiệm vụ cụ thể, công tác bảo dưỡng trang thiết bị và thực hành tiết kiệm điện, nước: ${fmtMulti(d.s2PhanCong)}</p>
 
-      <p class="sec-h">3. Ý kiến phát biểu, thảo luận</p>
-      ${opsHtml}
+      ${secOpHtml}
 
       ${sec4Html}
 
@@ -1319,6 +1415,7 @@
     renderOpinions();
   });
 
+  $('bbhIncOpinions')?.addEventListener('change', syncOpinionsVisibilityUi);
   $('bbhIncThiDua')?.addEventListener('change', syncThiDuaVisibilityUi);
   $('bbhBtnAutoScoreTd')?.addEventListener('click', async function () {
     const oldTxt = this.textContent;

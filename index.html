@@ -19411,7 +19411,7 @@ window.makeQrImgSrc = function (text, pxSize) {
       <button type="button" class="bbh-step-tab on" data-bbh-step="1"><span class="num">1</span>Thông tin &amp; Quân số</button>
       <button type="button" class="bbh-step-tab" data-bbh-step="2"><span class="num">2</span>Đánh giá tháng</button>
       <button type="button" class="bbh-step-tab" data-bbh-step="3"><span class="num">3</span>Phương hướng</button>
-      <button type="button" class="bbh-step-tab" data-bbh-step="4"><span class="num">4</span>Ý kiến thảo luận</button>
+      <button type="button" class="bbh-step-tab" data-bbh-step="4" id="bbhStepTab4"><span class="num">4</span>Ý kiến thảo luận</button>
       <button type="button" class="bbh-step-tab" data-bbh-step="5" id="bbhStepTab5"><span class="num">5</span>Điểm thi đua</button>
       <button type="button" class="bbh-step-tab" data-bbh-step="6"><span class="num">6</span>Kết luận &amp; Xuất</button>
     </div>
@@ -19561,10 +19561,18 @@ window.makeQrImgSrc = function (text, pxSize) {
       <!-- BƯỚC 4: MỤC 3 — Ý KIẾN PHÁT BIỂU, THẢO LUẬN -->
       <div class="bbh-step-pane" data-bbh-pane="4">
         <div class="bbh-step-head">
-          <h4>Bước 4/6 · 3. Ý kiến phát biểu, thảo luận</h4>
-          <button type="button" id="bbhAddOpinion" class="btn-ghost-light" style="padding:4px 10px; font-size:.76rem; border:1px solid #93c5fd; color:#1d4ed8; background:#eff6ff; font-weight:800;">➕ Thêm ý kiến</button>
+          <h4 id="bbhSec3Hdr">Bước 4/6 · 3. Ý kiến phát biểu, thảo luận</h4>
+          <div style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <label style="font-size:.74rem; font-weight:800; color:#334155; display:inline-flex; align-items:center; gap:4px; cursor:pointer;" title="Bỏ tích nếu không có ý kiến thảo luận — mục này sẽ ẩn khi in/xuất Word và số thứ tự các mục sau tự động đánh lại">
+              <input type="checkbox" id="bbhIncOpinions" checked style="width:auto;"> Hiện mục Ý kiến thảo luận
+            </label>
+            <button type="button" id="bbhAddOpinion" class="btn-ghost-light" style="padding:4px 10px; font-size:.76rem; border:1px solid #93c5fd; color:#1d4ed8; background:#eff6ff; font-weight:800;">➕ Thêm ý kiến</button>
+          </div>
         </div>
         <div id="bbhOpinionsWrap" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <div id="bbhOpinionsOffMsg" style="display:none; padding:18px; text-align:center; border-radius:8px; background:#f8fafc; border:1px dashed #cbd5e1; color:#64748b; font-size:.82rem; font-weight:700;">
+          Mục Ý kiến phát biểu, thảo luận đang tắt — sẽ được lược bỏ khi in / xuất Word và số thứ tự các mục tiếp theo sẽ tự động nhảy đúng thứ tự. Bật lại ô tích ở trên nếu cần ghi ý kiến.
+        </div>
       </div>
 
       <!-- BƯỚC 5: MỤC 4 — BÌNH XÉT THI ĐUA, ĐÁNH GIÁ XẾP LOẠI THÁNG -->
@@ -19573,7 +19581,7 @@ window.makeQrImgSrc = function (text, pxSize) {
           <h4 id="bbhSec4Hdr">Bước 5/6 · 4. Bình xét thi đua, đánh giá xếp loại tháng …</h4>
           <div style="display:inline-flex; align-items:center; gap:7px; flex-wrap:wrap;">
             <label style="font-size:.74rem; font-weight:800; color:#334155; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
-              <input type="checkbox" id="bbhIncThiDua" checked style="width:auto;"> Hiện mục 4 trong biên bản
+              <input type="checkbox" id="bbhIncThiDua" checked style="width:auto;"> <span id="bbhIncThiDuaTxt">Hiện mục 4 trong biên bản</span>
             </label>
             <button type="button" id="bbhBtnAutoScoreTd" class="btn-ghost-light" style="padding:3px 10px; font-size:.73rem; border:1.5px solid #0ea5e9; color:#fff; background:linear-gradient(135deg,#0284c7,#0f766e); font-weight:800;" title="Tự động tính Điểm thi đua &amp; Xếp loại A/B/C/D/Không xét theo đúng Bảng điểm thi đua BV Phổi Đồng Nai từ dữ liệu chấm công tháng">⚡ Tự chấm từ Chấm công</button>
             <button type="button" id="bbhBtnAllA" class="btn-ghost-light" style="padding:3px 9px; font-size:.73rem; border:1px solid #86efac; color:#15803d; background:#f0fdf4; font-weight:800;">✅ Tất cả A (95đ)</button>
@@ -19630,14 +19638,14 @@ window.makeQrImgSrc = function (text, pxSize) {
           </div>
         </div>
         <div id="bbhThiDuaOffMsg" style="display:none; padding:18px; text-align:center; border-radius:8px; background:#f8fafc; border:1px dashed #cbd5e1; color:#64748b; font-size:.82rem; font-weight:700;">
-          Mục 4 (Bình xét thi đua) đang tắt — sẽ được lược bỏ khi in / xuất Word (phù hợp họp đột xuất). Bật lại ô tích ở trên nếu cần chấm thi đua.
+          Mục Bình xét thi đua đang tắt — sẽ được lược bỏ khi in / xuất Word và số thứ tự mục Kết luận sẽ tự động điều chỉnh. Bật lại ô tích ở trên nếu cần chấm thi đua.
         </div>
       </div>
 
       <!-- BƯỚC 6: MỤC 5 — KẾT LUẬN, NƠI NHẬN & HOÀN TẤT (LƯU / IN / XUẤT WORD) -->
       <div class="bbh-step-pane" data-bbh-pane="6">
         <div class="bbh-step-head">
-          <h4>Bước 6/6 · 5. Kết luận của Chủ trì cuộc họp, Nơi nhận &amp; Hoàn tất</h4>
+          <h4 id="bbhSec5Hdr">Bước 6/6 · 5. Kết luận của Chủ trì cuộc họp, Nơi nhận &amp; Hoàn tất</h4>
           <span class="bbh-step-sub">Bước cuối cùng — Lưu D1, In A4 hoặc Xuất Word chuẩn NĐ 30</span>
         </div>
         <label class="bbh-f">Nội dung kết luận (mỗi dòng là 1 gạch đầu dòng trong biên bản):
@@ -19679,7 +19687,7 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
   </div>
 </div>
 
-<script src="./js/mod_hopkhoa.js?v=97.11"></script>
+<script src="./js/mod_hopkhoa.js?v=97.12"></script>
 
 
 <style id="bbhYearTdStyle">
