@@ -1669,7 +1669,11 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
                 </div>
                 <input type="text" id="ckDiKhoaCustom" placeholder="Nhập lý do (VD: Nghỉ việc) hoặc tên khoa đến" autocomplete="off" class="emp-in" style="display:none;">
                 <div class="emp-hint">Từ ngày ghi nhận, nhân viên tự động được trừ khỏi lưới chấm công &amp; tổng quân số khoa; các tháng sau tự bỏ tên (vẫn giữ công những ngày đã làm trước đó).</div>
-                <button id="btnCkDi" class="btn btn-green emp-btn" type="button" style="background:#dc2626;">Ghi nhận rời khoa / nghỉ</button>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button id="btnCkDi" class="btn btn-green emp-btn" type="button" style="background:#dc2626; flex:1 1 130px;">Ghi nhận rời khoa / nghỉ</button>
+                    <button id="btnCkDiHandover" class="btn-ghost-light" type="button" style="padding:6px 9px; font-size:.73rem; border:1px solid #93c5fd; color:#1d4ed8; background:#eff6ff; font-weight:800;" title="Xem &amp; chép số ngày phép đã nghỉ trong năm và điểm bình xét các tháng tại khoa để bàn giao cho khoa tiếp nhận">📋 Bàn giao phép &amp; điểm</button>
+                </div>
+                <div id="ckDiHandoverBox" style="display:none; margin-top:6px; padding:7px 9px; border:1px solid #93c5fd; border-radius:8px; background:#eff6ff; font-size:.73rem; color:#1e3a8a;"></div>
 
                 </div><div>
                 <div style="font-weight:800; font-size:.8rem; color:#166534; margin:0 0 4px;">⬅️ Khoa khác chuyển tới</div>
@@ -1682,12 +1686,39 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
                     <div style="flex:1; min-width:0;"><div class="emp-hint" style="margin-bottom:2px;">Chuyển từ khoa</div><select id="ckDenKhoa" class="emp-in"></select></div>
                 </div>
                 <input type="text" id="ckDenKhoaCustom" placeholder="Nhập tên khoa chuyển từ" autocomplete="off" class="emp-in" style="display:none;">
+                <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:7px 8px; margin:5px 0 6px;">
+                    <div style="font-weight:800; font-size:.73rem; color:#166534; margin-bottom:4px;">📋 Thông tin từ khoa chuyển đi (tự gộp vào Phép năm &amp; Tổng điểm năm):</div>
+                    <div style="display:flex; align-items:center; gap:6px; margin-bottom:5px;">
+                        <label for="ckDenPhep" style="font-size:.72rem; font-weight:700; color:#1e293b; white-space:nowrap;">🏖️ Phép đã nghỉ trong năm:</label>
+                        <input type="number" id="ckDenPhep" min="0" max="60" step="0.5" placeholder="0" class="emp-in" style="width:82px; margin:0; padding:4px 6px; font-size:.76rem; text-align:center;">
+                        <span style="font-size:.7rem; color:#475569;">ngày</span>
+                    </div>
+                    <div style="font-size:.7rem; font-weight:700; color:#334155; margin-bottom:3px;">📊 Điểm bình xét các tháng tại khoa cũ (nhập số VD: 95, 89 hoặc KX):</div>
+                    <div id="ckDenScoresGrid" style="display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:4px;"></div>
+                </div>
                 <div class="emp-hint">Ngày bắt đầu = ngày ĐẦU TIÊN làm ở khoa. Các ngày trước đó bị khóa. Nhân viên đã từng đi rồi quay lại: ghi nhận "chuyển tới" lần nữa.</div>
                 <button id="btnCkDen" class="btn btn-green emp-btn" type="button" style="background:#16a34a;">Ghi nhận chuyển tới</button>
 
                 </div><div>
                 <div style="font-weight:800; font-size:.8rem; color:#1e40af; margin:0 0 4px;">📋 Các lần đã ghi nhận</div>
-                <div id="ckList" style="display:flex; flex-direction:column; gap:4px; max-height:230px; overflow-y:auto;"></div>
+                <div id="ckList" style="display:flex; flex-direction:column; gap:4px; max-height:250px; overflow-y:auto;"></div>
+                <div id="ckEditMetaBox" style="display:none; margin-top:7px; padding:8px 9px; border:1.5px solid #2563eb; border-radius:8px; background:#eff6ff;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px;">
+                        <b id="ckEditMetaTitle" style="font-size:.75rem; color:#1e40af;">✏️ Cập nhật thông tin từ khoa chuyển đi</b>
+                        <button type="button" id="btnCkEditMetaClose" style="border:none; background:transparent; color:#64748b; font-weight:900; cursor:pointer;">✖</button>
+                    </div>
+                    <input type="hidden" id="ckEditMetaId" value="">
+                    <div style="display:flex; align-items:center; gap:6px; margin-bottom:5px;">
+                        <label for="ckEditMetaPhep" style="font-size:.72rem; font-weight:700; color:#1e293b; white-space:nowrap;">🏖️ Phép đã nghỉ năm:</label>
+                        <input type="number" id="ckEditMetaPhep" min="0" max="60" step="0.5" placeholder="0" class="emp-in" style="width:82px; margin:0; padding:4px 6px; font-size:.76rem; text-align:center;">
+                        <span style="font-size:.7rem; color:#475569;">ngày</span>
+                    </div>
+                    <div style="font-size:.7rem; font-weight:700; color:#334155; margin-bottom:3px;">📊 Điểm bình xét các tháng tại khoa cũ (T1–T12):</div>
+                    <div id="ckEditMetaGrid" style="display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:4px; margin-bottom:6px;"></div>
+                    <div style="display:flex; gap:6px; justify-content:flex-end;">
+                        <button type="button" id="btnCkEditMetaSave" class="btn btn-green" style="padding:5px 11px; font-size:.74rem; background:#2563eb;">💾 Lưu thông tin</button>
+                    </div>
+                </div>
                 <div class="emp-hint" style="margin-top:6px;">Hủy một lần chuyển sẽ mở lại các ngày bị khóa nhưng KHÔNG phục hồi các ô công đã xóa. Tháng đã chốt thì không chuyển / hủy được. Nếu đổi tên nhân viên sau khi ghi nhận thì phải ghi nhận lại.</div>
             </div></div>
             </div>
@@ -5077,7 +5108,40 @@ function refreshCkTools() {
     ckEl('ckDiKhoa').innerHTML = ckKhoaOptionsHtml(true); ckEl('ckDenKhoa').innerHTML = ckKhoaOptionsHtml(false);
     ckEl('ckDiKhoaCustom').style.display = 'none'; ckEl('ckDenKhoaCustom').style.display = 'none';
     ckEl('ckDenRole').innerHTML = roleOptionsHtml(''); ckEl('ckDenRoleCustom').style.display = 'none';
+    if (ckEl('ckDenPhep')) ckEl('ckDenPhep').value = '';
+    ckBuildScoreInputs('ckDenScoresGrid', {});
+    if (ckEl('ckDiHandoverBox')) ckEl('ckDiHandoverBox').style.display = 'none';
+    if (ckEl('ckEditMetaBox')) ckEl('ckEditMetaBox').style.display = 'none';
     ckLoadPrev();
+}
+function ckBuildScoreInputs(hostId, mapObj) {
+    const host = ckEl(hostId); if (!host) return;
+    const m = (mapObj && typeof mapObj === 'object') ? mapObj : {};
+    host.innerHTML = Array.from({ length: 12 }, (_, idx) => {
+        const mo = String(idx + 1);
+        const it = m[mo];
+        const v = it ? (it.diem || it.xl || '') : '';
+        return `<div style="display:flex;flex-direction:column;align-items:center;"><span style="font-size:.64rem;font-weight:800;color:#475569;">T${mo}</span><input type="text" class="emp-in ck-m-inp" data-m="${mo}" value="${escAttr(v)}" placeholder="—" style="margin:0;padding:3px 2px;font-size:.72rem;text-align:center;"></div>`;
+    }).join('');
+}
+function ckReadScoreInputs(hostId) {
+    const host = ckEl(hostId); if (!host) return {};
+    const out = {};
+    host.querySelectorAll('.ck-m-inp[data-m]').forEach((inp) => {
+        const v = String(inp.value || '').trim();
+        if (v) out[inp.dataset.m] = v;
+    });
+    return out;
+}
+function ckFormatScoreSummary(dm) {
+    if (!dm || typeof dm !== 'object') return '';
+    const ks = Object.keys(dm).map(Number).filter((n) => n >= 1 && n <= 12).sort((a, b) => a - b);
+    if (!ks.length) return '';
+    return ks.map((m) => {
+        const it = dm[String(m)] || {};
+        const v = it.diem || it.xl || '';
+        return `T${m}:${v}`;
+    }).join(', ');
 }
 // Danh sách người từng làm tại khoa (đã chuyển đi / có ở tháng cũ) để chọn nhanh khi ghi nhận chuyển tới
 let ckPrevList = [];
@@ -5110,13 +5174,30 @@ async function loadCkList() {
         const res = await apiFetch('GET', 'ck_list');
         if (!res.success) { box.innerHTML = `<div class="emp-hint" style="color:#b91c1c;">${esc(res.message || 'Không tải được danh sách.')}</div>`; return; }
         if (!res.list.length) { box.innerHTML = '<div class="emp-hint">Chưa có lần chuyển khoa nào.</div>'; return; }
+        window.__ckLastList = res.list || [];
         box.innerHTML = res.list.map(x => {
             const isLeaveR = x.loai === 'DI' && isDepartureReasonText(x.khoa);
             const actionLbl = x.loai === 'DI' ? (isLeaveR ? '' : 'Chuyển đi ') : 'Chuyển từ ';
             const tagLbl = x.loai === 'DI' ? (isLeaveR ? '🚪 Rời' : '➡️ Đi') : '⬅️ Tới';
-            return `<div class="ck-row"><span class="ck-tag ${x.loai === 'DI' ? 'di' : 'den'}">${tagLbl}</span><span style="min-width:0;"><b>${esc(x.ten)}</b>${x.chucdanh ? ' · ' + esc(x.chucdanh) : ''}<br><span style="color:#64748b;">${actionLbl}<b>${esc(x.khoa)}</b> · từ ${ckDmy(x.ngay)}</span></span><button type="button" data-id="${escAttr(x.id)}" data-lbl="${escAttr(x.ten + ' — ' + actionLbl.toLowerCase() + x.khoa + ' từ ' + ckDmy(x.ngay))}">Hủy</button></div>`;
+            const sumM = ckFormatScoreSummary(x.diemThang);
+            const metaLine = (x.loai === 'DEN' && (Number(x.phepDaNghi) > 0 || sumM))
+                ? `<div style="font-size:.67rem; color:#0f766e; font-weight:700; margin-top:2px;">${Number(x.phepDaNghi) > 0 ? '🏖️ Phép khoa cũ: ' + x.phepDaNghi + ' ngày' : ''}${Number(x.phepDaNghi) > 0 && sumM ? ' · ' : ''}${sumM ? '📊 ' + esc(sumM) : ''}</div>`
+                : '';
+            const editBtn = x.loai === 'DEN'
+                ? `<button type="button" class="ck-edit-meta" data-eid="${escAttr(x.id)}" style="background:#eff6ff; color:#1d4ed8; border-color:#93c5fd; margin-right:3px;" title="Nhập/sửa số phép đã nghỉ &amp; điểm các tháng tại khoa cũ">✏️ TT</button>`
+                : '';
+            return `<div class="ck-row"><span class="ck-tag ${x.loai === 'DI' ? 'di' : 'den'}">${tagLbl}</span><span style="min-width:0; flex:1;"><b>${esc(x.ten)}</b>${x.chucdanh ? ' · ' + esc(x.chucdanh) : ''}<br><span style="color:#64748b;">${actionLbl}<b>${esc(x.khoa)}</b> · từ ${ckDmy(x.ngay)}</span>${metaLine}</span><span style="display:inline-flex; gap:3px; flex-shrink:0;">${editBtn}<button type="button" data-id="${escAttr(x.id)}" data-lbl="${escAttr(x.ten + ' — ' + actionLbl.toLowerCase() + x.khoa + ' từ ' + ckDmy(x.ngay))}">Hủy</button></span></div>`;
         }).join('');
         box.querySelectorAll('button[data-id]').forEach(b => b.addEventListener('click', () => ckHuy(b.dataset.id, b.dataset.lbl, b)));
+        box.querySelectorAll('button.ck-edit-meta[data-eid]').forEach(b => b.addEventListener('click', () => {
+            const rec = (window.__ckLastList || []).find(r => r.id === b.dataset.eid);
+            if (!rec) return;
+            ckEl('ckEditMetaId').value = rec.id;
+            ckEl('ckEditMetaTitle').textContent = `✏️ Thông tin từ khoa ${rec.khoa} · ${rec.ten}`;
+            ckEl('ckEditMetaPhep').value = rec.phepDaNghi || '';
+            ckBuildScoreInputs('ckEditMetaGrid', rec.diemThang || {});
+            ckEl('ckEditMetaBox').style.display = 'block';
+        }));
     } catch (e) { box.innerHTML = `<div class="emp-hint" style="color:#b91c1c;">Lỗi: ${esc(e.message)}</div>`; }
 }
 async function ckAfterChange(msg) { await empAfterChange(msg); await loadCkList(); }
@@ -5147,9 +5228,20 @@ ckEl('btnCkDen')?.addEventListener('click', async function () {
     if (!empGuard()) return;
     if (!confirm(`KHOA KHÁC CHUYỂN TỚI\n\n${ten} (${cd}) chuyển từ ${khoa} tới, bắt đầu làm từ ngày ${ckDmy(ngay)}.\n\n• Tên được thêm vào sheet tháng ${ngay.slice(5, 7)}/${ngay.slice(0, 4)} và các tháng sau.\n• Các ngày trước ${ckDmy(ngay)} bị khóa, ghi "Chuyển từ khoa ...".\n\nTiếp tục?`)) return;
     this.disabled = true; this.textContent = '⏳ Đang ghi nhận...';
+    const phepDaNghi = String(ckEl('ckDenPhep')?.value || '').trim();
+    const diemThangObj = ckReadScoreInputs('ckDenScoresGrid');
     try {
-        const res = await apiFetch('POST', 'ck_den', { user: loggedUser, token: loggedToken, ten, chucdanh: cd, ngay, khoa });
-        if (res.success) { ckEl('ckDenName').value = ''; ckEl('ckDenPrev').value = ''; await ckAfterChange(res.message || 'Đã ghi nhận chuyển tới.'); } else empSay(res.message || 'Không thể ghi nhận.', false);
+        const res = await apiFetch('POST', 'ck_den', {
+            user: loggedUser, token: loggedToken, ten, chucdanh: cd, ngay, khoa,
+            phep_da_nghi: phepDaNghi,
+            diem_thang: Object.keys(diemThangObj).length ? JSON.stringify(diemThangObj) : '',
+        });
+        if (res.success) {
+            ckEl('ckDenName').value = ''; ckEl('ckDenPrev').value = '';
+            if (ckEl('ckDenPhep')) ckEl('ckDenPhep').value = '';
+            ckBuildScoreInputs('ckDenScoresGrid', {});
+            await ckAfterChange(res.message || 'Đã ghi nhận chuyển tới.');
+        } else empSay(res.message || 'Không thể ghi nhận.', false);
     } catch (e) { empSay('Lỗi: ' + e.message, false); }
     finally { this.disabled = false; this.textContent = 'Ghi nhận chuyển tới'; }
 });
@@ -5163,6 +5255,50 @@ async function ckHuy(id, lbl, btn) {
         if (res.success) await ckAfterChange(res.message || 'Đã hủy ghi nhận.'); else { empSay(res.message || 'Không thể hủy.', false); btn.disabled = false; btn.textContent = 'Hủy'; }
     } catch (e) { empSay('Lỗi: ' + e.message, false); btn.disabled = false; btn.textContent = 'Hủy'; }
 }
+
+ckEl('btnCkEditMetaClose')?.addEventListener('click', () => { if (ckEl('ckEditMetaBox')) ckEl('ckEditMetaBox').style.display = 'none'; });
+ckEl('btnCkEditMetaSave')?.addEventListener('click', async function () {
+    const id = ckEl('ckEditMetaId')?.value || '';
+    if (!id || !empGuard()) return;
+    const phepDaNghi = String(ckEl('ckEditMetaPhep')?.value || '0').trim();
+    const diemThangObj = ckReadScoreInputs('ckEditMetaGrid');
+    this.disabled = true; this.textContent = '⏳ Đang lưu...';
+    try {
+        const res = await apiFetch('POST', 'ck_update_info', {
+            user: loggedUser, token: loggedToken, id,
+            phep_da_nghi: phepDaNghi,
+            diem_thang: JSON.stringify(diemThangObj),
+        });
+        if (res && res.success) {
+            ckEl('ckEditMetaBox').style.display = 'none';
+            await loadCkList();
+            empSay(res.message || 'Đã lưu thông tin từ khoa chuyển đi.', true);
+        } else empSay((res && res.message) || 'Không lưu được thông tin.', false);
+    } catch (e) { empSay('Lỗi: ' + e.message, false); }
+    finally { this.disabled = false; this.textContent = '💾 Lưu thông tin'; }
+});
+
+ckEl('btnCkDiHandover')?.addEventListener('click', async function () {
+    const ten = ckEl('ckDiPick')?.value || '', ngay = ckEl('ckDiNgay')?.value || todayStr();
+    const box = ckEl('ckDiHandoverBox');
+    if (!ten || !box) return empSay('Vui lòng chọn nhân viên cần xem phiếu bàn giao.', false);
+    if (!empGuard()) return;
+    this.disabled = true; this.textContent = '⏳ Đang tổng hợp...';
+    try {
+        const res = await apiFetch('POST', 'ck_handover', { user: loggedUser, token: loggedToken, ten, ngay });
+        if (!res || !res.success) { box.style.display = 'none'; empSay((res && res.message) || 'Không tải được dữ liệu bàn giao.', false); return; }
+        const sumM = ckFormatScoreSummary(res.diemThang) || 'Chưa có điểm bình xét tháng nào';
+        const copyTxt = `THÔNG TIN BÀN GIAO CHUYỂN KHOA NĂM ${res.nam}\n- Họ và tên: ${res.ten}\n- Số ngày phép đã nghỉ trong năm: ${res.phepDaNghi} ngày (tổng phép năm: ${res.phepTong} · còn lại: ${res.phepCon})\n- Điểm bình xét các tháng tại khoa: ${sumM}`;
+        box.style.display = 'block';
+        box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;"><b>📋 Bàn giao năm ${res.nam} · ${esc(res.ten)}</b><button type="button" id="btnCopyCkHandover" style="border:1px solid #2563eb;background:#2563eb;color:#fff;border-radius:5px;padding:2px 8px;font-size:.69rem;font-weight:800;cursor:pointer;">📋 Chép</button></div>`
+            + `<div>• Phép đã nghỉ trong năm: <b>${res.phepDaNghi} ngày</b> (tổng: ${res.phepTong} · còn: ${res.phepCon})</div>`
+            + `<div>• Điểm bình xét các tháng: <b>${esc(sumM)}</b></div>`;
+        ckEl('btnCopyCkHandover')?.addEventListener('click', () => {
+            navigator.clipboard?.writeText(copyTxt).then(() => showToast('✅ Đã sao chép phiếu bàn giao phép & điểm!', 'ok', 2600)).catch(() => showToast('⚠️ Không sao chép tự động được.', 'warn'));
+        });
+    } catch (e) { empSay('Lỗi: ' + e.message, false); }
+    finally { this.disabled = false; this.textContent = '📋 Bàn giao phép & điểm'; }
+});
 
 const ROLE_LABEL = { admin: 'Admin', nhanvien: 'Nhân viên' };
 const ROLE_HINT = {
@@ -5268,6 +5404,7 @@ function logHistory(action, params, out) {
         else if (action === 'delete_employee') entry.summary = 'Xóa nhân viên ' + (params.ten || '');
         else if (action === 'ck_di') entry.summary = 'Chuyển đi: ' + (params.ten || '') + ' → ' + (params.khoa || '');
         else if (action === 'ck_den') entry.summary = 'Chuyển tới: ' + (params.ten || '') + ' ← ' + (params.khoa || '');
+        else if (action === 'ck_update_info') entry.summary = 'Cập nhật phép & điểm từ khoa chuyển đi';
         else if (action === 'ck_huy') entry.summary = 'Hủy ghi nhận chuyển khoa';
         else if (action === 'redeem_key') entry.summary = 'Kích hoạt key dùng thử';
         else if (action === 'gen_key') entry.summary = 'Tạo ' + (params.count || 1) + ' key dùng thử (' + (params.days || 7) + ' ngày)';
@@ -5278,6 +5415,7 @@ function logHistory(action, params, out) {
         else if (action === 'bb_hop_save') entry.summary = 'Lưu Biên bản họp khoa ' + (params.thang || '');
         else if (action === 'bb_hop_del') entry.summary = 'Xóa Biên bản họp khoa';
         else if (action === 'bb_hop_year_nckh_save') entry.summary = 'Đồng bộ +5đ NCKH năm ' + (params.nam || '') + (params.ten ? ' (' + params.ten + ')' : '');
+        else if (action === 'bb_hop_year_bb_save') entry.summary = 'Lưu Biên bản họp bình xét cuối năm ' + (params.nam || '');
         else if (action === 'xl_swap_create') {
             if (params.items) { try { const arr = JSON.parse(params.items || '[]'); entry.summary = 'Gửi đề xuất đổi trực (' + arr.length + ' tua)'; } catch (e) { entry.summary = 'Gửi đề xuất đổi trực nhiều tua'; } }
             else entry.summary = 'Gửi đề xuất đổi trực ' + (params.nguoi_gui_ten || '') + ' ↔ ' + (params.nguoi_doi_ten || '');
@@ -19780,6 +19918,21 @@ table.ytd-tbl td.note-c { text-align: left; min-width: 210px; }
 table.ytd-tbl tr:nth-child(even) td:not(.c-warn):not(.c-low):not(.c-gray):not(.c-a):not(.c-b):not(.c-c):not(.c-d) { background: #f8fafc; }
 table.ytd-tbl tr.ytd-sum-row td { background: #ddebf7 !important; font-weight: 800; color: #1e3a8a; }
 table.ytd-tbl td.c-warn { background: #fef3c7 !important; color: #92400e; font-weight: 800; }
+table.ytd-tbl td.c-prev { background: #f3e8ff !important; color: #5b21b6 !important; font-weight: 800; }
+.ytd-prev-tag { display:inline-block; font-size:.63rem; font-weight:800; color:#6d28d9; background:#f3e8ff; border:1px solid #c4b5fd; border-radius:999px; padding:0 5px; margin-left:4px; vertical-align:middle; }
+.ytd-ye-card { background:#fff; border:1px solid #cbd5e1; border-radius:10px; padding:11px 13px; margin-bottom:10px; }
+.ytd-ye-card h4 { margin:0 0 8px; font-size:.86rem; color:#1e3a8a; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.ytd-ye-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px; }
+.ytd-ye-f { display:flex; flex-direction:column; gap:3px; font-size:.74rem; font-weight:700; color:#334155; }
+.ytd-ye-f input, .ytd-ye-f select, .ytd-ye-f textarea { border:1px solid #cbd5e1; border-radius:7px; padding:5px 8px; font-size:.8rem; font-family:inherit; background:#fff; color:#0f172a; }
+.ytd-ye-f textarea { min-height:66px; resize:vertical; line-height:1.45; }
+.ytd-ye-sum { background:#eff6ff; border:1px solid #93c5fd; border-radius:8px; padding:7px 10px; font-size:.78rem; color:#1e3a8a; font-weight:700; margin-bottom:8px; }
+.ytd-ye-tbl select, .ytd-ye-tbl input[type="text"] { width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:3px 5px; font-size:.75rem; background:#fff; color:#0f172a; }
+html.night-mode .ytd-ye-card { background:#1e293b !important; border-color:#334155 !important; color:#f1f5f9 !important; }
+html.night-mode .ytd-ye-card h4, html.night-mode .ytd-ye-f { color:#e2e8f0 !important; }
+html.night-mode .ytd-ye-f input, html.night-mode .ytd-ye-f select, html.night-mode .ytd-ye-f textarea, html.night-mode .ytd-ye-tbl select, html.night-mode .ytd-ye-tbl input[type="text"] { background:#0f172a !important; color:#f8fafc !important; border-color:#475569 !important; }
+html.night-mode .ytd-ye-sum { background:#172554 !important; border-color:#3b82f6 !important; color:#dbeafe !important; }
+html.night-mode table.ytd-tbl td.c-prev { background:#3b0764 !important; color:#e9d5ff !important; }
 table.ytd-tbl td.c-low  { background: #fed7aa !important; color: #9a3412; font-weight: 900; }
 table.ytd-tbl td.c-gray { background: #e2e8f0 !important; color: #475569; font-style: italic; font-size: .72rem; }
 table.ytd-tbl td.c-a    { background: #dcfce7 !important; color: #15803d; font-weight: 800; }
@@ -19820,6 +19973,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
         <button type="button" class="ytd-tab on" data-ytd-tab="scores">📊 Điểm thi đua</button>
         <button type="button" class="ytd-tab" data-ytd-tab="grades">🏅 Xếp loại</button>
         <button type="button" class="ytd-tab" data-ytd-tab="details">📝 Chi tiết &amp; ghi chú</button>
+        <button type="button" class="ytd-tab" data-ytd-tab="yearend">📜 BB Họp cuối năm</button>
       </div>
     </div>
 
@@ -19834,7 +19988,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   </div>
 </div>
 
-<script src="./js/mod_hopkhoa.js?v=97.20"></script>
+<script src="./js/mod_hopkhoa.js?v=97.32"></script>
 
 
 

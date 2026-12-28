@@ -1640,14 +1640,23 @@
     tab: 'scores',
     year: new Date().getFullYear(),
     data: null,
+    canEdit: false,
     nckhMap: {},
+    nckhMeta: null,
+    ye: null,
   };
-  const NCKH_KEY = (y) => 'kcc_ytd_nckh_v1_' + String(y || '');
-  function loadNckhMap(y) {
-    try { const o = JSON.parse(localStorage.getItem(NCKH_KEY(y)) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+  const NCKH_LEGACY_KEY = (y) => 'kcc_ytd_nckh_v1_' + String(y || '');
+  function readLegacyLocalNckh(y) {
+    try {
+      const o = JSON.parse(localStorage.getItem(NCKH_LEGACY_KEY(y)) || '{}');
+      if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+      const cleanObj = {};
+      Object.entries(o).forEach(([k, v]) => { if (v && norm(k)) cleanObj[norm(k)] = true; });
+      return Object.keys(cleanObj).length ? cleanObj : null;
+    } catch (e) { return null; }
   }
-  function saveNckhMap(y, m) {
-    try { localStorage.setItem(NCKH_KEY(y), JSON.stringify(m || {})); } catch (e) {}
+  function clearLegacyLocalNckh(y) {
+    try { localStorage.removeItem(NCKH_LEGACY_KEY(y)); } catch (e) {}
   }
   function finalYearScore(r) {
     if (r.diemTB == null || r.isDepartedYear) return null;
@@ -1708,6 +1717,323 @@
     return `tháng ${p2(sorted[0])}–${p2(sorted[sorted.length - 1])}/${st.year} (${sorted.length} tháng có biên bản)`;
   }
 
+  const YE_XL_OPTS = [
+    'Hoàn thành xuất sắc nhiệm vụ',
+    'Hoàn thành tốt nhiệm vụ',
+    'Hoàn thành nhiệm vụ',
+    'Không hoàn thành nhiệm vụ',
+    'Không xét cuối năm',
+    'Xin HĐ xét',
+  ];
+  const YE_DH_OPTS = [
+    'Chiến sĩ thi đua cơ sở',
+    'Lao động tiên tiến',
+    'Giấy khen',
+    'Không đề nghị',
+  ];
+
+  function suggestYearEndRating(r) {
+    if (r.isDepartedYear) {
+      return { xl: 'Không xét cuối năm', dh: 'Không đề nghị', note: r.departedReason || 'Đã nghỉ việc / chuyển công tác' };
+    }
+    const fScore = finalYearScore(r);
+    const cnt = r.soThangCoDiem || 0;
+    const prevTxt = r.prevDeptInfo
+      ? (`Chuyển từ ${r.prevDeptInfo.khoa}` + (r.prevDeptInfo.phepDaNghi ? ` (phép khoa cũ: ${r.prevDeptInfo.phepDaNghi}đ)` : '') + (r.prevDeptInfo.monthsFromPrev && r.prevDeptInfo.monthsFromPrev.length ? ` · điểm T${r.prevDeptInfo.monthsFromPrev.join(',T')}` : ''))
+      : '';
+    if (cnt < 6) {
+      return { xl: 'Không xét cuối năm', dh: 'Không đề nghị', note: [prevTxt, 'Chưa đủ 6 tháng công tác/chấm điểm trong năm'].filter(Boolean).join('; ') };
+    }
+    if (r.has3ConsecCD) {
+      return { xl: 'Hoàn thành nhiệm vụ', dh: 'Không đề nghị', note: [prevTxt, 'Có 3 tháng liên tiếp loại C/D'].filter(Boolean).join('; ') };
+    }
+    const hasCD = (r.soThangC || 0) > 0 || (r.soThangD || 0) > 0;
+    const hasNckh = !!st.nckhMap[norm(r.ten)];
+    if (fScore !== null && fScore >= 95 && cnt >= 10 && !hasCD && (r.soThangB || 0) === 0) {
+      return { xl: 'Hoàn thành xuất sắc nhiệm vụ', dh: hasNckh ? 'Chiến sĩ thi đua cơ sở' : 'Lao động tiên tiến', note: prevTxt };
+    }
+    if (fScore !== null && fScore >= 85) {
+      return { xl: 'Hoàn thành tốt nhiệm vụ', dh: cnt >= 10 ? 'Lao động tiên tiến' : 'Không đề nghị', note: prevTxt };
+    }
+    if (fScore !== null && fScore >= 70) {
+      return { xl: 'Hoàn thành nhiệm vụ', dh: 'Không đề nghị', note: prevTxt };
+    }
+    return { xl: 'Không hoàn thành nhiệm vụ', dh: 'Không đề nghị', note: prevTxt };
+  }
+
+  function ensureYearEndModel(forceAutoSuggest) {
+    const d = st.data;
+    if (!d) return null;
+    const rows = d.rows || [];
+    const saved = (!forceAutoSuggest && d.yearBb && Number(d.yearBb.year) === Number(d.year)) ? d.yearBb : null;
+    const savedByNk = {};
+    if (saved && Array.isArray(saved.rows)) {
+      saved.rows.forEach((x) => { if (x && x.ten) savedByNk[norm(x.ten)] = x; });
+    }
+    const activeCnt = rows.filter((r) => !r.isDepartedYear).length;
+    const base = st.ye && Number(st.ye.year) === Number(d.year) && !forceAutoSuggest
+      ? st.ye
+      : {
+          year: d.year,
+          showSoBb: saved ? (saved.showSoBb !== false) : true,
+          soBb: (saved && saved.soBb) || `01/BB-BXCN-${d.year}`,
+          ngayHop: (saved && saved.ngayHop) || `${d.year}-12-28`,
+          gioBd: (saved && saved.gioBd) || '14:00',
+          gioKt: (saved && saved.gioKt) || '16:30',
+          diaDiem: (saved && saved.diaDiem) || 'Phòng giao ban Khoa Cấp cứu - Hồi sức tích cực - Chống độc, Bệnh viện Phổi Đồng Nai.',
+          tieuDe: (saved && saved.tieuDe) || `Về việc họp bình xét thi đua, đánh giá xếp loại viên chức, người lao động năm ${d.year}`,
+          tong: saved && saved.tong != null ? saved.tong : activeCnt,
+          coMat: saved && saved.coMat != null ? saved.coMat : activeCnt,
+          vang: saved && saved.vang != null ? saved.vang : 0,
+          vangChiTiet: (saved && saved.vangChiTiet) || '',
+          chuTri: (saved && saved.chuTri) || d.chairName || '',
+          chuTriCv: (saved && saved.chuTriCv) || 'Phụ trách khoa',
+          thuKy: (saved && saved.thuKy) || d.secName || '',
+          thuKyCv: (saved && saved.thuKyCv) || 'Điều dưỡng phụ trách',
+          s1TongKet: (saved && saved.s1TongKet) || `- Trong năm ${d.year}, tập thể khoa hoàn thành tốt các chỉ tiêu chuyên môn cấp cứu, hồi sức, điều trị người bệnh, thực hiện nghiêm quy chế chuyên môn, kiểm soát nhiễm khuẩn và an toàn người bệnh.\n- Các tháng trong năm đã tổ chức họp khoa, bình xét thi đua công khai, dân chủ theo Bảng điểm thi đua của Bệnh viện.`,
+          incOpinions: saved ? (saved.incOpinions !== false) : true,
+          s3YKien: (saved && saved.s3YKien) || `- Tập thể viên chức, người lao động khoa thống nhất với bảng tổng hợp điểm thi đua các tháng năm ${d.year} (bao gồm điểm chuyển từ khoa cũ đối với nhân sự chuyển khoa đến và điểm cộng NCKH/sáng kiến).\n- Nhất trí kết quả bình xét, xếp loại chất lượng và danh sách đề nghị khen thưởng cuối năm.`,
+          s4KetLuan: (saved && saved.s4KetLuan) || `- Thống nhất thông qua kết quả đánh giá, xếp loại viên chức, người lao động năm ${d.year} và danh sách đề nghị danh hiệu thi đua gửi Phòng Tổ chức cán bộ, Hội đồng Thi đua - Khen thưởng Bệnh viện xem xét, phê duyệt.`,
+          showNoiNhan: saved ? (saved.showNoiNhan !== false) : true,
+          noiNhan: (saved && saved.noiNhan) || 'Ban Giám đốc (để báo cáo);\nHội đồng Thi đua - Khen thưởng Bệnh viện;\nLưu: Khoa CC-HSTC-CĐ.',
+          updatedAt: (saved && saved.updatedAt) || '',
+          updatedBy: (saved && saved.updatedBy) || '',
+          rows: [],
+        };
+
+    const curRowByNk = {};
+    if (!forceAutoSuggest && Array.isArray(base.rows)) {
+      base.rows.forEach((x) => { if (x && x.ten) curRowByNk[norm(x.ten)] = x; });
+    }
+    base.rows = rows.map((r) => {
+      const nk = norm(r.ten);
+      const sug = suggestYearEndRating(r);
+      const prev = (!forceAutoSuggest && (curRowByNk[nk] || savedByNk[nk])) || null;
+      const fSc = finalYearScore(r);
+      return {
+        ten: r.ten,
+        chucdanh: r.chucdanh || '',
+        soThangCoDiem: r.soThangCoDiem || 0,
+        diemTB: r.diemTB != null ? fmtAvg(r.diemTB) : '',
+        nckh: !r.isDepartedYear && !!st.nckhMap[nk],
+        diemNam: r.isDepartedYear ? 'K.xét' : (fSc != null ? fmtAvg(fSc) : ''),
+        soThangA: r.soThangA || 0,
+        xetNamMuc: r.xetNamMuc || '',
+        xepLoaiNam: (prev && prev.xepLoaiNam) || sug.xl,
+        danhHieu: (prev && prev.danhHieu) || sug.dh,
+        ghiChu: (prev && prev.ghiChu !== undefined) ? prev.ghiChu : sug.note,
+      };
+    });
+    st.ye = base;
+    return base;
+  }
+
+  function summarizeYearEndRows(yeRows) {
+    const cXl = {}, cDh = {};
+    (yeRows || []).forEach((r) => {
+      const xl = String(r.xepLoaiNam || '').trim();
+      const dh = String(r.danhHieu || '').trim();
+      if (xl) cXl[xl] = (cXl[xl] || 0) + 1;
+      if (dh && !/không đề nghị/i.test(dh)) cDh[dh] = (cDh[dh] || 0) + 1;
+    });
+    const xlTxt = YE_XL_OPTS.filter((k) => cXl[k] > 0).map((k) => `<b>${cXl[k]}</b> ${esc(k)}`).join('; ');
+    const dhTxt = YE_DH_OPTS.filter((k) => cDh[k] > 0).map((k) => `<b>${cDh[k]}</b> ${esc(k)}`).join('; ');
+    return {
+      xlHtml: xlTxt || 'Chưa có dữ liệu xếp loại',
+      dhHtml: dhTxt || 'Chưa có đề nghị danh hiệu',
+    };
+  }
+
+  function buildYearEndBbNd30Html(forWord) {
+    const ye = ensureYearEndModel(false);
+    if (!ye) return '';
+    const cfg = getOrgCfg();
+    const pNg = String(ye.ngayHop || '').split('-');
+    const ngD = pNg[2] || '…', ngM = pNg[1] || '12', ngY = pNg[0] || String(ye.year);
+    const [h1, m1] = String(ye.gioBd || '14:00').split(':');
+    const [h2, m2] = String(ye.gioKt || '16:30').split(':');
+    const sum = summarizeYearEndRows(ye.rows);
+    const fmtParas = (txt) => String(txt || '').split('\n').map((s) => s.trim()).filter(Boolean)
+      .map((s) => `<p class="bp">${esc(s)}</p>`).join('') || '<p class="bp">… … …</p>';
+
+    const rowsHtml = (ye.rows || []).map((r, i) => `<tr>
+      <td class="c">${i + 1}</td>
+      <td class="l"><b>${esc(r.ten)}</b></td>
+      <td class="c">${esc(r.chucdanh || '')}</td>
+      <td class="c">${r.soThangCoDiem || 0}</td>
+      <td class="c">${esc(r.diemTB || '—')}</td>
+      <td class="c">${r.nckh ? '+5' : ''}</td>
+      <td class="c"><b>${esc(r.diemNam || '—')}</b></td>
+      <td class="c">${r.soThangA || 0}</td>
+      <td class="l"><b>${esc(r.xepLoaiNam || '')}</b></td>
+      <td class="l">${esc(r.danhHieu && !/không đề nghị/i.test(r.danhHieu) ? r.danhHieu : '—')}</td>
+      <td class="l">${esc(r.ghiChu || '')}</td>
+    </tr>`).join('');
+
+    let secNo = 3;
+    const opSec = ye.incOpinions !== false
+      ? `<p class="sh">${secNo++}. Ý kiến phát biểu, thảo luận</p>${fmtParas(ye.s3YKien)}`
+      : '';
+    const klSec = `<p class="sh">${secNo}. Kết luận của Chủ trì cuộc họp và kiến nghị, đề xuất</p>${fmtParas(ye.s4KetLuan)}`;
+    const nnLines = String(ye.noiNhan || '').split('\n').map((s) => s.trim()).filter(Boolean)
+      .map((s) => `<div>- ${esc(s.replace(/^[-•]\s*/, ''))}</div>`).join('');
+
+    const wordAttrs = forWord
+      ? ` xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"`
+      : '';
+    const wordPageXml = forWord
+      ? `<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->`
+      : '';
+
+    return `<!DOCTYPE html><html lang="vi"${wordAttrs}><head><meta charset="UTF-8"><title>Biên bản họp bình xét cuối năm ${ye.year}</title>${wordPageXml}<style>
+      @page WordSection1 { size: 297mm 210mm; mso-page-orientation: landscape; margin: 20mm 15mm 20mm 25mm; mso-header-margin: 10mm; mso-footer-margin: 10mm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
+      div.WordSection1 { page: WordSection1; }
+      @page { size: A4 landscape; margin: 20mm 15mm 20mm 25mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
+      @page :first { @top-center { content: none; } }
+      * { box-sizing: border-box; }
+      body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.38; color: #000; margin: 0; background: ${forWord ? '#fff' : '#e2e8f0'}; }
+      .page { width: ${forWord ? '100%' : '297mm'}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '16mm 14mm 16mm 22mm'}; }
+      table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 8pt; }
+      table.hdr td { vertical-align: top; text-align: center; padding: 0; border: none; }
+      .org-p { font-size: 12pt; text-transform: uppercase; }
+      .org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; }
+      .line-s { width: 38%; margin: 2pt auto 4pt; border-bottom: 1pt solid #000; }
+      .qg { font-size: 12pt; font-weight: bold; text-transform: uppercase; }
+      .dl { font-size: 13pt; font-weight: bold; }
+      .line-q { width: 66%; margin: 2pt auto 4pt; border-bottom: 1pt solid #000; }
+      .so { font-size: 12.5pt; margin-top: 3pt; }
+      .ngay { font-size: 12.5pt; font-style: italic; margin-top: 3pt; }
+      .ttl { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 10pt 0 2pt; }
+      .sub { text-align: center; font-size: 13pt; font-weight: bold; margin: 0 0 8pt; }
+      p.bp { margin: 2.5pt 0; text-align: justify; text-indent: 1.0cm; }
+      p.sh { margin: 8pt 0 3pt; font-weight: bold; font-size: 13pt; }
+      table.dt { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 6pt 0 8pt; font-size: 11pt; }
+      table.dt th, table.dt td { border: 0.75pt solid #000; padding: 3.5pt 4pt; vertical-align: middle; word-wrap: break-word; }
+      table.dt th { background: #f1f5f9; font-weight: bold; text-align: center; }
+      table.dt td.c { text-align: center; }
+      table.dt td.l { text-align: left; }
+      table.sig { width: 100%; border-collapse: collapse; margin-top: 14pt; page-break-inside: avoid; }
+      table.sig td { border: none; vertical-align: top; text-align: center; width: 50%; padding: 0 8pt; }
+      .nn { font-size: 11pt; margin-top: 12pt; page-break-inside: avoid; }
+      .no-print { background: #1e3a8a; color: #fff; padding: 9px 14px; font-family: system-ui, sans-serif; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+      .no-print button { background: #fff; color: #1e3a8a; border: none; padding: 5px 12px; border-radius: 6px; font-weight: 800; cursor: pointer; }
+      @media print { body { background: #fff; } .page { width: auto; padding: 0; } .no-print { display: none !important; } }
+    </style></head><body>
+    ${forWord ? `<div style="mso-element:header" id="fh1"><p style="margin:0;font-size:1pt;">&nbsp;</p></div><div style="mso-element:header" id="h1"><p align="center" style="margin:0;text-align:center;font-family:'Times New Roman',serif;font-size:13pt;mso-bidi-font-size:13.0pt;"><!--[if supportFields]><span style="mso-element:field-begin"></span> PAGE <span style="mso-element:field-separator"></span><![endif]--><span style="mso-no-proof:yes">2</span><!--[if supportFields]><span style="mso-element:field-end"></span><![endif]--></p></div>` : ''}
+    ${forWord ? '' : `<div class="no-print"><span>📜 Biên bản họp bình xét thi đua cuối năm ${ye.year} — Chuẩn NĐ 30/2020/NĐ-CP</span><button onclick="window.print()">🖨️ In ngay</button></div>`}
+    <div class="WordSection1"><div class="page">
+      <table class="hdr"><tr>
+        <td style="width:44%;"><div class="org-p">${esc(cfg.parent)}</div><div class="org-u">${esc(cfg.unit)}</div><div class="line-s"></div>${ye.showSoBb ? `<div class="so">Số: ${esc(ye.soBb || '…/BB-KCC')}</div>` : ''}</td>
+        <td style="width:56%;"><div class="qg">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><div class="dl">Độc lập - Tự do - Hạnh phúc</div><div class="line-q"></div><div class="ngay">${esc(cfg.place)}, ngày ${esc(ngD)} tháng ${esc(ngM)} năm ${esc(ngY)}</div></td>
+      </tr></table>
+      <div class="ttl">BIÊN BẢN HỌP BÌNH XÉT THI ĐUA, ĐÁNH GIÁ XẾP LOẠI CUỐI NĂM ${ye.year}</div>
+      <div class="sub">${esc(ye.tieuDe || '')}</div>
+      <p class="bp"><b>Thời gian bắt đầu:</b> ${esc(h1 || '…')} giờ ${esc(m1 || '…')} phút, ngày ${esc(ngD)} tháng ${esc(ngM)} năm ${esc(ngY)}.</p>
+      <p class="bp"><b>Địa điểm:</b> ${esc(ye.diaDiem || '')}</p>
+      <p class="bp"><b>Thành phần tham dự:</b> Tổng số viên chức, người lao động: <b>${ye.tong || 0}</b> người; Có mặt: <b>${ye.coMat || 0}/${ye.tong || 0}</b> người; Vắng mặt: <b>${ye.vang || 0}</b> người${ye.vangChiTiet ? ' (' + esc(ye.vangChiTiet) + ')' : ''}.</p>
+      <p class="bp"><b>Chủ trì:</b> Ông/Bà <b>${esc(ye.chuTri || '…')}</b> – Chức vụ: ${esc(ye.chuTriCv || '…')}. &nbsp;&nbsp; <b>Thư ký:</b> Ông/Bà <b>${esc(ye.thuKy || '…')}</b> – Chức vụ: ${esc(ye.thuKyCv || '…')}.</p>
+      <p class="sh">1. Tóm tắt kết quả thực hiện nhiệm vụ năm ${ye.year}</p>
+      ${fmtParas(ye.s1TongKet)}
+      <p class="sh">2. Kết quả tổng hợp điểm thi đua các tháng và bình xét xếp loại cuối năm ${ye.year}</p>
+      <table class="dt">
+        <thead><tr>
+          <th style="width:4%;">STT</th><th style="width:16%;">Họ và tên</th><th style="width:7%;">Chức vụ</th>
+          <th style="width:5%;">Tháng</th><th style="width:6%;">Đ.TB</th><th style="width:5%;">+NCKH</th>
+          <th style="width:6%;">Đ.Năm</th><th style="width:5%;">Th.A</th>
+          <th style="width:17%;">Xếp loại cuối năm</th><th style="width:14%;">Danh hiệu / Đề nghị</th><th style="width:15%;">Ghi chú</th>
+        </tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <p class="bp">- <b>Tổng hợp xếp loại cuối năm:</b> ${sum.xlHtml}.</p>
+      <p class="bp">- <b>Đề nghị danh hiệu thi đua, khen thưởng:</b> ${sum.dhHtml}.</p>
+      ${opSec}
+      ${klSec}
+      <p class="bp">Cuộc họp kết thúc vào lúc ${esc(h2 || '…')} giờ ${esc(m2 || '…')} phút cùng ngày. Nội dung biên bản đã được thông qua trước toàn thể cuộc họp và thống nhất ký tên./.</p>
+      <table class="sig"><tr>
+        <td><b>THƯ KÝ</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br><b>${esc(ye.thuKy || '')}</b></td>
+        <td><b>CHỦ TRÌ</b><br><i>(Ký, ghi rõ họ tên)</i><br><br><br><br><b>${esc(ye.chuTri || '')}</b></td>
+      </tr></table>
+      ${ye.showNoiNhan && nnLines ? `<div class="nn"><b><i>Nơi nhận:</i></b>${nnLines}</div>` : ''}
+    </div></div></body></html>`;
+  }
+
+  function renderYearEndBbTab(wrap) {
+    const ye = ensureYearEndModel(false);
+    if (!ye) return;
+    const sum = summarizeYearEndRows(ye.rows);
+    const dis = st.canEdit ? '' : ' disabled';
+    wrap.innerHTML = `
+      <div class="ytd-ye-card">
+        <h4>
+          <span>📜 Biên bản họp bình xét thi đua &amp; đánh giá xếp loại cuối năm ${ye.year}${ye.updatedAt ? ` <span style="font-size:.71rem;color:#64748b;font-weight:600;">(Đã lưu ${esc(ye.updatedAt)}${ye.updatedBy ? ' · ' + esc(ye.updatedBy) : ''})</span>` : ''}</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${st.canEdit ? '<button type="button" id="yeBtnAutoSug" class="btn-ghost-light" style="padding:4px 9px; font-size:.74rem; border:1px solid #0ea5e9; color:#0369a1; font-weight:800;">🔄 Tự đề xuất xếp loại</button>' : ''}
+            ${st.canEdit ? '<button type="button" id="yeBtnSaveD1" class="btn btn-green" style="padding:4px 11px; font-size:.75rem; background:#16a34a;">💾 Lưu BB cuối năm (D1)</button>' : ''}
+            <button type="button" id="yeBtnWord" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#0369a1;">📝 Xuất Word (NĐ 30)</button>
+            <button type="button" id="yeBtnPrint" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#334155;">🖨️ In A4 (NĐ 30)</button>
+          </div>
+        </h4>
+        <div class="ytd-ye-grid">
+          <label class="ytd-ye-f"><span>Số biên bản <input type="checkbox" id="yeShowSoBb"${ye.showSoBb ? ' checked' : ''}${dis} style="width:auto;vertical-align:middle;" title="Bật/tắt in số biên bản"></span><input type="text" data-yef="soBb" value="${escAttr(ye.soBb || '')}"${dis}></label>
+          <label class="ytd-ye-f">Ngày họp<input type="date" data-yef="ngayHop" value="${escAttr(ye.ngayHop || '')}"${dis}></label>
+          <label class="ytd-ye-f">Giờ bắt đầu<input type="time" data-yef="gioBd" value="${escAttr(ye.gioBd || '14:00')}"${dis}></label>
+          <label class="ytd-ye-f">Giờ kết thúc<input type="time" data-yef="gioKt" value="${escAttr(ye.gioKt || '16:30')}"${dis}></label>
+          <label class="ytd-ye-f">Chủ trì<input type="text" data-yef="chuTri" value="${escAttr(ye.chuTri || '')}"${dis}></label>
+          <label class="ytd-ye-f">Chức vụ Chủ trì<input type="text" data-yef="chuTriCv" value="${escAttr(ye.chuTriCv || '')}"${dis}></label>
+          <label class="ytd-ye-f">Thư ký<input type="text" data-yef="thuKy" value="${escAttr(ye.thuKy || '')}"${dis}></label>
+          <label class="ytd-ye-f">Chức vụ Thư ký<input type="text" data-yef="thuKyCv" value="${escAttr(ye.thuKyCv || '')}"${dis}></label>
+          <label class="ytd-ye-f">Tổng quân số<input type="number" min="0" data-yef="tong" value="${escAttr(ye.tong ?? 0)}"${dis}></label>
+          <label class="ytd-ye-f">Có mặt<input type="number" min="0" data-yef="coMat" value="${escAttr(ye.coMat ?? 0)}"${dis}></label>
+          <label class="ytd-ye-f">Vắng mặt<input type="number" min="0" data-yef="vang" value="${escAttr(ye.vang ?? 0)}"${dis}></label>
+          <label class="ytd-ye-f">Lý do vắng (nếu có)<input type="text" data-yef="vangChiTiet" value="${escAttr(ye.vangChiTiet || '')}"${dis}></label>
+        </div>
+        <div class="ytd-ye-grid" style="margin-top:7px;">
+          <label class="ytd-ye-f">Trích yếu / Tiêu đề cuộc họp<input type="text" data-yef="tieuDe" value="${escAttr(ye.tieuDe || '')}"${dis}></label>
+          <label class="ytd-ye-f">Địa điểm họp<input type="text" data-yef="diaDiem" value="${escAttr(ye.diaDiem || '')}"${dis}></label>
+        </div>
+      </div>
+
+      <div class="ytd-ye-card">
+        <h4><span>2. Bảng bình xét xếp loại cuối năm ${ye.year} (${ye.rows.length} viên chức, người lao động)</span></h4>
+        <div id="yeSumBar" class="ytd-ye-sum">
+          <div>• Xếp loại cuối năm: ${sum.xlHtml}.</div>
+          <div style="margin-top:2px;">• Đề nghị danh hiệu: ${sum.dhHtml}.</div>
+        </div>
+        <div class="ytd-tbl-wrap" style="max-height:42vh;">
+          <table class="ytd-tbl ytd-ye-tbl">
+            <thead><tr>
+              <th style="width:38px;">STT</th><th style="min-width:165px;">Họ và tên</th><th style="width:68px;">CV</th>
+              <th style="width:46px;">Tháng</th><th style="width:52px;">Đ.TB</th><th style="width:48px;">+NCKH</th>
+              <th style="width:58px;">Đ.Năm</th><th style="width:46px;">Th.A</th>
+              <th style="min-width:185px;">Xếp loại cuối năm</th><th style="min-width:155px;">Danh hiệu / Đề nghị</th><th style="min-width:170px;">Ghi chú</th>
+            </tr></thead>
+            <tbody>${ye.rows.map((r, idx) => `<tr>
+              <td><b>${idx + 1}</b></td>
+              <td style="text-align:left;font-weight:700;white-space:nowrap;">${esc(r.ten)}<div style="font-size:.65rem;color:#64748b;font-weight:600;">${esc(r.xetNamMuc || '')}</div></td>
+              <td>${esc(r.chucdanh || '')}</td>
+              <td><b>${r.soThangCoDiem || 0}</b></td>
+              <td>${esc(r.diemTB || '—')}</td>
+              <td style="color:#0f766e;font-weight:800;">${r.nckh ? '+5' : ''}</td>
+              <td style="color:#0f766e;font-weight:800;">${esc(r.diemNam || '—')}</td>
+              <td><b>${r.soThangA || 0}</b></td>
+              <td><select data-yer-xl="${idx}"${dis}>${YE_XL_OPTS.map((o) => `<option value="${escAttr(o)}"${r.xepLoaiNam === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></td>
+              <td><select data-yer-dh="${idx}"${dis}>${YE_DH_OPTS.map((o) => `<option value="${escAttr(o)}"${r.danhHieu === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></td>
+              <td><input type="text" data-yer-gc="${idx}" value="${escAttr(r.ghiChu || '')}" placeholder="Ghi chú..."${dis}></td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ytd-ye-card">
+        <div class="ytd-ye-grid" style="grid-template-columns:1fr 1fr;">
+          <label class="ytd-ye-f">1. Tóm tắt kết quả thực hiện nhiệm vụ năm ${ye.year}<textarea data-yef="s1TongKet"${dis}>${esc(ye.s1TongKet || '')}</textarea></label>
+          <label class="ytd-ye-f"><span>3. Ý kiến phát biểu, thảo luận <input type="checkbox" id="yeIncOp"${ye.incOpinions !== false ? ' checked' : ''}${dis} style="width:auto;vertical-align:middle;"> (bật/tắt in mục này)</span><textarea data-yef="s3YKien"${dis}>${esc(ye.s3YKien || '')}</textarea></label>
+          <label class="ytd-ye-f">4. Kết luận của Chủ trì &amp; kiến nghị đề xuất<textarea data-yef="s4KetLuan"${dis}>${esc(ye.s4KetLuan || '')}</textarea></label>
+          <label class="ytd-ye-f"><span>Nơi nhận <input type="checkbox" id="yeShowNn"${ye.showNoiNhan !== false ? ' checked' : ''}${dis} style="width:auto;vertical-align:middle;"> (bật/tắt in)</span><textarea data-yef="noiNhan"${dis}>${esc(ye.noiNhan || '')}</textarea></label>
+        </div>
+      </div>`;
+  }
+
   function renderCurrentTab() {
     const wrap = $('ytdContent'), info = $('ytdInfoBar'), detBar = $('ytdDetFilterBar');
     if (!wrap) return;
@@ -1719,7 +2045,7 @@
     const rows = d.rows || [];
     if (info) {
       info.innerHTML = rows.length
-        ? `<span>✅ Năm <b>${d.year}</b>: đã tổng hợp tự động từ <b>${ms.length}</b> biên bản họp khoa (${esc(monthsRangeLabel(ms))}) · Tổng <b>${rows.length}</b> viên chức, người lao động.</span>
+        ? `<span>✅ Năm <b>${d.year}</b>: đã tổng hợp tự động từ <b>${ms.length}</b> biên bản họp khoa (${esc(monthsRangeLabel(ms))}) · Tổng <b>${rows.length}</b> viên chức, người lao động${(() => { const nc = Object.keys(st.nckhMap || {}).filter((k) => st.nckhMap[k]).length; if (!nc) return ''; const tip = (st.nckhMeta && st.nckhMeta.updatedAt) ? ('Cập nhật ' + st.nckhMeta.updatedAt + (st.nckhMeta.updatedBy ? ' bởi ' + st.nckhMeta.updatedBy : '')) : 'Đồng bộ Cloudflare D1'; return ` · <span style="color:#0f766e; font-weight:800;" title="${escAttr(tip)}">☁️ +5đ NCKH: ${nc} người (D1)</span>`; })()}${st.canEdit ? '' : ' · <span style="color:#64748b;">👁️ Chỉ xem</span>'}.</span>
            <span style="font-size:.73rem; color:#475569;">Chủ trì: <b>${esc(d.chairName || '—')}</b> · Thư ký: <b>${esc(d.secName || '—')}</b></span>`
         : `<span>⚠️ Năm <b>${d.year}</b> chưa có biên bản họp khoa nào có bảng bình xét thi đua được lưu trên Cloudflare D1. Hãy lưu biên bản họp khoa từng tháng (Bước 5 có nhập điểm/xếp loại) rồi bấm 🔄 Tải lại.</span>`;
     }
@@ -1745,16 +2071,19 @@
       </tr></thead>`;
       const bodyRows = rows.map((r) => `<tr>
         <td class="stt-c"><b>${r.stt}</b></td>
-        <td class="nm">${esc(r.ten)}${r.has3ConsecCD ? ' <span style="font-size:.63rem;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:4px;padding:0 4px;font-weight:800;" title="3 tháng liên tiếp xếp loại C/D — Hội đồng xem xét kỷ luật">⚠️ 3T C/D</span>' : ''}${r.xetNamMuc ? `<div style="font-size:.63rem;color:${r.soThangCoDiem >= 10 ? '#15803d' : (r.soThangCoDiem >= 6 ? '#0369a1' : '#94a3b8')};font-weight:700;">${esc(r.xetNamMuc)}</div>` : ''}</td>
+        <td class="nm">${esc(r.ten)}${r.has3ConsecCD ? ' <span style="font-size:.63rem;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:4px;padding:0 4px;font-weight:800;" title="3 tháng liên tiếp xếp loại C/D — Hội đồng xem xét kỷ luật">⚠️ 3T C/D</span>' : ''}${r.prevDeptInfo ? `<span class="ytd-prev-tag" title="${escAttr('Chuyển từ ' + r.prevDeptInfo.khoa + ' ngày ' + r.prevDeptInfo.ngay + (r.prevDeptInfo.phepDaNghi ? ' · Phép đã nghỉ khoa cũ: ' + r.prevDeptInfo.phepDaNghi + ' ngày' : ''))}">⬅️ ${esc(r.prevDeptInfo.khoa || 'Khoa cũ')}${r.prevDeptInfo.phepDaNghi ? ' · P:' + r.prevDeptInfo.phepDaNghi : ''}</span>` : ''}${r.xetNamMuc ? `<div style="font-size:.63rem;color:${r.isDepartedYear ? '#b91c1c' : (r.soThangCoDiem >= 10 ? '#15803d' : (r.soThangCoDiem >= 6 ? '#0369a1' : '#94a3b8'))};font-weight:700;">${esc(r.xetNamMuc)}</div>` : ''}</td>
         <td>${esc(r.chucdanh || '')}</td>
         ${mCols.map((m) => {
           const cell = r.months && r.months[m];
+          const isPrev = !!(cell && cell.fromPrevDept);
           const tip = cell && cell.ghiChu ? ` title="${escAttr('Tháng ' + m + ': ' + cell.ghiChu)}"` : '';
-          return `<td class="${cellScoreClass(cell)}"${tip}>${esc(cellScoreText(cell))}</td>`;
+          const cls = isPrev ? 'c-prev' : cellScoreClass(cell);
+          const txt = cellScoreText(cell);
+          return `<td class="${cls}"${tip}>${esc(txt)}${isPrev && txt ? '<sup style="font-size:.62em;margin-left:1px;">*</sup>' : ''}</td>`;
         }).join('')}
         <td><b>${r.soThangCoDiem || 0}</b></td>
         <td><b>${fmtAvg(r.diemTB)}</b></td>
-        <td><input type="checkbox" class="ytd-nckh-chk" data-nk="${escAttr(norm(r.ten))}"${st.nckhMap[norm(r.ten)] ? ' checked' : ''}${r.isDepartedYear ? ' disabled' : ''} title="Cộng +5đ NCKH/sáng kiến cuối năm"></td>
+        <td><input type="checkbox" class="ytd-nckh-chk" data-nk="${escAttr(norm(r.ten))}" data-ten="${escAttr(r.ten)}"${st.nckhMap[norm(r.ten)] ? ' checked' : ''}${(r.isDepartedYear || !st.canEdit) ? ' disabled' : ''} title="${st.canEdit ? 'Tích chọn để lưu đồng bộ +5đ NCKH/sáng kiến cuối năm lên D1 cho toàn khoa' : 'Chế độ chỉ xem (không sửa được +5đ NCKH)'}"></td>
         <td style="color:#0f766e;"><b>${r.isDepartedYear ? 'K.xét' : fmtAvg(finalYearScore(r))}</b></td>
         <td><b>${r.soThangA || 0}</b></td>
       </tr>`).join('');
@@ -1769,7 +2098,8 @@
           <b>Ghi chú:</b><br>
           • <b>Ô trống:</b> người đó không có tên trong biên bản bình xét tháng đó (chưa vào khoa / chưa luân chuyển đến hoặc đã không còn trong danh sách).<br>
           • <b>“Không xét”:</b> nghỉ không lương, hậu sản, đi học tập trung… · <b>“Xin HĐ xét”:</b> khoa đề nghị Hội đồng thi đua xem xét.<br>
-          • <b>Màu sắc:</b> <span style="background:#fef3c7; color:#92400e; padding:0 5px; border-radius:4px; font-weight:700;">vàng = 90–94 điểm</span> · <span style="background:#fed7aa; color:#9a3412; padding:0 5px; border-radius:4px; font-weight:700;">cam = dưới 90 điểm</span> · <span style="background:#e2e8f0; color:#475569; padding:0 5px; border-radius:4px; font-weight:700;">xám = không xét / xin HĐ xét</span>. Điểm trung bình chỉ tính các tháng có điểm số.
+          • <b>Màu sắc:</b> <span style="background:#fef3c7; color:#92400e; padding:0 5px; border-radius:4px; font-weight:700;">vàng = 90–94 điểm</span> · <span style="background:#fed7aa; color:#9a3412; padding:0 5px; border-radius:4px; font-weight:700;">cam = dưới 90 điểm</span> · <span style="background:#e2e8f0; color:#475569; padding:0 5px; border-radius:4px; font-weight:700;">xám = không xét / xin HĐ xét</span>. Điểm trung bình chỉ tính các tháng có điểm số.<br>
+          • <b>Ô tím có dấu (*):</b> điểm bình xét chuyển từ khoa cũ của nhân sự chuyển khoa đến (kèm số ngày phép đã nghỉ ở khoa cũ <code>P:...</code>).
         </div>`;
       return;
     }
@@ -1806,7 +2136,12 @@
       return;
     }
 
-    // Tab 3: Chi tiết & ghi chú
+    if (st.tab === 'yearend') {
+      renderYearEndBbTab(wrap);
+      return;
+    }
+
+        // Tab 3: Chi tiết & ghi chú
     const mFilt = $('ytdDetMonth')?.value || '';
     const q = norm($('ytdDetSearch')?.value || '');
     const dets = (d.details || []).filter((x) => {
@@ -2242,7 +2577,30 @@
       return;
     }
     st.data = r;
-    st.nckhMap = loadNckhMap(st.year);
+    st.ye = null;
+    st.canEdit = !!r.canEdit;
+    st.nckhMeta = r.nckhMeta || null;
+    st.nckhMap = (r.nckhMap && typeof r.nckhMap === 'object' && !Array.isArray(r.nckhMap)) ? Object.assign({}, r.nckhMap) : {};
+    // Tự động chuyển dữ liệu +5đ NCKH cũ từ trình duyệt lên D1 (1 lần duy nhất) nếu trên D1 chưa từng lưu cho năm này
+    if (st.canEdit && !(st.nckhMeta && st.nckhMeta.hasServerData) && !Object.keys(st.nckhMap).length) {
+      const legacy = readLegacyLocalNckh(st.year);
+      if (legacy) {
+        st.nckhMap = Object.assign({}, legacy);
+        apiFetch('POST', 'bb_hop_year_nckh_save', {
+          user: loggedUser || '',
+          token: loggedToken || '',
+          nam: st.year,
+          nckhMap: JSON.stringify(legacy),
+        }).then((mr) => {
+          if (mr && mr.success) {
+            st.nckhMap = mr.nckhMap || st.nckhMap;
+            st.nckhMeta = mr.nckhMeta || st.nckhMeta;
+            clearLegacyLocalNckh(st.year);
+            renderCurrentTab();
+          }
+        }).catch(() => {});
+      }
+    }
     say('');
     const ySel = $('ytdYearSel');
     if (ySel) {
@@ -2267,15 +2625,148 @@
 
   window.openYearThiDuaModal = openYearTdModal;
 
-  $('ytdContent')?.addEventListener('change', (e) => {
+  $('ytdContent')?.addEventListener('change', async (e) => {
     const cb = e.target.closest('.ytd-nckh-chk[data-nk]');
     if (!cb) return;
+    if (!st.canEdit) {
+      cb.checked = !!st.nckhMap[cb.dataset.nk];
+      return say('🔒 Tài khoản chỉ xem không được chỉnh sửa +5đ NCKH.', true);
+    }
     const k = cb.dataset.nk;
-    if (cb.checked) st.nckhMap[k] = true; else delete st.nckhMap[k];
-    saveNckhMap(st.year, st.nckhMap);
+    const tenRaw = cb.dataset.ten || k;
+    const nextVal = !!cb.checked;
+    const prevVal = !!st.nckhMap[k];
+    if (nextVal) st.nckhMap[k] = true; else delete st.nckhMap[k];
     renderCurrentTab();
+    say(`⏳ Đang lưu +5đ NCKH (${tenRaw}) lên Cloudflare D1...`, false);
+    try {
+      const r = await apiFetch('POST', 'bb_hop_year_nckh_save', {
+        user: loggedUser || '',
+        token: loggedToken || '',
+        nam: st.year,
+        ten: tenRaw,
+        checked: nextVal ? '1' : '0',
+      });
+      if (r && r.success) {
+        if (r.nckhMap && typeof r.nckhMap === 'object') st.nckhMap = Object.assign({}, r.nckhMap);
+        if (r.nckhMeta) st.nckhMeta = r.nckhMeta;
+        clearLegacyLocalNckh(st.year);
+        renderCurrentTab();
+        say(`✅ Đã đồng bộ +5đ NCKH năm ${st.year} lên D1 cho toàn khoa!`, false);
+      } else {
+        if (prevVal) st.nckhMap[k] = true; else delete st.nckhMap[k];
+        renderCurrentTab();
+        say('⚠️ ' + ((r && r.message) || 'Lưu +5đ NCKH lên D1 thất bại.'), true);
+      }
+    } catch (err) {
+      if (prevVal) st.nckhMap[k] = true; else delete st.nckhMap[k];
+      renderCurrentTab();
+      say('❌ Lỗi mạng khi lưu +5đ NCKH: ' + ((err && err.message) || err), true);
+    }
   });
-  $('bbhBtnYearTd')?.addEventListener('click', openYearTdModal);
+  $('ytdContent')?.addEventListener('input', (e) => {
+    if (st.tab !== 'yearend' || !st.ye) return;
+    const f = e.target.dataset && e.target.dataset.yef;
+    if (f) {
+      st.ye[f] = ['tong', 'coMat', 'vang'].includes(f) ? (parseInt(e.target.value, 10) || 0) : e.target.value;
+      return;
+    }
+    const gcIdx = e.target.dataset && e.target.dataset.yerGc;
+    if (gcIdx !== undefined && st.ye.rows[Number(gcIdx)]) {
+      st.ye.rows[Number(gcIdx)].ghiChu = e.target.value;
+    }
+  });
+  $('ytdContent')?.addEventListener('change', (e) => {
+    if (st.tab !== 'yearend' || !st.ye) return;
+    if (e.target.id === 'yeShowSoBb') { st.ye.showSoBb = !!e.target.checked; return; }
+    if (e.target.id === 'yeIncOp') { st.ye.incOpinions = !!e.target.checked; return; }
+    if (e.target.id === 'yeShowNn') { st.ye.showNoiNhan = !!e.target.checked; return; }
+    const xlIdx = e.target.dataset && e.target.dataset.yerXl;
+    if (xlIdx !== undefined && st.ye.rows[Number(xlIdx)]) {
+      st.ye.rows[Number(xlIdx)].xepLoaiNam = e.target.value;
+      const sb = $('yeSumBar');
+      if (sb) { const s = summarizeYearEndRows(st.ye.rows); sb.innerHTML = `<div>• Xếp loại cuối năm: ${s.xlHtml}.</div><div style="margin-top:2px;">• Đề nghị danh hiệu: ${s.dhHtml}.</div>`; }
+      return;
+    }
+    const dhIdx = e.target.dataset && e.target.dataset.yerDh;
+    if (dhIdx !== undefined && st.ye.rows[Number(dhIdx)]) {
+      st.ye.rows[Number(dhIdx)].danhHieu = e.target.value;
+      const sb = $('yeSumBar');
+      if (sb) { const s = summarizeYearEndRows(st.ye.rows); sb.innerHTML = `<div>• Xếp loại cuối năm: ${s.xlHtml}.</div><div style="margin-top:2px;">• Đề nghị danh hiệu: ${s.dhHtml}.</div>`; }
+    }
+  });
+  $('ytdContent')?.addEventListener('click', async (e) => {
+    if (e.target.closest('#yeBtnAutoSug')) {
+      ensureYearEndModel(true);
+      renderCurrentTab();
+      say('✅ Đã tự động đề xuất xếp loại & danh hiệu cuối năm theo tổng điểm và mốc xét!', false);
+      return;
+    }
+    if (e.target.closest('#yeBtnWord')) {
+      const docHtml = buildYearEndBbNd30Html(true);
+      if (!docHtml) return say('⚠️ Chưa có dữ liệu biên bản cuối năm.', true);
+      const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `BienBan_BinhXetCuoiNam_${st.year}_ChuanND30.doc`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      say(`✅ Đã xuất Word Biên bản họp bình xét cuối năm ${st.year}!`, false);
+      return;
+    }
+    if (e.target.closest('#yeBtnPrint')) {
+      const docHtml = buildYearEndBbNd30Html(false);
+      if (!docHtml) return say('⚠️ Chưa có dữ liệu biên bản cuối năm để in.', true);
+      const win = window.open('', '_blank', 'width=1180,height=780');
+      if (win && !win.closed) {
+        win.document.open();
+        win.document.write(docHtml.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>'));
+        win.document.close();
+        return;
+      }
+      const f = document.createElement('iframe');
+      f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
+      document.body.appendChild(f);
+      f.contentDocument.open(); f.contentDocument.write(docHtml); f.contentDocument.close();
+      setTimeout(() => {
+        const rm = () => { try { f.remove(); } catch (err) {} };
+        try { f.contentWindow.addEventListener('afterprint', rm, { once: true }); } catch (err) {}
+        f.contentWindow.focus(); f.contentWindow.print();
+        setTimeout(rm, 60000);
+      }, 300);
+      return;
+    }
+    const svBtn = e.target.closest('#yeBtnSaveD1');
+    if (svBtn) {
+      if (!st.canEdit) return say('🔒 Tài khoản chỉ xem không được lưu Biên bản cuối năm.', true);
+      const ye = ensureYearEndModel(false);
+      svBtn.disabled = true; svBtn.textContent = '⏳ Đang lưu...';
+      say(`⏳ Đang lưu Biên bản họp bình xét cuối năm ${st.year} lên D1...`, false);
+      try {
+        const r = await apiFetch('POST', 'bb_hop_year_bb_save', {
+          user: loggedUser || '',
+          token: loggedToken || '',
+          nam: st.year,
+          data: JSON.stringify(ye),
+        });
+        if (r && r.success) {
+          st.ye = r.item || ye;
+          if (st.data) st.data.yearBb = st.ye;
+          if (typeof window.refreshVanBanArchiveQuietly === 'function') window.refreshVanBanArchiveQuietly();
+          renderCurrentTab();
+          say('✅ ' + (r.message || 'Đã lưu Biên bản họp bình xét cuối năm!'), false);
+        } else {
+          say('⚠️ ' + ((r && r.message) || 'Lưu biên bản cuối năm thất bại.'), true);
+        }
+      } catch (err) {
+        say('❌ Lỗi mạng khi lưu biên bản cuối năm: ' + ((err && err.message) || err), true);
+      } finally {
+        svBtn.disabled = false; svBtn.textContent = '💾 Lưu BB cuối năm (D1)';
+      }
+    }
+  });
+
+    $('bbhBtnYearTd')?.addEventListener('click', openYearTdModal);
   $('bbhBtnYearTdStep5')?.addEventListener('click', openYearTdModal);
   $('ytdBtnClose')?.addEventListener('click', () => { $('bbhYearTdModal').style.display = 'none'; });
   $('bbhYearTdModal')?.addEventListener('click', (e) => { if (e.target.id === 'bbhYearTdModal') $('bbhYearTdModal').style.display = 'none'; });
