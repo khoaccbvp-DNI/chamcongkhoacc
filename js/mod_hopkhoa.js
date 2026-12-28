@@ -1700,8 +1700,8 @@
 
     if (st.tab === 'scores') {
       const thead = `<thead><tr>
-        <th style="width:42px;">STT</th>
-        <th style="min-width:175px; left:0; z-index:3;">Họ và tên</th>
+        <th class="stt-col" style="width:40px; min-width:40px; left:0; z-index:4;">STT</th>
+        <th class="nm-col" style="min-width:175px; left:40px; z-index:4;">Họ và tên</th>
         <th style="width:74px;">Chức vụ</th>
         ${mCols.map((m) => `<th style="min-width:56px;">T${m}</th>`).join('')}
         <th style="min-width:58px;">Tháng<br>có điểm</th>
@@ -1711,7 +1711,7 @@
         <th style="min-width:56px;">Tháng<br>loại A</th>
       </tr></thead>`;
       const bodyRows = rows.map((r) => `<tr>
-        <td><b>${r.stt}</b></td>
+        <td class="stt-c"><b>${r.stt}</b></td>
         <td class="nm">${esc(r.ten)}${r.has3ConsecCD ? ' <span style="font-size:.63rem;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:4px;padding:0 4px;font-weight:800;" title="3 tháng liên tiếp xếp loại C/D — Hội đồng xem xét kỷ luật">⚠️ 3T C/D</span>' : ''}${r.xetNamMuc ? `<div style="font-size:.63rem;color:${r.soThangCoDiem >= 10 ? '#15803d' : (r.soThangCoDiem >= 6 ? '#0369a1' : '#94a3b8')};font-weight:700;">${esc(r.xetNamMuc)}</div>` : ''}</td>
         <td>${esc(r.chucdanh || '')}</td>
         ${mCols.map((m) => {
@@ -1743,8 +1743,8 @@
 
     if (st.tab === 'grades') {
       const thead = `<thead><tr>
-        <th style="width:42px;">STT</th>
-        <th style="min-width:175px; left:0; z-index:3;">Họ và tên</th>
+        <th class="stt-col" style="width:40px; min-width:40px; left:0; z-index:4;">STT</th>
+        <th class="nm-col" style="min-width:175px; left:40px; z-index:4;">Họ và tên</th>
         <th style="width:74px;">Chức vụ</th>
         ${mCols.map((m) => `<th style="min-width:54px;">T${m}</th>`).join('')}
         <th style="width:48px;">Loại A</th>
@@ -1754,7 +1754,7 @@
         <th style="width:68px;">K.xét/HĐ</th>
       </tr></thead>`;
       const bodyRows = rows.map((r) => `<tr>
-        <td><b>${r.stt}</b></td>
+        <td class="stt-c"><b>${r.stt}</b></td>
         <td class="nm">${esc(r.ten)}</td>
         <td>${esc(r.chucdanh || '')}</td>
         ${mCols.map((m) => {
@@ -2240,7 +2240,7 @@
     const k = cb.dataset.nk;
     if (cb.checked) st.nckhMap[k] = true; else delete st.nckhMap[k];
     saveNckhMap(st.year, st.nckhMap);
-    renderYearTable();
+    renderCurrentTab();
   });
   $('bbhBtnYearTd')?.addEventListener('click', openYearTdModal);
   $('bbhBtnYearTdStep5')?.addEventListener('click', openYearTdModal);
