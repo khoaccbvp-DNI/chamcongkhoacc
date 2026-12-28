@@ -693,7 +693,7 @@ window.addEventListener("message",function(e){var d=e.data;if(!d||d.yt!=="result
 var BIEU_MAU=[
   // { ten:"Giấy cam đoan phẫu thuật", nhom:"Hồ sơ bệnh án", file:"bieumau/giay-cam-doan-phau-thuat.docx", mota:"Khổ A4" },
 ];
-var BM_MAX=15*1024*1024;
+var BM_MAX=15*1024*1024,BM_NO_GD_MAX=2*1024*1024,BMGDRIVE=null;
 var BMST={q:"",g:""},BMOK=false,BMREM=[],BMBUSY=false,BMLOADED=false,BMERR="",BMW=false,BMADM="";
 function bmEsc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function bmND(x){return String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").toLowerCase()}
@@ -741,7 +741,7 @@ function bmList(){var out=$("bmout"),cnt=$("bmcnt");if(!out)return;
   out.innerHTML=h}
 function bmFetch(){
   return bmApi({action:"listTemplates"}).then(function(j){
-    if(j&&j.success&&Array.isArray(j.data)){BMREM=j.data;BMERR=""}else BMERR=(j&&j.message)||"Máy chủ biểu mẫu chưa sẵn sàng."})
+    if(j&&j.success&&Array.isArray(j.data)){BMREM=j.data;BMERR="";if(typeof j.gdriveConfigured==="boolean")BMGDRIVE=j.gdriveConfigured}else BMERR=(j&&j.message)||"Máy chủ biểu mẫu chưa sẵn sàng."})
   .catch(function(){BMERR="Không kết nối được máy chủ biểu mẫu."})
   .then(function(){BMLOADED=true;bmAdmin();bmChips();bmAdminFill();bmList()})}
 function bmDownload(id,btn,open){
@@ -937,6 +937,7 @@ function bmUpload(){
       return bmFetch()}
     var f=list[i];$("bmst").textContent="Đang tải lên "+(i+1)+"/"+list.length+": "+f.name+"…";
     if(f.size>BM_MAX){errs.push(f.name+" quá lớn (tối đa 15 MB)");return step(i+1)}
+    if(BMGDRIVE===false&&f.size>BM_NO_GD_MAX){errs.push(f.name+" ("+(f.size/1048576).toFixed(2)+" MB) bị chặn > 2 MB vì chưa liên kết Google Drive");return step(i+1)}
     return bmRead(f).then(function(b64){
       return bmApi({action:"uploadTemplate",token:CMEAUTH.session.token,fileName:f.name,mime:f.type||"",data:b64,title:list.length===1?ttl:"",group:grp,description:dsc})})
     .then(function(j){if(j&&j.success)ok++;else errs.push(f.name+": "+((j&&j.message)||"lỗi"))})
@@ -948,7 +949,8 @@ function bmAdmin(force){var el=$("bmadm");if(!el)return;
   var st=bmIsAdmin()?"a":(BMW&&USER&&!CMEAUTH)?"w":(CMEAUTH&&CMEAUTH.user)?"u":USER?"l":"g";
   if(!force&&st===BMADM&&el.innerHTML)return;BMADM=st;
   if(st==="a"){
-    el.innerHTML='<div class="bmad"><b>Thêm biểu mẫu</b><p>Chọn file Word, Excel hoặc PDF (tối đa 15 MB). File ≤ 1 MB lưu trên D1, file > 1 MB tự động lưu lên Google Drive (giữ nguyên định dạng).</p>'
+    var gdNote=BMGDRIVE===false?'<span style="color:#b91c1c;font-weight:700;">Chưa liên kết Google Drive: chặn file > 2 MB (chỉ lưu D1 ≤ 2 MB).</span>':'File ≤ 1 MB lưu D1, file > 1 MB tự động lưu Google Drive (tối đa 15 MB; nếu chưa liên kết Drive sẽ chặn file > 2 MB).';
+    el.innerHTML='<div class="bmad"><b>Thêm biểu mẫu</b><p>Chọn file Word, Excel hoặc PDF. '+gdNote+'</p>'
       +'<input id="bmfile" type="file" multiple accept=".doc,.docx,.dot,.dotx,.xls,.xlsx,.xlsm,.xlt,.xltx,.pdf,.csv,.ppt,.pptx" aria-label="Chọn file biểu mẫu">'
       +'<input id="bmttl" class="bmq" placeholder="Tên hiển thị (để trống: lấy theo tên file)" aria-label="Tên hiển thị">'
       +'<input id="bmgrp" class="bmq" list="bmgl" placeholder="Nhóm, ví dụ: Hồ sơ bệnh án" aria-label="Nhóm"><datalist id="bmgl"></datalist>'

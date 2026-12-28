@@ -44,6 +44,8 @@
   let hiddenMetaParts = {};   // { quoc_hieu: true, so_vb: true, ... }
   let hiddenSecParts = {};    // { "0": true, "2": true, ... }
   let autoRenumberOn = true;
+  let vbGdriveConfigured = null; // null = chưa kiểm tra, false = chưa liên kết Drive, true = đã liên kết Drive
+  const VB_NO_GDRIVE_MAX_BYTES = 2 * 1024 * 1024;
 
   const META_PARTS = [
     ['quoc_hieu', 'Quốc hiệu & Cơ quan'],
@@ -1651,7 +1653,8 @@
     renderPickTplDropdown();
     renderTemplateManagerList();
     renderArchiveList();
-    refreshVbDriveBanner(!!(rDoc && rDoc.gdriveReady));
+    if (rDoc && typeof rDoc.gdriveReady === 'boolean') vbGdriveConfigured = rDoc.gdriveReady;
+      refreshVbDriveBanner(!!(rDoc && rDoc.gdriveReady));
     if (!keepCompose && !activeTpl && templates.length) {
       if ($('vbPickTpl')) $('vbPickTpl').value = templates[0].id;
       loadTemplateIntoCompose(templates[0], false);
@@ -3135,11 +3138,17 @@
   async function buildOriginalFileBundle(file) {
     const name = String(file.name || 'file');
     const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
+    if (vbGdriveConfigured === false && file.size > VB_NO_GDRIVE_MAX_BYTES) {
+      throw new Error(`Tệp vượt quá 2 MB (${(file.size / 1048576).toFixed(2)} MB) — bị chặn do chưa liên kết Google Drive! Hãy vào Admin → 💾 Sao lưu → ⚙️ Cài đặt tự động dán Google Apps Script URL để tự lưu sang Drive (tối đa 15 MB).`);
+    }
     const buf = await file.arrayBuffer();
     const u8 = new Uint8Array(buf);
     const mime = file.type || (ext === 'pdf' ? 'application/pdf' : (ext === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : (ext === 'docx' ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/octet-stream')));
     if (buf.byteLength > 15 * 1024 * 1024) {
       throw new Error('Tệp vượt quá 15 MB. Vui lòng nén hoặc tách nhỏ tệp trước khi tải lên.');
+    }
+    if (vbGdriveConfigured === false && buf.byteLength > VB_NO_GDRIVE_MAX_BYTES) {
+      throw new Error(`Tệp vượt quá 2 MB (${(buf.byteLength / 1048576).toFixed(2)} MB) — bị chặn do chưa liên kết Google Drive! Hãy liên kết Google Drive trong Admin → 💾 Sao lưu → ⚙️ Cài đặt tự động.`);
     }
     const b64 = arrayBufToBase64(buf);
     const isZip = u8.length >= 4 && u8[0] === 0x50 && u8[1] === 0x4b;
@@ -3185,6 +3194,12 @@
     if (!canEditVb) return say('👁️ Tài khoản chỉ xem không được thêm văn bản.', true);
     const arr = [...(fileList || [])].filter(Boolean);
     if (!arr.length) return;
+    if (vbGdriveConfigured === null) {
+      try {
+        const stGd = await apiFetch('POST', 'vb_drive_status', { user: loggedUser, token: loggedToken });
+        if (stGd && stGd.success) vbGdriveConfigured = !!stGd.gdriveConfigured;
+      } catch (e) {}
+    }
     const autoNd30 = !!$('vbArchAutoNd30')?.checked;
     const chosenGroup = ($('vbArchUploadNhom')?.value || '').trim();
     const chosenDate = ($('vbArchUploadNgay')?.value || '').trim() || todayStr();
@@ -3248,7 +3263,9 @@
     if (errs.length) {
       say(`⚠️ Đã lưu ${okCnt}/${arr.length} file. Lỗi (${errs.length}): ${errs[0]}`, true);
     } else {
-      say(`✅ Đã đưa ${okCnt} file lên mục Văn bản đã soạn (file ≤ 1 MB lưu D1 · file > 1 MB tự đẩy lên Google Drive)!`, false);
+      say(vbGdriveConfigured
+        ? `✅ Đã đưa ${okCnt} file lên mục Văn bản đã soạn (file ≤ 1 MB lưu D1 · file > 1 MB tự đẩy lên Google Drive)!`
+        : `✅ Đã đưa ${okCnt} file (≤ 2 MB) lên mục Văn bản đã soạn trên D1 (liên kết Google Drive để đưa file > 2 MB)!`, false);
       if (okCnt === 1 && lastId) {
         const rec = savedDocs.find((x) => x.id === lastId);
         if (rec) openVbViewer(rec, 'orig');
@@ -3262,6 +3279,7 @@
     try {
       const st = await apiFetch('POST', 'vb_drive_status', { user: loggedUser, token: loggedToken });
       if (!st || !st.success) return;
+      vbGdriveConfigured = !!st.gdriveConfigured;
       if (strip) {
         if (st.gdriveConfigured) {
           const leftTxt = st.totalOver1MbCount > 0
@@ -3270,8 +3288,8 @@
           strip.style.color = '#0f766e';
           strip.textContent = `☁️ Google Drive sẵn sàng: file > 1 MB tự lưu Drive (tối đa 15 MB)${leftTxt}`;
         } else {
-          strip.style.color = '#b45309';
-          strip.textContent = '⚠️ Chưa đặt Google Drive URL (Admin → Sao lưu) — hiện chỉ lưu tạm D1 tối đa ~3 MB';
+          strip.style.color = '#b91c1c';
+          strip.textContent = '🚫 Chưa liên kết Google Drive (Admin → Sao lưu) — chặn tệp > 2 MB (chỉ cho phép lưu D1 ≤ 2 MB)';
         }
       }
       if (btnOff) {
@@ -3725,6 +3743,9 @@
         const u8 = arrOut instanceof Uint8Array ? arrOut : new Uint8Array(arrOut);
         sizeBytes = u8.byteLength;
         if (sizeBytes > 15 * 1024 * 1024) throw new Error('Tệp Excel vượt quá giới hạn 15 MB.');
+        if (vbGdriveConfigured === false && sizeBytes > VB_NO_GDRIVE_MAX_BYTES) {
+          throw new Error(`Tệp Excel (${(sizeBytes / 1048576).toFixed(2)} MB) vượt quá 2 MB khi chưa liên kết Google Drive! Hãy liên kết Google Drive trong Admin → 💾 Sao lưu.`);
+        }
         b64 = arrayBufToBase64(u8.buffer);
       }
       const nextFileName = viewerState.file.name || viewerState.doc.orig_name || `${viewerState.doc.tieu_de || 'BangTinh'}.xlsx`;
