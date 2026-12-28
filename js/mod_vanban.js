@@ -5047,10 +5047,17 @@
     let curPct = DEF_PCT;
     let rafId = 0;
 
-    function clampPct(pct, totalW) {
-      const w = totalW || wrap.clientWidth || window.innerWidth || 1200;
-      const minPct = Math.max(20, Math.min(42, (280 / w) * 100));
-      const maxPct = Math.min(80, Math.max(58, ((w - 280) / w) * 100));
+    function getGridBaseWidth() {
+      const cs = getComputedStyle(wrap);
+      const padL = parseFloat(cs.paddingLeft) || 10;
+      const padR = parseFloat(cs.paddingRight) || 10;
+      return Math.max(400, (wrap.clientWidth || window.innerWidth || 1200) - padL - padR);
+    }
+
+    function clampPct(pct, gridW) {
+      const w = gridW || getGridBaseWidth();
+      const minPct = Math.max(18, Math.min(45, (260 / w) * 100));
+      const maxPct = Math.min(82, Math.max(55, ((w - 272) / w) * 100));
       return Math.max(minPct, Math.min(maxPct, pct));
     }
 
@@ -5087,11 +5094,12 @@
     function updateFromClientX(clientX) {
       const rect = wrap.getBoundingClientRect();
       if (!rect || rect.width < 480) return;
-      const padL = parseFloat(getComputedStyle(wrap).paddingLeft) || 10;
-      const padR = parseFloat(getComputedStyle(wrap).paddingRight) || 10;
-      const innerW = Math.max(400, rect.width - padL - padR - 12);
+      const cs = getComputedStyle(wrap);
+      const padL = parseFloat(cs.paddingLeft) || 10;
+      const padR = parseFloat(cs.paddingRight) || 10;
+      const gridW = Math.max(400, rect.width - padL - padR);
       const rawLeft = clientX - rect.left - padL - 6;
-      const pct = (rawLeft / innerW) * 100;
+      const pct = (rawLeft / gridW) * 100;
       applySplitPct(pct, false);
     }
 
