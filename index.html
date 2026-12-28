@@ -792,6 +792,23 @@
 .bbh-td-yduc { width:100%; box-sizing:border-box; border:1px solid #cbd5e1; border-radius:5px; padding:3px 4px; font-size:12px !important; text-align:center; }
 .bbh-td-sub { font-size:.66rem; color:#64748b; margin-top:1px; line-height:1.25; }
 .bbh-td-sub.warn { color:#b45309; font-weight:700; }
+.cc-as-wrap { position:relative; display:inline-flex; align-items:center; }
+.cc-as-btn { padding:4px 9px; border-radius:999px; border:1.5px solid #93c5fd; background:#eff6ff; color:#1d4ed8; font-size:.72rem; font-weight:800; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:4px; }
+.cc-as-btn.off { border-color:#cbd5e1; background:#f1f5f9; color:#64748b; }
+.cc-as-pop { position:absolute; right:0; top:calc(100% + 6px); z-index:260; width:295px; max-width:calc(100vw - 24px); background:#fff; border:1.5px solid #93c5fd; border-radius:10px; box-shadow:0 10px 28px rgba(15,23,42,.22); padding:10px 11px; display:none; flex-direction:column; gap:7px; font-size:.76rem; color:#0f172a; }
+.cc-as-pop.open { display:flex; }
+.cc-as-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:5px 7px; border-radius:7px; background:#f8fafc; border:1px solid #e2e8f0; cursor:pointer; font-weight:700; }
+.cc-as-row input[type=checkbox] { width:16px; height:16px; accent-color:#0284c7; cursor:pointer; flex-shrink:0; }
+.cc-as-acts { display:flex; gap:6px; flex-wrap:wrap; padding-top:4px; border-top:1px dashed #cbd5e1; }
+.cc-as-acts button { flex:1 1 auto; padding:4px 8px; border-radius:6px; font-size:.71rem; font-weight:800; cursor:pointer; }
+.pg-auto-lbl { display:inline-flex; align-items:center; gap:5px; font-size:.74rem; font-weight:700; color:#334155; cursor:pointer; padding:4px 8px; border-radius:7px; background:#f8fafc; border:1px solid #cbd5e1; white-space:nowrap; }
+.pg-auto-lbl input, .dash-auto-lbl input { width:15px; height:15px; accent-color:#0284c7; cursor:pointer; }
+.dash-auto-lbl { display:inline-flex; align-items:center; gap:4px; font-size:.72rem; font-weight:700; color:#fff; cursor:pointer; padding:4px 8px; border-radius:7px; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.32); white-space:nowrap; }
+html.night-mode .cc-as-btn { background:#1e293b !important; border-color:#38bdf8 !important; color:#7dd3fc !important; }
+html.night-mode .cc-as-btn.off { background:#0f172a !important; border-color:#475569 !important; color:#94a3b8 !important; }
+html.night-mode .cc-as-pop { background:#0f172a !important; border-color:#38bdf8 !important; color:#f1f5f9 !important; }
+html.night-mode .cc-as-row { background:#1e293b !important; border-color:#334155 !important; color:#e2e8f0 !important; }
+html.night-mode .pg-auto-lbl { background:#1e293b !important; border-color:#475569 !important; color:#e2e8f0 !important; }
 html.night-mode .cc-presub-list li { background:#451a03 !important; border-color:#b45309 !important; color:#fef3c7 !important; }
 html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-color:#dc2626 !important; color:#fecaca !important; }
         .pwa-banner img { width:26px; height:26px; border-radius:6px; flex-shrink:0; box-shadow:0 1px 3px rgba(0,0,0,.15); }
@@ -898,6 +915,22 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
     <button type="button" class="cc-fchip" data-ccf="duty">🔥 Đang trực</button>
   </div>
   <button type="button" id="ccQuickChipsToggle" class="cc-qchip-tgl on" title="Đổi chế độ gợi ý chấm công 4 ký hiệu gần nhất: Di chuột hiện gợi ý → Luôn hiện → Tắt">⚡ Gợi ý di chuột</button>
+  <div class="cc-as-wrap" id="ccAfterSaveWrap">
+    <button type="button" id="ccAfterSaveBtn" class="cc-as-btn" aria-haspopup="true" aria-expanded="false" title="Bật / tắt popup Phân giường &amp; Dashboard tự mở sau khi gửi báo công">⚙️ Sau gửi: PG · Dash</button>
+    <div id="ccAfterSavePop" class="cc-as-pop" role="dialog" aria-label="Tùy chọn popup sau khi gửi chấm công">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+        <b style="color:#0369a1;font-size:.78rem;">⚙️ Popup sau khi gửi chấm công</b>
+        <button type="button" id="ccAfterSaveClose" style="background:none;border:none;color:#64748b;font-weight:900;cursor:pointer;font-size:.86rem;">✕</button>
+      </div>
+      <label class="cc-as-row"><span>🛏️ Tự mở Bảng phân giường</span><input type="checkbox" id="ccOptAutoPg" checked></label>
+      <label class="cc-as-row"><span>📊 Tự mở Dashboard tổng quan</span><input type="checkbox" id="ccOptAutoDash" checked></label>
+      <div id="ccAfterSaveHint" style="font-size:.69rem;color:#64748b;line-height:1.35;">Lưu riêng cho thiết bị này (áp dụng ngay lập tức).</div>
+      <div class="cc-as-acts">
+        <button type="button" id="ccBtnResetAfterSave" style="border:1px solid #cbd5e1;background:#f8fafc;color:#334155;">↺ Theo mặc định khoa</button>
+        <button type="button" id="ccBtnSaveAfterSaveDept" style="display:none;border:1px solid #0284c7;background:#0284c7;color:#fff;" title="Lưu thành cài đặt mặc định trên D1 cho toàn bộ khoa">💾 Áp toàn khoa</button>
+      </div>
+    </div>
+  </div>
   <button type="button" id="ccColToggle" class="cc-col-btn" title="Đổi bố cục 1 cột rộng / 2 cột gọn trên điện thoại">☰ 1 cột</button>
 </div>
 <div class="grid-chamcong" id="gridChamCong"></div></div>
@@ -2247,7 +2280,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
         </div>
         <div id="phanGiuongNgayContent" style="flex:1; overflow-y:auto; overflow-x:hidden; padding-right:4px; margin-bottom:10px;"></div>
         <div id="pgnFooterUI" class="print-modal-actions">
-            <button id="btnPhanGiuongNgayClose" class="btn-ghost-light" type="button" style="padding:6px 12px;">Đóng</button>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><button id="btnPhanGiuongNgayClose" class="btn-ghost-light" type="button" style="padding:6px 12px;">Đóng</button><label class="pg-auto-lbl" title="Bật / tắt tự động mở Bảng phân giường sau khi gửi chấm công"><input type="checkbox" id="pgAutoOpenChk" checked> Tự mở sau gửi công</label></div>
             <div style="display:flex; gap:8px;">
                 <button id="btnSendZalo" class="btn btn-green" type="button" style="background:#0068ff; display:none; padding:6px 12px;">💬 Gửi Zalo</button>
                 <button id="btnPgZaloBot" class="btn btn-green" type="button" style="background:#0f766e; display:none; padding:6px 12px;" title="Tự động tạo ảnh Phân giường ngày & gửi thẳng qua Zalo Bot (0 byte lưu D1)">🤖 Gửi Bot</button>
@@ -3714,6 +3747,13 @@ let rolesDdHcKhoa = localStorage.getItem('roles_dd_hc') || 'ĐDHC';
 let rolesDdPtKhoa = localStorage.getItem('roles_dd_pt') || 'PTĐD';
 const UI_FEATURE_GROUPS = [
     {
+        title: 'Popup tự động sau khi gửi chấm công',
+        items: [
+            ['auto_open_pg',   '🛏️ Tự mở Bảng phân giường sau khi gửi chấm công'],
+            ['auto_open_dash', '📊 Tự mở Dashboard tổng quan sau khi gửi chấm công'],
+        ]
+    },
+    {
         title: 'Đầu trang & Nhắc việc',
         items: [
             ['tb_banner',      '📣 Dòng thông báo chạy'],
@@ -3727,8 +3767,6 @@ const UI_FEATURE_GROUPS = [
             ['xem_cong_thang', '📅 Nút Xem công tháng'],
             ['in_bao_cong',    '🖨️ Nút In báo công (A5)'],
             ['cham_nhanh',     '⚡ Thanh Chấm nhanh'],
-            ['auto_open_dash', '📊 Tự mở Dashboard tổng quan sau khi gửi báo công'],
-            ['auto_open_pg',   '🛏️ Tự mở Phân giường sau khi gửi báo công'],
         ]
     },
     {
@@ -4215,7 +4253,67 @@ function applyUiFeatures(cfg) {
     if (typeof window.syncTbBarLayout === 'function') requestAnimationFrame(() => window.syncTbBarLayout());
     if (typeof syncBottomPadding === 'function') setTimeout(syncBottomPadding, 30);
     if (typeof renderRemindBar === 'function') setTimeout(() => { try { renderRemindBar(); } catch (e) {} }, 0);
+    if (typeof window.syncAfterSavePopupToggles === 'function') window.syncAfterSavePopupToggles();
 }
+
+const AFTER_SAVE_PREFS_KEY = 'kcc_after_save_prefs_v1';
+function loadLocalAfterSavePrefs() {
+    try {
+        const o = JSON.parse(localStorage.getItem(AFTER_SAVE_PREFS_KEY) || '{}');
+        return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+    } catch (e) { return {}; }
+}
+function saveLocalAfterSavePrefs(obj) {
+    try {
+        if (!obj || !Object.keys(obj).length) localStorage.removeItem(AFTER_SAVE_PREFS_KEY);
+        else localStorage.setItem(AFTER_SAVE_PREFS_KEY, JSON.stringify(obj));
+    } catch (e) {}
+}
+function deptDefaultAutoOpen(key) {
+    return !(uiFeaturesKhoa && (uiFeaturesKhoa[key] === 0 || uiFeaturesKhoa[key] === false));
+}
+function shouldAutoOpenAfterSave(key) {
+    const lp = loadLocalAfterSavePrefs();
+    if (typeof lp[key] === 'boolean') return lp[key];
+    return deptDefaultAutoOpen(key);
+}
+window.shouldAutoOpenAfterSave = shouldAutoOpenAfterSave;
+window.syncAfterSavePopupToggles = function () {
+    const pgOn = shouldAutoOpenAfterSave('auto_open_pg');
+    const dashOn = shouldAutoOpenAfterSave('auto_open_dash');
+    const lp = loadLocalAfterSavePrefs();
+    const hasCustom = (typeof lp.auto_open_pg === 'boolean') || (typeof lp.auto_open_dash === 'boolean');
+    const cbPg = document.getElementById('ccOptAutoPg');
+    const cbDash = document.getElementById('ccOptAutoDash');
+    const pgInModal = document.getElementById('pgAutoOpenChk');
+    const dashInModal = document.getElementById('dashAutoOpenChk');
+    if (cbPg) cbPg.checked = pgOn;
+    if (cbDash) cbDash.checked = dashOn;
+    if (pgInModal) pgInModal.checked = pgOn;
+    if (dashInModal) dashInModal.checked = dashOn;
+    const btn = document.getElementById('ccAfterSaveBtn');
+    if (btn) {
+        let lbl = '⚙️ Sau gửi: Tắt';
+        if (pgOn && dashOn) lbl = '⚙️ Sau gửi: PG · Dash';
+        else if (pgOn) lbl = '⚙️ Sau gửi: Chỉ PG';
+        else if (dashOn) lbl = '⚙️ Sau gửi: Chỉ Dash';
+        btn.textContent = lbl;
+        btn.classList.toggle('off', !pgOn && !dashOn);
+    }
+    const hint = document.getElementById('ccAfterSaveHint');
+    if (hint) {
+        const dPg = deptDefaultAutoOpen('auto_open_pg') ? 'Bật' : 'Tắt';
+        const dDash = deptDefaultAutoOpen('auto_open_dash') ? 'Bật' : 'Tắt';
+        hint.textContent = hasCustom
+            ? `Đang dùng tùy chọn riêng trên máy này (mặc định khoa: PG ${dPg}, Dash ${dDash}).`
+            : `Đang theo mặc định khoa (PG: ${dPg}, Dashboard: ${dDash}). Bỏ tích nếu không muốn tự bật popup.`;
+    }
+    const btnDept = document.getElementById('ccBtnSaveAfterSaveDept');
+    if (btnDept) {
+        const canCfg = typeof hasPerm === 'function' && hasPerm('cai_dat');
+        btnDept.style.display = canCfg ? '' : 'none';
+    }
+};
 function renderAdminFeatureList() {
     const box = document.getElementById('adminFeatureList'); if (!box) return;
     const f = uiFeaturesKhoa || {};
@@ -4726,7 +4824,7 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
         localStorage.setItem('roles_bs_kb', rolesBsKbKhoa); localStorage.setItem('roles_bs_tk', rolesBsTkKhoa);
         localStorage.setItem('roles_bs_no_cchn', rolesBsNoCchnKhoa); localStorage.setItem('bs_no_cchn_names', JSON.stringify(bsNoCchnNamesKhoa));
         localStorage.setItem('roles_dd_cs', rolesDdCsKhoa); localStorage.setItem('roles_dd_hc', rolesDdHcKhoa); localStorage.setItem('roles_dd_pt', rolesDdPtKhoa);
-        uiFeaturesKhoa = collectUiFeaturesFromAdmin(); localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); pinnedToolsKhoa = collectPinnedToolsFromAdmin(); localStorage.setItem('pinned_tools', JSON.stringify(pinnedToolsKhoa)); mainToolsKhoa = collectMainToolsFromAdmin(); localStorage.setItem('main_tools', JSON.stringify(mainToolsKhoa)); toolsOrderKhoa = collectToolsOrderFromAdmin(); localStorage.setItem('tools_order_d1', JSON.stringify(toolsOrderKhoa)); try { localStorage.removeItem('pinned_tools_order_v1'); localStorage.removeItem('main_tools_order_v1'); localStorage.removeItem('tools_order_v1'); } catch (e) {} applyToolsBarOrder(toolsOrderKhoa); applyUiFeatures(uiFeaturesKhoa);
+        uiFeaturesKhoa = collectUiFeaturesFromAdmin(); localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); saveLocalAfterSavePrefs({}); pinnedToolsKhoa = collectPinnedToolsFromAdmin(); localStorage.setItem('pinned_tools', JSON.stringify(pinnedToolsKhoa)); mainToolsKhoa = collectMainToolsFromAdmin(); localStorage.setItem('main_tools', JSON.stringify(mainToolsKhoa)); toolsOrderKhoa = collectToolsOrderFromAdmin(); localStorage.setItem('tools_order_d1', JSON.stringify(toolsOrderKhoa)); try { localStorage.removeItem('pinned_tools_order_v1'); localStorage.removeItem('main_tools_order_v1'); localStorage.removeItem('tools_order_v1'); } catch (e) {} applyToolsBarOrder(toolsOrderKhoa); applyUiFeatures(uiFeaturesKhoa);
         const _tr = collectTrucRieng(); setTrucRiengFromServer(_tr.names, _tr.notes); if (typeof refreshDoiTruc === 'function') refreshDoiTruc();
         
         document.getElementById('adminMsg').textContent = res.message; document.getElementById('adminMsg').style.color = '#16a34a'; 
@@ -7822,7 +7920,7 @@ btnSaveBottom?.addEventListener('click', async () => {
                 isLocked = true; gbApplyLock();
                 btnSaveBottom.textContent = '✏️ Sửa giao ban';
                 setMsg(saveMessage, gbRes.skipped ? 'ℹ️ Ngày chưa tới: không gửi giao ban.' : '✅ Đã lưu và gửi báo cáo giao ban!', 'msg-success');
-                const autoOpenDash = !(uiFeaturesKhoa && (uiFeaturesKhoa.auto_open_dash === 0 || uiFeaturesKhoa.auto_open_dash === false));
+                const autoOpenDash = (typeof window.shouldAutoOpenAfterSave === 'function') ? window.shouldAutoOpenAfterSave('auto_open_dash') : !(uiFeaturesKhoa && (uiFeaturesKhoa.auto_open_dash === 0 || uiFeaturesKhoa.auto_open_dash === false));
                 if (autoOpenDash && typeof window.openDeptDashboard === 'function') {
                     window.openDeptDashboard({ ngay: ngayInput.value, afterSave: true });
                 }
@@ -7953,13 +8051,13 @@ btnSaveBottom?.addEventListener('click', async () => {
             const saved = {}; entries.forEach(e => saved[e.ten] = e.kyhieu); currentData.forEach(r => { if (r.ten in saved) { r.kyhieu = saved[r.ten]; if (saved[r.ten]) { const curRec = Array.isArray(r.recent) ? r.recent.filter(x => String(x || '').toUpperCase() !== String(saved[r.ten]).toUpperCase()) : []; r.recent = [saved[r.ten], ...curRec].slice(0, 4); } } });
             if (typeof window.recordSavedRecentCodes === 'function') window.recordSavedRecentCodes(entries);
             
-            const autoOpenPg = !(uiFeaturesKhoa && (uiFeaturesKhoa.auto_open_pg === 0 || uiFeaturesKhoa.auto_open_pg === false));
+            const autoOpenPg = (typeof window.shouldAutoOpenAfterSave === 'function') ? window.shouldAutoOpenAfterSave('auto_open_pg') : !(uiFeaturesKhoa && (uiFeaturesKhoa.auto_open_pg === 0 || uiFeaturesKhoa.auto_open_pg === false));
             if (autoOpenPg && (hasPerm('xem_phan_giuong') || hasPerm('phan_giuong'))) {
                 document.getElementById('phanGiuongNgayDate').value = ngayInput.value;
                 document.getElementById('phanGiuongNgayModal').style.display = 'flex';
                 loadPhanGiuongNgay(false);
             }
-            const autoOpenDash = !(uiFeaturesKhoa && (uiFeaturesKhoa.auto_open_dash === 0 || uiFeaturesKhoa.auto_open_dash === false));
+            const autoOpenDash = (typeof window.shouldAutoOpenAfterSave === 'function') ? window.shouldAutoOpenAfterSave('auto_open_dash') : !(uiFeaturesKhoa && (uiFeaturesKhoa.auto_open_dash === 0 || uiFeaturesKhoa.auto_open_dash === false));
             Promise.resolve(gbPromise).finally(() => {
                 if (typeof window.refreshInbox === 'function') window.refreshInbox(false);
                 if (autoOpenDash && typeof window.openDeptDashboard === 'function') {
@@ -20951,7 +21049,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
       await loadQrBcInfo(ngay, 'self');
       if (loadedDay && loadedDay === ngay && typeof loadDay === 'function') loadDay(loadedDay);
       if (typeof window.refreshInbox === 'function') window.refreshInbox(false);
-      const autoOpenDash = !(uiFeaturesKhoa && (uiFeaturesKhoa.auto_open_dash === 0 || uiFeaturesKhoa.auto_open_dash === false));
+      const autoOpenDash = (typeof window.shouldAutoOpenAfterSave === 'function') ? window.shouldAutoOpenAfterSave('auto_open_dash') : !(uiFeaturesKhoa && (uiFeaturesKhoa.auto_open_dash === 0 || uiFeaturesKhoa.auto_open_dash === false));
       if (autoOpenDash && typeof window.openDeptDashboard === 'function') {
         setTimeout(() => {
           closeQrBcModal();
@@ -21374,6 +21472,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
         <button type="button" id="dashBtnZalo" class="dash-btn dash-btn-zalo" title="Chụp báo cáo tổng quan (ngày + tổng tháng) thành ảnh nét gửi Zalo">📸 Gửi Zalo</button>
         <button type="button" id="dashBtnPrint" class="dash-btn" title="In báo cáo tổng quan khoa (ngày + tổng tháng) chuẩn Nghị định 30">🖨️ In báo cáo</button>
         <button type="button" id="dashBtnShare" class="dash-btn" style="display:none;" title="Lấy link chia sẻ Dashboard cho người ngoài xem không cần đăng nhập">🔗 Link xem công khai</button>
+        <label class="dash-auto-lbl" title="Bật / tắt tự động mở Dashboard tổng quan sau khi gửi chấm công"><input type="checkbox" id="dashAutoOpenChk" checked> Tự mở sau gửi</label>
         <button type="button" id="dashBtnNight" class="dash-btn" title="Bật/tắt Chế độ Tối trực đêm">🌙</button>
         <button type="button" id="dashBtnReload" class="dash-btn" title="Tải lại toàn bộ chỉ số từ Cloudflare D1">🔄 Làm mới</button>
         <button type="button" id="dashBtnClose" class="dash-btn" style="background:rgba(0,0,0,.22);">✖ Đóng</button>
@@ -27053,6 +27152,87 @@ html.night-mode .modal-x-btn:active {
       const ddTab = document.querySelector('#toolsGroupTabs .tools-gtab[data-tgrp-tab="dd"]');
       if (ddTab) ddTab.click();
     });
+
+    // ---- 14. v97.4: BẬT / TẮT NHANH POPUP PHÂN GIƯỜNG & DASHBOARD SAU KHI GỬI CHẤM CÔNG ----
+    (function initAfterSavePopupControls() {
+      const btn = $('ccAfterSaveBtn');
+      const pop = $('ccAfterSavePop');
+      const cbPg = $('ccOptAutoPg');
+      const cbDash = $('ccOptAutoDash');
+      const pgModalCb = $('pgAutoOpenChk');
+      const dashModalCb = $('dashAutoOpenChk');
+
+      function setLocalOpt(key, val, label) {
+        const lp = loadLocalAfterSavePrefs();
+        lp[key] = !!val;
+        saveLocalAfterSavePrefs(lp);
+        if (typeof window.syncAfterSavePopupToggles === 'function') window.syncAfterSavePopupToggles();
+        showToast(`${val ? '✅ Đã bật' : '🔕 Đã tắt'} tự mở ${label} sau khi gửi chấm công (trên thiết bị này).`, 'ok', 2600);
+      }
+
+      btn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!pop) return;
+        const willOpen = !pop.classList.contains('open');
+        if (willOpen && typeof window.syncAfterSavePopupToggles === 'function') window.syncAfterSavePopupToggles();
+        pop.classList.toggle('open', willOpen);
+        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      });
+      $('ccAfterSaveClose')?.addEventListener('click', () => {
+        if (pop) pop.classList.remove('open');
+        btn?.setAttribute('aria-expanded', 'false');
+      });
+      document.addEventListener('click', (e) => {
+        if (pop && pop.classList.contains('open') && !e.target.closest('#ccAfterSaveWrap')) {
+          pop.classList.remove('open');
+          btn?.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      cbPg?.addEventListener('change', () => setLocalOpt('auto_open_pg', cbPg.checked, 'Bảng phân giường'));
+      cbDash?.addEventListener('change', () => setLocalOpt('auto_open_dash', cbDash.checked, 'Dashboard tổng quan'));
+      pgModalCb?.addEventListener('change', () => setLocalOpt('auto_open_pg', pgModalCb.checked, 'Bảng phân giường'));
+      dashModalCb?.addEventListener('change', () => setLocalOpt('auto_open_dash', dashModalCb.checked, 'Dashboard tổng quan'));
+
+      $('ccBtnResetAfterSave')?.addEventListener('click', () => {
+        saveLocalAfterSavePrefs({});
+        if (typeof window.syncAfterSavePopupToggles === 'function') window.syncAfterSavePopupToggles();
+        showToast('↺ Đã đặt lại theo cấu hình mặc định của khoa.', 'info', 2500);
+      });
+
+      $('ccBtnSaveAfterSaveDept')?.addEventListener('click', async function () {
+        if (!hasPerm('cai_dat')) return;
+        const pgVal = !!cbPg?.checked;
+        const dashVal = !!cbDash?.checked;
+        const oldTxt = this.textContent;
+        this.disabled = true; this.textContent = '⏳ Đang lưu…';
+        try {
+          const r = await apiFetch('POST', 'save_settings', {
+            user: loggedUser || '', token: loggedToken || '',
+            uiFeaturesOnly: '1',
+            uiFeatures: JSON.stringify({ auto_open_pg: pgVal ? 1 : 0, auto_open_dash: dashVal ? 1 : 0 }),
+          });
+          if (r && r.success) {
+            if (r.uiFeatures && typeof r.uiFeatures === 'object') {
+              uiFeaturesKhoa = r.uiFeatures;
+              try { localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); } catch (e) {}
+            }
+            saveLocalAfterSavePrefs({});
+            if (typeof renderAdminFeatureList === 'function') renderAdminFeatureList();
+            if (typeof window.syncAfterSavePopupToggles === 'function') window.syncAfterSavePopupToggles();
+            showToast(`✅ Đã lưu mặc định toàn khoa: Phân giường (${pgVal ? 'Bật' : 'Tắt'}) · Dashboard (${dashVal ? 'Bật' : 'Tắt'})!`, 'ok', 3400);
+          } else {
+            showToast('⚠️ ' + ((r && r.message) || 'Không lưu được cài đặt toàn khoa.'), 'err', 3400);
+          }
+        } catch (e) {
+          showToast('❌ Lỗi: ' + e.message, 'err', 3200);
+        } finally {
+          this.disabled = false; this.textContent = oldTxt;
+        }
+      });
+
+      if (typeof window.syncAfterSavePopupToggles === 'function') window.syncAfterSavePopupToggles();
+    })();
 
     // Nhấn phím Esc đóng bảng trên cùng mà không cần tải lại trang
     document.addEventListener('keydown', (e) => {
