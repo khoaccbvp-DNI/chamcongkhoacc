@@ -3606,6 +3606,14 @@
 
     const f = viewerState.file;
     if (!f) {
+      if (viewerState.doc.bbh_data && typeof window.buildBbhNd30Html === 'function') {
+        const rawBbhHtml = window.buildBbhNd30Html(viewerState.doc.bbh_data, false);
+        const cleanBbhHtml = rawBbhHtml.replace(/<div class="no-print">[\s\S]*?<\/div>/, '');
+        const bBlob = new Blob([cleanBbhHtml], { type: 'text/html;charset=utf-8' });
+        viewerState.blobUrl = URL.createObjectURL(bBlob);
+        body.innerHTML = `<iframe src="${escAttr(viewerState.blobUrl)}" style="width:min(860px,100%);height:78vh;min-height:680px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;box-shadow:0 4px 18px rgba(15,23,42,.15);" title="Xem trước Biên bản họp khoa chuẩn NĐ 30"></iframe>`;
+        return;
+      }
       body.innerHTML = `<div class="vb-a4-sheet" style="width:794px;max-width:100%;min-height:1050px;padding:64px 52px 64px 96px;">${buildDocInnerHtml(viewerState.doc)}</div>`;
       return;
     }
@@ -3767,7 +3775,7 @@
     if ($('vbvTitle')) $('vbvTitle').textContent = (doc.source_format === 'excel' ? '📊 ' : '👁️ ') + doc.tieu_de;
     if ($('vbvMetaSub')) $('vbvMetaSub').textContent = `Nhóm: ${doc.nhom} · Ngày: ${fmtD(doc.ngay_vb)}${doc.orig_name ? ' · Tệp gốc: ' + doc.orig_name : ''}`;
     if ($('vbvBtnDownloadOrig')) $('vbvBtnDownloadOrig').style.display = doc.has_orig_file ? '' : 'none';
-    if ($('vbvBtnSaveNd30')) $('vbvBtnSaveNd30').style.display = canEditVb ? '' : 'none';
+    if ($('vbvBtnSaveNd30')) $('vbvBtnSaveNd30').style.display = (canEditVb && !doc.source_bbh_id) ? '' : 'none';
     if ($('vbvBtnSaveExcel')) $('vbvBtnSaveExcel').style.display = 'none';
     if ($('vbvBtnOpenDrive')) {
       $('vbvBtnOpenDrive').style.display = doc.drive_url ? '' : 'none';

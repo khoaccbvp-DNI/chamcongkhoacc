@@ -328,6 +328,7 @@ body.bmprint .bvxl .bvsh{overflow:visible!important}
 </div>
 </div>
 <script>
+function ccToast(m){var el=document.getElementById('ccToastBox');if(!el){el=document.createElement('div');el.id='ccToastBox';el.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9999;max-width:92vw;padding:10px 16px;border-radius:10px;background:#0f172a;color:#fff;font:600 13.5px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.32);text-align:center;transition:opacity .2s';document.body.appendChild(el);}el.textContent=String(m||'');el.style.opacity='1';el.style.display='block';clearTimeout(window._ccToastTm);window._ccToastTm=setTimeout(function(){el.style.opacity='0';setTimeout(function(){el.style.display='none'},220)},3600);}
 var META=[{"id": "tt16", "grp": "Kiểm soát nhiễm khuẩn", "ico": "🧼", "short": "TT 16/2018/TT-BYT", "title": "Thông tư 16/2018/TT-BYT", "desc": "Quy định về kiểm soát nhiễm khuẩn trong cơ sở khám bệnh, chữa bệnh", "meta": "Hiệu lực 01/10/2018 · 4 chương, 25 điều", "q": 127}, {"id": "qd3916", "grp": "Kiểm soát nhiễm khuẩn", "ico": "🧴", "short": "QĐ 3916/QĐ-BYT", "title": "Quyết định 3916/QĐ-BYT", "desc": "Hướng dẫn kiểm soát nhiễm khuẩn: vệ sinh tay và vệ sinh môi trường bề mặt", "meta": "Ban hành 28/08/2017", "q": 53}, {"id": "tt20", "grp": "Chất thải y tế", "ico": "♻️", "short": "TT 20/2021/TT-BYT", "title": "Thông tư 20/2021/TT-BYT", "desc": "Quản lý chất thải y tế trong phạm vi khuôn viên cơ sở y tế", "meta": "Hiệu lực 10/01/2022 · 4 chương, 16 điều, 7 phụ lục", "q": 133}, {"id": "tt31", "grp": "Điều dưỡng", "ico": "🩺", "short": "TT 31/2021/TT-BYT", "title": "Thông tư 31/2021/TT-BYT", "desc": "Quy định hoạt động điều dưỡng trong bệnh viện", "meta": "Hiệu lực 27/02/2022 · 4 chương, 22 điều", "q": 124}, {"id": "tt51", "grp": "Cấp cứu, phản vệ", "ico": "🚑", "short": "TT 51/2017/TT-BYT", "title": "Thông tư 51/2017/TT-BYT", "desc": "Hướng dẫn phòng, chẩn đoán và xử trí phản vệ", "meta": "Hiệu lực 15/02/2018 · 9 điều, 10 phụ lục", "q": 102}, {"id": "tt07", "grp": "Hành nghề và ứng xử", "ico": "🤝", "short": "TT 07/2014/TT-BYT", "title": "Thông tư 07/2014/TT-BYT", "desc": "Quy tắc ứng xử của công chức, viên chức, người lao động tại các cơ sở y tế", "meta": "Hiệu lực 01/05/2014 · 5 chương, 18 điều", "q": 55}, {"id": "tt32", "grp": "Hành nghề và ứng xử", "ico": "📜", "short": "TT 32/2023/TT-BYT", "title": "Thông tư 32/2023/TT-BYT", "desc": "Quy định chi tiết một số điều của Luật Khám bệnh, chữa bệnh", "meta": "Hiệu lực 01/01/2024 · 11 chương, 56 điều", "q": 83}];
 var DOCS={},DOCS_OK=false,DOCS_P=null;
 function ensureDocs(){
@@ -389,7 +390,7 @@ function setup(){
   var upd=function(){var sel=sel_ids();var mn=1e9;sel.forEach(function(id){mn=Math.min(mn,bank(id).length)});var k=Math.min(+$("xk").value,mn);
     $("xinfo").textContent=sel.length?("Đề gồm "+sel.length+" văn bản × "+k+" câu = "+sel.length*k+" câu"+(k<+$("xk").value?" (giới hạn bởi văn bản có ít câu nhất)":"")):"Hãy chọn ít nhất 1 văn bản."};
   $("exam").onchange=upd;upd();
-  $("xgo").onclick=function(){var sel=sel_ids();if(!sel.length){alert("Hãy chọn ít nhất 1 văn bản.");return}
+  $("xgo").onclick=function(){var sel=sel_ids();if(!sel.length){ccToast("Hãy chọn ít nhất 1 văn bản.");return}
     CFG.ids=sel;CFG.k=+$("xk").value;CFG.mode=document.querySelector('input[name="xm"]:checked').value;CFG.tpq=+$("xtp").value;
     var mn=1e9;sel.forEach(function(id){mn=Math.min(mn,bank(id).length)});var k=Math.min(CFG.k,mn),qs=[];
     sel.forEach(function(id){pick(id,k).forEach(function(q){qs.push(mk(id,q))})});
@@ -423,7 +424,7 @@ function qview(){
 }
 function ask(){var un=0;E.qs.forEach(function(_,i){if(E.ans[i]===undefined)un++});
   if(un&&!confirm("Còn "+un+" câu chưa trả lời. Bạn vẫn muốn "+(E.mode==="t"?"nộp bài":"kết thúc")+"?"))return;finish(false)}
-function finish(auto){E.done=true;E.secs=(Date.now()-E.t0)/1000;clearInterval(TM);if(auto)alert("Hết giờ, bài thi được nộp tự động.");result();saveTong()}
+function finish(auto){E.done=true;E.secs=(Date.now()-E.t0)/1000;clearInterval(TM);if(auto)ccToast("Hết giờ, bài thi được nộp tự động.");result();saveTong()}
 function result(){
   var N=E.qs.length,ok=0,by={},wrong=[];
   E.qs.forEach(function(q,i){var b=by[q.id]||(by[q.id]={n:0,ok:0});b.n++;if(E.ans[i]===q.c){ok++;b.ok++}else wrong.push(i)});
@@ -468,7 +469,7 @@ function show(id){
       $("home").classList.add("off");$("bar").classList.add("on");$("stage").classList.add("on");
       for(var k in frames)frames[k].classList.remove("on");
       $("bt").textContent=m.title;document.title=m.short+" – Ôn tập";
-      ensureDocs().then(function(){if(location.hash==="#"+id)show(id)}).catch(function(e){alert("Không tải được tài liệu ôn tập: "+(e.message||e))});
+      ensureDocs().then(function(){if(location.hash==="#"+id)show(id)}).catch(function(e){ccToast("Không tải được tài liệu ôn tập: "+(e.message||e))});
       return;
     }
     var f2=document.createElement("iframe");f2.title=m.title;f2.srcdoc=patchDoc(DOCS[id]);$("stage").appendChild(f2);frames[id]=f2;
@@ -753,7 +754,7 @@ function bmDownload(id,btn,open){
     if(open&&w){w.location.href=url}
     else{var a=document.createElement("a");a.href=url;a.download=j.name||"bieumau";document.body.appendChild(a);a.click();a.remove()}
     setTimeout(function(){URL.revokeObjectURL(url)},60000)})
-  .catch(function(e){if(w){try{w.close()}catch(x){}}alert("Không tải được biểu mẫu: "+(e.message||e))})
+  .catch(function(e){if(w){try{w.close()}catch(x){}}ccToast("Không tải được biểu mẫu: "+(e.message||e))})
   .then(function(){btn.disabled=false;btn.textContent=old})}
 /* ===== Xem & in trực tiếp (không cần tải về) ===== */
 var BMBRK=(function(){try{return localStorage.getItem("bm_brk")||"auto"}catch(e){return"auto"}})();
@@ -921,8 +922,8 @@ function bmView(id,file,ttl,ext){
 function bmDelete(id,t){
   if(!bmIsAdmin())return;if(!confirm('Xóa biểu mẫu "'+t+'"?'))return;
   bmApi({action:"deleteTemplate",token:CMEAUTH.session.token,id:id}).then(function(j){
-    if(!j||!j.success)alert((j&&j.message)||"Không xóa được biểu mẫu.");return bmFetch()})
-  .catch(function(){alert("Lỗi mạng, chưa xóa được.")})}
+    if(!j||!j.success)ccToast((j&&j.message)||"Không xóa được biểu mẫu.");return bmFetch()})
+  .catch(function(){ccToast("Lỗi mạng, chưa xóa được.")})}
 function bmRead(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(",")[1]||"")};r.onerror=function(){rej(r.error)};r.readAsDataURL(f)})}
 function bmUpload(){
   if(BMBUSY)return;var files=$("bmfile").files;
