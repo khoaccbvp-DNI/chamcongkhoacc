@@ -495,11 +495,12 @@
     aiStaticIndexCache.loading = (async () => {
       const chunks = [];
       const fetchTxt = (u) => fetch(u, { cache: 'default' }).then((r) => (r.ok ? r.text() : '')).catch(() => '');
-      const [ontapJson, chandoanHtml, ontapDdHtml, qd162Html, tracuuHtml, cmeHtml, thuchiHtml, ccddHtml] = await Promise.all([
+      const [ontapJson, chandoanHtml, ontapDdHtml, qd162Html, qd2131Html, tracuuHtml, cmeHtml, thuchiHtml, ccddHtml] = await Promise.all([
         fetchTxt('./congcu/ontap_docs.json'),
         fetchTxt('./congcu/chandoan.html'),
         fetchTxt('./congcu/ontap_dd.html'),
         fetchTxt('./congcu/qd162.html'),
+        fetchTxt('./congcu/qd2131.html'),
         fetchTxt('./congcu/tracuu.html'),
         fetchTxt('./congcu/cme.html'),
         fetchTxt('./thuchi.html'),
@@ -579,6 +580,19 @@
           }
         }
       } catch (e) {}
+      // 4b) QĐ 2131 Hướng dẫn Chẩn đoán & Điều trị BPTNMT / COPD (qd2131.html: PAGES)
+      try {
+        const posP2 = qd2131Html.indexOf('const PAGES = [');
+        if (posP2 >= 0) {
+          const endP2 = qd2131Html.indexOf('];', posP2);
+          if (endP2 > posP2) {
+            const pages2 = JSON.parse(qd2131Html.slice(posP2 + 14, endP2 + 1));
+            (pages2 || []).forEach((pg) => {
+              if (pg && pg.text) pushPiece(`QĐ 2131 BPTNMT/COPD (${pg.lbl || ('trang ' + pg.n)})`, pg.text);
+            });
+          }
+        }
+      } catch (e) {}
       // 5) Tra cứu Y tế & Thang điểm (tracuu.html: TT51 + các công cụ tính)
       try {
         const posT = tracuuHtml.indexOf('const TT51 = [');
@@ -591,7 +605,7 @@
             }
           }
         }
-        pushPiece('Tra cứu Y tế (tracuu.html)', 'Các công cụ tích hợp trên tracuu.html: QĐ 162 Điều trị Lao, Thông tư 51 Phản vệ, Thang điểm NEWS2, GCS, RASS, mMRC, VAS, Morse, Braden, VIP, tính tốc độ truyền dịch (giọt/phút, ml/giờ) và tính liều khí dung (Berodual).');
+        pushPiece('Tra cứu Y tế (tracuu.html)', 'Các công cụ tích hợp trên tracuu.html: QĐ 162 Điều trị Lao, QĐ 2131 Điều trị BPTNMT (COPD), Thông tư 51 Phản vệ, Thang điểm NEWS2, GCS, RASS, mMRC, VAS, Morse, Braden, VIP, tính tốc độ truyền dịch (giọt/phút, ml/giờ) và tính liều khí dung (Berodual).');
       } catch (e) {}
       // 6) Các trang công cụ nội bộ còn lại
       if (cmeHtml) pushPiece('Trang Quản lý CME (congcu/cme.html)', aiStripHtmlToText(cmeHtml, 2600));
@@ -607,7 +621,7 @@
 
   async function searchStaticWebContext(query) {
     const qn = aiNormVi(query);
-    const needStatic = /qd\s*162|qd162|lao|thong tu|tt\s*51|tt51|tt\s*16|tt\s*20|tt\s*31|tt\s*32|tt\s*07|qd\s*3916|phan ve|nhiem khuan|chat thai|ung xu|chan doan|icd|dieu duong|on tap|de cuong|news2|gcs|rass|morse|braden|vas|truyen dich|khi dung|lieu thuoc|phac do|html|trang|toan web|tat ca/.test(qn);
+    const needStatic = /qd\s*162|qd162|qd\s*2131|qd2131|copd|bptnmt|tac nghen man tinh|gold|bipap|clcr|lao|thong tu|tt\s*51|tt51|tt\s*16|tt\s*20|tt\s*31|tt\s*32|tt\s*07|qd\s*3916|phan ve|nhiem khuan|chat thai|ung xu|chan doan|icd|dieu duong|on tap|de cuong|news2|gcs|rass|morse|braden|vas|truyen dich|khi dung|lieu thuoc|phac do|html|trang|toan web|tat ca/.test(qn);
     if (!needStatic) return '';
     const chunks = await ensureStaticWebIndex();
     if (!chunks || !chunks.length) return '';
