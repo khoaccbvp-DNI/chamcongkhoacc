@@ -860,17 +860,17 @@ const INTERACTIONS = [{"stt":1,"grp":"Kháng sinh β-lactam","pg":97,"d1":"Ceftr
       return;
     }
 
-    // Mode 3: Rome 2022 + Respiratory Failure + NIV / Intubation decision support
+    // Mode 4: Rome 2022 + Respiratory Failure + NIV / Intubation decision support
     calcHost.innerHTML = `
       <div class="calc-inputs">
         <div class="field"><label>Khó thở VAS (0–10)</label><input id="eVas" type="number" min="0" max="10" value="6" style="width:115px"></div>
         <div class="field"><label>Nhịp thở (lần/phút)</label><input id="eRr" type="number" min="8" max="60" value="26" style="width:130px"></div>
         <div class="field"><label>Nhịp tim (lần/phút)</label><input id="eHr" type="number" min="40" max="200" value="104" style="width:130px"></div>
         <div class="field"><label>SpO₂ / SaO₂ (%)</label><input id="eSpo2" type="number" min="50" max="100" value="89" style="width:115px"></div>
-        <div class="field"><label>CRP (mg/L)</label><input id="eCrp" type="number" min="0" max="500" value="18" style="width:110px"></div>
-        <div class="field"><label>pH máu ĐM (nếu có)</label><input id="ePh" type="number" min="6.8" max="7.7" step="0.01" value="7.33" style="width:120px"></div>
-        <div class="field"><label>PaCO₂ (mmHg)</label><input id="ePco2" type="number" min="15" max="130" value="54" style="width:115px"></div>
-        <div class="field"><label>PaO₂ (mmHg)</label><input id="ePo2" type="number" min="20" max="200" value="58" style="width:115px"></div>
+        <div class="field"><label>CRP (mg/L · trống nếu chưa có)</label><input id="eCrp" type="number" min="0" max="500" value="18" placeholder="—" style="width:145px"></div>
+        <div class="field"><label>pH máu ĐM (trống nếu chưa làm)</label><input id="ePh" type="number" min="6.8" max="7.7" step="0.01" value="7.33" placeholder="—" style="width:155px"></div>
+        <div class="field"><label>PaCO₂ (mmHg)</label><input id="ePco2" type="number" min="15" max="130" value="54" placeholder="—" style="width:115px"></div>
+        <div class="field"><label>PaO₂ (mmHg)</label><input id="ePo2" type="number" min="20" max="200" value="58" placeholder="—" style="width:115px"></div>
         <div style="flex:1 1 100%;margin-top:4px;">
           <label class="chk-inline"><input type="checkbox" id="eAcc" checked> Co kéo cơ hô hấp phụ / hô hấp nghịch thường</label>
           <label class="chk-inline"><input type="checkbox" id="eMental"> Rối loạn tri giác mới (ngủ gà, lú lẫn, hôn mê)</label>
@@ -879,33 +879,41 @@ const INTERACTIONS = [{"stt":1,"grp":"Kháng sinh β-lactam","pg":97,"d1":"Ceftr
       </div>
       <div id="romeOut"></div>`;
     const updateRome = () => {
-      const vas = parseFloat(document.getElementById('eVas').value) || 0;
-      const rr = parseFloat(document.getElementById('eRr').value) || 0;
-      const hr = parseFloat(document.getElementById('eHr').value) || 0;
-      const spo2 = parseFloat(document.getElementById('eSpo2').value) || 100;
-      const crp = parseFloat(document.getElementById('eCrp').value) || 0;
-      const ph = parseFloat(document.getElementById('ePh').value) || 7.4;
-      const pco2 = parseFloat(document.getElementById('ePco2').value) || 40;
-      const po2 = parseFloat(document.getElementById('ePo2').value) || 80;
+      const optNum = (id) => { const s = String(document.getElementById(id).value || '').trim(); return s === '' ? null : parseFloat(s); };
+      const vas = optNum('eVas') ?? 0;
+      const rr = optNum('eRr') ?? 0;
+      const hr = optNum('eHr') ?? 0;
+      const spo2 = optNum('eSpo2') ?? 100;
+      const crp = optNum('eCrp');
+      const ph = optNum('ePh');
+      const pco2 = optNum('ePco2');
+      const po2 = optNum('ePo2');
       const acc = document.getElementById('eAcc').checked;
       const mental = document.getElementById('eMental').checked;
       const hemo = document.getElementById('eHemo').checked;
 
-      const modHits = [vas >= 5, rr >= 24, hr >= 95, spo2 < 92, crp >= 10].filter(Boolean).length;
-      const hasAcid = ph < 7.35 && pco2 > 45;
-      const rome = (modHits >= 3 && hasAcid) ? 'NẶNG (Toan hô hấp)' : (modHits >= 3 ? 'TRUNG BÌNH' : 'NHẸ');
+      const modHits = [vas >= 5, rr >= 24, hr >= 95, spo2 < 92, (crp !== null && crp >= 10)].filter(Boolean).length;
+      const hasAcid = (ph !== null && ph < 7.35) && (pco2 !== null && pco2 > 45);
+      const hasAbgAbn = (po2 !== null && po2 <= 60) || (pco2 !== null && pco2 > 45);
+      const rome = hasAcid
+        ? (modHits >= 3 ? 'NẶNG (Toan hô hấp)' : 'NẶNG (Toan hô hấp — ưu tiên an toàn)')
+        : (modHits >= 3 ? 'TRUNG BÌNH' : (hasAbgAbn ? 'TRUNG BÌNH (bất thường khí máu)' : 'NHẸ'));
 
-      const lifeThreat = rr > 30 || mental || hemo || ph <= 7.25 || pco2 > 60 || po2 < 40;
-      const respFail = !lifeThreat && (rr > 25 || acc || pco2 >= 50 || spo2 < 90 || ph <= 7.35);
-      const place = lifeThreat ? 'Khoa Hồi sức tích cực (ICU)' : (respFail ? 'Khoa Hô hấp hoặc ICU' : (modHits >= 3 ? 'Khoa Nội / Khoa Hô hấp' : 'Ngoại trú (nếu không bệnh đồng mắc nặng)'));
+      const lifeThreat = rr > 30 || mental || hemo || (ph !== null && ph <= 7.25) || (pco2 !== null && pco2 > 60) || (po2 !== null && po2 < 40);
+      const respFail = !lifeThreat && (rr > 25 || acc || (pco2 !== null && pco2 >= 50) || spo2 < 90 || (ph !== null && ph <= 7.35));
+      const place = lifeThreat ? 'Khoa Hồi sức tích cực (ICU)' : (respFail ? 'Khoa Hô hấp hoặc ICU' : ((modHits >= 3 || hasAbgAbn) ? 'Khoa Nội / Khoa Hô hấp' : 'Ngoại trú (nếu không bệnh đồng mắc nặng)'));
 
-      const needIntub = mental || hemo || po2 < 40 || (ph < 7.25 && pco2 > 60);
-      const needNiv = !needIntub && ((ph <= 7.35 && pco2 >= 45) || (acc && rr > 25) || spo2 < 88);
+      const needIntub = mental || hemo || (po2 !== null && po2 < 40) || (ph !== null && ph < 7.25 && pco2 !== null && pco2 > 60);
+      const needNiv = !needIntub && ((ph !== null && ph <= 7.35 && pco2 !== null && pco2 >= 45) || (acc && rr > 25) || spo2 < 88);
       const ventTxt = needIntub
         ? 'Cân nhắc THÔNG KHÍ NHÂN TẠO XÂM NHẬP (đặt NKQ) — có dấu hiệu đe dọa tính mạng / chống chỉ định NIV (tr.32).'
         : needNiv
           ? 'CHỈ ĐỊNH ƯU TIÊN THỞ MÁY KHÔNG XÂM NHẬP (BiPAP): khởi đầu IPAP 8–12 / EPAP 4–5 cmH₂O, kiểm tra khí máu sau 30–60 phút (PL5, tr.73–75).'
           : 'Thở oxy có kiểm soát mục tiêu SpO₂ 88–92% (ưu tiên mặt nạ Venturi nếu có nguy cơ tăng CO₂), kiểm tra khí máu sau 30–60 phút.';
+
+      const abgStr = (ph === null && pco2 === null && po2 === null)
+        ? 'Chưa nhập khí máu ĐM'
+        : `pH ${ph ?? '—'} · PaCO₂ ${pco2 ?? '—'} · PaO₂ ${po2 ?? '—'}`;
 
       document.getElementById('romeOut').innerHTML = `
         <div class="result-card">
@@ -914,7 +922,7 @@ const INTERACTIONS = [{"stt":1,"grp":"Kháng sinh β-lactam","pg":97,"d1":"Ceftr
             <div class="rg-item"><div class="dname">Độ nặng Rome 2022</div><div class="dval">${rome} (${modHits}/5 tiêu chí)</div></div>
             <div class="rg-item"><div class="dname">Nơi điều trị gợi ý</div><div class="dval" style="font-size:14px">${place}</div></div>
             <div class="rg-item"><div class="dname">Mục tiêu Oxy</div><div class="dval">SpO₂ 88–92%</div></div>
-            <div class="rg-item"><div class="dname">Khí máu hiện tại</div><div class="dval" style="font-size:13.5px">pH ${ph} · PaCO₂ ${pco2} · PaO₂ ${po2}</div></div>
+            <div class="rg-item"><div class="dname">Khí máu hiện tại</div><div class="dval" style="font-size:13px">${abgStr}</div></div>
           </div>
           <div class="rc-detail">
             <div><b>Hỗ trợ hô hấp khuyến cáo:</b> ${esc(ventTxt)}</div>
@@ -1119,6 +1127,37 @@ const INTERACTIONS = [{"stt":1,"grp":"Kháng sinh β-lactam","pg":97,"d1":"Ceftr
             <tr><td><span class="pill pill-r">ĐỎ · Đợt cấp nặng</span></td><td>Khó thở ngay cả khi nghỉ, buồn ngủ, lú lẫn/nói ngọng, ho ra máu, tức nặng ngực, phù chân, lo lắng/tỉnh giấc nhiều.</td><td><b>KHÁM CẤP CỨU NGAY</b> — bảo đảm hô hấp, duy trì <b>SpO₂ 88–92%</b>.</td></tr>
           </tbody>
         </table></div>
+      </div>
+
+      <div class="card-box">
+        <h3><span>7. Bảng 5.3 — Quản lý triệu chứng Chăm sóc giảm nhẹ (tr.55)</span>${goBtn(55,'tr.55–57')}</h3>
+        <div class="table-wrap" style="margin-bottom:0"><table>
+          <thead><tr><th style="width:140px">Triệu chứng</th><th>Biện pháp không dùng thuốc</th><th>Biện pháp dùng thuốc</th></tr></thead>
+          <tbody>
+            <tr><td><b>Khó thở</b></td><td>Châm cứu/xoa bóp, NIV, oxy bổ sung, kỹ thuật thở chúm môi/thư giãn, trị liệu bằng quạt thổi mặt.</td><td>Opioid liều thấp (Bảng 5.4 Morphin uống; không dùng khí dung).</td></tr>
+            <tr><td><b>Ho</b></td><td>Vật lý trị liệu hô hấp, kỹ thuật ho hữu hiệu, trị liệu ngôn ngữ.</td><td>Opioid, thuốc chống ho, giãn phế quản, chất tương tự GABA (GABA analogs).</td></tr>
+            <tr><td><b>Mệt mỏi</b></td><td>PHCN hô hấp, hoạt động thể lực phù hợp, nghỉ ngơi đủ, dinh dưỡng, can thiệp tâm trí – cơ thể.</td><td>Thuốc chống trầm cảm (khi có chỉ định).</td></tr>
+            <tr><td><b>Đau</b></td><td>Châm cứu/xoa bóp, âm nhạc trị liệu, chườm nóng/lạnh.</td><td>Opioid, thuốc giảm đau, chống trầm cảm, giãn cơ, giải lo âu.</td></tr>
+            <tr><td><b>Lo âu, trầm cảm</b></td><td>Tư vấn tâm lý, liệu pháp nhận thức – hành vi (CBT), chánh niệm, hỗ trợ tâm lý, âm nhạc trị liệu.</td><td>Thuốc chống trầm cảm, thuốc giải lo âu.</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+
+      <div class="card-box">
+        <h3><span>8. Phụ lục 7 — Lịch trình PHCN hô hấp 8 tuần (3 buổi/tuần · Lượng giá CAT &amp; 6MWT trước/sau)</span>${goBtn(78,'PL7 tr.78–79')}</h3>
+        <div class="table-wrap" style="margin-bottom:0"><table>
+          <thead><tr><th style="width:74px">Tuần</th><th style="width:28%">Chủ đề Giáo dục sức khỏe</th><th>Bài tập thở &amp; Căng giãn</th><th>Sức bền &amp; Sức cơ</th></tr></thead>
+          <tbody>
+            <tr><td class="num"><b>Tuần 1</b></td><td>Kiến thức chung về BPTNMT</td><td>Thở chúm môi · Bài tập căng giãn</td><td>Xe đạp lực kế / thảm lăn / đi bộ · Băng đàn hồi</td></tr>
+            <tr><td class="num"><b>Tuần 2</b></td><td>Cách sử dụng các dụng cụ hít</td><td>Thở chúm môi · Bài tập căng giãn</td><td>Sức bền · Nâng tạ nhẹ</td></tr>
+            <tr><td class="num"><b>Tuần 3</b></td><td>Tập vận động trong BPTNMT</td><td>Thở cơ hoành · Bài tập căng giãn</td><td>Sức bền · Ném bóng</td></tr>
+            <tr><td class="num"><b>Tuần 4</b></td><td>Tập thở &amp; phương pháp thông đờm</td><td>Thở cơ hoành · Bài tập căng giãn</td><td>Sức bền · Bài tập ngồi đứng</td></tr>
+            <tr><td class="num"><b>Tuần 5</b></td><td>Dinh dưỡng trong BPTNMT</td><td>Thở cơ hoành · Bài tập căng giãn</td><td>Sức bền · Đi cầu thang</td></tr>
+            <tr><td class="num"><b>Tuần 6</b></td><td>Nhận biết &amp; phòng tránh đợt cấp</td><td>Ho hữu hiệu · Thở ra mạnh (FET) · Căng giãn</td><td>Sức bền · Máy tập đa năng cơ tay / ngồi đứng</td></tr>
+            <tr><td class="num"><b>Tuần 7</b></td><td>Sống chung với BPTNMT</td><td>Ho hữu hiệu · FET · Căng giãn</td><td>Sức bền · Máy tập đa năng cơ chân / cầu thang</td></tr>
+            <tr><td class="num"><b>Tuần 8</b></td><td>Điều trị oxy tại nhà ở NB BPTNMT</td><td>Ho hữu hiệu · FET · Căng giãn</td><td>Sức bền · Tập cơ hô hấp · Lượng giá sau PHCN</td></tr>
+          </tbody>
+        </table></div>
       </div>`;
   }
 
@@ -1179,6 +1218,23 @@ const INTERACTIONS = [{"stt":1,"grp":"Kháng sinh β-lactam","pg":97,"d1":"Ceftr
           <li><b>Chỉ định Thông khí xâm nhập (Đặt NKQ, tr.32):</b> Ngừng tim phổi · Sốc không đáp ứng dịch/vận mạch · PaO₂ &lt;40 mmHg đe dọa tử vong · <b>pH &lt; 7,25 &amp; PaCO₂ &gt; 60 mmHg</b> · Ngủ gà/rối loạn ý thức/kích động không kiểm soát · Loạn nhịp nặng · Thất bại NIV.</li>
           <li><b>Theo dõi sau ra viện (tr.32, 88):</b> Tái khám sớm <b>1–4 tuần</b> (kiểm tra thuốc duy trì, kỹ thuật hít, nhu cầu oxy, CAT/mMRC, bệnh đồng mắc) và <b>12–16 tuần</b> (đo lại CNHH).</li>
         </ul>
+      </div>
+
+      <div class="card-box">
+        <h3><span>4. Bảng 3.1 — Giá trị các xét nghiệm trong đánh giá đợt cấp BPTNMT tại bệnh viện</span>${goBtn(21,'tr.21')}</h3>
+        <div class="table-wrap" style="margin-bottom:0"><table>
+          <thead><tr><th style="width:24%">Xét nghiệm</th><th>Giá trị phát hiện &amp; Chẩn đoán phân biệt</th></tr></thead>
+          <tbody>
+            <tr><td><b>Đo SpO₂ &amp; Khí máu ĐM</b></td><td>Phát hiện giảm oxy máu, tăng CO₂ máu, toan hô hấp / kiềm máu để chỉnh oxy &amp; chỉ định NIV/NKQ.</td></tr>
+            <tr><td><b>X-quang phổi</b></td><td>Phát hiện viêm phổi, tràn khí màng phổi, tràn dịch màng phổi, suy tim.</td></tr>
+            <tr><td><b>Công thức máu</b></td><td>Phát hiện thiếu máu, đa hồng cầu, tăng bạch cầu, tăng bạch cầu ái toan (Eos).</td></tr>
+            <tr><td><b>Xét nghiệm đờm</b></td><td>Nhuộm Gram, cấy đờm và làm kháng sinh đồ (đặc biệt khi nghi <i>P. aeruginosa</i> hoặc thất bại KS).</td></tr>
+            <tr><td><b>Điện tim &amp; Siêu âm tim</b></td><td>Rối loạn nhịp (nhịp nhanh, NTT, rung nhĩ), thiếu máu cơ tim cục bộ, giãn thất phải, tăng áp ĐM phổi, suy tim phải/trái.</td></tr>
+            <tr><td><b>Sinh hóa máu</b></td><td>Rối loạn điện giải, chức năng gan/thận (tính Clcr chỉnh liều KS), tăng/hạ đường huyết, tăng BNP/NT-proBNP (suy tim).</td></tr>
+            <tr><td><b>Đông máu &amp; Dấu ấn viêm</b></td><td>Tăng <b>D-Dimer</b> (nghi huyết khối – thuyên tắc ĐM phổi); tăng <b>CRP</b>, <b>Procalcitonin</b> (định hướng nhiễm khuẩn).</td></tr>
+            <tr><td><b>Chức năng hô hấp</b></td><td>Không đo trong đợt cấp; đo lại sau khi đợt cấp ổn định để xác định tắc nghẽn không hồi phục hoàn toàn.</td></tr>
+          </tbody>
+        </table></div>
       </div>`;
   }
 
