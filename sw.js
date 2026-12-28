@@ -1,12 +1,12 @@
 // Service Worker — Khoa Cấp cứu (PWA v97.2)
 // Quy tắc: KHÔNG bao giờ lưu đệm API (chấm công, lịch trực, thiết bị luôn là dữ liệu thời gian thực)
-const CACHE_NAME = 'chamcong-cc-pwa-v140';
+const CACHE_NAME = 'chamcong-cc-pwa-v141';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './js/mod_thietbi.js?v=97.2',
-  './js/mod_hopkhoa.js?v=97.3',
-  './js/mod_dashboard.js?v=97.2',
+  './js/mod_hopkhoa.js?v=97.5',
+  './js/mod_dashboard.js?v=97.5',
   './js/mod_vanban.js?v=97.2',
   './baocaobenh.html',
   './thuchi.html',
@@ -18,11 +18,11 @@ const STATIC_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
+  // Đợi người dùng bấm "🔄 Cập nhật ngay" (gửi SKIP_WAITING) hoặc mở lại app để không làm tải lại ngang lúc đang chấm công
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => cache.addAll(STATIC_ASSETS))
       .catch(() => {})
-      .then(() => self.skipWaiting())
   );
 });
 

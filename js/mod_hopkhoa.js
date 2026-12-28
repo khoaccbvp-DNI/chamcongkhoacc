@@ -265,7 +265,7 @@
         </td>
         <td><input type="text" class="bbh-td-diem" value="${escAttr(r.diem || '')}" placeholder="95" style="text-align:center;"></td>
         <td><input type="text" class="bbh-td-yduc" value="${escAttr(r.yDuc || '')}" placeholder="39"></td>
-        <td style="text-align:center;"><button type="button" class="bbh-td-qa-open" data-qa-idx="${idx}" title="Cộng / trừ nhanh theo Bảng điểm BV Phổi Đồng Nai" style="padding:2px 6px; border:1px solid #93c5fd; background:#eff6ff; color:#0369a1; border-radius:5px; font-size:.72rem; font-weight:900; cursor:pointer;">±</button></td>
+        <td style="text-align:center;"><button type="button" class="bbh-td-qa-open" data-qa-idx="${idx}"${st.canEdit ? '' : ' disabled'} title="Cộng / trừ nhanh theo Bảng điểm BV Phổi Đồng Nai" style="padding:2px 6px; border:1px solid #93c5fd; background:#eff6ff; color:#0369a1; border-radius:5px; font-size:.72rem; font-weight:900; cursor:pointer;${st.canEdit ? '' : ' opacity:.4;'}">±</button></td>
         <td><input type="text" class="bbh-td-note" value="${escAttr(r.ghiChu || '')}" placeholder="Nghỉ phép, nghỉ bệnh, đi học..."></td>
       </tr>`;
     }).join('');
@@ -541,6 +541,8 @@
     st.opinions = Array.isArray(d.opinions) && d.opinions.length ? d.opinions.map((x) => ({ nguoi: x.nguoi || '', noiDung: x.noiDung || '' })) : [{ nguoi: '', noiDung: '' }];
     st.thiDua = Array.isArray(d.thiDua) ? d.thiDua.map((x) => ({ ten: x.ten || '', chucdanh: x.chucdanh || '', xepLoai: x.xepLoai || '', diem: x.diem || '', yDuc: x.yDuc || '', ghiChu: x.ghiChu || '' })) : [];
     if ($('bbhTdLyDo')) $('bbhTdLyDo').value = d.tdLyDo || '';
+    qaActiveIdx = -1;
+    if ($('bbhTdQuickAdj')) $('bbhTdQuickAdj').style.display = 'none';
     renderOpinions();
     renderThiDuaTable();
     updateSectionLabels();
@@ -816,7 +818,7 @@
       }).join('');
       if (selectId) sel.value = selectId;
     }
-    ['bbhBtnSave', 'bbhBtnSave2', 'bbhBtnNew', 'bbhBtnCopyLatest', 'bbhBtnBlank', 'bbhBtnRefreshAuto'].forEach((id) => {
+    ['bbhBtnSave', 'bbhBtnSave2', 'bbhBtnNew', 'bbhBtnCopyLatest', 'bbhBtnBlank', 'bbhBtnRefreshAuto', 'bbhBtnAutoScoreTd', 'bbhBtnAllA', 'bbhBtnSyncTd', 'bbhBtnAutoTdLyDo'].forEach((id) => {
       const el = $(id); if (el) el.style.display = st.canEdit ? '' : 'none';
     });
     if (!st.canEdit && $('bbhBtnDel')) $('bbhBtnDel').style.display = 'none';
@@ -1189,7 +1191,7 @@
   });
   $('bbhThiDuaBody')?.addEventListener('click', (e) => {
     const qaBtn = e.target.closest('.bbh-td-qa-open[data-qa-idx]');
-    if (!qaBtn) return;
+    if (!qaBtn || !st.canEdit) return;
     syncThiDuaFromDom();
     qaActiveIdx = +qaBtn.dataset.qaIdx;
     const row = st.thiDua[qaActiveIdx];
@@ -1411,7 +1413,7 @@
       </tr></thead>`;
       const bodyRows = rows.map((r) => `<tr>
         <td><b>${r.stt}</b></td>
-        <td class="nm">${esc(r.ten)}</td>
+        <td class="nm">${esc(r.ten)}${r.has3ConsecCD ? ' <span style="font-size:.63rem;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:4px;padding:0 4px;font-weight:800;" title="3 tháng liên tiếp xếp loại C/D — Hội đồng xem xét kỷ luật">⚠️ 3T C/D</span>' : ''}${r.xetNamMuc ? `<div style="font-size:.63rem;color:${r.soThangCoDiem >= 10 ? '#15803d' : (r.soThangCoDiem >= 6 ? '#0369a1' : '#94a3b8')};font-weight:700;">${esc(r.xetNamMuc)}</div>` : ''}</td>
         <td>${esc(r.chucdanh || '')}</td>
         ${mCols.map((m) => {
           const cell = r.months && r.months[m];

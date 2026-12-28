@@ -809,6 +809,12 @@ html.night-mode .cc-as-btn.off { background:#0f172a !important; border-color:#47
 html.night-mode .cc-as-pop { background:#0f172a !important; border-color:#38bdf8 !important; color:#f1f5f9 !important; }
 html.night-mode .cc-as-row { background:#1e293b !important; border-color:#334155 !important; color:#e2e8f0 !important; }
 html.night-mode .pg-auto-lbl { background:#1e293b !important; border-color:#475569 !important; color:#e2e8f0 !important; }
+html.night-mode #bbhTdQuickAdj { background:#0c4a6e !important; border-color:#38bdf8 !important; color:#e0f2fe !important; }
+html.night-mode #bbhTdQaTitle { color:#7dd3fc !important; }
+html.night-mode #bbhTdQaMeta { color:#bae6fd !important; }
+@media (max-width: 720px) {
+  #ccAfterSavePop.cc-as-pop { position:fixed; left:50%; right:auto; top:auto; bottom:calc(74px + env(safe-area-inset-bottom)); transform:translateX(-50%); width:min(320px, calc(100vw - 20px)); z-index:460; }
+}
 html.night-mode .cc-presub-list li { background:#451a03 !important; border-color:#b45309 !important; color:#fef3c7 !important; }
 html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-color:#dc2626 !important; color:#fecaca !important; }
         .pwa-banner img { width:26px; height:26px; border-radius:6px; flex-shrink:0; box-shadow:0 1px 3px rgba(0,0,0,.15); }
@@ -4313,6 +4319,12 @@ window.syncAfterSavePopupToggles = function () {
         const canCfg = typeof hasPerm === 'function' && hasPerm('cai_dat');
         btnDept.style.display = canCfg ? '' : 'none';
     }
+    const loggedNow = typeof isLoggedIn === 'function' && isLoggedIn();
+    const pgLbl = pgInModal ? pgInModal.closest('.pg-auto-lbl') : null;
+    if (pgLbl) pgLbl.style.display = loggedNow ? '' : 'none';
+    const dashLbl = dashInModal ? dashInModal.closest('.dash-auto-lbl') : null;
+    const isDashPub = !!document.getElementById('dashboardModal')?.classList.contains('dash-public-standalone');
+    if (dashLbl) dashLbl.style.display = (loggedNow && !isDashPub) ? '' : 'none';
 };
 function renderAdminFeatureList() {
     const box = document.getElementById('adminFeatureList'); if (!box) return;
@@ -7974,7 +7986,7 @@ btnSaveBottom?.addEventListener('click', async () => {
         const isOffDayLocal = (() => {
             const dObj = parseNgay(dayIso);
             const dw0 = dObj ? dObj.getDay() : 1;
-            const hlType = (typeof holidayTypeOf === 'function') ? holidayTypeOf(dayIso) : '';
+            const hlType = (typeof holidaysData === 'object' && holidaysData) ? String(holidaysData[dayIso] || '') : '';
             if (hlType === 'le' || hlType === 'nghi_bu') return true;
             if (hlType === 'lam_bu') return false;
             return dw0 === 0 || dw0 === 6;
@@ -20345,7 +20357,7 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
   </div>
 </div>
 
-<script src="./js/mod_hopkhoa.js?v=97.3"></script>
+<script src="./js/mod_hopkhoa.js?v=97.5"></script>
 
 
 <style id="bbhYearTdStyle">
@@ -21510,7 +21522,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   </div>
 </div>
 
-<script src="./js/mod_dashboard.js?v=97.2"></script>
+<script src="./js/mod_dashboard.js?v=97.5"></script>
 
 <style id="cloudBackupStyle">
 #cloudBackupModal .cb-shell { max-width: 680px; width: 96vw; max-height: 92vh; padding: 0; overflow: hidden; display: flex; flex-direction: column; border-radius: 13px; background: #f8fafc; }

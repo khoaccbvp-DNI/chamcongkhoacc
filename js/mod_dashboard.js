@@ -674,6 +674,7 @@
     dashPublicKey = '';
     $('dashboardModal')?.classList.remove('dash-public-standalone');
     if ($('dashBtnClose')) $('dashBtnClose').style.display = '';
+    if (typeof window.syncAfterSavePopupToggles === 'function') window.syncAfterSavePopupToggles();
     if (!isLoggedIn()) {
       const t = $('loginModalTitle'); if (t) t.textContent = '👤 Đăng nhập để mở Dashboard tổng quan';
       if ($('loginModal')) $('loginModal').style.display = 'flex';
@@ -701,6 +702,7 @@
     if ($('dashBtnClose')) $('dashBtnClose').style.display = 'none';
     if ($('dashBtnShare')) $('dashBtnShare').style.display = 'none';
     if ($('dashShareBar')) $('dashShareBar').style.display = 'none';
+    if (typeof window.syncAfterSavePopupToggles === 'function') window.syncAfterSavePopupToggles();
     document.title = 'Dashboard tổng quan khoa — Khoa Cấp cứu';
     loadDashboard(targetDate || todayStr(), false);
   }
