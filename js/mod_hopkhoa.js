@@ -272,8 +272,9 @@
       return `${base} (${detail})`;
     };
 
-    const partsPlain = ['A', 'B', 'C', 'D'].map((g) => fmtGrade(g, false));
-    const partsHtml = ['A', 'B', 'C', 'D'].map((g) => fmtGrade(g, true));
+    const activeGrades = ['A', 'B', 'C', 'D'].filter((g) => grades[g].count > 0);
+    const partsPlain = activeGrades.map((g) => fmtGrade(g, false));
+    const partsHtml = activeGrades.map((g) => fmtGrade(g, true));
     if (cKx) {
       partsPlain.push(`${cKx} không xét`);
       partsHtml.push(`<b>${cKx}</b> không xét`);
@@ -283,8 +284,8 @@
       partsHtml.push(`<b>${cHd}</b> xin HĐ xét`);
     }
     return {
-      plain: partsPlain.join('; '),
-      html: partsHtml.join('; '),
+      plain: partsPlain.length ? partsPlain.join('; ') : 'Chưa có dữ liệu xếp loại',
+      html: partsHtml.length ? partsHtml.join('; ') : 'Chưa có dữ liệu xếp loại',
       total: (list || []).length,
     };
   }
