@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hướng dẫn Giám sát Nhiễm khuẩn tiết niệu bệnh viện — QĐ 3925/QĐ-BYT (2026)</title>
+<style>
+:root{
+  --paper:#f6f5f1;
+  --ink:#1c2b2a;
+  --line:#d8d3c4;
+  --teal:#0f4d47;
+  --teal-deep:#0a332f;
+  --accent:#b5501f;
+  --card:#ffffff;
+  --muted:#5c6663;
+  --mark:#ffe08a;
+  --serif:"Times New Roman","Liberation Serif",Tinos,"Noto Serif",Times,serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#141917;
+    --ink:#e9ece9;
+    --line:#33403b;
+    --teal:#7fc9b9;
+    --teal-deep:#a7dcd0;
+    --accent:#e2833f;
+    --card:#1b2320;
+    --muted:#9aa39d;
+    --mark:#6b5216;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#141917;
+  --ink:#e9ece9;
+  --line:#33403b;
+  --teal:#7fc9b9;
+  --teal-deep:#a7dcd0;
+  --accent:#e2833f;
+  --card:#1b2320;
+  --muted:#9aa39d;
+  --mark:#6b5216;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--serif);
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  -webkit-font-smoothing:antialiased;
+}
+.sans{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+
+header{
+  position:sticky; top:env(safe-area-inset-top,0px); z-index:20;
+  background:var(--teal-deep); color:#f4f2ea;
+  padding:14px 20px; display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
+  border-bottom:1px solid var(--line);
+}
+:root[data-theme="dark"] header{background:#0f2825; color:#eef5f2;}
+header h1{font-size:15px; margin:0; font-weight:600; letter-spacing:.2px;}
+header .sub{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:11.5px; opacity:.78;}
+
+nav.tabs{
+  display:flex; gap:2px; max-width:1020px; margin:16px auto 0; padding:0 16px; flex-wrap:wrap;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+nav.tabs button{
+  flex:1 1 130px; padding:10px 8px; border:1px solid var(--line); background:var(--card); color:var(--muted);
+  cursor:pointer; font-size:12.5px; font-weight:600; border-radius:0;
+}
+nav.tabs button:first-child{border-radius:4px 0 0 4px}
+nav.tabs button:last-child{border-radius:0 4px 4px 0}
+nav.tabs button + button{border-left:none}
+nav.tabs button.active{background:var(--teal); color:#fff; border-color:var(--teal)}
+:root[data-theme="dark"] nav.tabs button.active{color:#0b1c1a;}
+
+main{max-width:1020px; margin:0 auto; padding:16px 16px 60px;}
+.panel{display:none}
+.panel.active{display:block}
+
+/* ---- Search & Reader ---- */
+.searchbar{display:flex; gap:8px; margin-bottom:6px; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+.searchbar input{
+  flex:1; padding:11px 13px; border:1px solid var(--line); border-radius:4px;
+  font-size:15px; background:var(--card); color:var(--ink);
+}
+.searchbar input:focus{outline:2px solid var(--teal); outline-offset:1px;}
+.hint{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:12px; color:var(--muted); margin-bottom:10px;}
+.quick-ch{display:flex; gap:5px; flex-wrap:wrap; margin-bottom:12px; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+.quick-ch button{
+  padding:4px 9px; border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--teal-deep);
+  font-size:11.5px; font-weight:600; cursor:pointer;
+}
+.quick-ch button:hover{background:var(--teal); color:#fff; border-color:var(--teal);}
+.results-meta{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:12px; color:var(--muted); margin:10px 0;}
+.result{
+  background:var(--card); border:1px solid var(--line); border-radius:6px; padding:12px 14px; margin-bottom:10px; cursor:pointer;
+}
+.result:hover{border-color:var(--teal)}
+.result .pg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:11px; color:var(--accent); font-weight:700; text-transform:uppercase; margin-bottom:4px;}
+.result .snip{font-size:14.5px; line-height:1.55; color:var(--ink); white-space:pre-wrap; word-break:break-word;}
+mark{background:var(--mark); color:inherit; padding:0 1px; border-radius:2px;}
+
+.reader{
+  position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:50; display:none;
+  align-items:flex-start; justify-content:center; padding:env(safe-area-inset-top,20px) 14px 20px; overflow-y:auto;
+}
+.reader.open{display:flex}
+.reader-box{
+  background:var(--card); max-width:920px; width:100%; border-radius:8px; padding:22px 22px 28px;
+  margin-top:16px; box-shadow:0 20px 60px rgba(0,0,0,.3);
+}
+.reader-box .rhead, .raw-head{
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;
+  background:var(--card); border-bottom:1px solid var(--line);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+.reader-box .rhead{position:sticky; top:0; z-index:5; margin:-22px -22px 14px; padding:12px 16px 12px 12px;}
+.raw-head{margin:0; padding:10px 12px; border-radius:6px 6px 0 0; border:1px solid var(--line);}
+.raw-foot{margin:12px 0 0; border-radius:6px; justify-content:center;}
+.raw-head #rawJump{
+  width:72px; padding:6px 8px; border:1px solid var(--line); border-radius:4px;
+  background:var(--paper); color:var(--ink); font-size:13px;
+}
+#rawText{
+  margin:0; padding:14px 16px; border:1px solid var(--line); border-top:none;
+  border-radius:0 0 6px 6px; background:var(--paper); min-width:0;
+}
+.rnav{display:flex; align-items:center; gap:10px;}
+.pg-lbl{font-size:12.5px; color:var(--accent); font-weight:700; min-width:130px; text-align:center;}
+button.navbtn{
+  width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:var(--paper);
+  color:var(--ink); font-size:19px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center;
+}
+button.navbtn:hover{background:var(--teal); color:#fff; border-color:var(--teal);}
+button.navbtn:disabled{opacity:.35; cursor:default;}
+.reader-box button.close{border:none; background:none; font-size:24px; line-height:1; cursor:pointer; color:var(--muted); padding:4px 8px;}
+
+.pageview{font-family:var(--serif); font-size:15.5px; line-height:1.58; color:var(--ink);}
+.pageview p{margin:0 0 7px; text-align:justify;}
+.pageview p.head{font-weight:700; margin-top:12px; text-align:left; color:var(--teal-deep);}
+.pageview p.ctr{text-align:center; font-weight:700;}
+.pageview p.li{padding-left:1.15em; text-indent:-1.15em;}
+.pageview p.toc{display:flex; align-items:baseline; gap:6px; text-align:left; margin:0 0 5px; cursor:pointer;}
+.pageview p.toc:hover .tt{color:var(--accent); text-decoration:underline;}
+.pageview p.toc .tt{flex:0 1 auto;}
+.pageview p.toc .dots{flex:1 1 20px; min-width:16px; border-bottom:1.5px dotted var(--muted); transform:translateY(-3px);}
+.pageview p.toc .pn{flex:none; font-weight:700; color:var(--accent);}
+.pageview pre.rawpre{
+  margin:0; font-family:var(--serif); font-size:14.5px; line-height:1.55; white-space:pre-wrap; word-break:break-word;
+}
+
+/* ---- Floating buttons (Full screen & Download PDF) ---- */
+.app-fs-btn, .app-dl-btn{
+  padding:8px 12px; border:1px solid var(--line); border-radius:20px; background:var(--card); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:13px; cursor:pointer;
+  box-shadow:0 1px 4px rgba(0,0,0,.15); display:flex; align-items:center; gap:5px; text-decoration:none;
+}
+.app-fs-btn:hover, .app-dl-btn:hover{border-color:var(--teal); color:var(--teal);}
+.app-fs-btn{position:fixed; top:10px; right:10px; z-index:250;}
+.app-dl-btn{position:fixed; top:10px; right:152px; z-index:250;}
+@media (max-width:640px){
+  .app-fs-btn{right:8px; top:8px; padding:7px 10px;}
+  .app-dl-btn{right:54px; top:8px; padding:7px 10px;}
+  .app-dl-btn .dl-txt, .app-fs-btn .fs-txt{display:none;}
+}
+body.app-fullscreen header, body.app-fullscreen nav.tabs{display:none;}
+body.app-fullscreen main{max-width:none; margin:0; padding:calc(env(safe-area-inset-top,0px) + 52px) 14px 24px;}
+body.app-fullscreen .app-fs-btn .fs-txt::after{content:"Thoát toàn màn hình";}
+.app-fs-btn .fs-txt::after{content:"Toàn màn hình";}
+
+/* ---- Calculator & Structured Clinical Tables ---- */
+.calc-inputs{
+  display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:18px;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:var(--card); border:1px solid var(--line); border-radius:8px; padding:15px;
+}
+.field{display:flex; flex-direction:column;}
+.field label{display:block; font-size:11.5px; color:var(--muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:.3px; font-weight:700;}
+.field input, .field select{
+  padding:8px 10px; border:1px solid var(--line); border-radius:5px; font-size:14.5px; background:var(--paper); color:var(--ink);
+}
+.seg{display:flex; border:1px solid var(--line); border-radius:5px; overflow:hidden;}
+.seg button{padding:8px 12px; border:none; background:var(--paper); color:var(--muted); cursor:pointer; font-size:13px; font-weight:600;}
+.seg button.active{background:var(--teal); color:#fff;}
+:root[data-theme="dark"] .seg button.active{color:#0b1c1a;}
+
+.result-card{
+  background:var(--teal); color:#fff; border-radius:8px; padding:16px 18px; margin-bottom:18px;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+:root[data-theme="dark"] .result-card{background:#123833; color:#eef5f2;}
+.result-card .rc-title{font-size:12px; text-transform:uppercase; opacity:.82; letter-spacing:.4px; margin-bottom:10px; font-weight:700;}
+.result-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(175px,1fr)); gap:10px;}
+.result-grid .rg-item{background:rgba(255,255,255,.13); border-radius:6px; padding:10px 12px;}
+.result-grid .rg-item .dname{font-size:11.5px; opacity:.85; margin-bottom:3px;}
+.result-grid .rg-item .dval{font-size:16px; font-weight:700; line-height:1.3;}
+.result-card .rc-detail{margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,.22); font-size:13.5px; line-height:1.58;}
+
+.warn{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:12.5px; background:#fff3e0; color:#7a4a12;
+  border:1px solid #e8c58f; border-radius:6px; padding:10px 13px; margin-bottom:16px; line-height:1.55;
+}
+:root[data-theme="dark"] .warn{background:#3a2c14; color:#f0c98a; border-color:#6d5120;}
+.alert-red{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:13px; background:#fef2f2; color:#991b1b;
+  border:1px solid #fca5a5; border-radius:6px; padding:10px 13px; margin-bottom:14px; line-height:1.55;
+}
+:root[data-theme="dark"] .alert-red{background:#3b161b; color:#fca5a5; border-color:#7f1d1d;}
+
+h2.section-title{
+  font-size:13px; text-transform:uppercase; letter-spacing:.5px; color:var(--teal); border-bottom:1px solid var(--line);
+  padding-bottom:6px; margin:24px 0 11px; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-weight:700;
+  display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;
+}
+h2.section-title:first-child{margin-top:4px;}
+.table-wrap{overflow-x:auto; margin-bottom:18px;}
+table{width:100%; border-collapse:collapse; font-size:13.5px; background:var(--card); border:1px solid var(--line); border-radius:6px; overflow:hidden;}
+th, td{padding:8px 10px; border-bottom:1px solid var(--line); border-right:1px solid var(--line); text-align:left; vertical-align:top; line-height:1.48;}
+th:last-child, td:last-child{border-right:none;}
+th{background:#f1ede0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-weight:700; font-size:12px; color:var(--teal-deep);}
+:root[data-theme="dark"] th{background:#212d29; color:var(--teal);}
+tr:last-child td{border-bottom:none;}
+tr.grp td{background:var(--teal); color:#fff; font-weight:700; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:12.5px;}
+:root[data-theme="dark"] tr.grp td{background:#1e4a44; color:#eef5f2;}
+tr.hl td{background:var(--mark)!important; font-weight:700;}
+td.num{font-family:ui-monospace,Menlo,Consolas,monospace; text-align:center; white-space:nowrap;}
+.ref-note{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:13px; color:var(--muted); margin:6px 0 16px; line-height:1.6;}
+.card-box{background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 15px; margin-bottom:14px;}
+.card-box h3{margin:0 0 7px; font-size:15px; color:var(--teal-deep); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;}
+.card-box ul, .card-box ol{margin:4px 0 0; padding-left:20px; line-height:1.56;}
+.card-box li{margin:4px 0;}
+button.gotopage{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  font-size:11.5px; padding:4px 9px; border:1px solid var(--teal); background:var(--card); color:var(--teal-deep);
+  border-radius:4px; cursor:pointer; white-space:nowrap; font-weight:600;
+}
+button.gotopage:hover{background:var(--teal); color:#fff;}
+.pill{display:inline-block; padding:1px 7px; border-radius:999px; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; font-size:11px; font-weight:700;}
+.pill-g{background:#dcfce7; color:#166534;}
+.pill-y{background:#fef3c7; color:#92400e;}
+.pill-r{background:#fee2e2; color:#991b1b;}
+.chk-inline{display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; cursor:pointer; margin-right:12px;}
+.chk-inline input{width:auto; accent-color:var(--teal);}
+footer{
+  max-width:1020px; margin:0 auto; padding:10px 16px 40px; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  font-size:11.5px; color:var(--muted); text-align:center;
+}
+</style>
+</head>
+<body>
+<button type="button" id="appFsBtn" class="app-fs-btn"><span class="fs-icon">⛶</span><span class="fs-txt"></span></button>
+<a id="appDlBtn" class="app-dl-btn" download="QD_3925_2026_Huong_dan_giam_sat_nhiem_khuan_tiet_nieu_BV.pdf" href="./qd3925_goc.pdf"><span class="dl-icon">⬇</span><span class="dl-txt">Tải bản gốc (PDF)</span></a>
+
+<header>
+  <h1>Hướng dẫn Giám sát Nhiễm khuẩn tiết niệu bệnh viện (NKTN / CAUTI)</h1>
+  <span class="sub">QĐ 3925/QĐ-BYT ngày 15/12/2026 của Bộ Y tế · Tra cứu toàn văn, Xác định ca NKTN-A/B/C &amp; CAUTI, Tính chỉ số giám sát</span>
+</header>
+
+<nav class="tabs" id="mainTabs">
+  
+      <button class="active" data-tab="search">Tra cứu toàn văn</button>
+      <button data-tab="calc">Xác định ca &amp; Tính chỉ số</button>
+      <button data-tab="criteria">Tiêu chuẩn NKTN &amp; CAUTI</button>
+      <button data-tab="surv">Giám sát dọc &amp; Điểm</button>
+      <button data-tab="impl">Triển khai &amp; 12 Phụ lục</button>
+    
+</nav>
+
+<main>
+  <section class="panel active" id="panel-search">
+    <div class="searchbar">
+      <input id="q" type="text" placeholder="Nhập từ khóa không dấu hoặc có dấu, VD: CAUTI, NKTN-A, POA, LOA, DUR, 10^5, esterase, Transfer Rule, 14 ngày…" autocomplete="off">
+    </div>
+    <div class="hint">Gõ ≥2 ký tự để tìm trên toàn bộ 56 trang (QĐ 3925, 8 mục chính &amp; 12 phụ lục); nhấp kết quả để mở trọn trang.</div>
+    <div class="quick-ch" id="quickChBar">
+      
+      <button type="button" data-go-idx="0">QĐ 3925</button>
+      <button type="button" data-go-p="2">Mục lục</button>
+      <button type="button" data-go-p="5">Thuật ngữ (tr.5)</button>
+      <button type="button" data-go-p="8">IV. Tiêu chuẩn ca (tr.8)</button>
+      <button type="button" data-go-p="11">POA &amp; LOA (tr.11)</button>
+      <button type="button" data-go-p="13">V. Giám sát dọc (tr.13)</button>
+      <button type="button" data-go-p="19">VI. Giám sát điểm (tr.19)</button>
+      <button type="button" data-go-p="24">VII. Triển khai (tr.24)</button>
+      <button type="button" data-go-p="27">VIII. Tổ chức (tr.27)</button>
+      <button type="button" data-go-p="38">PL7 Phiếu GS (tr.38)</button>
+      <button type="button" data-go-p="52">PL11 Lưu đồ (tr.52)</button>
+      <button type="button" data-go-p="53">PL12 Tóm tắt (tr.53)</button>
+    
+    </div>
+    <div class="results-meta" id="resmeta"></div>
+    <div id="results"></div>
+
+    <div id="browse">
+      <div class="raw-head">
+        <div class="rnav">
+          <button class="navbtn rawPrev" aria-label="Trang trước" title="Trang trước">‹</button>
+          <span class="pg-lbl rawPg">Quyết định 3925/QĐ-BYT</span>
+          <button class="navbtn rawNext" aria-label="Trang sau" title="Trang sau">›</button>
+        </div>
+        <div class="sans" style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);">
+          <span>Nhảy tới trang (0–55):</span>
+          <input type="number" id="rawJump" min="0" max="55" value="0" aria-label="Nhảy tới trang">
+        </div>
+      </div>
+      <div id="rawText" class="pageview"></div>
+      <div class="raw-head raw-foot">
+        <div class="rnav">
+          <button class="navbtn rawPrev" aria-label="Trang trước" title="Trang trước">‹</button>
+          <span class="pg-lbl rawPg">Quyết định 3925/QĐ-BYT</span>
+          <button class="navbtn rawNext" aria-label="Trang sau" title="Trang sau">›</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  
+  <section class="panel" id="panel-calc">
+    <div class="warn">⚠️ Tiêu chuẩn xác định ca NKTN trong QĐ 3925/QĐ-BYT phục vụ <b>giám sát NKBV</b>, không thay thế chẩn đoán và điều trị lâm sàng (Mục III.4.1).</div>
+    <div class="calc-inputs">
+      <div class="field" style="flex:1 1 100%">
+        <label>Chọn công cụ giám sát NKTN</label>
+        <select id="calcMode">
+          <option value="classify">1. Phân loại ca NKTN-A / NKTN-B / NKTN-C &amp; CAUTI (Bảng 1 &amp; Phụ lục 11)</option>
+          <option value="poa">2. Xác định NKBV hay POA &amp; Quy tắc chuyển khoa (Bảng 2 &amp; 3)</option>
+          <option value="long">3. Máy tính chỉ số Giám sát dọc (Tỷ lệ mắc mới %, Tỷ suất /1.000 NB-ngày, CAUTI &amp; DUR)</option>
+          <option value="point">4. Máy tính chỉ số Giám sát điểm (Tỷ lệ hiện mắc NKTN %, CAUTI % &amp; Tỷ lệ đặt ống thông tiểu %)</option>
+        </select>
+      </div>
+    </div>
+    <div id="calcHost"></div>
+  </section>
+
+  <section class="panel" id="panel-criteria">
+    <div id="criteriaHost"></div>
+  </section>
+
+  <section class="panel" id="panel-surv">
+    <div id="survHost"></div>
+  </section>
+
+  <section class="panel" id="panel-impl">
+    <div id="implHost"></div>
+  </section>
+    
+</main>
+
+<footer>Nguồn: Quyết định số 3925/QĐ-BYT ngày 15/12/2026 của Bộ trưởng Bộ Y tế — "Hướng dẫn giám sát nhiễm khuẩn tiết niệu bệnh viện".</footer>
+
+<div class="reader" id="reader">
+  <div class="reader-box">
+    <div class="rhead">
+      <div class="rnav">
+        <button class="navbtn" id="prevPg" aria-label="Trang trước" title="Trang trước">‹</button>
+        <span class="pg-lbl" id="readerPg">Trang</span>
+        <button class="navbtn" id="nextPg" aria-label="Trang sau" title="Trang sau">›</button>
+      </div>
+      <button class="close" id="readerClose" aria-label="Đóng" title="Đóng">×</button>
+    </div>
+    <div id="readerText" class="pageview"></div>
+  </div>
+</div>
+
+<script>
+const DOC_KEY = "qd3925";
+const PAGES = [{"i": 0, "n": 0, "lbl": "Quyết định 3925/QĐ-BYT", "text": "BỘ Y TẾ\n\n\nSố: 3925/QĐ-BYT\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\n\nHà Nội, ngày 15 tháng 12 năm 2026\n\nQUYẾT ĐỊNH\nBan hành Hướng dẫn giám sát nhiễm khuẩn tiết niệu bệnh viện\n\nBỘ TRƯỞNG BỘ Y TẾ\n\nCăn cứ Luật Khám bệnh, chữa bệnh số 15/2023/QH15 ngày 09 tháng 01 năm\n2023;\nCăn cứ Nghị định số 96/2023/NĐ-CP ngày 30 tháng 12 năm 2023 của Chính phủ\nquy định chi tiết một số điều của Luật Khám bệnh, chữa bệnh;\nCăn cứ Nghị định số 313/2026/NĐ-CP ngày 08 tháng 8 năm 2026 của Chính phủ\nquy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bộ Y tế;\nCăn cứ Thông tư số 16/2018/TT -BYT ngày 20 tháng 7 năm 2018 của Bộ trưởng\nBộ Y tế quy định về kiểm soát nhiễm khuẩn trong các cơ sở khám bệnh, chữa bệnh;\nTheo đề nghị của Cục trưởng Cục Quản lý Khám, chữa bệnh.\nQUYẾT ĐỊNH:\nĐiều 1. Ban hành kèm theo Quyết định này tài liệu chuyên môn “Hướng dẫn\ngiám sát nhiễm khuẩn tiết niệu bệnh viện”.\nĐiều 2. Hướng dẫn ban hành kèm theo Quyết định này áp dụng đối với các cơ sở\nkhám bệnh, chữa bệnh có giường bệnh nội trú.\nĐiều 3. Quyết định này có hiệu lực kể từ ngày ký ban hành.\nĐiều 4. Chánh Văn phòng Bộ, Cục trưởng Cục Quản lý Khám, chữa bệnh, thủ\ntrưởng các đơn vị thuộc Bộ Y tế có liên quan, giám đốc Sở Y tế các tỉnh, t hành phố\ntrực thuộc trung ương, thủ trưởng y tế các bộ, ngành, người đứng đầu các cơ sở khám\nbệnh, chữa bệnh và các tổ chức, cá nhân có liên quan chịu trách nhiệm thi hành Quyết\nđịnh này./.\nNơi nhận:\n- Như Điều 4;\n- Bộ trưởng (để báo cáo);\n- Các Thứ trưởng (để phối hợp chỉ đạo);\n- Cổng thông tin điện tử Bộ Y tế và Cục Quản lý\nKhám, chữa bệnh;\n- Lưu: VT, KCB.\nKT. BỘ TRƯỞNG\nTHỨ TRƯỞNG\n\nĐào Xuân Cơ"}, {"i": 1, "n": 1, "lbl": "Trang bìa", "text": "BỘ Y TẾ\nHƢỚNG DẪN\nGIÁM SÁT NHIỄM KHUẨN TIẾT NIỆU BỆNH VIỆN\n    n   n  t  o  u  t   n  s            -    n           /         /              tr  n\n     t\n\n\n\n\n\n\n\n\n\n\n\n\nHÀ NỘI, NĂM 2026"}, {"i": 2, "n": 2, "lbl": "Trang 2", "text": "2\n\nMỤC LỤC\nDANH MỤC TỪ VIẾT TẮT ............................................................................ 4\nCÁC THUẬT NGỮ .......................................................................................... 5\nI. ĐẶT VẤN ĐỀ ............................................................................................... 6\nII. CÁC YẾU TỐ NGUY CƠ CỦA NHIỄM KHUẨN TIẾT NIỆU ................ 6\nIII. MỤC ĐÍCH, PHẠM VI, ĐỐI TƢỢNG GIÁM SÁT VÀ NGUYÊN TẮC\nCHUNG ..................................................................................................................... 7\n1. Mục đích .................................................................................................... 7\n2. Phạm vi áp dụng ........................................................................................ 7\n3. Đối tƣợng giám sát .................................................................................... 7\n4. Nguyên tắc chung ...................................................................................... 8\nIV. TIÊU CHUẨN XÁC ĐỊNH CA NHIỄM KHUẨN TIẾT NIỆU ............... 8\n1. Tiêu chuẩn xác định ca nhiễm khuẩn tiết niệu .......................................... 8\n2. Một số tiêu chuẩn bổ sung ....................................................................... 11\nV. GIÁM SÁT DỌC NHIỄM KHUẨN TIẾT NIỆU ..................................... 13\n1. Phƣơng pháp giám sát.............................................................................. 13\n2. Xác định đối tƣợng giám sát .................................................................... 13\n3. Thu thập dữ liệu ....................................................................................... 13\n4. Phân tích dữ liệu ...................................................................................... 16\n5. Nhận định kết quả giám sát ..................................................................... 18\n6. Thông báo kết quả giám sát ..................................................................... 19\nVI. GIÁM SÁT ĐIỂM NHIỄM KHUẨN TIẾT NIỆU .................................. 19\n1. Phƣơng pháp giám sát.............................................................................. 19\n2. Đối tƣợng giám sát .................................................................................. 19\n3. Rà soát và xác định ca NKTN ................................................................. 20\n4. Phƣơng pháp thu thập dữ liệu .................................................................. 20\n5. Phân tích dữ liệu giám sát điểm ............................................................... 21\n6. Kiểm tra chất lƣợng dữ liệu và xử lý trƣờng hợp chƣa rõ ....................... 23\n7. Phân tích, nhận định và báo cáo kết quả ................................................. 23\nVII. TRIỂN KHAI VÀ ĐIỀU KIỆN GIÁM SÁT .......................................... 24\n1. Các bƣớc triển khai giám sát ................................................................... 24\n2. Điều kiện triển khai giám sát theo phƣơng pháp ..................................... 25\n3. Tiêu chí chuyển đổi phƣơng pháp giám sát ............................................. 26\nVIII. TỔ CHỨC THỰC HIỆN ....................................................................... 27"}, {"i": 3, "n": 3, "lbl": "Trang 3", "text": "3\n\n1. Trách nhiệm của Cục Quản lý Khám, chữa bệnh .................................... 27\n2. Trách nhiệm của Sở Y tế ......................................................................... 27\n3. Trách nhiệm của cơ sở khám bệnh, chữa bệnh ....................................... 28\n4. Trách nhiệm của khoa/bộ phận kiểm soát nhiễm khuẩn ......................... 28\n5. Trách nhiệm của khoa vi sinh hoặc đơn vị xét nghiệm ........................... 29\n6. Trách nhiệm của khoa/phòng lâm sàng ................................................... 29\n7. Tổng hợp và báo cáo kết quả giám sát .................................................... 30\n8. Lộ trình nâng cao năng lực giám sát và sử dụng dữ liệu ......................... 31\nPHỤ LỤC ........................................................................................................ 32\nPHỤ LỤC 1: Ghi nhận vi sinh vật và kết quả xét nghiệm nƣớc tiểu .......... 32\nPHỤ LỤC 2: Danh sách kết quả cấy nƣớc tiểu dƣơng tính ........................ 33\nPHỤ LỤC 3: Danh sách ngƣời bệnh giám sát dọc nhiễm khuẩn tiết niệu .. 34\nPHỤ LỤC 4: Biểu mẫu thu thập dữ liệu mẫu số trong giám sát dọc .......... 35\nPHỤ LỤC 5: Danh sách ngƣời bệnh giám sát điểm nhiễm khuẩn tiết niệu 36\nPHỤ LỤC 6: Biểu mẫu thu thập dữ liệu mẫu số trong giám sát điểm ........ 37\nPHỤ LỤC 7: Phiếu giám sát nhiễm khuẩn tiết niệu .................................... 38\nPHỤ LỤC 8: Hƣớng dẫn điền phiếu giám sát nhiễm khuẩn tiết niệu ......... 42\nPHỤ LỤC 9: Mẫu báo cáo tháng giám sát dọc nhiễm khuẩn tiết niệu ....... 47\nPHỤ LỤC 10: Mẫu báo cáo giám sát điểm nhiễm khuẩn tiết niệu ............. 49\nPHỤ LỤC 11: Các bƣớc xác định ca nhiễm khuẩn tiết niệu ....................... 52\nPHỤ LỤC 12: Bảng tóm tắt giám sát dọc và giám sát điểm ....................... 53\nTÀI LIỆU THAM KHẢO ............................................................................... 54"}, {"i": 4, "n": 4, "lbl": "Trang 4", "text": "4\n\n DANH MỤC TỪ VIẾT TẮT\nCAUTI (Catheter-associated urinary tract infection):  Nhiễm khuẩn tiết\nniệu liên quan đến ống thông tiểu\nCFU (Colony-forming unit): Đơn vị hình thành khuẩn lạc\nDUR (Device utilization ratio):  Tỷ số sử dụng dụng cụ (trong hƣớng dẫn\nnày là tỷ số sử dụng ống thông tiểu)\nHAI (Health care-associated infection): Nhiễm khuẩn liên quan đến chăm\nsóc y tế\nHSTC: Hồi sức tích cực\nKBCB: Khám bệnh, chữa bệnh\nKSĐ: Kháng sinh đồ\nKSNK: Kiểm soát nhiễm khuẩn\nLOA (Location of Attribution): Vị trí ghi nhận nhiễm khuẩn bệnh viện\nNB: Ngƣời bệnh\nNKBV: Nhiễm khuẩn bệnh viện\nNKTN: Nhiễm khuẩn tiết niệu\nNVYT: Nhân viên y tế\nPOA (Present on Admission): Nhiễm khuẩn ghi nhận lúc nhập viện\nVSV: Vi sinh vật\nWHO (World Health Organization): Tổ chức Y tế Thế giới"}, {"i": 5, "n": 5, "lbl": "Trang 5", "text": "5\n\nCÁC THUẬT NGỮ\n1. Nhiễm khuẩn bệnh viện (NKBV), hay còn gọi là nhiễm khuẩn liên quan\nđến chăm sóc y tế ( Healthcare-associated infection – HAI): là một tình trạng\nnhiễm khuẩn xảy ra với ngƣời bệnh (NB) trong quá trình chăm sóc, điều trị tại cơ\nsở khám bệnh, chữa bệnh (KBCB), mà không có biểu  hiện hoặc ủ bệnh tại thời\nđiểm nhập viện [1, 2]. Trong hƣớng dẫn này, một trƣờng hợp nhiễm khuẩn tiết\nniệu (NKTN) có ngày sự kiện xảy ra vào ngày lịch thứ ba trở đi sau khi nhập viện\nvào một khu vực điều trị nội trú, trong đó ngày nhập viện đƣợc tính là n gày lịch\nthứ nhất, đƣợc xem nhƣ một ca NKTN bệnh viện.\n2. Giám sát dọc:  là phƣơng pháp theo dõi liên tục hoặc định kỳ trong một\nkhoảng thời gian xác định nhằm ghi nhận các ca NKBV mới phát sinh trong suốt\nthời gian giám sát. Giám sát dọc theo dõi diễn biến  và xu hƣớng của NKBV theo\nthời gian, cho phép tính toán tỷ suất mắc mới.\n3. Giám sát điểm: là phƣơng pháp ƣớc tính tỷ lệ hiện mắc NKBV tại một\nthời điểm xác định. Trong giám sát điểm, dữ liệu của mỗi NB chỉ đƣợc thu thập\nmột lần trong ngày hoặc giai đoạn khảo sát. Kết quả đƣợc biểu thị bằng tỷ lệ phần\ntrăm số NB đang có NKBV trên tổng số NB đƣợc khảo sát.\n4. Ngày lịch: Một ngày lịch đƣợc tính từ 00:00 tới 23:59 [3].\n5. Ngày sự kiện : là ngày tiêu chí đầu tiên đáp ứng tiêu chuẩn xác định ca\nNKTN xuất hiện lần đầu tiên trong giai đoạn cửa sổ. Nếu tiêu chí đầu tiên là kết\nquả xét nghiệm thì ngày lấy mẫu bệnh phẩm cho kết quả dƣơng tính đầu tiên\nđƣợc lấy là ngày sự kiện [2]. Trong giám sát điểm, ngày sự kiện đƣợc xác định\ntheo Mục VI.3.2.1.\n6. Giai đoạn cửa sổ : là khoảng thời gian xác định trong đó tất cả các tiêu\nchuẩn sử dụng để xác định ca bệnh đều đƣợc đáp ứng [2].\n+ Trong giám sát dọc, giai đoạn cửa sổ là khoảng thời gian 7 ngày lịch bao\ngồm ngày sự kiện, 3 ngày lịch trƣớc và 3 ngày lịch sau ngày sự kiện.\n+ Trong giám sát điểm, giai đoạn cửa sổ là khoảng thời gian 2 ngày lịch bao\ngồm ngày sự kiện và ngày trƣớc ngày sự kiện.\n7. Khung thời gian sự kiện  áp dụn  tron   iám sát dọ  : là khoảng thời\ngian 14 ngày lịch, với ngày sự kiện đƣợc tính là ngày 1, tron g đó sự kiện NKBV\nđƣợc xem là đang xảy ra và nhƣ vậy sẽ không có thêm một NKBV mới cùng loại\n[2]. Cho dù có phân lập đƣợc thêm tác nhân gây bệnh khác trong cùng khung thời\ngian sự kiện và cùng loại nhiễm khuẩn thì các tác nhân này sẽ đƣợc ghi nhận bổ\nsung vào cho sự kiện gốc.\n8. Số ngày NB (NB -ngày): số NB ở khoa giám sát trong một ngày. Số liệu\nnày cần đƣợc thu thập hằng ngày tại cùng một thời điểm xác định [3].\n9. Số ngày dụng cụ (ống thông tiểu -ngày): số NB ở khoa giám sát đƣợc\nđặt dụng cụ xâm lấn liên q uan đến một loại NKBV xác định (trong hƣớng dẫn\nnày là ống thông tiểu lƣu qua niệu đạo) trong một ngày. Số liệu này cần đƣợc thu"}, {"i": 6, "n": 6, "lbl": "Trang 6", "text": "6\n\nthập hằng ngày tại cùng một thời điểm xác định, và nên đƣợc thu thập cùng với\nsố ngày NB [3].\n10. Ống thông tiểu lƣu qua niệu đ ạo: là ống đặt qua niệu đạo vào bàng\nquang, lƣu tại chỗ và nối với túi dẫn lƣu nƣớc tiểu [4]. Tính cả loại ống này khi\ndùng để rửa bàng quang ngắt quãng hoặc liên tục. Không tính ống thông tiểu ngắt\nquãng, dụng cụ thu nƣớc tiểu ngoài cơ thể, ống dẫn lƣu bà ng quang trên xƣơng\nmu hoặc ống dẫn lƣu thận ra da. Nếu NB đồng thời có ống dẫn lƣu bàng quang\ntrên xƣơng mu hoặc ống dẫn lƣu thận ra da, vẫn ghi nhận ống thông tiểu lƣu qua\nniệu đạo.\nI. ĐẶT VẤN ĐỀ\nNhiễm khuẩn tiết niệu (NKTN) bệnh viện có thể gặp ở cả ngƣời bệnh mang\nvà không mang ống thông tiểu. Theo Tổ chức Y tế Thế giới (WHO), khoảng ba\nphần tƣ số ca NKTN mắc tại bệnh viện liên quan đến ống thông tiểu [1]. Giai\nđoạn 2013–2018, các đơn vị hồi sức tích cực tham gia giám sát tại 45 quốc gia\nghi nhận tỷ suất gộp 3,16 ca NKTN liên quan đến ống thông trên 1.000 ngày ống\nthông [5].\nTại Việt Nam, trong hai năm 2019 và 2020, mạng lƣới giám sát tại 31 đơn vị\nhồi sức thuộc 18 bệnh viện ghi nhận 345 ca NKTN, gồm 304 ca liên quan đến\nống thông tiểu và 41 ca không liên quan đến ống thông. Riêng tại các đơn vị hồi\nsức nội ngƣời lớn tham gia giám sát, tỷ suất gộp là 1,5 ca NKTN liên quan đến\nống thông trên 1.000 ngày ống thông [6].\nNhiễm khuẩn có thể lan từ bàng quang lên thận, gây viêm thận – bể thận.\nTrƣờng hợp nặng  có thể dẫn đến nhiễm khuẩn huyết và tử vong. NKTN còn có\nthể kéo dài thời gian nằm viện và làm tăng chi phí điều trị [1, 4].\nGiám sát điểm cho biết tỷ lệ ngƣời bệnh đang mắc NKTN vào ngày khảo\nsát, giúp xác định đơn vị cần ƣu tiên. Phƣơng pháp này cần ít nhân lực hơn giám\nsát dọc nhƣng một lần khảo sát không cho biết số đợt mắc mới trong tháng. Giám\nsát dọc theo dõi ngƣời bệnh liên tục, giúp tính tỷ suất mắc mới và theo dõi sự\nthay đổi theo thời gian [1, 7].\nSố liệu giám sát giúp các đơn vị phát hiện vấn đ ề, điều chỉnh việc sử dụng\nvà chăm sóc ống thông, rồi đánh giá kết quả. Trong một chƣơng trình kết hợp\ngiám sát, phản hồi và can thiệp tại 603 bệnh viện Hoa Kỳ, tỷ suất CAUTI ở các\nđơn vị ngoài hồi sức giảm từ 2,28 xuống 1,54 ca trên 1.000 ngày ống thông. Tại\ncác đơn vị hồi sức tham gia chƣơng trình này, tỷ suất thay đổi ít [8]. Một nghiên\ncứu tại 267 đơn vị hồi sức ở Đức ghi nhận tỷ suất CAUTI có triệu chứng ở năm\ngiám sát thứ ba thấp hơn 14% so với năm đầu [9].\nII. CÁC YẾU TỐ NGUY CƠ CỦA NHIỄM KHUẨN TIẾT NIỆU\n1. Đặc điểm ngƣời bệnh. Ở phụ nữ, niệu đạo ngắn tạo điều kiện cho vi\nkhuẩn từ vùng quanh niệu đạo đi vào bàng quang. Tuổi cao, đái tháo đƣờng và"}, {"i": 7, "n": 7, "lbl": "Trang 7", "text": "7\n\nsuy giảm miễn dịch cũng là các yếu tố nguy cơ. Cần lƣu ý các yếu tố này ở cả\nngƣời bệnh có và không có ống thông tiểu.\n2. Bệnh lý và thủ thuật đƣờng tiết niệu. Tắc đƣờng tiết niệu hoặc rối loạn\nchức năng bàng quang có thể gây ứ đọng nƣớc tiểu, tạo điều kiện cho vi khuẩn\nphát triển. Ví dụ thƣờng gặp là sỏi gây tắc nghẽn hoặc bí tiểu do bệnh thần kinh.\nThủ thuật qua niệu đạo, nhƣ nội soi bàng quang, có thể đƣa vi sinh vật vào đƣờng\ntiết niệu. Cần ghi nhận thủ thuật gần đây, kể cả khi ngƣời bệnh không mang ống\nthông lúc khảo sát.\n3. Chỉ định đặt ống và thời gian lƣu ống. Ống thông tạo đƣờng cho vi sinh\nvật vào bàng quang. Vi sinh vật có thể bám vào bề mặt ống và tạo màng sinh học.\nNguy cơ nhiễm khuẩn tăng khi đặt ống không cần thiết hoặc lƣu ống kéo dài. Cần\nghi lý do đặt ống, ngày đặt, ngày rút và đánh giá hằng ngày xem ngƣời bệnh còn\ncần ống thông hay không.\n4. Kỹ thuật đặt và chăm sóc ống thông. Tay hoặc dụng cụ bị nhiễm bẩn\nkhi đặt ống có thể đƣa vi sinh vật vào đƣờng tiết niệu. Vi sinh vật có thể xâm\nnhập khi hệ thống dẫn lƣu bị hở hoặc bị ngắt kết nối. Dây dẫn bị gập làm cản trở\ndòng nƣớc tiểu. Đặt túi đựng nƣ ớc tiểu cao hơn bàng quang có thể làm nƣớc tiểu\nchảy ngƣợc. Khi phát hiện ca bệnh, cần xem xét các yếu tố này cùng với thời\ngian lƣu ống.\nIII. MỤC ĐÍCH, PHẠM VI, ĐỐI TƢỢNG GIÁM SÁT VÀ NGUYÊN\nTẮC CHUNG\n1. Mục đích\nGiám sát NKTN tại các cơ sở KBCB nhằm:\n1.1. Xác định tỷ lệ hiện mắc, tỷ suất mắc mới và xu hƣớng NKTN bệnh\nviện, NKTN liên quan đến ống thông tiểu theo thời gian, khoa/phòng và nhóm\nNB đƣợc giám sát.\n1.2. Theo dõi tác nhân gây bệnh, tình hình đề kháng kháng sinh và các yếu\ntố nguy cơ liên quan đến NKTN trên cơ sở dữ liệu thu thập đƣợc.\n1.3. Cung cấp dữ liệu phục vụ phòng ngừa, kiểm soát NKTN, đánh giá hiệu\nquả can thiệp và cải tiến chất lƣợng chăm sóc NB.\n1.4. Chuẩn hóa hoạt động giám sát và dữ liệu báo cáo, phục vụ phân tích xu\nhƣớng, quản lý chất lƣợng và xây dựng mốc tham chiếu quốc gia.\n2. Phạm vi áp dụng\nHƣớng dẫn này áp dụng đối với các cơ sở KBCB có giƣờng bệnh nội trú.\n3. Đối tƣợng giám sát\nĐối tƣợng giám sát là NB nội trú thuộc quần thể đƣợc xác định theo từng\nphƣơng pháp giám sát tại Hƣớng dẫn này."}, {"i": 8, "n": 8, "lbl": "Trang 8", "text": "8\n\nCơ sở KBCB ƣu tiên giám sát dọc tại các khoa HSTC và khoa có nguy cơ\nNKTN cao hoặc có nhiều ngày sử dụng ống thông tiểu; có thể thực hiện giám sát\nđiểm tại các khoa còn lại.\nCơ sở hoặc khoa chƣa đáp ứng điều kiện giám sát dọc thực hiện giám sát\nđiểm theo Mục VI; điều kiện lựa chọn phƣơng pháp thực hiện theo Mục VII.\nViệc triển khai giám sát NKTN không thay thế các hoạt động giám sát NKBV\nkhác theo quy định và hƣớng dẫn hiện hành.\n4. Nguyên tắc chung\n4.1. Tiêu chuẩn xác định ca NKTN phục vụ giám sát NKBV, không thay thế\nchẩn đoán và điều trị lâm sàng.\n4.2. Việc xác định, phân loại và ghi nhận ca NKTN tuân thủ tiêu chuẩn và\nquy tắc tƣơng ứng với từng phƣơng pháp giám sát tại Hƣớng dẫn này.\n4.3. Tổng hợp, phân tích và so sánh kết quả phải sử dụng tiêu chuẩn ca\nbệnh, phƣơng pháp, phạm vi, tử số, mẫu số và chất lƣợng dữ liệu thống nhất; chỉ\nso sánh chỉ số đáp ứng cùng yêu cầu chuẩn hóa.\n\nIV. TIÊU CHUẨN XÁC ĐỊNH CA NHIỄM KHUẨN TIẾT NIỆU\n1. Tiêu chuẩn xác định ca nhiễm khuẩn tiết niệu\nBảng 1. Tiêu chuẩn xác định ca NKTN trong giám sát NKTN [1, 4, 10]\nPhân loại Tiêu chuẩn cần đáp ứng\nNhiễm khuẩn tiết niệu\ncó triệu chứng, đƣợc\nxác định bằng kết quả vi\nsinh (NKTN-A)\nNgƣời bệnh có ít nhất một trong các dấu hiệu hoặc triệu\nchứng sau, mà không phải do nguyên nhân  xác định nào\nkhác:\n Sốt (>38 °C);\n Tiểu gấp;\n Tiểu nhiều lần (tiểu rắt);\n Tiểu buốt;\n Đau vùng hông lƣng;\n Đau vùng trên xƣơng mu;\n Ấn đau hạ vị;\nVÀ\nCó một kết quả cấy nƣớc tiểu dƣơng tính (≥10 5 CFU/mL\nnƣớc tiểu và không có quá 2 loài vi sinh vật)"}, {"i": 9, "n": 9, "lbl": "Trang 9", "text": "9\n\nPhân loại Tiêu chuẩn cần đáp ứng\nNhiễm khuẩn tiết niệu\ncó triệu chứng và không\nđƣợc xác định bằng kết\nquả vi sinh (NKTN-B)\nNgƣời bệnh có ít nhất hai trong các dấu hiệu hoặc triệu\nchứng sau, mà không phải do nguyên nhân  xác định nào\nkhác:\n Sốt (>38 °C);\n Tiểu gấp;\n Tiểu nhiều lần (tiểu rắt);\n Tiểu buốt;\n Đau vùng hông lƣng;\n Đau vùng trên xƣơng mu;\n Ấn đau hạ vị;\nVÀ\nCó ít nhất một trong các kết quả xét nghiệm sau:\n Que thử nƣớc tiểu dƣơng tính với esterase bạch cầu\nvà/hoặc nitrit;\n Bạch cầu niệu ≥10 bạch cầu/mm³ (≥10 bạch cầu/µL)\nhoặc ≥3 bạch cầu/vi trƣờng độ phóng đại cao, trong\nmẫu nƣớc tiểu chƣa ly tâm;\n Phát hiện vi sinh vật trên tiêu bản nhuộm Gram của\nmẫu nƣớc tiểu chƣa ly tâm;\n Ít nhất hai mẫu cấy nƣớc tiểu phân lập đƣợc cùng\nmột tác nhân gây NKTN (vi khuẩn Gram âm hoặc\nStaphylococcus saprophyticus ), với mật độ ≥10²\nCFU/mL trong mỗi mẫu. Chỉ dùng mẫu lấy qua ống\nthông hoặc chọc hút trên xƣơng mu; không dùng\nmẫu nƣớc tiểu tự đi tiểu, kể cả mẫu giữa dòng;\n Có kết quả cấy nƣớc tiểu dƣơng tính với một tác\nnhân gây nhiễm khuẩn tiết niệu (vi khuẩn Gram âm\nhoặc Staphylococcus saprophyticus ) với mật độ\n≤105 CFU/mL trên ngƣời bệnh đang đƣợc điều trị\nnhiễm khuẩn tiết niệu bằng kháng sinh có hiệu quả."}, {"i": 10, "n": 10, "lbl": "Trang 10", "text": "10\n\nPhân loại Tiêu chuẩn cần đáp ứng\nNhiễm khuẩn tiết niệu\nđƣợc xác định bằng\ntriệu chứng lâm sàng\n(NKTN-C)\nNgƣời bệnh có ít nhất ba trong các dấu hiệu hoặc triệu\nchứng sau, mà không phải do nguyên nhân  xác định nào\nkhác:\n Sốt (>38 °C);\n Tiểu gấp;\n Tiểu nhiều lần (tiểu rắt);\n Tiểu buốt;\n Đau vùng hông lƣng;\n Đau vùng trên xƣơng mu;\n Ấn đau hạ vị;\nVÀ\nBác sĩ lâm sàng chẩn đoán có nhiễm khuẩn tiết niệu  oặ  chỉ\nđịnh điều trị nhiễm khuẩn tiết niệu bằng kháng sinh.\nNhiễm khuẩn tiết niệu\nliên quan đến ống thông\ntiểu (CAUTI)\nNB đáp ứng tiêu chuẩn NKTN-A hoặc NKTN-B;\nVÀ\nCó ống thông tiểu hiện diện tại thời điểm NB lần đầu đáp\nứng một thành phần của tiêu chuẩn xác định NKTN, hoặc đã\nhiện diện trong vòng 2 ngày lịch trƣớc thời điểm đó.\n\nLƣu ý:\n– Cách xác định CAUTI theo thời gian hiện diện củ a ống thông tiểu (Hình\n1):\n+ Thời điểm NB lần đầu đáp ứng một thành phần của tiêu chuẩn xác định\nNKTN là ngày sự kiện.\n+ Khoảng xem xét gồm ngày sự kiện và 2 ngày lịch trƣớc ngày sự kiện.\n+ NB đƣợc xác định là CAUTI nếu ống thông tiểu hiện diện vào bất kỳ thời\nđiểm nào trong khoảng xem xét này, kể cả khi ống thông tiểu đã đƣợc rút trƣớc\nngày sự kiện.\n+ Không yêu cầu thời gian lƣu ống thông tiểu tối thiểu; khoảng 2 ngày lịch\nchỉ dùng để xem xét sự hiện diện của ống thông tiểu trƣớc ngày sự kiện.\n+ Ví dụ: ngà y sự kiện là 10/12 thì xem xét các ngày 08/12, 09/12 và 10/12.\nỐng thông tiểu rút ngày 08/12: xác định là CAUTI. Ống thông tiểu rút ngày\n07/12: không xác định là CAUTI.\n– Không xác định CAUTI đối với NKTN -C do nhóm này không có bằng\nchứng xét nghiệm nƣớc t iểu; ca NKTN -C đƣợc ghi nhận trong nhóm NKTN -C,\nkể cả khi NB có ống thông tiểu.\n– Các tiêu chí đáp ứng tiêu chuẩn chẩn đoán NKTN -A, NKTN -B hoặc\nNKTN-C phải xảy ra trong giai đoạn cửa sổ (7 ngày trong giám sát dọc hoặc 2\nngày trong giám sát điểm), để bảo đả m các tiêu chí này có liên quan với nhau,\nkhông phải ngẫu nhiên trùng hợp."}, {"i": 11, "n": 11, "lbl": "Trang 11", "text": "11\n\n– Việc NB đƣợc chỉ định sử dụng kháng sinh dự phòng  không đƣợc xét là\ntiêu chí xác định ca NKTN.\n– Kết quả bạch cầu (LEU) trên que thử nƣớc tiểu, kể cả khi ghi đơn vị /µL,\nđƣợc xét theo tiêu chí que thử. Tiêu chí bạch cầu niệu chỉ áp dụng cho kết quả\nđếm tế bào, không áp dụng cho kết quả que thử.\n– Chỉ tính kết quả bạch cầu của nƣớc tiểu chƣa ly tâm. Không tính kết quả\nsoi cặn nƣớc tiểu sau ly tâm, và không tính kết quả không ghi rõ có ly tâm hay\nkhông.\n\nHình 1. Xác định sự hiện diện của ống thông tiểu so với ngày sự kiện\n2. Một số tiêu chuẩn bổ sung\nNKTN đang hoạt động (áp dụng trong giám sát điểm): NB đáp ứng tiêu\nchuẩn NKTN tại Bảng 1 và đợt nhiễm khuẩn còn biểu hiện tại thời điểm  khảo sát\ntheo một trong các điều kiện dƣới đây:\n- NB còn biểu hiện triệu chứng lâm sàng liên quan đến đợt NKTN đã đáp\nứng tiêu chuẩn xác định ca bệnh;\nHOẶC\n- NB đang đƣợc điều trị cho chính đợt NKTN đã đƣợc xác định hoặc nghi\nngờ theo Bảng 1 và chƣa có căn cứ xác nhận đợt NKTN đã kết thúc.\nViệc xác định dựa trên hồ sơ bệnh án, bằng chứng lâm sàng, xét nghiệm và\nđiều trị của chính đợt NKTN; không chỉ dựa vào việc đang sử dụng thuốc kháng\nvi sinh vật.\nNhiễm khuẩn ghi nhận lúc nhập viện hoặc chuyển khoa (Present  on\nadmission – POA): ca nhiễm khuẩn có ngày sự kiện nằm trong khung thời gian\nPOA, bao gồm 2 ngày lịch trƣớc, ngày nhập viện hoặc chuyển khoa, và 1 ngày\nlịch sau (Bảng 2).\n– Nếu ngày sự kiện rơi vào một trong hai ngày trƣớc ngày nhập viện hoặc\nchuyển khoa, thì quy ngày sự kiện vào ngày nhập viện hoặc chuyển khoa (ngày\n1) và áp dụng khung thời gian sự kiện 14 ngày.\nVị trí ghi nhận NKBV (Location of attribution – LOA)  áp dụn    o\n iám sát dọ  : Khu vực điều trị nội trú của NB vào ngày sự kiện. LOA phải đƣợ c"}, {"i": 12, "n": 12, "lbl": "Trang 12", "text": "12\n\nquy cho một khu vực mà dữ liệu mẫu số (ví dụ: số ngày NB, số ngày sử dụng\ndụng cụ xâm lấn) có thể thu thập đƣợc. Những khu vực không có giƣờng bệnh, ví\ndụ phòng mổ, phòng chụp can thiệp mạch, không đủ điều kiện để đƣợc xem nhƣ\nLOA của các sự kiện NKBV.\nQuy tắc quy gán khi chuyển khoa/chuyển viện (Transfer Rule)  áp dụn\n  o  iám sát dọ  : Nếu ngày sự kiện rơi vào ngày chuyển khoa hoặc xuất viện,\nhoặc ngày kế tiếp, thì sự kiện NKBV đƣợc ghi nhận cho khoa chuyển NB đi hoặc\ncơ sở cho NB xuất viện (Bảng 3).\n– Nếu NB đƣợc điều trị ở nhiều khoa nội trú khác nhau trong khoảng thời\ngian áp dụng quy tắc này, vị trí ghi nhận NKBV  là khoa đầu tiên mà NB đã đƣợc\nđiều trị vào ngày trƣớc ngày sự kiện.\n– Nếu NB đƣợc chuyển từ cơ sở KBCB này tới cơ sở KBCB khác, thì bất cứ\nsự kiện NKBV nào có ngày sự kiện rơi vào ngày chuyển viện, hoặc ngày tiếp\ntheo, sẽ đƣợc ghi nhận cho cơ sở KBCB chuyển NB đi.\n– Ca có ngày sự kiện rơi vào ngày chuyển khoa hoặc ngày kế tiếp đƣợc xếp\nlà POA đối với khoa nhận. Nếu đáp ứng định nghĩa NKBV (Thuật ngữ 1), ca này\nvẫn là NKBV và đƣợc ghi nhận cho khoa chuyển NB đi.\nNếu NB có NKBV xuất viện khi khung thời gian sự kiện chƣa kết thúc, và\nsau đó nhập viện trở lại vào cùng ngày xuất viện, hoặc ngày tiếp theo, thì khung\nthời gian sự kiện cũ không đ ƣợc tiếp tục trong thời gian nhập viện lần hai. Nếu\nNB có một sự kiện NKBV với ngày sự kiện rơi vào ngày nhập viện lại, hoặc ngày\ntiếp theo, thì sự kiện NKBV này đƣợc báo cáo là một ca NKBV cho lần nhập\nviện trƣớc và là một ca POA cho lần nhập viện thứ hai.\nBảng 2. Xác định nhiễm khuẩn lúc nhập viện hoặc chuyển khoa và\nNKBV\nNgày nằm viện Ngày sự kiện\n(theo ngày nằm viện) Loại nhiễm khuẩn\n2 ngày trƣớc ngày nhập viện Ngày 1\nNhiễm khuẩn lúc nhập\nviện hoặc chuyển khoa\n(POA)\n1 ngày trƣớc ngày nhập viện Ngày 1\n1 (ngày nhập viện) Ngày 1\n2 Ngày 2\n3 Ngày 3\nNKBV 4 Ngày 4\n5 Ngày 5\n\nBảng 3. Ví dụ về vị trí ghi nhận NKBV và quy tắc quy gán khi chuyển\nkhoa/chuyển viện\nNgày tháng Khu vực điều trị NB Vị trí ghi nhận\nNKBV"}, {"i": 13, "n": 13, "lbl": "Trang 13", "text": "13\n\nNgày tháng Khu vực điều trị NB Vị trí ghi nhận\nNKBV\n22/3 Khoa A - Bệnh viện X\n23/3 Khoa A -> Khoa B -> Khoa C\n24/3\nNgày sự kiện Khoa C Khoa A\n25/3 Khoa C\n26/3 Khoa C\n…\n28/4 Chuyển từ Bệnh viện X sang Bệnh viện Y\n29/4\nNgày sự kiện Bệnh viện Y Bệnh viện X\n30/4 Bệnh viện Y\n1/5 Bệnh viện Y\n\nV. GIÁM SÁT DỌC NHIỄM KHUẨN TIẾT NIỆU\n1. Phƣơng pháp giám sát\nThực hiện giám sát thƣờng xuyên, liên tục trong toàn bộ thời gian triển khai\ngiám sát tại khoa/phòng đƣợc lựa chọn. Giám sát dọc cho phép tính toán tỷ suất\nmắc mới và theo dõi xu hƣớng NKTN theo thời gian [1, 11].\n2. Xác định đối tƣợng giám sát\nMỗi cơ sở KBCB lựa chọn các khoa/phòng nội trú đƣợc giám sát NKTN,\ndựa trên tình trạng NB, tần suất sử dụng ống thông tiểu, khả năng phòng ngừa\nNKTN, mục tiêu và nguồn lực giám sát của đơn vị. Đối tƣợng giám sát bao gồm\ntoàn bộ NB trong thời gian lƣu trú tại khoa/phòng đƣợc chọn.\nƢu tiên triển khai giám sát dọc tại các khoa/phòng trọng điểm có nguy cơ\ncao mắc NKTN hoặc sử dụng nhiều thiết bị xâm lấn, bao gồm khoa hồi sức tích\ncực, gây mê hồi sức, ung bƣớu, ngoại thận – tiết niệu và các khoa/phòng sử dụng\nnhiều ống thông tiểu.\n3. Thu thập dữ liệu\n3.1. Nguồn dữ liệu\n3.1.1. Hồ sơ bệnh án:  Hồ sơ bệnh án ghi chép tiền sử bệnh, toàn bộ quá\ntrình chẩn đoán và điều trị tại cơ sở KBCB. Thông tin thu thập từ bệnh án gồm:\nthông tin hành chính, tình trạng bệnh lúc vào viện, chẩn đoán bệnh, các triệu\nchứng lâm sàng, kết quả xét nghiệm và các kháng sinh sử dụng trong thời gian\nđiều trị nội trú."}, {"i": 14, "n": 14, "lbl": "Trang 14", "text": "14\n\n3.1.2. NB: Qua hỏi bệnh và trực tiếp thăm khám để thu thập những dấu hiệu,\ntriệu chứng, diễn biến của NKTN.\n3.1.3. NVYT: Bác sĩ, điều dƣỡng/hộ sinh/kỹ thuật y trực tiếp chăm sóc, điều\ntrị NB có thể cung cấp thêm dữ liệu để xác định ca bệnh hay yếu tố nguy cơ của\nNKTN.\n3.1.4. Kết quả xét nghiệm (sổ sách hoặc bản điện tử): Bên cạnh kết quả xét\nnghiệm có trong hồ sơ bệnh á n, nhân viên giám sát có thể kết hợp xem kết quả\nxét nghiệm của khoa xét nghiệm để xác minh, bổ sung thêm dữ liệu khi cần.\n3.1.5. Sổ ghi chép khác: bao gồm sổ hội chẩn, sổ theo dõi NB nhập/xuất\nkhoa, sổ phát thuốc, sổ theo dõi đặt và chăm sóc ống thông tiểu.\n3.1.6. Bệnh án điện tử, hệ thống thông tin phòng xét nghiệm và các hệ thống\ncông nghệ thông tin khác của bệnh viện cũng cho phép khai thác hầu hết các\nthông tin cơ bản, cần thiết cho giám sát NKTN.\n3.2. Thông tin cần thu thập\nCác thông tin cần thu thập bao gồm:\n3.2.1. Thông tin chung liên quan đến NB: mã số NB, số bệnh án, tuổi, giới\ntính, ngày nhập viện, ngày nhập/chuyển vào khoa giám sát, nơi ở trƣớc khi nhập\nviện (nhà hay cộng đồng hay chuyển từ bệnh viện khác tới), các khoa mà NB đã\nđƣợc điều trị trƣ ớc và vào ngày sự kiện, kết quả điều trị ở thời điểm kết thúc\ngiám sát;\n3.2.2. Thông tin triệu chứng lâm sàng: các triệu chứng liên quan đến tiêu chí\nxác định NKTN, các yếu tố nguy cơ;\n3.2.3. Thông tin liên quan đến sử dụng ống thông tiểu: loại ống thông, vị trí\nđặt, thời gian đặt (bao gồm ngày đặt và ngày rút);\n3.2.4. Thông tin liên quan đến NKTN: ngày sự kiện, loại NKTN;\n3.2.5. Thông tin các ca cấy nƣớc tiểu dƣơng tính;\n3.2.6. Thông tin liên quan đến tác nhân gây NKTN: tên tác nhân, ngày lấy\nmẫu, kết quả kháng sinh đồ và kết quả xét nghiệm bổ trợ khác (nếu có);\n3.2.7. Dữ liệu mẫu số:\n– Giám sát dọ :  số NB nhập viện > 2 ngày lịch, số NB -ngày và số ống\nthông tiểu-ngày tại khoa giám sát.\n3.3. Công cụ thu thập dữ liệu\n3.3.1. Danh sách NB có kết quả cấy nƣớc tiểu dƣơng tính (xem Phụ lục 2).\n3.3.2. Danh sách NB giám sát dọc NKTN (Phụ lục 3).\n3.3.3. Phiếu thu thập dữ liệu mẫu số trong giám sát dọc (Phụ lục 4).\n3.3.4. Phiếu giám sát NKTN (xem Phụ lục 7).\n3.3.5. Hƣớng dẫn điền phiếu giám sát NKTN (xem Phụ lục 8)."}, {"i": 15, "n": 15, "lbl": "Trang 15", "text": "15\n\n3.3.6. Phần mềm thu thập, phân tích từ dữ liệu thu thập/bệnh án điện tử, hệ\nthống thông tin phòng xét nghiệm.\n3.4. Rà soát và phát hiện ca nhiễm khuẩn tiết niệu\nHoạt động rà soát và phát hiện ca NKTN nhằm hỗ trợ phát hiện các trƣờng\nhợp có khả năng đáp ứng tiêu chuẩn xác định ca bệnh quy định tại Hƣớng dẫn\nnày. Khoa/bộ phận KSNK phối hợp với khoa Xét nghiệm/Vi sinh, khoa/phòng\nlâm sàng và các đơn vị liên quan để rà soát và xác định các trƣờng hợp đáp ứng\ntiêu chuẩn xác định ca bệnh.\nHằng ngày hoặc ít nhất 2 –3 lần/tuần, nhân viên giám sát của khoa/bộ phận\nKSNK rà soát các nguồn thông tin sau để phát hiện ca NKTN:\n3.4.1. Danh sách các trƣờng hợp cấy nƣớc tiểu dƣơng tính đƣợc cập nhật\nhằng ngày;\n3.4.2. Danh sách NB đang sử dụng hoặc mới rút ống thông tiểu;\n3.4.3. Hồ sơ bệnh án của NB có biểu hiện lâm sàng nghi ngờ NKTN;\n3.4.4. Dữ liệu từ hệ thống thông tin bệnh viện hoặc phần mềm quản lý xét\nnghiệm (nếu có);\n3.4.5. Các nguồn thông tin khác phục vụ phát hiện ca bệnh tại cơ sở KBCB.\nCăn cứ kết quả rà soát, nhân viên giám sát lập danh sách NB cần giám sát\n(Phụ lục 3) và lập phiếu giám sát NKTN (Phụ lục 7) cho những NB đƣợc xác\nđịnh hoặc nghi ngờ mắc NKTN.\n3.5. Phương pháp thu thập dữ liệu\nĐể bảo đảm thu thập chính xác các dữ liệu giám sát, thành viên tham gia thu\nthập dữ liệu (điều dƣỡng, bác sĩ tại khoa giám sát, khoa KSNK và một số khoa\nliên quan) cần đƣợc tập huấn mục tiêu giám sát, phƣơng pháp giám sát, phƣơng\npháp thu thập dữ liệu và trách nhiệm của từng thành viên tham gia nhóm giám\nsát. Cần có sự phối hợp giữa nhân viên chuyên trách KSNK với nhân viên tại các\nkhoa giám sát và đơn vị xét nghiệm trong quá trình thu thập dữ liệu.\n3.5.1. Lập danh sách NB cần giám sát: căn cứ danh sách mẫu cấy nƣớc tiểu\ndƣơng tính đƣợc khoa Vi sinh cung cấp hằng ngày (Phụ lục 2) v à/hoặc thông tin\ntriệu chứng lâm sàng, chỉ định điều trị kháng sinh từ hồ sơ bệnh án hoặc bệnh án\nđiện tử tại khoa giám sát, nhân viên giám sát của khoa/bộ phận KSNK lập danh\nsách NB cần giám sát (Phụ lục 3).\n3.5.2. Thu thập thông tin xác định NKTN vào Phi ếu giám sát NKTN (Phụ\nlục 7) cho những NB đƣợc xác định hoặc nghi ngờ NKTN.\n3.5.3. Thu thập dữ liệu mẫu số: điều dƣỡng mạng lƣới KSNK hoặc đầu mối\ngiám sát tại khoa (hoặc điều dƣỡng trực nếu ngoài giờ hành chính) thu thập số\nngày NB và số ngày ống thông ti ểu, điền vào Phiếu dữ liệu mẫu số (Phụ lục 4),\nký tên và gửi về khoa/bộ phận KSNK vào cuối tháng."}, {"i": 16, "n": 16, "lbl": "Trang 16", "text": "16\n\n3.6. Kiểm tra dữ liệu\nHằng tuần, nhân viên chuyên trách giám sát của khoa/bộ phận KSNK phối\nhợp với cán bộ Vi sinh và điều dƣỡng mạng lƣới KSNK của đơn vị có NB đƣợc\ngiám sát kiểm tra, đối chiếu danh sách NB giám sát NKTN với các nguồn dữ liệu\nphát hiện ca bệnh (danh sách mẫu cấy nƣớc tiểu dƣơng tính, hồ sơ bệnh án của\nNB nghi ngờ NKTN) và số Phiếu giám sát NKTN đã đƣợc hoàn thành ở NB ra\nviện, chuyển viện/khoa  hoặc tử vong. Nếu số lƣợng Phiếu giám sát NKTN đã\nhoàn thành không khớp với số lƣợng NB giám sát NKTN, nhân viên chuyên\ntrách giám sát của khoa/bộ phận KSNK cần tìm nguyên nhân, khắc phục sai sót.\nVới mỗi phiếu giám sát NKTN đã hoàn thành, nhân viên chuyê n trách giám\nsát của khoa/bộ phận KSNK kiểm tra lại các thông tin trong phiếu để phát hiện\nkịp thời thông tin điền thiếu, không chính xác hoặc cần làm rõ. Cán bộ Vi sinh và\nđiều dƣỡng mạng lƣới KSNK cần hỗ trợ KSNK hoàn thiện các Phiếu cần bổ sung\nhoặc điều chỉnh lại thông tin.\n3.7. Lưu giữ dữ liệu\nCác Phiếu giám sát (bản giấy hoặc bản điện tử) đã hoàn thành đƣợc lƣu giữ\ntại khoa/bộ phận KSNK để nhập, phân tích dữ liệu và bảo mật các thông tin cá\nnhân của NB. Việc nhập dữ liệu đƣợc thực hiện khi các Phiếu g iám sát đã đƣợc\nkiểm tra, khắc phục sai sót (nếu có).\n4. Phân tích dữ liệu\n4.1. Dữ liệu mẫu số\n4.1.1. Dữ liệu mẫu số phải đƣợc thu thập mỗi ngày tại một thời điểm nhất\nđịnh theo một cách xác định để tránh hiện tƣợng số ngày ống thông tiểu lớn hơn\nsố ngày NB, điều này có thể xảy ra khi thu thập dữ liệu vào những thời điểm hay\nbằng những cách khác nhau.\n4.1.2. Nếu khi nhập viện NB đã đƣợc đặt ống thông tiểu thì ngày nhập vào\nkhoa giám sát đƣợc tính là ngày ống thông tiểu thứ 1.\n4.2. Dữ liệu tử số\n4.2.1. Tổng số ca mắc mới NKTN, bao gồm:\n– Số ca NKTN-A\n– Số ca NKTN-B\n– Số ca NKTN-C\n4.2.2. Trong số các ca NKTN-A và NKTN-B, bao gồm:\n– Số ca CAUTI\n– Số ca NKTN-A/B không đáp ứng tiêu chuẩn CAUTI.\nKhi đang trong khung thời gian sự kiện 14 ngày của một ca NKTN, dù có\nphân lập đƣợc thêm tác nhân gây bệnh khác từ bệnh phẩm nƣớc tiểu của cùng\nmột NB thì (các) tác nhân này sẽ đƣợc ghi nhận bổ sung vào cho sự kiện gốc, chứ\nkhông đƣợc báo cáo nhƣ ca NKTN mới."}, {"i": 17, "n": 17, "lbl": "Trang 17", "text": "17\n\n4.2.3. Số NB mắc mới NKTN trong kỳ giám sát; mỗi NB chỉ tính mộ t lần,\ndùng làm tử số của tỷ lệ mắc mới NKTN.\n4.3. Dữ liệu tác nhân gây nhiễm khuẩn tiết niệu\n– Xác định và báo cáo VSV theo tên giống (genus) và loài (species). Nếu\nkhông thể xác định đến mức loài thì báo cáo tên giống.\n– Để xác định VSV phân lập từ mẫu nƣớc tiểu chỉ sử dụng tên giống (genus)\nvà loài (species) để so sánh, không dùng các phƣơng pháp khác (ví dụ hình thái\nvi khuẩn hoặc kiểu đề kháng kháng sinh).\n– Đối với các VSV giống nhau ở mức giống và loài nhƣng có kết quả nhạy\ncảm kháng sinh khác nhau, báo cáo kết quả có nhiều đề kháng hơn.\n– Một mẫu cấy nƣớc tiểu phát hiện > 2 vi sinh vật khác nhau thì đƣợc xem\nnhƣ nhiễm bẩn và không đƣợc sử dụng để xét tiêu chuẩn chẩn đoán NKTN.\n4.4. Phân tích chỉ số nhiễm khuẩn tiết niệu\n4.4.1. Các chỉ số cơ bản\na) Tỷ lệ mắc mới NKTN:\nTỷ lệ mắc mới NKTN  Số NB mắc mới NKTN\nTổng số NB nhập viện > 2 ngày lịch\nĐơn vị: %\nb) Tỷ suất NKTN chung:\nTỷ suất NKTN  Tổng số ca NKTN (A/B/C)\nTổng số NB-ngày\nĐơn vị: Số ca NKTN chung/1.000 ngày NB\nc) Tỷ suất NKTN-A:\nTỷ suất NKTN-A  Số ca NKTN-A\nTổng số NB-ngày\nĐơn vị: Số ca NKTN-A/1.000 ngày NB\nd) Tỷ suất NKTN-B:\nTỷ suất NKTN-B  Tổng số ca NKTN-B\nTổng số NB-ngày\nĐơn vị: Số ca NKTN-B/1.000 ngày NB\nđ) Tỷ suất NKTN-C:\nTỷ suất NKTN-C  Tổng số ca NKTN-C\nTổng số NB-ngày\nĐơn vị: Số ca NKTN-C/1.000 ngày NB"}, {"i": 18, "n": 18, "lbl": "Trang 18", "text": "18\n\ne) Tỷ suất CAUTI:\nTỷ suất CAUTI  Số ca CAUTI\nTổng số ống thông tiểu-ngày\nĐơn vị: Số ca CAUTI/1.000 ngày ống thông tiểu\ng) Tỷ số sử dụng ống thông tiểu (Device Utilization Ratio – DUR):\nDUR  Tổng số ống thông tiểu-ngày\nTổng số NB-ngày\n4.4.2. Phân tích bổ sung\na) Theo khoa/phòng: So sánh tỷ suất NKTN giữa các đơn vị lâm sàng.\nb) Theo thời gian : Phân tích xu hƣớng theo tháng, quý, năm để phát hiện\nthay đổi hoặc bùng phát dịch.\nc) Theo đặc điểm ống thông tiểu: loại, vị trí đặt, thời gian lƣu.\nd) Theo đặc điểm NB: tuổi, giới, bệnh nền, mức độ nặng, kết cục ra viện.\nđ) Theo dữ liệu vi sinh: tần suất phân lập, mô hình đề kháng kháng sinh và\ntỷ lệ VSV đa kháng.\n5. Nhận định kết quả giám sát\nTừ kết quả phân tích dữ liệu giám sát, nhóm giám sát cần đƣa ra nhận định\nvề tình hình NKTN, bao gồm:\n5.1. Xu hƣớng tỷ lệ mắc mới và các tỷ suất NKTN so với kỳ giám sát trƣớc\nhoặc so với số liệu tham chiếu đã đƣợc xác định tại đơn vị hoặc mốc tham chiếu\nquốc gia (nếu có);\n5.2. Đặc điểm vi sinh và tình hình đề kháng kháng sinh: VSV gây NKTN\nthƣờng gặp, mức độ và xu hƣớng đề kháng kháng sinh, tỷ lệ VSV đa kháng, phát\nhiện tác nhân gây bệnh hoặc kiểu hình đề kháng bất thƣờng;\n5.3. Phát hiện cụm nhiễm khuẩn hoặc nguy cơ bùng p hát dịch: đánh giá sự\ngia tăng bất thƣờng số ca NKTN theo thời gian, khoa/phòng hoặc nhóm NB; phát\nhiện các trƣờng hợp có cùng tác nhân gây bệnh hoặc có liên quan về thời gian,\nđịa điểm và yếu tố dịch tễ để triển khai điều tra và can thiệp kịp thời;\n5.4. Hậu quả của NKTN: tỷ lệ tử vong ở NB NKTN, thời gian sử dụng\nkháng sinh, thời gian nằm viện kéo dài liên quan đến NKTN;\n5.5. Chất lƣợng dữ liệu giám sát: tính đầy đủ và chính xác của dữ liệu, tỷ lệ\nmẫu cấy nƣớc tiểu nhiễm bẩn (phân lập > 2 VSV), tỷ lệ hồ sơ  thiếu thông tin\nphục vụ xác định ca bệnh và mức độ tuân thủ quy trình thu thập dữ liệu.\nTrên cơ sở kết quả nhận định, cơ sở KBCB xác định các vấn đề ƣu tiên và\ncác khoa/phòng có nguy cơ cao để xây dựng kế hoạch can thiệp và triển khai các\nbiện pháp phòng ngừa, KSNK phù hợp."}, {"i": 19, "n": 19, "lbl": "Trang 19", "text": "19\n\n6. Thông báo kết quả giám sát\nĐịnh kỳ hằng tháng, hằng quý và hằng năm, kết quả giám sát NKTN cần\nđƣợc thông báo kịp thời đến các đối tƣợng liên quan, bao gồm NVYT trực tiếp\nđiều trị, chăm sóc NB, Hội đồng KSNK, lãnh đạo cơ sở KBCB và c ơ quan quản\nlý y tế cấp trên theo quy định.\nNgoài báo cáo định kỳ, khoa/bộ phận KSNK cần thực hiện phản hồi nhanh\nđối với các trƣờng hợp NKTN, cụm nhiễm khuẩn hoặc tình huống có nguy cơ gia\ntăng NKTN nhằm hỗ trợ khoa/phòng lâm sàng triển khai kịp thời các biện pháp\ncan thiệp phù hợp.\nĐối với các cơ sở thực hiện giám sát dọc, kết quả giám sát đƣợc báo cáo\nđịnh kỳ lên Hệ thống giám sát NKBV quốc gia theo quy định.\nKết quả giám sát dọc đƣợc tổng hợp, báo cáo theo Mục VIII.7 và Phụ lục 9.\nVI. GIÁM SÁT ĐIỂM NHIỄM KHUẨN TIẾT NIỆU\n1. Phƣơng pháp giám sát\nGiám sát điểm nhằm xác định tỷ lệ hiện mắc NKTN tại thời điểm khảo sát\n[7, 12]. Kết quả giám sát điểm không đƣợc sử dụng để tính tỷ suất mắc mới hoặc\nso sánh trực tiếp với các chỉ số của giám sát dọc.\n Cơ sở KBCB thực hiện giám sát điểm ít nhất 02 đợt/năm. Mỗi khoa/phòng\nđƣợc khảo sát trong một ngày, mỗi NB chỉ đƣợc ghi nhận một lần trong đợt. Thời\ngian khảo sát toàn cơ sở không quá 03 tuần.\n2. Đối tƣợng giám sát\nĐối tƣợng khảo sát thƣờng quy là NB từ đủ 01 tuổi đ iều trị nội trú tại\nkhoa/phòng đƣợc lựa chọn, đã nhập khoa không muộn hơn 08 giờ ngày khảo sát\nvà chƣa ra viện hoặc chuyển khỏi khoa khi bắt đầu thu thập dữ liệu; bao gồm NB\ntạm vắng để thực hiện xét nghiệm, thủ thuật hoặc kỹ thuật khác. Không tính NB\nnhập hoặc chuyển đến khoa sau 08 giờ, NB ngoại trú và NB điều trị trong ngày\nkhông thuộc quần thể nội trú.\nƢu tiên khảo sát toàn bộ NB đủ điều kiện.\nTrƣờng hợp chọn mẫu phải xác định trƣớc phƣơng pháp chọn mẫu, cỡ mẫu\nvà quần thể khảo sát . Khi nhân lực hạn ch ế, chọn mẫu hệ thống theo tổng số\ngiƣờng nội trú của cơ sở. Cơ sở dƣới 500 giƣờng khảo sát toàn bộ. Cơ sở có từ\n500 đến 800 giƣờng có thể chọn 1 trong mỗi 2 ngƣời bệnh đủ điều kiện tại từng\nđơn vị. Cơ sở trên 800 giƣờng có thể chọn 1 trong mỗi 3 ngƣời bệnh.\nTại mỗi đơn vị, xếp ngƣời đủ điều kiện theo thứ tự giƣờng và đánh số từ 1.\nNếu chọn 1 trong 2, bốc thăm số 1 hoặc 2 rồi cộng 2 cho mỗi lần chọn tiếp theo\n(ví dụ 2, 4, 6…). Nếu chọn 1 trong 3, bốc thăm số 1, 2 hoặc 3 rồi cộng 3 (ví dụ 2,\n5, 8…). Lƣu danh sách, số đã bốc thăm và bƣớc chọn. Nếu thiếu hồ sơ, ghi lý do\nvà không chọn ngƣời này."}, {"i": 20, "n": 20, "lbl": "Trang 20", "text": "20\n\n3. Rà soát và xác định ca NKTN\n3.1. Trƣớc khảo sát, xác định phạm vi khoa/phòng, ngày khảo sát, nhân sự\nvà danh sách NB đủ điều kiện theo Mục VI.2. Hoàn thành thu thập dữ liệu tại\nmỗi khoa/phòng trong ngày khảo sát. NB đã thuộc quần thể khi bắt đầu thu thập\ndữ liệu nhƣng chuyển khoa, ra viện hoặc chuyển viện sau thời điểm này đƣợc\nhoàn thành dữ liệu bằng hồ sơ và các nguồn thông tin phù hợp; không ghi nhận\ntrùng NB giữa các khoa trong cùng đợt khảo sát.\n3.2. Rà soát hồ sơ trong khung thời gian 14 ngày bao gồm ngày khảo sát và\n13 ngày trƣớc đó; đối với NB nằm viện dƣới 14 ngày, rà soát từ ngày nhập viện\ntới ngày khảo sát. Kiểm tra triệu chứng lâm sàng trong ngày nhập viện và ngày\ntiếp theo để xác định nguồn gốc NKTN là POA hay NKBV, xem xét thêm thông\ntin chăm sóc, điều trị trƣớc đợt nhập viện hiện tại nếu cần. Xác định ngày sự kiện\nvà đối chiếu dấu hiệu lâm sàng trong giai đoạn cửa sổ theo hƣớng dẫn sau.\n3.2.1. Quy tắc xác định ngày sự kiện của ca NKTN trong giám sát điểm:\n Nếu có kết quả cấy nƣớc tiểu dƣơng tính trong khung thời gian rà soát hồ\nsơ, ngày sự kiện là ngày lấy mẫu cấy nƣớc tiểu dƣơng tính đầu tiên.\n Nếu không có kết quả cấy nƣớc tiểu dƣơng tính, ngày sự kiện là ngày lấy\nmẫu cấy nƣớc tiểu sớm nhất trong khung thời gian rà soát hồ sơ.\n Nếu không có chỉ định cấy nƣớc tiểu nào trong khung thời gian rà soát hồ\nsơ, ngày sự kiện là ngày lấy mẫu xét nghiệm nƣớc tiểu không nuôi cấy\ndƣơng tính đầu tiên.\n Nếu không có xét ngh iệm nƣớc tiểu không nuôi cấy dƣơng tính nào, ngày\nsự kiện là ngày lấy mẫu xét nghiệm nƣớc tiểu không nuôi cấy sớm nhất\ntrong khung thời gian rà soát hồ sơ.\n Nếu không có chỉ định xét nghiệm nƣớc tiểu không nuôi cấy nào trong\nkhung thời gian rà soát hồ sơ, ngày sự kiện là ngày khảo sát.\n3.2.2. Giai đoạn cửa sổ của ca NKTN trong giám sát điểm: bao gồm ngày sự\nkiện và ngày trƣớc ngày sự kiện. Chỉ các triệu chứng lâm sàng liên quan đến tiêu\nchuẩn xác định ca NKTN (Bảng 1) xảy ra trong giai đoạn cửa sổ mới đƣợc d ùng\nđể xác định ca NKTN.\n3.3. Sàng lọc ca NKTN qua triệu chứng lâm sàng, chỉ định và kết quả xét\nnghiệm vi sinh, điều trị kháng vi sinh vật và thông tin sử dụng ống thông tiểu.\nCác trƣờng hợp nghi ngờ đƣợc xác minh theo Bảng 1, xác định nguồn gốc NKTN\nvà tình trạng còn hoạt động tại thời điểm khảo sát. Không căn cứ riêng việc sử\ndụng kháng sinh để xác định ca NKTN.\n3.4. Kết quả xét nghiệm có sau ngày khảo sát chỉ đƣợc sử dụng để xác minh\ntình trạng đã tồn tại tại thời điểm khảo sát; không bổ sung NB mới vào  quần thể\nđã chốt.\n4. Phƣơng pháp thu thập dữ liệu"}, {"i": 21, "n": 21, "lbl": "Trang 21", "text": "21\n\nBƣớc 1. Xác định quần thể và mẫu số:  Lập danh sách NB đủ điều kiện\ntheo Phụ lục 5; ghi số NB đủ điều kiện, số thực tế khảo sát và số có ống thông\ntiểu theo Phụ lục 6. Đối chiếu mã NB giữa các khoa để tránh ghi nhận trùng.\nTrƣờng hợp chọn mẫu, ghi rõ phƣơng pháp chọn mẫu và cỡ mẫu thực tế.\nBƣớc 2. Xác minh và phân loại ca NKTN:  Thu thập thông tin lâm sàng,\nxét nghiệm vi sinh, điều trị và sử dụng ống thông tiểu theo Phụ lục 7. Xác định ca\nbệnh theo Bảng 1; ghi nhận riêng ngày sự kiện giám sát điểm theo quy tắc tại\nMục VI.3.2. Việc xác định NKTN  liên quan đến ống thông tiểu (CAUTI) để báo\ncáo quốc gia thực hiện theo Bảng 1; không áp dụng mốc thời gian khác cho giám\nsát điểm.\nBƣớc 3. Hoàn thiện và khóa dữ liệu:  Xác định nguồn gốc NKTN, tình\ntrạng còn hoạt động và nhóm ca bệnh. Chỉ đƣa vào tử số NKTN bệnh viện những\nNB thuộc mẫu số, có NKTN đáp ứng tiêu chuẩn và còn hoạt động tại thời điểm\nkhảo sát. Ghi riêng NKTN có nguồn gốc cộng đồng, liên quan đến cơ sở khác và\ntrƣờng hợp chƣa đủ thông tin; kiểm tra, xử lý trùng lặp và hoàn tất xác minh\ntrƣớc khi tổng hợp.\n5. Phân tích dữ liệu giám sát điểm\n5.1. Dữ liệu mẫu số\n5.1.1. Tổng số NB đủ điều kiện đã đƣợc khảo sát. Mỗi NB chỉ đƣợc tính một\nlần trong đợt khảo sát. Ghi riêng số NB đủ điều kiện nhƣng chƣa hoàn thành khảo\nsát và lý do. Trƣờng hợp chọn mẫu,  ghi rõ phƣơng pháp chọn mẫu và cỡ mẫu\nthực tế.\n5.1.2. Tổng số NB thuộc quần thể đã đƣợc khảo sát có ống thông tiểu tại\nthời điểm khảo sát. Mỗi NB chỉ đƣợc tính một lần.\n5.2. Dữ liệu tử số\n5.2.1. Số NB có NKTN hiện mắc: số NB thuộc mẫu số tại tiểu mục 5.1. 1 có\nít nhất một đợt NKTN đang hoạt động tại thời điểm khảo sát, thuộc phạm vi giám\nsát NKBV quy định tại Mục VI.2; thống kê (không trùng lặp trong từng nhóm):\n– Tổng số NB có NKTN hiện mắc (NKTN chung);\n– Số NB có NKTN-A;\n– Số NB có NKTN-B;\n– Số NB có NKTN-C.\n5.2.2. Số NB thuộc mẫu số tại tiểu mục 5.1.2 có CAUTI hiện mắc thuộc\nphạm vi giám sát NKBV; chỉ tính NKTN -A/B đáp ứng tiêu chuẩn CAUTI tại\nBảng 1. Ghi riêng số NB có CAUTI hiện mắc nhƣng không còn ống thông tiểu\ntại thời điểm khảo sát.\n5.2.3. Số NB có  ống thông tiểu tại thời điểm khảo sát: sử dụng số liệu tại\ntiểu mục 5.1.2.\n5.2.4. Nguyên tắc phân loại và tổng hợp:"}, {"i": 22, "n": 22, "lbl": "Trang 22", "text": "22\n\na) Mỗi đợt NKTN đƣợc phân loại theo Bảng 1. Nếu cùng một đợt đáp ứng\nnhiều nhóm tiêu chuẩn, ƣu tiên NKTN-A, tiếp đến NKTN-B và NKTN-C.\nb) Mỗi NB chỉ tính một lần trong từng chỉ số. Khi tính NKTN chung, mỗi\nNB có ít nhất một đợt NKTN hiện mắc chỉ tính một lần, không cộng cơ học số\nNB của các nhóm.\nc) CAUTI là phân nhóm của NKTN -A/B, không cộng thêm vào tổng số NB\ncó NKTN. Không tính NKTN-C là CAUTI.\nd) NB có CAUTI hiện mắc nhƣng không còn ống thông tiểu tại thời điểm\nkhảo sát vẫn đƣợc thống kê trong nhóm NKTN tƣơng ứng, không đƣa vào tử số\ntại tiểu mục 5.3.2.\n5.3. Công thức tính các chỉ số\nCác chỉ số đƣợc tính theo tỷ lệ phần trăm (%). Tử số và  mẫu số đƣợc xác\nđịnh theo Mục VI.5.1 và VI.5.2. Mỗi NB chỉ đƣợc tính một lần trong từng chỉ số.\nTrƣờng hợp mẫu số bằng 0, ghi “Không áp dụng”.\n5.3.1. Tỷ lệ hiện mắc NKTN:\n\n\nÁp dụng công thức trên để tính theo nhóm tƣơng ứng:\n– Tỷ lệ hiện mắc NKTN chung (NKTN-A/B/C);\n– Tỷ lệ NKTN-A;\n– Tỷ lệ NKTN-B;\n– Tỷ lệ NKTN-C.\n5.3.2. Tỷ lệ hiện mắc CAUTI:\n\n\n\nChỉ tính NB có ống thông tiểu tại thời điểm khảo sát, có NKTN hiện mắc\nthuộc phạm vi giám sát NKBV và đáp ứng tiêu chuẩn CAUTI tại Bảng 1. Không\ntính NKTN-C vào chỉ số này.\n5.3.3. Tỷ lệ sử dụng ống thông tiểu:\n\n\n\n5.4. Tổng hợp, báo cáo và so sánh kết quả\n5.4.1. Tổng hợp các chỉ số theo khoa/phòng và toàn cơ sở, bảo đảm mỗi NB\nchỉ đƣợc tính một lần trong từng chỉ số. Trƣờng hợp chọn mẫu, kết quả phản ánh"}, {"i": 23, "n": 23, "lbl": "Trang 23", "text": "23\n\nquần thể đƣợc khảo sát; việc s uy rộng và so sánh phải phù hợp với thiết kế,\nphƣơng pháp chọn mẫu và mức độ đầy đủ của dữ liệu.\n5.4.2. Tổng hợp, báo cáo số NB và các chỉ số quy định tại Mục VI.5.3.\nKhông cộng NKTN-C vào tử số của các chỉ số có bằng chứng xét nghiệm nƣớc\ntiểu. Ghi riêng số NB có CAUTI hiện mắc không còn ống thông tiểu tại thời điểm\nkhảo sát.\n5.4.3. Không sử dụng ngày NB hoặc ngày ống thông tiểu làm mẫu số tính tỷ\nlệ hiện mắc. Không đồng nhất tỷ lệ hiện mắc NKTN liên quan ống thông tiểu\ntrong giám sát điểm với tỷ suất mắc mới CAUTI trên 1.000 ngày ống thông tiểu\ntrong giám sát dọc hoặc với các chỉ số áp dụng định nghĩa ca khác.\n5.4.4. Khi so sánh kết quả giữa các cơ sở hoặc các đợt giám sát, xem xét sự\nkhác biệt về quần thể, phạm vi khảo sát, tiêu chuẩn xác định ca, phƣơng pháp\nchọn mẫu và mức độ đầy đủ của dữ liệu.\n5.4.5. Tỷ lệ chung của cơ sở KBCB đƣợc tính bằng tổng số NB mắc chia\ncho tổng số NB đã đƣợc khảo sát rồi nhân 100; không lấy trung bình cộng tỷ lệ\ncủa các khoa/phòng.\n6. Kiểm tra chất lƣợng dữ liệu và xử lý trƣờng hợp chƣa rõ\n6.1. Trƣớc khi khảo sát, thử nghiệm biểu mẫu và quy trình thu thập dữ liệu\ntrên một số hồ sơ để đánh giá tính thống nhất và khả thi. Trong quá trình khảo\nsát, kiểm tra lại một mẫu hồ sơ phù hợp với quy mô và nguồn lực nhằm đánh giá\ntính đầy đủ, chính xác và nhất quán của dữ liệu.\n6.2. Nội dung kiểm tra bao gồm điều kiện lựa chọn NB, tiêu chuẩn xác định\nvà phân loại NKTN, tình trạng NKTN tại thời điểm khảo sát, ngày sự kiện, tình\ntrạng sử dụng ống thông tiểu tại thời điểm khảo sát và tại mốc x ác định CAUTI,\nnguồn gốc NKTN, tính tƣơng thích giữa tử số và mẫu số, dữ liệu trùng lặp và\nthông tin còn thiếu.\n6.3. Trƣờng hợp thiếu thông tin, kết quả xét nghiệm đang chờ, chƣa đủ bằng\nchứng xác định nguồn gốc nhiễm khuẩn hoặc có sự khác biệt trong phân loại ca\nbệnh, phải ghi nhận để xác minh, đối chiếu hồ sơ và thống nhất kết luận. Không\nphân loại là ca xác định khi chƣa đáp ứng đầy đủ tiêu chuẩn quy định.\n6.4. Khi phát hiện sai sót có tính hệ thống, phải xác định nguyên nhân,\nhƣớng dẫn lại và rà soát các hồ sơ liên quan để khắc phục trƣớc khi tổng hợp. Ghi\nnhận số trƣờng hợp chƣa xác định và mức độ thiếu dữ liệu ảnh hƣởng đến kết quả\ngiám sát.\n7. Phân tích, nhận định và báo cáo kết quả\n7.1. Tổng hợp theo khoa/phòng và toàn cơ sở các dữ liệu mẫu số, tử số  quy\nđịnh tại Mục VI.5.1 và VI.5.2, số NB đủ điều kiện chƣa hoàn thành khảo sát, số\ntrƣờng hợp chƣa xác định và các chỉ số tại Mục VI.5.3 theo Phụ lục 10.\n7.2. Phân tích các chỉ số theo Mục VI.5 và nhận định sự khác biệt giữa các\nkhoa/phòng, các đợt khảo s át. Khi so sánh, xem xét đặc điểm quần thể, phạm vi,"}, {"i": 24, "n": 24, "lbl": "Trang 24", "text": "24\n\nphƣơng pháp chọn mẫu, tiêu chuẩn xác định ca bệnh và mức độ đầy đủ của dữ\nliệu.\n7.3. Báo cáo kết quả phải nêu rõ phạm vi, thời gian, phƣơng pháp khảo sát,\ncác chỉ số giám sát, hạn chế về dữ liệu, vấn đề KSNK ƣu tiên và đề xuất biện\npháp cải tiến.\n7.4. Sử dụng kết quả giám sát điểm để nhận diện vấn đề, xác định ƣu tiên,\nphản hồi và xây dựng kế hoạch cải tiến KSNK. Không sử dụng tỷ lệ hiện mắc\nthay thế tỷ suất mắc mới của giám sát dọc hoặc so sánh trực tiếp  với chỉ số tính\ntrên 1.000 ngày ống thông tiểu.\nVII. TRIỂN KHAI VÀ ĐIỀU KIỆN GIÁM SÁT\n1. Các bƣớc triển khai giám sát\n1.1. Lập kế hoạch giám sát: Căn cứ vào mục tiêu giám sát NKTN để lập kế\nhoạch giám sát. Kế hoạch cần bao gồm các nội dung chính:\n– Mục tiêu và nội dung giám sát;\n– Phạm vi, đối tƣợng, thời gian và tần suất giám sát;\n– Tiêu chuẩn xác định ca NKTN bệnh viện, công cụ và phƣơng pháp thu\nthập dữ liệu;\n– Phƣơng pháp quản lý, phân tích, phản hồi và báo cáo dữ liệu;\n– Nhân sự tham gia và trách nhiệm của các đơn vị liên quan;\n– Kế hoạch đào tạo, tập huấn và kinh phí thực hiện.\nKế hoạch giám sát đƣợc Hội đồng KSNK thông qua và lãnh đạo cơ sở\nKBCB phê duyệt trƣớc khi triển khai.\n1.2. Đào tạo và tập huấn: Nhân viên tham gia giám sát cần đƣợc tập h uấn về\nmục tiêu và kế hoạch giám sát, tiêu chuẩn xác định ca NKTN, phƣơng pháp phát\nhiện ca bệnh và thu thập dữ liệu, cách điền phiếu giám sát và quản lý dữ liệu,\nphân tích và báo cáo kết quả giám sát. Định kỳ thực hiện đào tạo cập nhật hoặc\nđào tạo lại kh i có thay đổi về nhân sự, tiêu chuẩn giám sát hoặc phƣơng pháp\ntriển khai.\n1.3. Thu thập dữ liệu giám sát: Bảo đảm ghi nhận đầy đủ quần thể giám sát\nvà lập phiếu xác minh cho NB đƣợc xác định hoặc nghi ngờ mắc NKTN; các\nphiếu phải đƣợc điền đầy đủ, chính x ác. Nhân viên chuyên trách giám sát của\nkhoa/bộ phận KSNK chịu trách nhiệm kiểm tra số lƣợng phiếu giám sát, chất\nlƣợng thông tin và tiến độ thu thập dữ liệu.\n1.4. Kiểm tra và quản lý dữ liệu giám sát: Định kỳ kiểm tra, đối chiếu danh\nsách NB giám sát với danh sách mẫu cấy nƣớc tiểu dƣơng tính, thông tin lâm\nsàng có liên quan và số phiếu giám sát đã hoàn thành. Phiếu giám sát và dữ liệu\ngiám sát đƣợc quản lý, lƣu giữ dƣới dạng giấy hoặc điện tử theo quy định của cơ\nsở KBCB và bảo mật thông tin NB. Khuyến kh ích sử dụng phần mềm hoặc hệ\nthống công nghệ thông tin trong quản lý và phân tích dữ liệu giám sát."}, {"i": 25, "n": 25, "lbl": "Trang 25", "text": "25\n\n1.5. Phân tích và báo cáo kết quả giám sát: Căn cứ vào kế hoạch giám sát,\nkhoa/bộ phận KSNK phân tích dữ liệu và lập báo cáo định kỳ. Nội dung báo cáo\ncần bám sát mục tiêu giám sát, bao gồm nhận định kết quả và đề xuất các biện\npháp can thiệp phù hợp. Kết quả giám sát đƣợc phổ biến đến các đối tƣợng liên\nquan và báo cáo lên cơ quan quản lý cấp trên theo quy định.\n1.6. Áp dụng kết quả giám sát và cải tiến chất  lƣợng: Các đề xuất can thiệp\nsau khi đƣợc phê duyệt cần đƣợc lập kế hoạch và triển khai kịp thời. Thông tin\nthu đƣợc qua giám sát đƣợc lồng ghép vào hoạt động đào tạo, sinh hoạt chuyên\nmôn và các chƣơng trình cải tiến chất lƣợng, an toàn NB của cơ sở KBCB.\n2. Điều kiện triển khai giám sát theo phƣơng pháp\n2.1. Điều kiện chung\nCơ sở KBCB thực hiện giám sát NKTN phải bảo đảm các điều kiện chung\nsau:\n2.1.1. Phân công đầu mối giám sát thuộc khoa/bộ phận KSNK hoặc nhân sự\nđƣợc giao nhiệm vụ KSNK; xác định trách  nhiệm phối hợp của các khoa/phòng\nliên quan trong kế hoạch giám sát.\n2.1.2. Nhân viên tham gia đƣợc tập huấn về tiêu chuẩn xác định ca NKTN,\nphƣơng pháp giám sát đƣợc lựa chọn, quy trình thu thập và kiểm tra dữ liệu, phân\ntích và báo cáo kết quả.\n2.1.3. Bảo đảm khả năng tiếp cận hồ sơ bệnh án, thông tin lâm sàng, tình\ntrạng sử dụng ống thông tiểu và kết quả xét nghiệm hiện có phục vụ xác minh ca\nbệnh.\n2.1.4. Có biểu mẫu hoặc công cụ điện tử phù hợp để thu thập, quản lý, kiểm\ntra, phân tích và báo cáo dữ liệu; bảo đảm lƣu giữ và bảo mật thông tin NB.\n2.1.5. Có cơ chế phản hồi kết quả giám sát cho các khoa/phòng liên quan và\nsử dụng kết quả để triển khai biện pháp phòng ngừa, kiểm soát NKTN.\n2.2. Điều kiện triển khai giám sát điểm\nNgoài điều kiện chung quy định tại tiểu mục 2.1 Mục VII, cơ sở KBCB triển\nkhai giám sát điểm phải bảo đảm:\n2.2.1. Có nhân sự đƣợc phân công thực hiện từng đợt khảo sát, đƣợc tập\nhuấn về quy trình khảo sát hiện mắc và thống nhất thời điểm khảo sát tại từng\nkhoa/phòng.\n2.2.2. Có khả năng xác định đầy đủ NB thuộc quần thể khảo sát tại thời\nđiểm chốt danh sách; thu thập thông tin lâm sàng, kết quả xét nghiệm hiện có và\ntình trạng sử dụng ống thông tiểu của NB tại thời điểm khảo sát.\n2.2.3. Có công cụ ghi nhận mỗi NB một lần trong đợt kh ảo sát, xác minh ca\nNKTN theo tiêu chuẩn áp dụng và tổng hợp số NB đƣợc khảo sát, số NB có ống\nthông tiểu."}, {"i": 26, "n": 26, "lbl": "Trang 26", "text": "26\n\n2.2.4. Có khả năng kiểm tra tính đầy đủ, chính xác và nhất quán của dữ liệu;\nphân tích, báo cáo các chỉ số giám sát điểm quy định tại Mục VI.5.3.\n2.2.5. Có cơ chế tiếp cận, đối chiếu kết quả vi sinh hiện có và phối hợp với\nđơn vị xét nghiệm khi cần xác minh ca bệnh. Không bắt buộc có phòng xét\nnghiệm vi sinh tại cơ sở để triển khai giám sát điểm; việc phân loại ca phải dựa\ntrên bằng chứng đáp ứng từng tiêu chuẩn tại Bảng 1.\n2.3. Điều kiện triển khai giám sát dọc\nNgoài điều kiện chung quy định tại tiểu mục 2.1 Mục VII, cơ sở KBCB triển\nkhai giám sát dọc phải bảo đảm:\n2.3.1. Có nhân lực đƣợc phân công thƣờng xuyên để theo dõi, phát hiện, xác\nminh và quản lý ca NKTN trong toàn bộ thời gian giám sát tại các khoa/phòng\nđƣợc lựa chọn.\n2.3.2. Có cơ chế phối hợp giữa khoa/bộ phận KSNK, khoa/phòng lâm sàng\nvà đơn vị xét nghiệm nhằm cung cấp, đối chiếu thông tin; có khả năng tiếp cận\nkịp thời kết quả vi sinh phục vụ xác định ca bệnh khi có chỉ định xét nghiệm.\n2.3.3. Có khả năng thu thập hằng ngày, tại thời điểm thống nhất, số ngày NB\nvà số ngày sử dụng ống thông tiểu ở các khoa/phòng giám sát; bảo đảm dữ liệu\nmẫu số liên tục, đầy đủ và kiểm tra đƣợc.\n2.3.4. Có công cụ theo dõi ca bệnh, quản lý dữ liệu tử số và mẫu số, kiểm tra\nchất lƣợng, tính toán các chỉ số, lƣu giữ và báo cáo kết quả định kỳ theo quy\nđịnh.\n2.3.5. Đối với giám sát dọc áp dụng tiêu chuẩn xác định ca NKTN có bằng\nchứng cấy nƣớc tiểu (NKTN -A), cơ sở KBCB phải bảo đảm khả năng thực hiện\ncấy nƣớc tiểu định lƣợng tại chỗ hoặc sử dụng dịch vụ xét nghiệm của đơn vị đủ\nđiều kiện; thực hiện đúng quy trình lấy, bảo quản, vận chuyển mẫu; tiếp nhận kịp\nthời kết quả xét nghiệm, định danh VSV, mật độ khuẩn lạc v à KSĐ khi cần; có\nđủ thông tin lâm sàng, vi sinh để xác định và phân loại ca bệnh theo tiêu chuẩn\nquy định tại Hƣớng dẫn này.\n3. Tiêu chí chuyển đổi phƣơng pháp giám sát\n3.1. Chuyển từ giám sát điểm sang giám sát dọc\nCơ sở KBCB hoặc khoa/phòng đang thực hiện giám sát điểm xem xét\nchuyển sang giám sát dọc khi đáp ứng các điều kiện quy định tại tiểu mục 2.1 và\n2.3 Mục VII, bảo đảm khả năng theo dõi liên tục, xác minh ca NKTN và thu thập\nđầy đủ dữ liệu tử số, mẫu số trong phạm vi giám sát đƣợc lựa chọn.\nViệc chuyển đổi đƣợc thực hiện theo kế hoạch của cơ sở KBCB, xác định rõ\nkhoa/phòng, thời điểm bắt đầu, tiêu chuẩn ca bệnh và chế độ báo cáo; không sử\ndụng kết quả giám sát điểm để thay thế các chỉ số mắc mới của giám sát dọc."}, {"i": 27, "n": 27, "lbl": "Trang 27", "text": "27\n\n3.2. Chuyển sang giám sát dọc áp dụng tiêu chuẩn xác định ca NKTN có\nbằng chứng cấy nước tiểu (NKTN-A)\nCơ sở KBCB hoặc khoa/phòng đang thực hiện giám sát dọc nhƣng chƣa áp\ndụng đƣợc tiêu chuẩn NKTN-A (chỉ xác định đƣợc NKTN-B dựa trên xét nghiệm\nnƣớc tiểu không nuôi cấy và NKTN-C) xem xét áp dụng tiêu chuẩn NKTN-A khi\nđáp ứng điều kiện quy định tại tiểu mục 2.3.5 Mục VII và có khả năng xác minh,\nphân loại, quản lý, báo cáo thống nhất các ca NKTN có bằng chứng cấy nƣớc\ntiểu.\nKhi chuyển đổi, phải xác định thời điểm áp dụng, bảo đảm dữ liệu p hục vụ\ntính chỉ số đƣợc thu thập đầy đủ và kiểm tra chất lƣợng; ghi rõ tiêu chuẩn xác\nđịnh ca bệnh theo từng giai đoạn, không gộp hoặc so sánh trực tiếp các chỉ số\nđƣợc tính theo tiêu chuẩn khác nhau.\nVIII. TỔ CHỨC THỰC HIỆN\n1. Trách nhiệm của Cục Quản lý Khám, chữa bệnh\n1.1. Chủ trì, hƣớng dẫn và tổ chức triển khai hoạt động giám sát NKTN tại\ncác cơ sở KBCB trên phạm vi toàn quốc;\n1.2. Xây dựng, cập nhật và hoàn thiện tài liệu hƣớng dẫn chuyên môn về\ngiám sát NKTN;\n1.3. Tổ chức đào tạo, tập huấn và hỗ trợ chuyên môn cho các cơ sở KBCB;\n1.4. Chỉ đạo, kiểm tra, giám sát và đánh giá việc triển khai hoạt động giám\nsát NKTN;\n1.5. Quản lý, tổng hợp và phân tích dữ liệu giám sát NKTN quốc gia;\n1.6. Sử dụng kết quả giám sát để theo dõi tình hình NKTN, đánh giá năng\nlực triển khai, xác định ƣu tiên can thiệp, xây dựng mốc tham chiếu quốc gia và\nđịnh hƣớng chính sách KSNK;\n1.7. Xây dựng lộ trình nâng cao chất lƣợng và mở rộng hệ thống giám sát\nNKBV quốc gia;\n1.8. Phối hợp với các đơn vị liên quan trong hoạt động phòng  ngừa và\nKSNK, quản lý sử dụng kháng sinh và bảo đảm an toàn NB.\n2. Trách nhiệm của Sở Y tế\n2.1. Tổ chức triển khai Hƣớng dẫn giám sát NKTN tại các cơ sở KBCB\nthuộc phạm vi quản lý;\n2.2. Chỉ đạo các cơ sở KBCB xây dựng kế hoạch và triển khai giám sát\nNKTN phù hợp với điều kiện thực tế;\n2.3. Tổ chức đào tạo, tập huấn, kiểm tra và giám sát hoạt động giám sát\nNKTN tại địa phƣơng;\n2.4. Tổng hợp, theo dõi và báo cáo kết quả triển khai giám sát NKTN của\ncác cơ sở KBCB thuộc phạm vi quản lý theo quy định;"}, {"i": 28, "n": 28, "lbl": "Trang 28", "text": "28\n\n2.5. Theo dõi chất lƣợng dữ liệu giám sát, tình hình báo cáo, các khó khăn\nvƣớng mắc và đề xuất giải pháp hỗ trợ các cơ sở KBCB;\n2.6. Hỗ trợ các cơ sở KBCB từng bƣớc nâng cao năng lực giám sát, mở rộng\nphạm vi giám sát dọc khi đủ điều kiện.\n3. Trách nhiệm của cơ sở khám bệnh, chữa bệnh\n3.1. Ban hành kế hoạch và tổ chức triển khai giám sát NKTN tại cơ sở\nKBCB;\n3.2. Lựa chọn khoa và phƣơng pháp giám sát theo Mục III, V, VI và VII; có\nthể đồng thời triển khai giám sát dọc tại khoa trọng điểm hoặc nguy cơ cao và\ngiám sát điểm tại các khoa còn lại;\n3.3. Bố trí nhân lực, kinh phí, trang thiết bị, vật tƣ, tài liệu và các điều kiện\ncần thiết phục vụ hoạt động giám sát NKTN;\n3.4. Chỉ đạo bộ phận công nghệ thông tin phối hợp với khoa/bộ phận\nKSNK, khoa Xét nghiệm/Vi sinh và k hoa/phòng lâm sàng để hỗ trợ truy xuất và\nphân tích dữ liệu giám sát NKTN; đối với các cơ sở đã triển khai bệnh án điện tử,\ntừng bƣớc xây dựng hệ thống hỗ trợ giám sát chủ động, kịp thời từ dữ liệu bệnh\nán điện tử;\n3.5. Phân công rõ trách nhiệm của khoa/bộ  phận KSNK, khoa Xét\nnghiệm/Vi sinh, khoa/phòng lâm sàng và các đơn vị liên quan trong phát hiện,\nxác định, phân tích, phản hồi và báo cáo kết quả giám sát;\n3.6. Tổ chức thu thập, quản lý, phân tích và báo cáo dữ liệu giám sát theo\nquy định;\n3.7. Báo cáo k ết quả giám sát theo quy định của Hệ thống giám sát NKBV\nquốc gia;\n3.8. Triển khai các biện pháp phòng ngừa và kiểm soát NKTN dựa trên kết\nquả giám sát;\n3.9. Tổ chức đào tạo, tập huấn cho NVYT tham gia giám sát NKTN;\n3.10. Định kỳ đánh giá năng lực giám sát, chất lƣợng dữ liệu và năng lực xét\nnghiệm vi sinh để xây dựng lộ trình mở rộng giám sát dọc;\n3.11. Lƣu giữ hồ sơ, phiếu giám sát và dữ liệu giám sát theo quy định; bảo\nmật thông tin NB.\n4. Trách nhiệm của khoa/bộ phận kiểm soát nhiễm khuẩn\n4.1. Là đầu mối chuyên môn giúp lãnh đạo cơ sở KBCB xây dựng kế hoạch\nvà tổ chức triển khai giám sát NKTN;\n4.2. Chủ trì triển khai hoạt động giám sát NKTN tại cơ sở KBCB;\n4.3. Phối hợp với khoa Xét nghiệm/Vi sinh, khoa/phòng lâm sàng và các\nđơn vị liên quan trong thu thập, đối chiếu, xác nhận và hoàn thiện dữ liệu giám\nsát;"}, {"i": 29, "n": 29, "lbl": "Trang 29", "text": "29\n\n4.4. Hƣớng dẫn, hỗ trợ và kiểm tra việc thực hiện giám sát tại các\nkhoa/phòng lâm sàng;\n4.5. Thu thập, tổng hợp, quản lý và phân tích dữ liệu giám sát; bao gồm cả\nkiểm tra tính đầy đủ, chính xác và thống nhất của dữ liệu;\n4.6. Báo cáo và phản hồi kết quả giám sát cho các khoa/phòng liên quan,\nHội đồng KSNK, lãnh đạo cơ sở KBCB và cơ quan quản lý theo quy định;\n4.7. Định kỳ rà soát dữ liệu giám sát nhằm phát hiện sớm bất thƣờng, cụm\nca nghi ngờ hoặc t ình huống có nguy cơ gia tăng NKTN để tham mƣu triển khai\nbiện pháp can thiệp kịp thời;\n4.8. Đề xuất, phối hợp triển khai và theo dõi hiệu quả các biện pháp phòng\nngừa NKTN, cải tiến chất lƣợng;\n4.9. Lƣu giữ phiếu giám sát, dữ liệu giám sát, báo cáo và các  tài liệu liên\nquan theo quy định.\n5. Trách nhiệm của khoa vi sinh hoặc đơn vị xét nghiệm\n5.1. Thực hiện hoặc phối hợp thực hiện xét nghiệm vi sinh phục vụ hoạt\nđộng giám sát NKTN theo khả năng chuyên môn và điều kiện của cơ sở KBCB;\n5.2. Cung cấp kịp thời  kết quả cấy nƣớc tiểu dƣơng tính, kết quả định danh\nVSV, kết quả kháng sinh đồ và các thông tin xét nghiệm liên quan cho khoa/bộ\nphận KSNK và khoa/phòng lâm sàng liên quan; đối với giám sát dọc, cung cấp\ndanh sách cập nhật các trƣờng hợp cấy nƣớc tiểu dƣơng tính hằng ngày;\n5.3. Phối hợp với khoa/bộ phận KSNK và khoa/phòng lâm sàng trong đối\nchiếu, xác minh thông tin vi sinh, phân biệt tác nhân gây bệnh và trƣờng hợp nghi\nngờ nhiễm bẩn mẫu cấy nƣớc tiểu;\n5.4. Hỗ trợ phân tích tác nhân gây bệnh, tình hình kháng kháng sinh và VSV\nđa kháng; thông báo kịp thời các tác nhân nguy hiểm hoặc kiểu đề kháng bất\nthƣờng cần cảnh báo;\n5.5. Tham gia điều tra và xử lý khi phát hiện cụm nhiễm khuẩn hoặc nguy\ncơ bùng phát dịch liên quan đến NKTN.\n6. Trách nhiệm của khoa/phòng lâm sàng\n6.1. Phối hợp triển khai hoạt động giám sát NKTN tại khoa/phòng theo kế\nhoạch của cơ sở KBCB;\n6.2. Cung cấp đầy đủ, kịp thời thông tin lâm sàng phục vụ hoạt động giám\nsát;\n6.3. Phối hợp với khoa/bộ phận KSNK và khoa Xét nghiệm/Vi sinh trong rà\nsoát, xác định và phân loại ca NKTN;\n6.4. Triển khai các biện pháp phòng ngừa và kiểm soát NKTN tại\nkhoa/phòng;"}, {"i": 30, "n": 30, "lbl": "Trang 30", "text": "30\n\n6.5. Tiếp nhận, thảo luận và sử dụng kết quả phản hồi giám sát để cải thiện\nthực hành và triển khai các biện pháp cải tiến chất lƣợng tại khoa/phòng;\n6.6. Phối hợp điều tra và xử lý khi phát hiện số ca NKTN tăng bất thƣờng\nhoặc có nguy cơ bùng phát dịch.\n7. Tổng hợp và báo cáo kết quả giám sát\n7.1. N u ên tắ  p ân loại, tổn   ợp dữ liệu\n7.1.1. Các trƣờng hợp NKTN phải đƣợc phân loại theo Bảng 1 thành\nNKTN-A, NKTN-B và NKTN -C; xác định riêng số ca có bằng chứng cấy nƣớc\ntiểu (NKTN-A), số ca có bằng chứng xét nghiệm nƣớc tiểu khác (NKTN-B) và số\nca xác định bằng triệu chứng lâm sàng (NKTN-C). Đối với giám sát điểm chỉ đƣa\nvào tử số hiện mắc NB có NKTN đang hoạt động tại thời điểm khảo sát.\n7.1.2. CAUTI là phân nhóm của NKTN-A/B có liên quan đến ống thông tiểu\ntheo Bảng 1; không xác định CAUTI đối với NKTN -C và không đƣợc cộng\nCAUTI nhƣ một trƣờng hợp NKTN độc lập vào tổng số NKTN.\n7.1.3. Các chỉ số NKTN chung bao gồm các trƣờng hợp NKTN-A, NKTN-B\nvà NKTN-C. Chỉ số CAUTI đƣợc tính từ nhóm NKTN -A/B đáp ứng tiêu chuẩn\ntƣơng ứng. NKTN-A, NKTN-B và NKTN-C đƣợc thống kê, báo cáo riêng. Việc\ntính và báo cáo các chỉ số thực hiện theo Mục V.4 đối với giám sát  dọc và Mục\nVI.5 đối với giám sát điểm.\n7.1.4. Báo cáo phải ghi rõ phƣơng pháp giám sát, phạm vi, thời kỳ hoặc thời\nđiểm khảo sát, quần thể và mẫu số, tiêu chuẩn xác định ca bệnh, các nhóm NKTN\nđƣợc đƣa vào tử số. Không cộng gộp hoặc so sánh trực tiếp các chỉ số có định\nnghĩa tử số hoặc mẫu số khác nhau.\n7.2. C      v  n i dun  báo  áo\nCác cơ sở KBCB thực hiện báo cáo kết quả giám sát NKTN định kỳ hoặc\nđột xuất theo quy định của Bộ Y tế và Hệ thống giám sát NKBV quốc gia.\nBáo cáo định kỳ đƣợc thực hiện theo tháng, quý, năm hoặc theo yêu cầu của\ncơ quan quản lý. Báo cáo đột xuất đƣợc thực hiện khi phát hiện số ca NKTN tăng\nbất thƣờng, cụm ca nghi ngờ có liên quan về dịch tễ, tác nhân gây bệnh nguy\nhiểm, kiểu đề kháng bất thƣờng hoặc tình huống có nguy cơ bùng phát dịch.\nNội dung báo cáo tối thiểu bao gồm:\n7.2.1. Tình hình triển khai giám sát và phƣơng thức giám sát đang áp dụng;\n7.2.2. Kết quả giám sát NKTN, bao gồm các chỉ số giám sát NKTN, tác\nnhân gây bệnh, tình hình kháng kháng sinh và các bất thƣờng về vi  sinh, nếu có,\nvà các dữ liệu liên quan khác;\n7.2.3. Các biện pháp can thiệp đã triển khai, kết quả cải tiến, khó khăn, tồn\ntại và đề xuất, kiến nghị.\nCác trƣờng hợp nghi ngờ cụm nhiễm khuẩn hoặc gia tăng bất thƣờng NKTN\ncần đƣợc báo cáo kịp thời theo quy định hiện hành."}, {"i": 31, "n": 31, "lbl": "Trang 31", "text": "31\n\nKhi báo cáo, cơ sở KBCB phải ghi rõ phƣơng pháp giám sát, phạm vi giám\nsát, tiêu chuẩn ca bệnh và những nhóm ca đƣợc sử dụng tính từng chỉ số. Chỉ sử\ndụng dữ liệu giám sát dọc có bằng chứng xét nghiệm nƣớc tiểu (NKTN -A/B và\nCAUTI), với tử số và mẫu số đã đƣợc chuẩn hóa thống nhất, để so sánh giữa các\nđơn vị hoặc xây dựng mốc tham chiếu quốc gia.\n8. Lộ trình nâng cao năng lực giám sát và sử dụng dữ liệu\nCơ sở KBCB xây dựng lộ trình nâng cao năng lực giám sát phù hợp với điều\nkiện thực tế, ƣu tiên hoàn thiện dữ liệu, năng lực vi sinh và mở rộng giám sát dọc\ntại các khoa có nguy cơ cao.\nLộ trình nâng cao năng lực cần tập trung vào:\n8.1. Nâng cao năng lực KSNK, bao gồm kiện toàn tổ chức, nhân lực và hoạt\nđộng của khoa/bộ phận KSNK;\n8.2. Tăng cƣờn g năng lực xét nghiệm vi sinh, ƣu tiên bảo đảm khả năng\nnuôi cấy, định danh vi khuẩn và thực hiện kháng sinh đồ;\n8.3. Đào tạo và phát triển nhân lực giám sát NKBV, bao gồm nhân lực\nKSNK và mạng lƣới giám sát tại các khoa lâm sàng;\n8.4. Chuẩn hóa phƣơng phá p thu thập, quản lý, kiểm tra chất lƣợng và báo\ncáo dữ liệu giám sát;\n8.5. Ứng dụng công nghệ thông tin trong thu thập, quản lý, phân tích và báo\ncáo dữ liệu giám sát;\n8.6. Bảo đảm đầu tƣ đầy đủ về cơ sở vật chất, trang thiết bị, vật tƣ và kinh\nphí phục vụ công tác giám sát, KSNK và phòng ngừa NKBV;\n8.7. Tăng cƣờng phối hợp với các khoa lâm sàng trong giám sát NKTN, bao\ngồm nâng cao nhận thức về tầm quan trọng của chỉ định xét nghiệm cấy nƣớc\ntiểu phù hợp trong chẩn đoán và điều trị NKTN."}, {"i": 32, "n": 32, "lbl": "Trang 32", "text": "32\n\n\nPHỤ LỤC\nPHỤ LỤC 1: Ghi nhận vi sinh vật và kết quả xét nghiệm nƣớc tiểu\nGhi tên vi sinh vật đúng nhƣ trên phiếu xét nghiệm, kèm mật độ nếu có. Ví dụ:\nEscherichia coli, Klebsiella pneumoniae, Pseudomonas aeruginosa, Enterococcus\nspp. hoặc Staphylococcus saprophyticus.\nNội dung Cách ghi\nBệnh phẩm và thời\nđiểm\nGhi mã mẫu, ngày chỉ định, ngày lấy, cách lấy và tình\ntrạng mang ống thông lúc lấy mẫu. Phân biệt mẫu nƣớc\ntiểu giữa dòng với mẫu lấy qua cổng lấy mẫu của ống\nthông hoặc chọc hút nƣớc tiểu trên xƣơng mu.\nKết quả cấy\nGhi mật độ từng loài (CFU/mL) và giữ nguyên dấu ≥,\n>, ≤ hoặc < trên phiếu. Không tự cộng mật độ các loài\nđể xét NKTN -A. Nếu phiếu chỉ ghi “hệ vi sinh hỗn\nhợp” hoặc thiếu số loài, mật độ hay đơn vị, xác minh\nvới phòng xét nghiệm trƣớc khi phân nhóm.\nXét nghiệm hỗ trợ\nGhi kết quả que thử, số lƣợng bạch cầu niệu kèm đơn\nvị và kết quả nhuộm Gram nếu có. Nếu cấy nhiều lần,\nghi mỗi mẫu một dòng và đối chiếu tác nhân giữa các\nmẫu.\nKháng sinh đồ\nGhi kết quả kháng sinh đồ  theo phiếu xét nghiệm. Với\nmỗi loài và mỗi kháng sinh, mẫu số là số chủng cùng\nloài đã đƣợc thử và có kết quả phân loại độ nhạy cảm\nđối với kháng sinh đó. Xử lý các chủng trùng lặp theo\nMục V.4.3.\nKhi cấy nƣớc tiểu dƣơng tính, rà hồ sơ NB. Chỉ ghi nhận ca bệnh khi đủ tiêu\nchuẩn của nhóm tƣơng ứng trong Bảng 1."}, {"i": 33, "n": 33, "lbl": "Trang 33", "text": "33\n\n\nPHỤ LỤC 2: Danh sách kết quả cấy nƣớc tiểu dƣơng tính\nCơ sở khám bệnh, chữa bệnh: ........................................    Ngày: ....../....../......\nST\nT\nMã ngƣời\nbệnh, mã\nlƣợt điều trị\nĐơn vị Mã mẫu,\nngày lấy\nCách lấy\nmẫu\nTác nhân và mật\nđộ từng loài\n(CFU/mL)\nGhi chú\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\nMỗi mẫu cấy dƣơng tính ghi một dòng. Nếu có nhiều loài, ghi tên và mật độ\ncủa từng loài trong cùng dòng. Đối chiếu mã mẫu với Phụ lục 7. Để phát hiện\nNKTN-B và NKTN -C, rà thêm triệu chứng, xét nghiệm nƣớc tiểu khác, chẩn\nđoán và điều trị trong bệnh án."}, {"i": 34, "n": 34, "lbl": "Trang 34", "text": "34\n\n\nPHỤ LỤC 3: Danh sách ngƣời bệnh giám sát dọc nhiễm khuẩn tiết niệu\nCơ sở KBCB: ..................                                     Khoa/đơn vị: ........................................\nThời gian: từ ngày ......../......./....... đến ngày ......../......./.......\nTT Họ và tên NB Mã NB /\nbệnh án Ngày sinh Giới Ngày nhập\nkhoa Ngày sự kiện\nThời gian giám sát\n(khung thời gian sự kiện\n14 ngày) Loại ống\nthông tiểu\nKết quả\nngƣời bệnha Kết luậnb\nNgày bắt\nđầu\nNgày kết\nthúc\n\n\n\n\n\n\n\na Kết quả điều trị của NB tại thời điểm kết thúc khung thời gian sự kiện.\nb Kết luận NB có NKTN (NKTN -A, NKTN-B hoặc NKTN -C theo Bảng 1; ghi nhận thêm CAUTI nếu đáp ứng tiêu\nchuẩn) hay không có NKTN (ghi Không NKTN)."}, {"i": 35, "n": 35, "lbl": "Trang 35", "text": "35\n\n\nPHỤ LỤC 4: Biểu mẫu thu thập dữ liệu mẫu số trong giám sát dọc\n\nCơ sở KBCB:                     Khoa giám sát:\nThời gian (tháng/năm): …/….\nNgày Số NB nội trú Số NB nội trú đƣợc đặt ống thông tiểu\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n…\n31\nTổng\ncộng\n Ngày ngƣời bệnh Ngày ống thông tiểu\n\n* Tổng số NB nhập viện > 2 ngày lịch trong kỳ giám sát: …………… NB.\nHƣớng dẫn cách điền biểu mẫu:\n– Số liệu mẫu số phải đƣợc thu thập hằng ngày vào cùng một thời điểm và điền\nvào biểu mẫu này cho mỗi khoa thực hiện giám sát.\n– Đếm tổng số NB ở khoa/phòng và ghi vào ô “Số NB”.\n– Đếm tổng số NB có đặt ống thông tiểu và ghi nhận vào ô “Số NB đƣợc đặt\nống thông tiểu”.\n– Tất cả các số liệu liên quan cần đƣợc thực hiện ở cùng một thời điểm bằng\ncách kiểm tra từng NB và kiểm tra tất cả các ống thông tiểu đƣợc đặt trƣớc khi chuyển\nsang NB tiếp theo."}, {"i": 36, "n": 36, "lbl": "Trang 36", "text": "36\n\n\nPHỤ LỤC 5: Danh sách ngƣời bệnh giám sát điểm nhiễm khuẩn tiết niệu\nĐợt khảo sát: từ ngày ....../....../...... đến ngày ....../....../......; Ngày khảo sát tại khoa: ....../....../......;\nMốc nhập khoa: 08 giờ 00 phút;\nGiờ bắt đầu thu thập: ........; Phƣơng pháp: □ Toàn bộ □ Chọn mẫu (ghi phƣơng pháp).\n(NB đủ điều kiện phải nhập khoa không muộn hơn 08 giờ và chƣa ra viện hoặc chuyển khỏi khoa khi bắt đầu thu thập; kể cả\nNB tạm vắng làm kỹ thuật)\nTT Họ và tên\nNB\nMã NB /\nbệnh án Ngày sinh Giới Ngày nhập\nkhoa\nLoại ống\nthông tiểu\nNgày đặt/rút\nống thông tiểu\nTriệu\nchứng\nlâm sàng\nNgày ghi\nnhận\ntriệu\nchứng\nThông tin\nsử dụng\nkháng\nsinh điều\ntrịa\nKết luậnb\n\n\n\n\n\na Ghi thông tin NB có đƣợc chỉ định sử dụng kháng sinh để điều trị NKTN trong khung thời gian khảo sát hay không,\nnếu có thì ghi ngày bắt đầu và kết thúc sử dụng kháng sinh (nếu có thông tin).\nb Ghi kết luận: Không NKTN; NKTN bệnh viện đang hoạt động (A/B/C, liên quan ống thông tiểu nếu có); NKTN đã kết\nthúc; NKTN cộng đồng/liên quan cơ sở khác; hoặc chƣa đủ thông tin. Đối chiếu mã NB để tránh trùng."}, {"i": 37, "n": 37, "lbl": "Trang 37", "text": "37\n\n\nPHỤ LỤC 6: Biểu mẫu thu thập dữ liệu mẫu số trong giám sát điểm\nI. THÔNG TIN CHUNG\n1. Cơ sở KBCB: ....................................................................\n2. Tên Khoa/phòng giám sát: .........................................................................\n3. Số giƣờng bệnh:\n Kế hoạch: ………………………………\n4. Đợt khảo sát: từ ngày ....../....../...... đến ngày ....../....../......;\nNgày khảo sát tại khoa: ....../....../......;\nMốc xác định đủ điều kiện: 08 giờ; giờ thu thập: ........;\nHình thức: □ Toàn bộ  □ Chọn mẫu;\nBƣớc chọn: ……  Vị trí bắt đầu chọn ngẫu nhiên: ……\nII. KẾT QUẢ THU THẬP TẠI ĐƠN VỊ\nNgày\nkhảo\nsát\nSố NB nội\ntrú tại thời\nđiểm khảo\nsát\nSố NB đủ\nđiều kiện\nSố NB\nđƣợc\nchọn\nSố NB\nđƣợc\nkhảo sát\nSố NB có\nống thông\ntiểu tại thời\nđiểm khảo\nsát\nSố NB có\nống thông\ntiểu đƣợc\nkhảo sát\nGhi chú\n\n Chƣa\nhoàn\nthành:…\n1. Mỗi khoa/phòng xác định quần thể một lần trong ngày khảo sát. NB đủ\nđiều kiện đã nhập khoa không muộn hơn 08 giờ và chƣa ra viện hoặc chuyển\nkhỏi khoa tại thời điểm bắt đầu thu thập dữ liệu, bao gồm NB tạm vắng làm xét\nnghiệm hoặc thủ thuật. Ghi riêng số đủ điều kiện và số thực tế khảo sát.\n2. Tổng số NB đủ điều kiện đã đƣợc khảo sát, không trùng lặp trong toàn\nđợt, là mẫu số tính tỷ lệ hiện mắc NKTN và tỷ lệ sử dụng ống thông tiểu. Ghi số\nNB chƣa hoàn thành khảo sát và lý do; nếu chọn mẫu, ghi cỡ mẫu thực tế và\nphƣơng pháp chọn mẫu.\n3. Số NB có ống thông tiểu là số NB thuộc mẫu số tại Mục VI.2 có đặt ống\nthông tiểu tại thời điểm khảo sát. Số này là mẫu số của chỉ số tại tiểu mục 5.3.2\nvà tử số của chỉ số tại tiểu mục 5.3.3 của Mục VI. Mỗi NB chỉ tính một lần.\nKhông ghi số ngày ống thông tiểu.\n4. Kiểm tra: số đã khảo sát ≤ số đƣợc chọn ≤ số đủ điều kiện.\nTỷ lệ hoàn thành (%) = số đã khảo sát / số đƣợc chọn × 100.\nNếu không chọn đƣợc ngƣời nào, ghi “Không áp dụng”. Khi tổng hợp, ghi\nsố đơn vị đủ điều kiện, đƣợc chọn và tham gia."}, {"i": 38, "n": 38, "lbl": "Trang 38", "text": "38\n\n\nPHỤ LỤC 7: Phiếu giám sát nhiễm khuẩn tiết niệu\n□ Giám sát dọc\n□ Giám sát điểm\n1. Thông tin hành chính\nCơ sở KBCB:                                                                                       Khoa/phòng:\nHọ và tên NB: Mã NB / mã số bệnh án:\nGiới tính:\n□    Nam    □ Nữ Ngày sinh: …/…/….\nNgày nhập viện: …/…/…. Ngày nhập/chuyển vào khoa giám sát: …/…/….\nĐịa điểm trƣớc khi nhập viện      Nhà         Bệnh viện khác                 Không rõ\n2. Các mốc thời gian liên quan đến sự kiện nhiễm khuẩn tiết niệu\nNgày sự kiện NKTN trong giám sát dọc:\n…/…/….\n  □ Nhiễm khuẩn lúc nhập viện (POA)\n  □ Nhiễm khuẩn tiết niệu bệnh viện\nGiai đoạn cửa sổ trong giám sát dọc: từ\n…/…/…. tới …/…/….\n  Khung thời gian sự kiện trong giám sát dọc: từ\n…/…/…. tới …/…/….\nNgày sự kiện NKTN trong giám sát\nđiểm: …/…/….\nCăn cứ:\n□ Ngày lấy mẫu cấy nƣớc tiểu dƣơng tính đầu tiên\n□ Ngày lấy mẫu cấy nƣớc tiểu đầu tiên\n□ Ngày lấy mẫu xét nghiệm nƣớc tiểu không nuôi\ncấy dƣơng tính đầu tiên\n□ Ngày lấy mẫu xét nghiệm nƣớc tiểu không nuôi\ncấy đầu tiên\n□ Ngày khảo sát\n3. Dữ liệu xác định vị trí ghi nhận NKBV (chỉ điền trong trƣờng hợp thực hiện giám sát\ndọc)\nLiệt kê tất cả các khoa theo thứ tự thời\ngian mà ngƣời bệnh đã đƣợc điều trị\ntrong Ngày sự kiện\n\nLiệt kê tất cả các khoa theo thứ tự thời\ngian mà ngƣời bệnh đã đƣợc điều trị vào\nngày lịch trƣớc Ngày sự kiện\n\nNgƣời bệnh chuyển từ cơ sở KBCB\nkhác tới bệnh viện vào Ngày sự kiện\nhoặc vào ngày lịch trƣớc Ngày sự kiện\n□    Có    □ Không\nTên cơ sở KBCB (nếu có):\n4. Thủ thuật xâm lấn: ống thông tiểu\nGiám sát điểm: NB có ống thông tiểu tại\nthời điểm khảo sát không?\n□ Có    □ Không   □ Chƣa xác định\nNB có đƣợc đặt ống thông tiểu trong\nthời gian lƣu trú nội viện không?\n□ Có    □ Không    □ Không rõ"}, {"i": 39, "n": 39, "lbl": "Trang 39", "text": "39\n\n\nNếu Có ống thông tiểu thì điền tiếp các thông tin dƣới:\nNgày đặt: …/…/…. Ngày rút (nếu có): …/…/….\nỐng thông tiểu có hiện diện tại thời\nđiểm NB lần đầu đáp ứng một thành\nphần của tiêu chuẩn xác định NKTN\n(ngày sự kiện), hoặc trong vòng 2 ngày\nlịch trƣớc thời điểm đó không? (Đối\nchiếu ngày đặt, ngày rút và diễn biến hồ\nsơ)\n□ Có    □ Không   □ Chƣa xác định\n5. Triệu chứng lâm sàng nghi ngờ NKTN\nNB có triệu chứng nghi ngờ NKTN\nkhông?\n(Chọn các triệu chứng)\n         Sốt (>38 °C)\n     Tiểu gấp\n     Tiểu nhiều lần (tiểu rắt)\n      Tiểu buốt\n      Đau vùng hông lƣng\n      Đau vùng trên xƣơng mu\n      Ấn đau hạ vị\nNếu CÓ, ngày đầu tiên ghi nhận triệu\nchứng lâm sàng nghi ngờ NKTN …./…./….\nNB có đƣợc chỉ định sử dụng kháng\nsinh do nghi ngờ NKTN không? □ Có    □ Không    □ Không rõ\nNếu Có, ngày đầu tiên sử dụng kháng\nsinh do nghi ngờ NKTN …/…/….\nGiám sát điểm: NB có đƣợc chỉ định sử\ndụng kháng sinh do nghi ngờ NKTN\ntrong ngày thực hiện giám sát điểm\nkhông?\n□ Có    □ Không    □ Chƣa rõ\n6. Kết quả xét nghiệm\nNB có đƣợc cấy nƣớc tiểu không? □ Có    □ Không\nNếu Có, ngày lấy mẫu cấy nƣớc tiểu lần\nđầu tiên …/…/….\nKết quả cấy nƣớc tiểu là gì?\n□ Dƣơng tính    □ Âm tính\n□ Không rõ\nNếu Có kết quả cấy nƣớc tiểu dƣơng tính thì điền tiếp thông tin ở dƣới:\nTên vi sinh vật phân lập từ mẫu cấy\nnƣớc tiểu: …………..\n Ngày lấy mẫu: …./…./….\nCách lấy mẫu: □ Tự đi tiểu  □ Qua ống thông  □\nChọc hút trên xƣơng mu\nKết quả cấy định lƣợng (chọn 1 đáp án)\n□ ≥10⁵ CFU/mL\n□ Từ 10² đến < 10⁵ CFU/mL\n□ < 10² CFU/mL\n□ Không rõ / Không cấy định lƣợng"}, {"i": 40, "n": 40, "lbl": "Trang 40", "text": "40\n\n\nKết quả kháng sinh đồ\nTên vi sinh vật phân lập từ mẫu cấy\nnƣớc tiểu: …………..\n  Ngày lấy mẫu: …./…./….\nCách lấy mẫu: □ Tự đi tiểu  □ Qua ống thông  □\nChọc hút trên xƣơng mu\nKết quả cấy định lƣợng (chọn 1 đáp án)\n□ ≥10⁵ CFU/mL\n□ Từ 10² đến < 10⁵ CFU/mL\n□ < 10² CFU/mL\n□ Không rõ / Không cấy định lƣợng\nKết quả kháng sinh đồ\nNB có đƣợc chỉ định xét nghiệm nƣớc\ntiểu không nuôi cấy (tổng phân tích, soi\ncặn, nhuộm Gram) không?\n□ Có    □ Không\nXét nghiệm nƣớc tiểu không nuôi cấy\ncó ít nhất một trong các kết quả xét\nnghiệm liệt kê ở cột bên trong giai đoạn\ncửa sổ không?\n(Chọn các kết quả)\n□ Que thử nƣớc tiểu dƣơng tính với esterase bạch\ncầu và/hoặc nitrit\n□ Bạch cầu niệu ≥10 bạch cầu/mm³ (≥10 bạch\ncầu/µL) hoặc ≥3 bạch cầu/vi trƣờng độ phóng đại\ncao, trong mẫu nƣớc tiểu chƣa ly tâm\n□ Nhuộm Gram phát hiện VSV trong mẫu nƣớc\ntiểu chƣa ly tâm\nNếu Có, ngày lấy mẫu xét nghiệm nƣớc\ntiểu không nuôi cấy đầu tiên trong giai\nđoạn cửa sổ:\n…./…./…\n7. Kết quả NB\nGiám sát dọc: Kết quả NB tại thời điểm\nkết thúc khung thời gian sự kiện?\n(Chọn 1 đáp án)\n□ Tiếp tục ở khoa giám sát\n□ Chuyển đến khoa khác\n□ Chuyển đến bệnh viện khác\n□ Xuất viện\n□ Nặng xin về\n□ Tử vong\n□ Khác\n8. Kết luận\nKết quả xác định NKTN (chọn một)\n□ Nhiễm khuẩn tiết niệu có triệu chứng, đƣợc xác định bằng kết quả vi sinh (NKTN-A)\n□ Nhiễm khuẩn tiết niệu có triệu chứng và không đƣợc xác định bằng kết quả vi sinh\n(NKTN-B)\n□ Nhiễm khuẩn tiết niệu đƣợc xác định bằng triệu chứng lâm sàng (NKTN-C)\n□ Không NKTN\nCAUTI (chỉ áp dụng đối với NKTN-A/B)\n□ Có    □ Không"}, {"i": 41, "n": 41, "lbl": "Trang 41", "text": "41\n\n\nGiám sát điểm\nTại ngày thực hiện giám sát điểm, đợt NKTN của NB có còn đang hoạt động hay\nkhông?\n□ Có    □ Không\nNguồn gốc NKTN (giám sát điểm):\n□ NKTN bệnh viện □ NKTN lúc nhập viện (POA)/cộng đồng □ NKTN liên quan đến\ncơ sở KBCB khác □ Chƣa đủ thông tin"}, {"i": 42, "n": 42, "lbl": "Trang 42", "text": "42\n\n\nPHỤ LỤC 8: Hƣớng dẫn điền phiếu giám sát nhiễm khuẩn tiết niệu\n\nTrƣờng dữ liệu Hƣớng dẫn hoàn thành trƣờng dữ liệu\n1. Thông tin hành chính\nTên cơ sở KBCB Viết đầy đủ tên cơ sở KBCB\nKhoa/phòng Viết đầy đủ tên khoa/phòng giám sát mà NB đang lƣu trú\nHọ và tên NB Viết đầy đủ họ tên NB\nMã NB/mã số bệnh án  Viết mã NB hoặc mã số bệnh án (chọn một trong hai)\nGiới Đánh dấu vào ô phù hợp\nNgày nhập viện Ghi ngày vào viện theo định dạng: ngày/tháng/năm.\nNgày nhập, chuyển vào\nkhoa giám sát\nGhi ngày vào khoa giám sát theo định dạng:\nngày/tháng/năm.\nĐịa điểm trƣớc khi nhập\nviện\nĐánh dấu vào ô phù hợp\n2. Các mốc thời gian liên quan đến sự kiện NKTN\nNgày sự kiện NKTN\nGhi ngày sự kiện của ca NKTN theo định dạng:\nngày/tháng/năm\nNhiễm khuẩn lúc nhập\nviện (POA) / Nhiễm\nkhuẩn tiết niệu bệnh\nviện\nDựa trên tiêu chí nêu trong Mục IV, chọn và đánh\ndấu vào ô phù hợp\nGiai đoạn cửa sổ\nGhi ngày bắt đầu và ngày kết thúc giai đoạn cửa sổ\ntheo định dạng: ngày/tháng/năm\nKhung thời gian sự kiện\nGhi ngày bắt đầu và ngày kết thúc của khung  thời\ngian sự kiện theo định dạng: ngày/tháng/năm\n3. Dữ liệu xác định vị trí ghi nhận NKBV (chỉ điền trong trƣờng hợp thực\nhiện giám sát dọc)\nLiệt kê tất cả các khoa theo\nthứ tự thời gian mà ngƣời\nbệnh đã đƣợc điều trị trong\nNgày sự kiện\nGhi chép tất cả các khoa mà NB đƣợc điều trị trong\nngày sự kiện"}, {"i": 43, "n": 43, "lbl": "Trang 43", "text": "43\n\n\nTrƣờng dữ liệu Hƣớng dẫn hoàn thành trƣờng dữ liệu\nLiệt kê tất cả các khoa theo\nthứ tự thời gian mà ngƣời\nbệnh đã đƣợc điều trị vào\nngày lịch trƣớc Ngày sự\nkiện\nGhi chép tất cả các khoa mà NB đƣợc điều trị vào\nngày lịch trƣớc ngày sự kiện\nNgƣời bệnh chuyển từ cơ\nsở KBCB khác tới bệnh\nviện vào Ngày sự kiện hoặc\nvào ngày lịch trƣớc Ngày\nsự kiện\nĐánh dấu vào ô phù hợp và điền tên cơ sở KBCB\nchuyển NB tới, nếu biết.\n4. Thủ thuật xâm lấn: ống thông tiểu\nGiám sát điểm: NB có ống\nthông tiểu tại thời điểm khảo\nsát không?\nĐánh dấu “Có” nếu NB có ống thông tiểu tại thời điểm khảo\nsát; “Không” nếu NB không có ống thông tiểu tại thời điểm\nkhảo sát; “Chƣa xác định” nếu chƣa đủ thông tin. Thực hiện\nxác minh trƣớc khi khóa dữ liệu.\nNB có đƣợc đặt ống thông\ntiểu trong thời gian lƣu trú\nnội viện không?\nĐánh dấu vào ô phù hợp (Nếu câu trả lời là Không hoặc\nKhông rõ thì chuyển sang mục 5.)\nNgày đặt / Ngày rút (nếu có)\nGhi ngày đặt và ngày rút ống thông tiểu theo định dạng:\nngày/tháng/năm.\nỐng thông tiểu hiện diện\ntrong khoảng ≤2 ngày trƣớc\nmốc đầu tiên đáp ứng thành\nphần tiêu chuẩn NKTN\nĐối chiếu thời điểm đầu tiên đáp ứng một thành phần tiêu\nchuẩn NKTN (ngày sự kiện) với ngày đặt, ngày rút và thời\ngian thực tế ống thông tiểu hiện diện. Chọn Có nếu ống\nthông tiểu đã hiện diện tại mốc đó hoặc trong vòng hai ngày\nlịch trƣớc mốc đó, kể cả khi đã rút trƣớc ngày sự kiện; chọn\nKhông nếu không đáp ứng; chọn Chƣa xác định khi hồ sơ\nkhông đủ căn cứ. Khoảng ≤2 ngày không phải là tổng thời\ngian lƣu ống thông tiểu. Áp dụng nhƣ nhau cho giám sát dọc\nvà giám sát điểm.\n5. Triệu chứng lâm sàng nghi ngờ NKTN"}, {"i": 44, "n": 44, "lbl": "Trang 44", "text": "44\n\n\nTrƣờng dữ liệu Hƣớng dẫn hoàn thành trƣờng dữ liệu\nNB có triệu chứng nghi ngờ\nNKTN không?\n(Chọn các triệu chứng)\nĐánh dấu vào (các) ô phù hợp. Sốt: nhiệt độ đo đƣợc >38\n°C, có ghi trong hồ sơ. Tiểu gấp, tiểu nhiều lần (tiểu rắt),\ntiểu buốt, đau vùng hông lƣng, đau vùng trên xƣơng mu:\ntriệu chứng NB khai, có ghi trong hồ sơ. Ấn đau hạ vị (vùng\ntrên xƣơng mu): dấu hiệu bác sĩ hoặc điều dƣỡng ghi nhận\nkhi khám bụng. Không tính đau bụng hoặc đau lƣng không\nkhu trú.\nNếu CÓ, ngày đầu tiên ghi\nnhận triệu chứng lâm sàng\nnghi ngờ NKTN\nGhi ngày đầu tiên ghi nhận triệu chứng lâm sàng nghi ngờ\nNKTN theo định dạng: ngày/tháng/năm.\nNB có đƣợc chỉ định sử dụng\nkháng sinh do nghi ngờ\nNKTN không?\nĐánh dấu vào ô phù hợp\nNếu Có, ngày đầu tiên sử\ndụng kháng sinh do nghi ngờ\nNKTN\nGhi ngày đầu tiên sử dụng kháng sinh do nghi ngờ NKTN\ntheo định dạng: ngày/tháng/năm.\nGiám sát điểm: NB có đƣợc\nchỉ định sử dụng kháng sinh\ndo nghi ngờ NKTN trong\nngày thực hiện giám sát điểm\nkhông?\nĐánh dấu vào ô phù hợp\n6. Kết quả xét nghiệm\nNB có đƣợc cấy nƣớc tiểu\nkhông? Đánh dấu vào ô phù hợp\nNếu Có, ngày lấy mẫu cấy\nnƣớc tiểu lần đầu tiên\nGhi ngày lấy mẫu cấy nƣớc tiểu đầu tiên (bất kỳ kết\nquả) theo định dạng: ngày/tháng/năm.\nKết quả cấy nƣớc tiểu là gì? Đánh dấu vào ô phù hợp\nTên vi sinh vật phân lập từ\nmẫu cấy nƣớc tiểu:\n…………..\nĐiền tên vi khuẩn"}, {"i": 45, "n": 45, "lbl": "Trang 45", "text": "45\n\n\nTrƣờng dữ liệu Hƣớng dẫn hoàn thành trƣờng dữ liệu\nNgày lấy mẫu\nGhi ngày lấy mẫu cấy nƣớc tiểu cho kết quả dƣơng tính\ntheo định dạng: ngày/tháng/năm. Đánh dấu cách lấy\nmẫu. Tiêu chí hai mẫu cấy ≥10² CFU/mL của NKTN-B\nchỉ áp dụng cho mẫu lấy qua ống thông hoặc chọc hút\ntrên xƣơng mu.\nKết quả cấy định lƣợng (chọn\n1 đáp án)\nĐánh dấu vào ô phù hợp\nKết quả kháng sinh đồ\nĐiền kết quả thu đƣợc từ phòng xét nghiệm hoặc đính\nkèm bản sao kết quả KSĐ cho mỗi loại VSV phân lập\nđƣợc từ mẫu cấy nƣớc tiểu. Nếu các lần cấy nƣớc tiểu\nphân lập đƣợc vi sinh vật giống nhau ở mức giống và\nloài nhƣng có kết quả nhạy cảm kháng sinh khác nhau,\nbáo cáo kết quả có nhiều đề kháng hơn\nNB có đƣợc chỉ định xét\nnghiệm nƣớc tiểu không nuôi\ncấy (tổng phân tích, soi cặn,\nnhuộm Gram) không?\nĐánh dấu vào ô phù hợp\nNếu CÓ xét nghiệm nƣớc tiểu\nkhông nuôi cấy, NB có ít nhất\nmột trong các kết quả xét\nnghiệm liệt kê ở cột bên trong\ngiai đoạn cửa sổ không?\n(Chọn các kết quả)\nĐánh dấu vào ô phù hợp\nNếu Có, ngày lấy mẫu xét\nnghiệm nƣớc tiểu không nuôi\ncấy đầu tiên trong giai đoạn\ncửa sổ\nGhi ngày lấy mẫu xét nghiệm nƣớc tiểu không nuôi cấy\nđầu tiên trong giai đoạn cửa sổ theo định dạng:\nngày/tháng/năm.\n7. Kết quả NB\nGiám sát dọc: Kết quả NB\ntại thời điểm kết thúc\nkhung thời gian sự kiện?\n(Chọn 1 đáp án)\nĐánh dấu vào ô phù hợp\n8. Kết luận"}, {"i": 46, "n": 46, "lbl": "Trang 46", "text": "46\n\n\nTrƣờng dữ liệu Hƣớng dẫn hoàn thành trƣờng dữ liệu\nKết quả xác định NKTN\n(chọn một)\nĐánh dấu vào ô phù hợp\nCAUTI  Đánh dấu vào ô phù hợp\nGiám sát điểm: tại ngày\nthực hiện giám sát điểm,\nđợt NKTN của NB có còn\nđang hoạt động hay không\nDựa trên tiêu chí nêu trong Mục IV.2 để xác định và\nđánh dấu vào ô phù hợp\nGiám sát điểm: Nguồn gốc\nNKTN\nDựa trên tiêu chí nêu trong Mục VI.3 để xác định và\nđánh dấu vào ô phù hợp"}, {"i": 47, "n": 47, "lbl": "Trang 47", "text": "47\n\n\nPHỤ LỤC 9: Mẫu báo cáo tháng giám sát dọc nhiễm khuẩn tiết niệu\nI. THÔNG TIN CHUNG\n1. Cơ sở KBCB: .................................................................\n2. Khoa/phòng giám sát: .............................................................................\n3. Thời gian báo cáo: Tháng .......... năm ..........\nII. KẾT QUẢ GIÁM SÁT\n Dữ liệu tử số\nNội dung Số lƣợng\nTổng số NB mắc mới NKTN\nTổng số ca NKTN chung\n– Số ca NKTN-A\n– Số ca NKTN-B\n– Số ca NKTN-C\nTrong số NKTN-A/B: số ca CAUTI\nTrong số NKTN-A/B: số ca không đáp ứng tiêu chuẩn\nCAUTI\nSố hồ sơ chƣa đủ căn cứ kết luận NKTN\n\n Dữ liệu mẫu số\nNội dung Số lƣợng\nTổng số NB nhập viện > 2 ngày lịch\nTổng số NB-ngày\nTổng số ống thông tiểu-ngày\nIII. CÁC CHỈ SỐ GIÁM SÁT\nChỉ số Kết quả\nTỷ lệ mắc mới NKTN\nTỷ suất NKTN chung\nTỷ suất NKTN-A\nTỷ suất NKTN-B\nTỷ suất NKTN-C\nTỷ suất CAUTI\nTỷ số sử dụng ống thông tiểu (DUR)"}, {"i": 48, "n": 48, "lbl": "Trang 48", "text": "48\n\n\nIV. TÁC NHÂN VI SINH GÂY NHIỄM KHUẨN TIẾT NIỆU\nTác nhân gây bệnh Số lƣợng Tỷ lệ đa kháng\n(%)\n\n\n\n\nV. NHẬN ĐỊNH KẾT QUẢ GIÁM SÁT\n1. Xu hƣớng NKTN:\n.................................................................................................... ...................\n2. Tình hình CAUTI\n.................................................................................................... .................\n3. Tình hình tác nhân gây NKTN và mức độ đa kháng:\n.................................................................................................... ....................\nVI. CÁC BIỆN PHÁP CAN THIỆP\n1. Các biện pháp can thiệp đã triển khai:\n.................................................................................................... .................\n2. Kế hoạch can thiệp tiếp theo:\n.................................................................................................... ......................\n\nNgƣời lập báo cáo                                  Lãnh đạo đơn vị\n(Ký, ghi rõ họ tên)                          (Ký, ghi rõ họ tên, đóng dấu)\n\nL u ý:\n– Cá    ỉ s   iám sát   ợ  tín  t  o qu    n  tại Mụ  V.4.4     H ớn  dẫn n  .\n– NK N   un  b o  ồm NK N-A, NKTN-B và NKTN-C.\n– CAU I l  p ân n óm     NK N -A  , k ôn    ợ    n  t êm v o tổn  s\nNKTN chung.\n– NKTN-A, NKTN-B và NKTN -C   ợ  t  n  kê, báo  áo riên . K ôn  xá    n\nCAU I   i với NK N-C; k ôn      NK N-C v o tử s    ỉ s  CAU I.\n– VSV    k án  l  VSV k ôn  n ạ   ảm với ít n ất m t k án  sin  tron  b   oặ\nn iều  ơn b  n óm k án  sin .  ỷ lệ    k án    ợ  báo  áo dự  trên k t quả k án\nsin   ồ t ự  t       ơ s ."}, {"i": 49, "n": 49, "lbl": "Trang 49", "text": "49\n\n\nPHỤ LỤC 10: Mẫu báo cáo giám sát điểm nhiễm khuẩn tiết niệu\n\nI. THÔNG TIN CHUNG\n1. Cơ sở KBCB: .................................................................\n2. Khoa/phòng giám sát: ................................................................................\n3. Đợt khảo sá t: từ …/…/… đến …/…/…; ngày/giờ khảo sát tại từng khoa ghi\ntrong Phụ lục 6; số khoa thực hiện: …\nII. KẾT QUẢ GIÁM SÁT\n Dữ liệu tử số\nNội dung Số lƣợng\nSố NB có NKTN-A hiện mắc\nSố NB có NKTN-B hiện mắc\nSố NB có NKTN-C hiện mắc\nTổng số NB có NKTN hiện mắc, không trùng lặp\nSố NB có CAUTI hiện mắc\nTrong số trên: số NB có ống thông tiểu tại thời điểm khảo sát\n Dữ liệu mẫu số\nNội dung Số lƣợng\nTổng số NB đủ điều kiện đã đƣợc khảo sát, không trùng lặp\nSố NB đã đƣợc khảo sát có ống thông tiểu tại thời điểm khảo sát\n Dữ liệu bổ sung\nNội dung Số lƣợng\nTổng số NB đủ điều kiện khảo sát\nSố NB đủ điều kiện chƣa hoàn thành khảo sát\nSố NB có NKTN liên quan đến chăm sóc từ cơ sở khác\nSố NB chƣa đủ thông tin xác định ca hoặc nguồn gốc tại thời điểm\nkhóa dữ liệu\nIII. CÁC CHỈ SỐ GIÁM SÁT\nChỉ số (%) Kết quả\nTỷ lệ hiện mắc NKTN chung\nTỷ lệ hiện mắc NKTN-A\nTỷ lệ hiện mắc NKTN-B\nTỷ lệ hiện mắc NKTN-C\nTỷ lệ hiện mắc CAUTI\nTỷ lệ sử dụng ống thông tiểu"}, {"i": 50, "n": 50, "lbl": "Trang 50", "text": "50\n\n\n\nIV. TÁC NHÂN VI SINH GÂY NHIỄM KHUẨN TIẾT NIỆU\nTác nhân gây bệnh Số lƣợng Tỷ lệ đa kháng (%)\n\n\n\n\nV. NHẬN ĐỊNH KẾT QUẢ GIÁM SÁT\n1. Phân bố NKTN đang hoạt động theo khoa/phòng và nhóm ca:\n....................................................................................................\n2. Tình hình CAUTI:\n....................................................................................................\n3. Tác nhân gây bệnh và mô hình đề kháng kháng sinh:\n....................................................................................................\nVI. CÁC BIỆN PHÁP CAN THIỆP\n1. Các biện pháp can thiệp đã triển khai:\n....................................................................................................\n2. Kế hoạch can thiệp tiếp theo:\n....................................................................................................\n\nNgƣời lập báo cáo                                  Lãnh đạo đơn vị\n(Ký, ghi rõ họ tên)                          (Ký, ghi rõ họ tên, đóng dấu)\n\nL u ý:\n– P ân loại, tổn   ợp v  tín   á    ỉ s   iám sát t  o Mụ  VI.5     H ớn  dẫn\nnày.\n– NK N   un  b o  ồm NK N -A, NKTN -B và NKTN -C. Không tính trùng NB\ntron  từn    ỉ s . CAU I l  p ân n óm     NK N -A  , k ôn    ợ    n  t êm v o\ntổn  s  N   ó NK N  iện mắ .\n–  ỷ lệ  iện mắ  CAU I   ợ  tín  trên s  N   ó CAU I  iện mắ  v   ó  n\nt ôn  tiểu tại t ời  iểm k ảo sát   i    o s  N   ã   ợ  k ảo sát  ó  n  t ôn  tiểu tại\nt ời  iểm k ảo sát.  áo  áo riên  s  N   ó CAU I  iện mắ  n  n  k ôn   òn  n\nt ôn  tiểu tại t ời  iểm k ảo sát.\n– Mẫu s       á  tỷ lệ  iện mắ  NK N t  o n óm v  tỷ lệ sử dụn   n  t ôn  tiểu\nl  tổn  s  N      iều kiện  ã   ợ  k ảo sát, k ôn  trùn  lặp.\n–  r ờn   ợp mẫu s  bằn  0,   i “K ôn  áp dụn ”."}, {"i": 51, "n": 51, "lbl": "Trang 51", "text": "51\n\n\n–  áo  áo   i rõ t ời  i n, p ạm vi k ảo sát, m   xá    n  quần t ể lú  08  iờ v\np  ơn  p áp k ảo sát to n b   oặ    ọn mẫu.\n– VSV    k án  l  VSV k ôn  n ạ   ảm với ít n ất m t k án  sin  tron  b   oặ\nn iều  ơn b  n óm k án  sin .  ỷ lệ    k án    ợ  báo  áo dự  trên k t quả k án\nsin   ồ t ự  t       ơ s ."}, {"i": 52, "n": 52, "lbl": "Trang 52", "text": "52\n\n\nPHỤ LỤC 11: Các bƣớc xác định ca nhiễm khuẩn tiết niệu\nXác định đối tƣợng và thời điểm theo phƣơng pháp đang áp dụng. Dùng các\nbƣớc dƣới đây để phân nhóm theo Bảng 1. Chỉ tính dấu hiệu hoặc triệu chứng\nkhông có nguyên nhân khác giải thích. Trƣớc khi đ ƣa ca bệnh vào báo cáo, kiểm\ntra điều kiện tại Mục IV.2 và V đối với giám sát dọc, hoặc Mục VI.3 đối với giám\nsát điểm.\nLần lƣợt trả lời các câu hỏi Nếu có Nếu không hoặc\nchƣa đủ thông tin\n1. Ngƣời bệnh có ít nhất một triệu\nchứng và kết quả cấy nƣớc tiểu đạt\ntiêu chuẩn NKTN-A không?\nGhi NKTN-A. Sang\nbƣớc 4.\nNếu chƣa cấy nƣớc\ntiểu hoặc không đạt\ntiêu chuẩn NKTN-A,\ntiếp tục xét NKTN-B\nở bƣớc 2 và NKTN-\nC ở bƣớc 3.\n2. Ngƣời bệnh có ít nhất hai triệu\nchứng và ít nhất một bằng chứng\nxét nghiệm đạt tiêu chuẩn NKTN-B\nkhông?\nGhi NKTN-B. Sang\nbƣớc 4. Sang bƣớc 3.\n3. Ngƣời bệnh có ít nhất ba triệu\nchứng không? Đồng thời, bác sĩ đã\nchẩn đoán NKTN hoặc bắt đầu điều\ntrị NKTN chƣa?\nNếu cả hai câu trả\nlời đều là “có”, ghi\nNKTN-C. Không xét\nCAUTI đối với\nNKTN-C.\nNếu đủ thông tin\nnhƣng không nhóm\nnào đạt tiêu chuẩn,\nghi “không đạt tiêu\nchuẩn”. Nếu còn\nthiếu thông tin có thể\nthay đổi kết luận, ghi\n“chƣa đủ thông tin”.\n4. Ngƣời bệnh đáp ứng điều kiện\nvề thời điểm mang ống thông tiểu\ntheo Bảng 1 và phƣơng pháp giám\nsát đang áp dụng không?\nGhi CAUTI theo\nBảng 1 và giữ\nnguyên nhóm A\nhoặc B.\nNếu xác minh\nngƣời bệnh không\nmang ống thông\ntrong khoảng quy\nđịnh, ghi “NKTN\nkhông liên quan đến\nống thông”. Nếu\nthiếu thông tin, ghi\n“chƣa xác định”."}, {"i": 53, "n": 53, "lbl": "Trang 53", "text": "53\n\n\nPHỤ LỤC 12: Bảng tóm tắt giám sát dọc và giám sát điểm\nThành phần Giám sát dọc Giám sát điểm\nĐối tƣợng\nNgƣời bệnh nội trú từ đủ 1\ntuổi tại các đơn vị đƣợc theo\ndõi trong kỳ.\nNgƣời bệnh từ đủ 1 tuổi đã\nđƣợc khảo sát và đáp ứng điều\nkiện ở Mục VI.\nĐơn vị đếm Mỗi đợt NKTN mắc mới tại\nbệnh viện (Mục IV.2).\nMỗi ngƣời mắc NKTN bệnh\nviện theo Mục VI.3 vào ngày\nkhảo sát.\nPhân nhóm\nGhi riêng số đợt NKTN-A,\nNKTN-B và NKTN-C theo\nBảng 1.\nGhi nhóm A, B hoặc C. Báo\ncáo tỷ lệ chung và tỷ lệ từng\nnhóm NKTN-A, NKTN-B,\nNKTN-C.\nCAUTI\nĐếm đợt CAUTI theo Bảng 1.\nChỉ xét nhóm A, B; không xác\nđịnh CAUTI đối với nhóm C.\nĐếm ngƣời mắc CAUTI trong\nngày khảo sát, chỉ gồm nhóm\nA, B.\nMốc thời gian\nCửa sổ xác định ca bệnh: 7\nngày. Khoảng không ghi đợt\nmới: 14 ngày (Mục V.4.2).\nXác định ngày sự kiện theo\nMục VI.3.2. Ƣu tiên ngày lấy\nmẫu cấy nƣớc tiểu, sau đó đến\nngày lấy mẫu xét nghiệm\nnƣớc tiểu khác, cuối cùng là\nngày khảo sát.\nMẫu số\nTổng số ngày ngƣời bệnh và\nsố ngày ống thông của cùng\nquần thể, cùng đơn vị và cùng\nkỳ.\nSố ngƣời đã khảo sát. Riêng\ntỷ lệ CAU TI ở ngƣời đang\nmang ống: chỉ tính ngƣời còn\nmang ống ở cả tử số và mẫu\nsố.\nĐơn vị báo cáo\nSố đợt trên 1.000 ngày ngƣời\nbệnh hoặc 1.000 ngày ống\nthông. Tỷ số sử dụng ống\nthông = số ngày ống thông /\nsố ngày ngƣời bệnh.\nTỷ lệ phần trăm ngƣời bệnh.\nMỗi ngƣời chỉ tính một lần\ntrong tử số của từng chỉ số.\nGhi nhận thiếu\ndữ liệu\nGhi số ngày tìm ca bệnh, số\nngày có số đếm so với kế\nhoạch và số hồ sơ chƣa rõ kết\nluận. Nếu lấy mẫu hằng tuần,\nghi ngày lấy mẫu và số ngày\nống thông ƣớc tính.\nGhi số ngƣời đủ điều kiện ,\nđƣợc chọn, đã khảo sát và\nchƣa có kết luận. Nêu cách\nchọn mẫu, lý do thiếu dữ liệu\nvà phạm vi đại diện.\nChỉ so sánh khi cùng phƣơng pháp, tiêu chuẩn ca bệnh, quần thể và cách xác\nđịnh mẫu số. Nếu mẫu số bằng 0, ghi “Không áp dụng”. Để tổng hợp số liệu chọn\nmẫu, xem Mục VI."}, {"i": 54, "n": 54, "lbl": "Trang 54", "text": "54\n\n\nTÀI LIỆU THAM KHẢO\n1. Surveillance of health care -associated infections at national and facility\nlevels: practical handbook. Geneva: World Health Organization; 2024.\n2. National Healthcare Safety Network (NHSN) Patient Safety Component\nManual. Chapter 2: Identifying Healthcare -associated Infections (HAIs). Centers\nfor Disease Control and Prevention; 2026.\n3. National Healthcare Safety Network (NHSN) Patient Safety Component\nManual. Chapter 16: General Key Terms. Centers for Disease Control and\nPrevention; 2026.\n4. National Healthcare Safety Network (NHSN) Patient Safety Component\nManual. Chapter 7: Urinary Tract Infection (Catheter -Associated Urinary Tract\nInfection [CAUTI] and Non -Catheter-Associated Urinary Tract Infection [UTI])\nEvents. Centers for Disease Control and Prevention; 2026.\n5. Rosenthal VD, et al. International Nosocomial Infection Control\nConsortium (INICC) report, data summary of 45 countries for 2013 -2018, Adult\nand Pediatric Units, Device -associated Module. American  Journal of Infection\nControl. 2021;49(10):1267-1274.\n6. Khue LN, et al. Early Implementation of Standardized Healthcare -\nAssociated Infection Surveillance in Vietnam, 2019 -2020. International\nConference on Emerging Infectious Diseases 2022: Poster and Oral  Presentation\nAbstracts. 2022, poster 57, p. 30.\n7. Health care -associated infection point prevalence survey protocol:\nimplementation manual for limited -resource settings. Geneva: World Health\nOrganization; 2026.\n8. Saint S, Greene MT, Krein SL, et al. A P rogram to Prevent Catheter -\nAssociated Urinary Tract Infection in Acute Care. New England Journal of\nMedicine. 2016;374(22):2111-2119.\n9. Gastmeier P, et al. Benchmarking of urinary tract infection rates:\nexperiences from the intensive care unit component o f the German national\nnosocomial infections surveillance system. Journal of Hospital Infection.\n2011;78(1):41-44.\n10. Horan TC, Andrus M, Dudeck MA. CDC/NHSN surveillance definition\nof health care -associated infection and criteria for specific types of inf ections in\nthe acute care setting. American Journal of Infection Control. 2008;36(5):309 -\n332.\n11. Protocol for the surveillance of healthcare -associated infections and\nprevention indicators in European intensive care units, HAI -Net ICU protocol,\nversion 2.3. European Centre for Disease Prevention and Control; 2024."}, {"i": 55, "n": 55, "lbl": "Trang 55", "text": "55\n\n\n12. Point prevalence survey of healthcare -associated infections and\nantimicrobial use in European acute care hospitals. Protocol version 6.1.\nEuropean Centre for Disease Prevention and Control PPS 2022-2023."}];
+(function(){
+
+  try {
+    if (window.parent && window.parent !== window && window.parent.document.documentElement.classList.contains('night-mode')) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  } catch (e) {}
+
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const goBtn = (pno, txt) => `<button type="button" class="gotopage" data-open-p="${pno}">${txt || ('Trang ' + pno)}</button>`;
+
+  fetch('./docs_manifest.json').then(r => r.ok ? r.json() : null).then(m => {
+    const it = m && m.docs && m.docs[DOC_KEY];
+    const btn = document.getElementById('appDlBtn');
+    if (!it || !btn) return;
+    btn.href = (it.r2Url && it.r2Url.trim()) ? it.r2Url.trim() : (it.localUrl || ('./' + DOC_KEY + '_goc.pdf'));
+    if (it.filename) btn.setAttribute('download', it.filename);
+    const t = btn.querySelector('.dl-txt');
+    if (t && it.sizeMB) t.textContent = `Tải bản gốc (PDF · ${String(it.sizeMB).replace('.', ',')} MB)`;
+  }).catch(() => {});
+
+  const idxByPrinted = {};
+  PAGES.forEach((p, idx) => {
+    p._norm = norm(p.text);
+    if (typeof p.n === 'number') idxByPrinted[p.n] = idx;
+  });
+
+  const tabs = document.querySelectorAll('#mainTabs button');
+  tabs.forEach(b => b.addEventListener('click', () => {
+    tabs.forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById('panel-' + b.dataset.tab).classList.add('active');
+  }));
+
+  const HEAD_RE = /^(I{1,3}|IV|V|VI{0,3}|IX|X)\.\s|^(PHỤ LỤC\s+\d|QUYẾT ĐỊNH|MỤC LỤC|DANH MỤC\s|CÁC THUẬT NGỮ|GIẢI THÍCH TỪ NGỮ|TỪ VIẾT TẮT|TÀI LIỆU THAM KHẢO|Bảng\s+\d|Sơ đồ\s+\d|Hình\s+\d|\d+\.\d+(\.\d+)?\.\s)/;
+  const TOC_RE = /^(.*?)\s*\.{3,}\s*(\d{1,3})\s*$/;
+
+  function hlHtml(text, term) {
+    if (!term) return esc(text);
+    const re = new RegExp('(' + escRe(term) + ')', 'ig');
+    return esc(text).replace(re, '<mark>$1</mark>');
+  }
+
+  function renderPageBody(p, term) {
+    const lines = String(p.text || '').split('\n');
+    const tocCount = lines.filter(l => TOC_RE.test(l.trim())).length;
+    if (tocCount >= 4) {
+      let out = '';
+      lines.forEach(raw => {
+        const t = raw.trim();
+        if (!t) return;
+        const m = t.match(TOC_RE);
+        if (m) {
+          const targetP = parseInt(m[2], 10);
+          out += `<p class="toc" data-open-p="${targetP}"><span class="tt">${hlHtml(m[1].trim(), term)}</span><span class="dots"></span><span class="pn">${targetP}</span></p>`;
+        } else {
+          out += `<p class="head">${hlHtml(t, term)}</p>`;
+        }
+      });
+      return out;
+    }
+    const multiGap = lines.filter(l => /\S\s{3,}\S/.test(l)).length;
+    if (multiGap > lines.length * 0.35 && lines.length > 10) {
+      return `<pre class="rawpre">${hlHtml(p.text, term)}</pre>`;
+    }
+    let out = '', buf = [];
+    const flush = () => { if (!buf.length) return; out += `<p>${hlHtml(buf.join(' '), term)}</p>`; buf = []; };
+    lines.forEach((raw, idx) => {
+      const t = raw.trim();
+      if (!t) { flush(); return; }
+      if (idx === 0 && /^\d{1,3}$/.test(t)) return;
+      if (HEAD_RE.test(t) || (!/[a-zà-ỹ]/.test(t) && t.length >= 6 && t.length <= 95)) {
+        flush();
+        const isCtr = /^(QUYẾT ĐỊNH|BỘ Y TẾ|HƯỚNG DẪN|MỤC LỤC|PHỤ LỤC|TÀI LIỆU THAM KHẢO|DANH MỤC|CÁC THUẬT NGỮ|GIẢI THÍCH)/.test(t);
+        out += `<p class="${isCtr ? 'ctr' : 'head'}">${hlHtml(t, term)}</p>`;
+        return;
+      }
+      if (/^([-+•*–✓☐]|Điều\s+\d+\.|[a-g]\)\s)/.test(t)) {
+        flush();
+        out += `<p class="li">${hlHtml(t, term)}</p>`;
+        return;
+      }
+      buf.push(t);
+      if (/[.:;?!]$/.test(t) && t.length < 72) flush();
+    });
+    flush();
+    return out;
+  }
+
+  let curRawIdx = 0, curReaderIdx = 0, curReaderTerm = '';
+  const rawTextEl = document.getElementById('rawText');
+  const rawJump = document.getElementById('rawJump');
+  const reader = document.getElementById('reader');
+  const readerText = document.getElementById('readerText');
+  const readerPg = document.getElementById('readerPg');
+
+  function renderRaw() {
+    const p = PAGES[curRawIdx] || PAGES[0];
+    document.querySelectorAll('.rawPg').forEach(el => { el.textContent = `${p.lbl} (${curRawIdx + 1}/${PAGES.length})`; });
+    document.querySelectorAll('.rawPrev').forEach(b => { b.disabled = curRawIdx <= 0; });
+    document.querySelectorAll('.rawNext').forEach(b => { b.disabled = curRawIdx >= PAGES.length - 1; });
+    if (typeof p.n === 'number') rawJump.value = p.n;
+    rawTextEl.innerHTML = renderPageBody(p, '');
+  }
+  function goRawIdx(idx) {
+    curRawIdx = Math.max(0, Math.min(PAGES.length - 1, idx));
+    renderRaw();
+  }
+  function openReaderByIdx(idx, term) {
+    curReaderIdx = Math.max(0, Math.min(PAGES.length - 1, idx));
+    curReaderTerm = term || '';
+    const p = PAGES[curReaderIdx];
+    readerPg.textContent = `${p.lbl} (${curReaderIdx + 1}/${PAGES.length})`;
+    document.getElementById('prevPg').disabled = curReaderIdx <= 0;
+    document.getElementById('nextPg').disabled = curReaderIdx >= PAGES.length - 1;
+    readerText.innerHTML = renderPageBody(p, curReaderTerm);
+    reader.classList.add('open');
+    reader.scrollTop = 0;
+  }
+  function openPrintedPage(pno, term) {
+    const idx = idxByPrinted[Number(pno)];
+    if (idx !== undefined) openReaderByIdx(idx, term || '');
+  }
+
+  document.querySelectorAll('.rawPrev').forEach(b => b.addEventListener('click', () => { goRawIdx(curRawIdx - 1); window.scrollTo({top:0}); }));
+  document.querySelectorAll('.rawNext').forEach(b => b.addEventListener('click', () => { goRawIdx(curRawIdx + 1); window.scrollTo({top:0}); }));
+  rawJump.addEventListener('change', () => {
+    const v = parseInt(rawJump.value, 10);
+    if (idxByPrinted[v] !== undefined) goRawIdx(idxByPrinted[v]);
+  });
+  document.getElementById('prevPg').addEventListener('click', () => openReaderByIdx(curReaderIdx - 1, curReaderTerm));
+  document.getElementById('nextPg').addEventListener('click', () => openReaderByIdx(curReaderIdx + 1, curReaderTerm));
+  document.getElementById('readerClose').addEventListener('click', () => reader.classList.remove('open'));
+  reader.addEventListener('click', (e) => { if (e.target === reader) reader.classList.remove('open'); });
+
+  document.getElementById('quickChBar').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.getElementById('q').value = '';
+    runSearch();
+    if (b.dataset.goIdx !== undefined) goRawIdx(Number(b.dataset.goIdx));
+    else if (b.dataset.goP !== undefined && idxByPrinted[Number(b.dataset.goP)] !== undefined) goRawIdx(idxByPrinted[Number(b.dataset.goP)]);
+  });
+
+  document.addEventListener('click', (e) => {
+    const gp = e.target.closest('[data-open-p]');
+    if (gp) openPrintedPage(gp.dataset.openP, '');
+  });
+
+  const qInput = document.getElementById('q');
+  const resultsEl = document.getElementById('results');
+  const resMeta = document.getElementById('resmeta');
+  const browseEl = document.getElementById('browse');
+  let searchTm = null;
+
+  function makeSnippet(p, rawTerm) {
+    const idxExact = p.text.toLowerCase().indexOf(rawTerm.toLowerCase());
+    let pos = idxExact;
+    if (pos < 0) {
+      const firstTok = norm(rawTerm).split(/\s+/).filter(Boolean)[0] || '';
+      const ni = p._norm.indexOf(firstTok);
+      pos = ni >= 0 ? Math.min(p.text.length - 1, ni) : 0;
+    }
+    const start = Math.max(0, pos - 140), end = Math.min(p.text.length, pos + rawTerm.length + 180);
+    const s = p.text.slice(start, end).replace(/\s+/g, ' ').trim();
+    return (start > 0 ? '… ' : '') + s + (end < p.text.length ? ' …' : '');
+  }
+
+  function runSearch() {
+    const term = qInput.value.trim().normalize('NFC');
+    resultsEl.innerHTML = '';
+    if (term.length < 2) {
+      resMeta.textContent = '';
+      browseEl.style.display = '';
+      return;
+    }
+    browseEl.style.display = 'none';
+    const toks = norm(term).split(/\s+/).filter(Boolean);
+    const hits = [];
+    PAGES.forEach((p, idx) => {
+      if (toks.every(t => p._norm.includes(t))) hits.push({ p, idx });
+    });
+    resMeta.textContent = hits.length
+      ? `Tìm thấy ${hits.length} trang khớp "${term}" — nhấp vào từng kết quả để mở trọn trang.`
+      : `Không tìm thấy kết quả nào khớp "${term}". Thử gõ từ khóa ngắn hơn hoặc không dấu.`;
+    const frag = document.createDocumentFragment();
+    hits.slice(0, 60).forEach(({ p, idx }) => {
+      const div = document.createElement('div');
+      div.className = 'result';
+      div.innerHTML = `<div class="pg">${esc(p.lbl)}</div><div class="snip">${hlHtml(makeSnippet(p, term), term)}</div>`;
+      div.addEventListener('click', () => openReaderByIdx(idx, term));
+      frag.appendChild(div);
+    });
+    resultsEl.appendChild(frag);
+  }
+  qInput.addEventListener('input', () => { clearTimeout(searchTm); searchTm = setTimeout(runSearch, 140); });
+
+  const fsBtn = document.getElementById('appFsBtn');
+  function setFs(on) {
+    document.body.classList.toggle('app-fullscreen', on);
+    if (on) window.scrollTo({top:0});
+  }
+  fsBtn.addEventListener('click', () => setFs(!document.body.classList.contains('app-fullscreen')));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (reader.classList.contains('open')) reader.classList.remove('open');
+      else if (document.body.classList.contains('app-fullscreen')) setFs(false);
+    }
+  });
+
+
+  const calcMode = document.getElementById('calcMode');
+  const calcHost = document.getElementById('calcHost');
+
+  function renderCalc() {
+    const m = calcMode.value;
+    if (m === 'classify') {
+      calcHost.innerHTML = `
+        <div class="card-box">
+          <h3>1. Triệu chứng lâm sàng trong giai đoạn cửa sổ (không do nguyên nhân xác định khác) ${goBtn(8,'Bảng 1 · tr.8')}</h3>
+          <div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;">
+            <label class="chk-inline"><input type="checkbox" class="ut-sym"> Sốt (&gt;38°C)</label>
+            <label class="chk-inline"><input type="checkbox" class="ut-sym"> Tiểu gấp</label>
+            <label class="chk-inline"><input type="checkbox" class="ut-sym"> Tiểu nhiều lần (tiểu rắt)</label>
+            <label class="chk-inline"><input type="checkbox" class="ut-sym"> Tiểu buốt</label>
+            <label class="chk-inline"><input type="checkbox" class="ut-sym"> Đau vùng hông lưng</label>
+            <label class="chk-inline"><input type="checkbox" class="ut-sym"> Đau vùng trên xương mu</label>
+            <label class="chk-inline"><input type="checkbox" class="ut-sym"> Ấn đau hạ vị</label>
+          </div>
+        </div>
+        <div class="calc-inputs">
+          <div class="field" style="flex:1 1 260px">
+            <label>Bằng chứng xét nghiệm nước tiểu</label>
+            <select id="utLab">
+              <option value="none">Không có / Chưa làm xét nghiệm nước tiểu</option>
+              <option value="a">Cấy nước tiểu dương tính ≥10⁵ CFU/mL và ≤2 loài VSV (NKTN-A)</option>
+              <option value="b_dip">Que thử dương tính esterase bạch cầu và/hoặc nitrit (NKTN-B)</option>
+              <option value="b_wbc">Bạch cầu niệu ≥10 BC/mm³ (µL) hoặc ≥3 BC/HPF (mẫu CHƯA ly tâm · NKTN-B)</option>
+              <option value="b_gram">Nhuộm Gram thấy VSV trên mẫu nước tiểu CHƯA ly tâm (NKTN-B)</option>
+              <option value="b_2cul">≥2 mẫu cấy (qua ống thông / chọc hút xương mu) cùng 1 tác nhân Gram (-) hoặc S. saprophyticus ≥10² CFU/mL</option>
+              <option value="b_abx">Cấy dương tính ≤10⁵ CFU/mL (Gram - / S. saprophyticus) khi NB đang dùng KS hiệu quả</option>
+              <option value="contam">Cấy nước tiểu phân lập &gt;2 loài VSV (mẫu nhiễm bẩn — không dùng)</option>
+            </select>
+          </div>
+          <div class="field" style="flex:1 1 220px">
+            <label>Chẩn đoán / Điều trị lâm sàng</label>
+            <select id="utClin">
+              <option value="0">Chưa có chẩn đoán NKTN / chưa chỉ định KS điều trị NKTN</option>
+              <option value="1">Bác sĩ chẩn đoán NKTN hoặc chỉ định KS điều trị NKTN (không tính KS dự phòng)</option>
+            </select>
+          </div>
+          <div class="field" style="flex:1 1 240px">
+            <label>Ống thông tiểu lưu qua niệu đạo (ngày sự kiện hoặc 2 ngày trước đó)</label>
+            <select id="utCath">
+              <option value="0">Không đặt (hoặc đã rút &gt;2 ngày lịch trước ngày sự kiện)</option>
+              <option value="1">Có hiện diện vào ngày sự kiện hoặc trong vòng 2 ngày lịch trước đó</option>
+            </select>
+          </div>
+        </div>
+        <div id="utOut"></div>`;
+      const updateUt = () => {
+        const symN = document.querySelectorAll('.ut-sym:checked').length;
+        const lab = document.getElementById('utLab').value;
+        const clin = document.getElementById('utClin').value === '1';
+        const cath = document.getElementById('utCath').value === '1';
+        let grp = 'KHÔNG ĐẠT TIÊU CHUẨN NKTN', cauti = 'Không áp dụng', detail = '';
+        if (lab === 'contam') {
+          detail = 'Mẫu cấy nước tiểu có >2 loài VSV được xem là nhiễm bẩn — không dùng để xét tiêu chuẩn vi sinh. Nếu có ≥3 triệu chứng + BS chẩn đoán/điều trị NKTN thì xét NKTN-C.';
+        }
+        if (symN >= 1 && lab === 'a') {
+          grp = 'NKTN-A (Có triệu chứng, xác định bằng vi sinh)';
+          cauti = cath ? 'CÓ — CAUTI (nhóm NKTN-A)' : 'KHÔNG phải CAUTI (NKTN-A không liên quan ống thông)';
+          detail = `Đáp ứng ≥1 triệu chứng (${symN} triệu chứng) + cấy nước tiểu ≥10⁵ CFU/mL (≤2 loài VSV).`;
+        } else if (symN >= 2 && lab.startsWith('b_')) {
+          grp = 'NKTN-B (Có triệu chứng, xét nghiệm nước tiểu khác)';
+          cauti = cath ? 'CÓ — CAUTI (nhóm NKTN-B)' : 'KHÔNG phải CAUTI (NKTN-B không liên quan ống thông)';
+          detail = `Đáp ứng ≥2 triệu chứng (${symN} triệu chứng) + bằng chứng xét nghiệm thuộc nhóm NKTN-B.`;
+        } else if (symN >= 3 && clin) {
+          grp = 'NKTN-C (Xác định bằng triệu chứng lâm sàng)';
+          cauti = 'KHÔNG xác định CAUTI đối với NKTN-C (kể cả khi NB có ống thông tiểu)';
+          detail = `Đáp ứng ≥3 triệu chứng (${symN} triệu chứng) + BS chẩn đoán hoặc chỉ định KS điều trị NKTN.`;
+        } else if (!detail) {
+          detail = `Hiện có ${symN} triệu chứng. Cần: NKTN-A (≥1 TC + cấy ≥10⁵), NKTN-B (≥2 TC + XN hỗ trợ), hoặc NKTN-C (≥3 TC + BS chẩn đoán/điều trị NKTN).`;
+        }
+        document.getElementById('utOut').innerHTML = `<div class="result-card">
+          <div class="rc-title">Kết quả phân loại theo Bảng 1 &amp; Phụ lục 11 (QĐ 3925/QĐ-BYT)</div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="dname">Phân loại NKTN</div><div class="dval">${esc(grp)}</div></div>
+            <div class="rg-item"><div class="dname">Liên quan ống thông (CAUTI)</div><div class="dval">${esc(cauti)}</div></div>
+            <div class="rg-item"><div class="dname">Số triệu chứng chọn</div><div class="dval">${symN} / 7</div></div>
+          </div>
+          <div class="rc-detail">${esc(detail)}</div>
+        </div>`;
+      };
+      calcHost.querySelectorAll('input,select').forEach(el => el.addEventListener('change', updateUt));
+      updateUt();
+    } else if (m === 'poa') {
+      calcHost.innerHTML = `
+        <div class="calc-inputs">
+          <div class="field"><label>Ngày nhập viện (Ngày 1)</label><input type="date" id="poaAdm" value="2026-12-10"></div>
+          <div class="field"><label>Ngày sự kiện NKTN</label><input type="date" id="poaEvt" value="2026-12-13"></div>
+          <div class="field"><label>Ngày chuyển khoa (nếu có)</label><input type="date" id="poaTrf"></div>
+        </div>
+        <div id="poaOut"></div>`;
+      const calcPoa = () => {
+        const a = document.getElementById('poaAdm').value, e = document.getElementById('poaEvt').value, t = document.getElementById('poaTrf').value;
+        if (!a || !e) return;
+        const diff = Math.round((new Date(e) - new Date(a)) / 86400000) + 1;
+        const isNkbv = diff >= 3;
+        let trfTxt = 'Ghi nhận cho khoa đang điều trị vào ngày sự kiện (LOA).';
+        if (t) {
+          const dt = Math.round((new Date(e) - new Date(t)) / 86400000);
+          if (dt === 0 || dt === 1) trfTxt = 'Áp dụng Transfer Rule (ngày sự kiện rơi vào ngày chuyển khoa hoặc ngày kế tiếp) → Ghi nhận NKBV cho KHOA CHUYỂN ĐI (POA đối với khoa nhận).';
+        }
+        document.getElementById('poaOut').innerHTML = `<div class="result-card">
+          <div class="rc-title">Xác định POA / NKBV &amp; Quy tắc chuyển khoa (Bảng 2 &amp; 3 · tr.12)</div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="dname">Ngày nằm viện lúc sự kiện</div><div class="dval">Ngày ${diff}</div></div>
+            <div class="rg-item"><div class="dname">Phân loại nguồn gốc</div><div class="dval">${isNkbv ? 'NKTN BỆNH VIỆN (NKBV)' : 'POA (Lúc nhập viện)'}</div></div>
+          </div>
+          <div class="rc-detail">• Khung POA gồm 2 ngày trước nhập viện, ngày nhập viện (ngày 1) và ngày 2. Ngày sự kiện từ <b>ngày lịch thứ 3 trở đi</b> → NKTN bệnh viện.<br>• <b>LOA / Chuyển khoa:</b> ${esc(trfTxt)}</div>
+        </div>`;
+      };
+      calcHost.querySelectorAll('input').forEach(el => el.addEventListener('input', calcPoa));
+      calcPoa();
+    } else if (m === 'long') {
+      calcHost.innerHTML = `
+        <div class="calc-inputs">
+          <div class="field"><label>Số NB mắc mới NKTN</label><input type="number" id="lNbNew" min="0" value="4"></div>
+          <div class="field"><label>Tổng NB nằm &gt;2 ngày</label><input type="number" id="lNbGt2" min="0" value="180"></div>
+          <div class="field"><label>Số ca NKTN-A</label><input type="number" id="lA" min="0" value="3"></div>
+          <div class="field"><label>Số ca NKTN-B</label><input type="number" id="lB" min="0" value="1"></div>
+          <div class="field"><label>Số ca NKTN-C</label><input type="number" id="lC" min="0" value="0"></div>
+          <div class="field"><label>Số ca CAUTI (thuộc A/B)</label><input type="number" id="lCauti" min="0" value="3"></div>
+          <div class="field"><label>Tổng NB-ngày</label><input type="number" id="lNbDay" min="0" value="1250"></div>
+          <div class="field"><label>Tổng Ống thông tiểu-ngày</label><input type="number" id="lCathDay" min="0" value="620"></div>
+        </div>
+        <div id="longOut"></div>`;
+      const calcL = () => {
+        const nbN = +document.getElementById('lNbNew').value||0, nb2 = +document.getElementById('lNbGt2').value||0;
+        const a = +document.getElementById('lA').value||0, b = +document.getElementById('lB').value||0, c = +document.getElementById('lC').value||0;
+        const cauti = +document.getElementById('lCauti').value||0, nbD = +document.getElementById('lNbDay').value||0, caD = +document.getElementById('lCathDay').value||0;
+        const tot = a + b + c;
+        const f = (num, den, mul) => den > 0 ? ((num / den) * mul).toFixed(2) : 'Không áp dụng';
+        document.getElementById('longOut').innerHTML = `<div class="result-card">
+          <div class="rc-title">Kết quả chỉ số Giám sát dọc (Mục V.4.4 · tr.17–18)</div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="dname">Tỷ lệ mắc mới NKTN</div><div class="dval">${f(nbN, nb2, 100)}${nb2>0?'%':''}</div></div>
+            <div class="rg-item"><div class="dname">Tỷ suất NKTN chung</div><div class="dval">${f(tot, nbD, 1000)} /1.000 NB-ngày</div></div>
+            <div class="rg-item"><div class="dname">Tỷ suất CAUTI</div><div class="dval">${f(cauti, caD, 1000)} /1.000 ngày ống</div></div>
+            <div class="rg-item"><div class="dname">Tỷ số sử dụng ống (DUR)</div><div class="dval">${f(caD, nbD, 1)}</div></div>
+            <div class="rg-item"><div class="dname">Tỷ suất NKTN-A / B / C</div><div class="dval">${f(a, nbD, 1000)} · ${f(b, nbD, 1000)} · ${f(c, nbD, 1000)}</div></div>
+          </div>
+          <div class="rc-detail">Lưu ý: Tổng ca NKTN chung = NKTN-A + NKTN-B + NKTN-C (${tot} ca). CAUTI là phân nhóm của A/B, KHÔNG cộng thêm vào tổng NKTN chung.</div>
+        </div>`;
+      };
+      calcHost.querySelectorAll('input').forEach(el => el.addEventListener('input', calcL));
+      calcL();
+    } else {
+      calcHost.innerHTML = `
+        <div class="calc-inputs">
+          <div class="field"><label>Tổng NB khảo sát</label><input type="number" id="pTot" min="0" value="120"></div>
+          <div class="field"><label>NB có ống thông tiểu lúc KS</label><input type="number" id="pCath" min="0" value="35"></div>
+          <div class="field"><label>NB NKTN hiện mắc (chung)</label><input type="number" id="pAll" min="0" value="5"></div>
+          <div class="field"><label>NB NKTN-A / B / C</label><input type="text" id="pAbc" value="3 / 1 / 1" placeholder="A / B / C"></div>
+          <div class="field"><label>NB có ống thông &amp; CAUTI hiện mắc</label><input type="number" id="pCauti" min="0" value="3"></div>
+        </div>
+        <div id="pointOut"></div>`;
+      const calcP = () => {
+        const tot = +document.getElementById('pTot').value||0, cath = +document.getElementById('pCath').value||0;
+        const all = +document.getElementById('pAll').value||0, cauti = +document.getElementById('pCauti').value||0;
+        const f = (n, d) => d > 0 ? ((n / d) * 100).toFixed(2) + '%' : 'Không áp dụng';
+        document.getElementById('pointOut').innerHTML = `<div class="result-card">
+          <div class="rc-title">Kết quả chỉ số Giám sát điểm (Mục VI.5.3 · tr.22)</div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="dname">Tỷ lệ hiện mắc NKTN chung</div><div class="dval">${f(all, tot)}</div></div>
+            <div class="rg-item"><div class="dname">Tỷ lệ hiện mắc CAUTI</div><div class="dval">${f(cauti, cath)}</div></div>
+            <div class="rg-item"><div class="dname">Tỷ lệ sử dụng ống thông tiểu</div><div class="dval">${f(cath, tot)}</div></div>
+          </div>
+          <div class="rc-detail">Lưu ý: Tỷ lệ hiện mắc CAUTI chỉ tính NB đang có ống thông tiểu tại thời điểm khảo sát ở cả tử số và mẫu số. Không tính NKTN-C vào CAUTI. Không so sánh trực tiếp tỷ lệ hiện mắc (%) với tỷ suất mắc mới (/1.000 ngày ống thông).</div>
+        </div>`;
+      };
+      calcHost.querySelectorAll('input').forEach(el => el.addEventListener('input', calcP));
+      calcP();
+    }
+  }
+  calcMode.addEventListener('change', renderCalc);
+  renderCalc();
+
+  document.getElementById('criteriaHost').innerHTML = `
+    <h2 class="section-title"><span>1. Bảng 1 — Tiêu chuẩn xác định ca NKTN bệnh viện</span>${goBtn(8,'tr.8–10')}</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th style="width:22%">Phân loại</th><th>Tiêu chuẩn lâm sàng (không do nguyên nhân xác định khác)</th><th>Tiêu chuẩn xét nghiệm / Chẩn đoán</th></tr></thead>
+      <tbody>
+        <tr><td><b>NKTN-A</b><br><span class="pill pill-g">Xác định vi sinh</span></td><td><b>≥1</b> trong 7 triệu chứng: Sốt (&gt;38°C), tiểu gấp, tiểu nhiều lần (tiểu rắt), tiểu buốt, đau vùng hông lưng, đau vùng trên xương mu, ấn đau hạ vị.</td><td><b>1 mẫu cấy nước tiểu dương tính ≥10⁵ CFU/mL</b> và <b>không quá 2 loài VSV</b>.</td></tr>
+        <tr><td><b>NKTN-B</b><br><span class="pill pill-y">XN không nuôi cấy / khác</span></td><td><b>≥2</b> trong 7 triệu chứng nêu trên.</td><td><b>≥1</b> tiêu chuẩn: (1) Que thử (+) esterase BC và/hoặc nitrit; (2) Bạch cầu niệu ≥10 BC/mm³ (µL) hoặc ≥3 BC/HPF (mẫu <b>chưa ly tâm</b>); (3) Nhuộm Gram thấy VSV (mẫu chưa ly tâm); (4) ≥2 mẫu cấy (qua ống thông/chọc hút xương mu) cùng 1 tác nhân Gram (-) hoặc <i>S. saprophyticus</i> ≥10² CFU/mL; (5) Cấy (+) ≤10⁵ CFU/mL (Gram - / <i>S. saprophyticus</i>) khi đang dùng KS hiệu quả.</td></tr>
+        <tr><td><b>NKTN-C</b><br><span class="pill pill-r">Lâm sàng</span></td><td><b>≥3</b> trong 7 triệu chứng nêu trên.</td><td>Bác sĩ lâm sàng chẩn đoán NKTN hoặc chỉ định điều trị NKTN bằng kháng sinh (không tính KS dự phòng). <b>Không xác định CAUTI cho NKTN-C.</b></td></tr>
+        <tr class="hl"><td><b>CAUTI</b><br>Liên quan ống thông tiểu</td><td colspan="2">Đáp ứng tiêu chuẩn <b>NKTN-A hoặc NKTN-B</b> VÀ có <b>ống thông tiểu lưu qua niệu đạo</b> hiện diện tại <b>ngày sự kiện</b> hoặc trong vòng <b>2 ngày lịch trước ngày sự kiện</b> (kể cả đã rút trước ngày sự kiện; không yêu cầu thời gian lưu tối thiểu). Không tính ống thông ngắt quãng, dẫn lưu bàng quang trên xương mu hoặc dẫn lưu thận ra da.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="card-box">
+      <h3>2. Lưu ý quan trọng khi đọc xét nghiệm &amp; mốc thời gian ${goBtn(10,'tr.10–12')}</h3>
+      <ul>
+        <li><b>Mẫu nhiễm bẩn:</b> Cấy nước tiểu phân lập <b>&gt;2 loài VSV</b> → xem là nhiễm bẩn, KHÔNG dùng để xét NKTN.</li>
+        <li><b>Que thử vs Đếm tế bào:</b> Kết quả LEU trên que thử (dù ghi /µL) chỉ xét theo tiêu chí que thử; tiêu chí bạch cầu niệu chỉ áp dụng cho <b>đếm tế bào trên mẫu chưa ly tâm</b> (không dùng soi cặn sau ly tâm).</li>
+        <li><b>Khung thời gian POA:</b> 2 ngày trước nhập viện, ngày nhập viện (ngày 1) và ngày 2. Ca có ngày sự kiện từ <b>ngày lịch thứ 3 trở đi</b> → NKTN bệnh viện.</li>
+        <li><b>Khung thời gian sự kiện 14 ngày (giám sát dọc):</b> Ngày sự kiện = ngày 1; không ghi nhận ca NKTN mới cùng loại trong 14 ngày (nếu phân lập thêm tác nhân thì ghi bổ sung vào sự kiện gốc).</li>
+        <li><b>Quy tắc chuyển khoa / chuyển viện (Transfer Rule):</b> Ngày sự kiện rơi vào ngày chuyển khoa/xuất viện hoặc ngày kế tiếp → ghi nhận NKBV cho <b>khoa chuyển đi</b> (hoặc bệnh viện chuyển đi).</li>
+      </ul>
+    </div>`;
+
+  document.getElementById('survHost').innerHTML = `
+    <h2 class="section-title"><span>Bảng so sánh Giám sát dọc &amp; Giám sát điểm (Phụ lục 12)</span>${goBtn(53,'PL12 · tr.53')}</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th style="width:20%">Thành phần</th><th style="width:40%">Giám sát dọc (Mục V)</th><th style="width:40%">Giám sát điểm (Mục VI)</th></tr></thead>
+      <tbody>
+        <tr><td><b>Mục tiêu &amp; Tần suất</b></td><td>Theo dõi liên tục tại khoa nguy cơ cao (HSTC, GMHS, Ngoại tiết niệu, Ung bướu…), tính <b>tỷ suất mắc mới</b> &amp; xu hướng.</td><td>Ước tính <b>tỷ lệ hiện mắc (%)</b>; tối thiểu <b>02 đợt/năm</b>, mỗi khoa khảo sát trong 1 ngày, toàn viện ≤3 tuần.</td></tr>
+        <tr><td><b>Đối tượng</b></td><td>Toàn bộ NB nội trú tại khoa giám sát (NB nhập viện &gt;2 ngày lịch cho tỷ lệ mắc mới).</td><td>NB từ đủ <b>01 tuổi</b> nhập khoa ≤<b>08:00</b> ngày khảo sát, chưa ra viện/chuyển khoa lúc thu thập (gồm NB tạm vắng làm XN/thủ thuật).</td></tr>
+        <tr><td><b>Chọn mẫu (khi thiếu nhân lực)</b></td><td>Theo dõi toàn bộ quần thể tại khoa chọn.</td><td>&lt;500 giường: khảo sát toàn bộ · 500–800 giường: chọn 1/2 NB · &gt;800 giường: chọn 1/3 NB (chọn mẫu hệ thống theo thứ tự giường).</td></tr>
+        <tr><td><b>Giai đoạn cửa sổ</b></td><td><b>7 ngày lịch</b> (3 ngày trước + ngày sự kiện + 3 ngày sau). Khung sự kiện: <b>14 ngày</b>.</td><td><b>2 ngày lịch</b> (ngày sự kiện + 1 ngày trước). Rà soát hồ sơ 14 ngày (ngày khảo sát + 13 ngày trước). Chỉ tính ca <b>đang hoạt động</b>.</td></tr>
+        <tr><td><b>Mẫu số &amp; Đơn vị</b></td><td>Tổng NB-ngày &amp; Tổng ống thông tiểu-ngày (thu thập 1 giờ cố định hằng ngày). Đơn vị: <b>ca/1.000 NB-ngày</b> hoặc <b>/1.000 ngày ống thông</b>, DUR.</td><td>Tổng NB đã khảo sát &amp; Số NB có ống thông tiểu lúc khảo sát. Đơn vị: <b>%</b>. Tỷ lệ toàn viện = tổng tử số / tổng mẫu số × 100 (không lấy trung bình cộng các khoa).</td></tr>
+      </tbody>
+    </table></div>
+    <div class="card-box">
+      <h3>Thứ tự xác định Ngày sự kiện trong Giám sát điểm (Mục VI.3.2.1) ${goBtn(20,'tr.20')}</h3>
+      <ol>
+        <li>Ngày lấy mẫu <b>cấy nước tiểu dương tính đầu tiên</b> trong khung rà soát 14 ngày.</li>
+        <li>Nếu không có cấy (+): ngày lấy mẫu <b>cấy nước tiểu sớm nhất</b>.</li>
+        <li>Nếu không cấy: ngày lấy mẫu <b>XN nước tiểu không nuôi cấy dương tính đầu tiên</b>.</li>
+        <li>Nếu không có XN (+): ngày lấy mẫu <b>XN nước tiểu không nuôi cấy sớm nhất</b>.</li>
+        <li>Nếu không có chỉ định XN nước tiểu nào: lấy <b>ngày khảo sát</b>.</li>
+      </ol>
+    </div>`;
+
+  document.getElementById('implHost').innerHTML = `
+    <h2 class="section-title"><span>1. Các bước triển khai &amp; Điều kiện chuyển đổi (Mục VII)</span>${goBtn(24,'tr.24–26')}</h2>
+    <div class="card-box">
+      <ul>
+        <li><b>6 bước triển khai:</b> (1) Lập kế hoạch thông qua Hội đồng KSNK &amp; lãnh đạo duyệt → (2) Đào tạo, tập huấn → (3) Thu thập dữ liệu (rà soát hằng ngày hoặc ≥2–3 lần/tuần) → (4) Kiểm tra, đối chiếu dữ liệu hằng tuần → (5) Phân tích &amp; báo cáo định kỳ/đột xuất → (6) Phản hồi &amp; cải tiến chất lượng.</li>
+        <li><b>Điều kiện giám sát dọc NKTN-A:</b> Có nhân lực chuyên trách, thu thập hằng ngày số ngày NB &amp; số ngày ống thông tiểu tại giờ thống nhất, và bảo đảm cấy nước tiểu định lượng (tại chỗ hoặc gửi đơn vị đủ điều kiện).</li>
+        <li><b>Chế độ báo cáo (Mục VIII.7):</b> Định kỳ tháng/quý/năm lên Hệ thống giám sát NKBV quốc gia; báo cáo đột xuất khi có cụm ca nghi ngờ, VSV đa kháng (không nhạy cảm ≥1 KS trong ≥3 nhóm KS) hoặc nguy cơ bùng phát dịch.</li>
+      </ul>
+    </div>
+    <h2 class="section-title"><span>2. Danh mục 12 Phụ lục QĐ 3925/QĐ-BYT (nhấp để mở nguyên văn)</span>${goBtn(32,'tr.32')}</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th style="width:95px">Phụ lục</th><th>Nội dung biểu mẫu / hướng dẫn</th><th style="width:72px">Trang</th></tr></thead>
+      <tbody>
+        <tr><td><b>Phụ lục 1</b></td><td>Ghi nhận vi sinh vật và kết quả xét nghiệm nước tiểu</td><td class="num">${goBtn(32,'tr.32')}</td></tr>
+        <tr><td><b>Phụ lục 2</b></td><td>Danh sách kết quả cấy nước tiểu dương tính</td><td class="num">${goBtn(33,'tr.33')}</td></tr>
+        <tr><td><b>Phụ lục 3</b></td><td>Danh sách người bệnh giám sát dọc nhiễm khuẩn tiết niệu</td><td class="num">${goBtn(34,'tr.34')}</td></tr>
+        <tr><td><b>Phụ lục 4</b></td><td>Biểu mẫu thu thập dữ liệu mẫu số trong giám sát dọc (NB-ngày, Ống thông-ngày)</td><td class="num">${goBtn(35,'tr.35')}</td></tr>
+        <tr><td><b>Phụ lục 5</b></td><td>Danh sách người bệnh giám sát điểm nhiễm khuẩn tiết niệu</td><td class="num">${goBtn(36,'tr.36')}</td></tr>
+        <tr><td><b>Phụ lục 6</b></td><td>Biểu mẫu thu thập dữ liệu mẫu số trong giám sát điểm</td><td class="num">${goBtn(37,'tr.37')}</td></tr>
+        <tr><td><b>Phụ lục 7</b></td><td>Phiếu giám sát nhiễm khuẩn tiết niệu (dùng chung cho giám sát dọc &amp; điểm)</td><td class="num">${goBtn(38,'tr.38')}</td></tr>
+        <tr><td><b>Phụ lục 8</b></td><td>Hướng dẫn điền Phiếu giám sát nhiễm khuẩn tiết niệu</td><td class="num">${goBtn(42,'tr.42')}</td></tr>
+        <tr><td><b>Phụ lục 9</b></td><td>Mẫu báo cáo tháng giám sát dọc nhiễm khuẩn tiết niệu</td><td class="num">${goBtn(47,'tr.47')}</td></tr>
+        <tr><td><b>Phụ lục 10</b></td><td>Mẫu báo cáo giám sát điểm nhiễm khuẩn tiết niệu</td><td class="num">${goBtn(49,'tr.49')}</td></tr>
+        <tr><td><b>Phụ lục 11</b></td><td>Các bước xác định ca nhiễm khuẩn tiết niệu (4 bước quyết định)</td><td class="num">${goBtn(52,'tr.52')}</td></tr>
+        <tr><td><b>Phụ lục 12</b></td><td>Bảng tóm tắt giám sát dọc và giám sát điểm</td><td class="num">${goBtn(53,'tr.53')}</td></tr>
+      </tbody>
+    </table></div>`;
+    
+  renderRaw();
+})();
+</script>
+</body>
+</html>

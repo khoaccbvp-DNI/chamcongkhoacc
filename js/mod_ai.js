@@ -495,12 +495,15 @@
     aiStaticIndexCache.loading = (async () => {
       const chunks = [];
       const fetchTxt = (u) => fetch(u, { cache: 'default' }).then((r) => (r.ok ? r.text() : '')).catch(() => '');
-      const [ontapJson, chandoanHtml, ontapDdHtml, qd162Html, qd2131Html, tracuuHtml, cmeHtml, thuchiHtml, ccddHtml] = await Promise.all([
+      const [ontapJson, chandoanHtml, ontapDdHtml, qd162Html, qd2131Html, qd3925Html, qd3892Html, qd4079Html, tracuuHtml, cmeHtml, thuchiHtml, ccddHtml] = await Promise.all([
         fetchTxt('./congcu/ontap_docs.json'),
         fetchTxt('./congcu/chandoan.html'),
         fetchTxt('./congcu/ontap_dd.html'),
         fetchTxt('./congcu/qd162.html'),
         fetchTxt('./congcu/qd2131.html'),
+        fetchTxt('./congcu/qd3925.html'),
+        fetchTxt('./congcu/qd3892.html'),
+        fetchTxt('./congcu/qd4079.html'),
         fetchTxt('./congcu/tracuu.html'),
         fetchTxt('./congcu/cme.html'),
         fetchTxt('./thuchi.html'),
@@ -593,6 +596,26 @@
           }
         }
       } catch (e) {}
+      // 4c) QĐ 3925 (NKTN/CAUTI), QĐ 3892 (NKH/CLABSI), QĐ 4079 (KKTK DC/TBYT)
+      [
+        [qd3925Html, 'QĐ 3925 Giám sát NKTN/CAUTI'],
+        [qd3892Html, 'QĐ 3892 Giám sát NKH/CLABSI'],
+        [qd4079Html, 'QĐ 4079 Khử khuẩn Tiệt khuẩn DC/TBYT'],
+      ].forEach(([rawHtml, tag]) => {
+        try {
+          if (!rawHtml) return;
+          const p0 = rawHtml.indexOf('const PAGES = [');
+          if (p0 >= 0) {
+            const p1 = rawHtml.indexOf('];', p0);
+            if (p1 > p0) {
+              const pgs = JSON.parse(rawHtml.slice(p0 + 14, p1 + 1));
+              (pgs || []).forEach((pg) => {
+                if (pg && pg.text) pushPiece(`${tag} (${pg.lbl || ('trang ' + pg.n)})`, pg.text);
+              });
+            }
+          }
+        } catch (e) {}
+      });
       // 5) Tra cứu Y tế & Thang điểm (tracuu.html: TT51 + các công cụ tính)
       try {
         const posT = tracuuHtml.indexOf('const TT51 = [');
@@ -621,7 +644,7 @@
 
   async function searchStaticWebContext(query) {
     const qn = aiNormVi(query);
-    const needStatic = /qd\s*162|qd162|qd\s*2131|qd2131|copd|bptnmt|tac nghen man tinh|gold|bipap|clcr|lao|thong tu|tt\s*51|tt51|tt\s*16|tt\s*20|tt\s*31|tt\s*32|tt\s*07|qd\s*3916|phan ve|nhiem khuan|chat thai|ung xu|chan doan|icd|dieu duong|on tap|de cuong|news2|gcs|rass|morse|braden|vas|truyen dich|khi dung|lieu thuoc|phac do|html|trang|toan web|tat ca/.test(qn);
+    const needStatic = /qd\s*162|qd162|qd\s*2131|qd2131|qd\s*3925|qd3925|qd\s*3892|qd3892|qd\s*4079|qd4079|cauti|nktn|clabsi|nkh|tiet nieu|nhiem khuan huyet|khu khuan|tiet khuan|spaulding|bowie|tktt|prion|iuss|copd|bptnmt|tac nghen man tinh|gold|bipap|clcr|lao|thong tu|tt\s*51|tt51|tt\s*16|tt\s*20|tt\s*31|tt\s*32|tt\s*07|qd\s*3916|phan ve|nhiem khuan|chat thai|ung xu|chan doan|icd|dieu duong|on tap|de cuong|news2|gcs|rass|morse|braden|vas|truyen dich|khi dung|lieu thuoc|phac do|html|trang|toan web|tat ca/.test(qn);
     if (!needStatic) return '';
     const chunks = await ensureStaticWebIndex();
     if (!chunks || !chunks.length) return '';
