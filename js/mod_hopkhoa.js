@@ -1767,9 +1767,11 @@
     return '';
   }
   function calcYeAbcFromScore(score, has3ConsecCD) {
-    if (score === null || score === undefined || !Number.isFinite(Number(score))) return '';
-    const g = calcGradeFromScoresClient(score);
-    let abc = g ? g.xepLoai : '';
+    if (score === null || score === undefined || String(score).trim() === '') return '';
+    const td = parseFloat(String(score).replace(',', '.'));
+    if (!Number.isFinite(td)) return '';
+    const clampedTd = Math.max(0, Math.min(100, td));
+    let abc = clampedTd >= 91 ? 'A' : (clampedTd >= 81 ? 'B' : (clampedTd >= 71 ? 'C' : 'D'));
     if (has3ConsecCD && (abc === 'A' || abc === 'B')) abc = 'C';
     return abc;
   }
