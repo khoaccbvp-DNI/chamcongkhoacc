@@ -1804,6 +1804,12 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
                     <label style="margin-left:6px; cursor:pointer;"><input type="checkbox" id="newAccXlDd"> Điều dưỡng</label>
                 </div>
             </div>
+            <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:5px;">
+                <input type="text" id="newAccZalo" placeholder="📨 Chat ID Zalo cá nhân (tùy chọn)" autocomplete="off" class="emp-in" style="flex:1 1 150px; margin:0;">
+                <select id="newAccZaloPick" class="emp-in" style="flex:1 1 130px; margin:0;" title="Chọn nhanh từ người đã nhắn cho Bot Zalo">
+                    <option value="">— Chọn từ Bot Zalo —</option>
+                </select>
+            </div>
             <input type="number" id="newAccTrial" min="1" max="3650" placeholder="Số ngày dùng thử (để trống = không giới hạn)" class="emp-in">
             <button id="btnAddAcc" class="btn btn-green" type="button" style="width:100%; padding:6px; background:#7c3aed;">Tạo tài khoản</button>
             <button id="btnOpenBulkAcc" class="btn btn-green" type="button" style="width:100%; margin-top:6px; padding:7px; background:#0f766e;">⚡ Tạo hàng loạt từ DS nhân viên khoa</button>
@@ -1838,6 +1844,8 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
                     <option value="all">Tất cả TK</option>
                     <option value="unassigned">Chưa gán NV</option>
                     <option value="assigned">Đã gán NV</option>
+                    <option value="has_zalo">Đã gán Zalo</option>
+                    <option value="no_zalo">Chưa gán Zalo</option>
                 </select>
             </div>
             <div id="accSharedEditBar" style="display:none; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:6px; padding:5px 8px; background:#eff6ff; border:1px solid #93c5fd; border-radius:7px; font-size:0.73rem; color:#1e3a8a;">
@@ -5455,11 +5463,13 @@ document.getElementById('btnAddAcc')?.addEventListener('click', async function()
     if (!confirm(`Tạo tài khoản ${ROLE_LABEL[role].toUpperCase()} "${u}"${nv ? ` và gán cho nhân viên "${nv}"` : ''}?\n\n${ROLE_HINT[role]}`)) return;
     this.disabled = true; this.textContent = '⏳ Đang tạo...';
     try {
-        const res = await apiFetch('POST', 'add_account', { adminUser: loggedUser, token: loggedToken, newUser: u, newPw: p, role: role, trialDays: (document.getElementById('newAccTrial')?.value || '').trim(), nhanvien: nv, quyen, xeplich });
+        const zEl = document.getElementById('newAccZalo');
+        const res = await apiFetch('POST', 'add_account', { adminUser: loggedUser, token: loggedToken, newUser: u, newPw: p, role: role, trialDays: (document.getElementById('newAccTrial')?.value || '').trim(), nhanvien: nv, quyen, xeplich, zaloChatId: zEl ? zEl.value.trim() : '' });
         say((res.success ? '✅ ' : '⚠️ ') + res.message, res.success);
         if (res.success) {
             uEl.value = ''; pEl.value = ''; if (sEl) sEl.value = '';
             const tEl = document.getElementById('newAccTrial'); if (tEl) tEl.value = '';
+            if (zEl) zEl.value = ''; const zpEl = document.getElementById('newAccZaloPick'); if (zpEl) zpEl.value = '';
             document.getElementById('newAccPresetBasic')?.click();
             if (window.accLoad) window.accLoad();
         }
@@ -13559,7 +13569,7 @@ window.makeQrImgSrc = function (text, pxSize) {
 </script>
 
 
-<script src="./js/mod_admin.js?v=97.46"></script>
+<script src="./js/mod_admin.js?v=97.57"></script>
 
 <style id="bcbModalStyle">
 #bcbModal { padding:6px; }

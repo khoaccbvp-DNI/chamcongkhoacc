@@ -6,7 +6,7 @@
     const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
     const normKey = s => norm(s).replace(/\s+/g, '');
     const say = (t, ok) => { const m = $('adminMsg'); if (m) { m.textContent = t || ''; m.style.color = ok ? '#16a34a' : '#dc2626'; } };
-    let list = [], me = '', staff = [], lastBulkCreated = [];
+    let list = [], me = '', staff = [], lastBulkCreated = [], knownZaloChats = [];
     const QUYEN_BASIC = [
         ['cham_cong', '✍️ Chấm công'], ['giao_ban', '📋 Giao ban'], ['chot_thang', '🔒 Chốt tháng'],
         ['xem_cong_thang', '📅 Xem công tháng'], ['in_bao_cong', '🖨️ In báo công'], ['lich_truc', '📅 Lịch trực'], ['doi_truc', '🔄 Đổi trực'],
@@ -82,6 +82,36 @@
         const badge = $('accMissingBadge');
         if (badge) badge.textContent = staff.length ? `· Chưa có TK: ${free.length}/${staff.length} NV` : '';
     }
+    function zaloOwnerByCid() {
+        const m = {};
+        list.forEach(a => { if (a.zaloChatId) m[String(a.zaloChatId).trim()] = a.user; });
+        return m;
+    }
+    function zaloPickOptions(curCid, curUser) {
+        const owners = zaloOwnerByCid();
+        const priv = (knownZaloChats || []).filter(x => x && x.chatId && x.type !== 'GROUP');
+        const grps = (knownZaloChats || []).filter(x => x && x.chatId && x.type === 'GROUP');
+        const fmtOpt = (ch) => {
+            const own = owners[ch.chatId];
+            const tag = own && own !== curUser ? ` (đã gán: ${own})` : (own === curUser ? ' ✓' : '');
+            const lbl = (ch.title && ch.title !== ch.chatId) ? `${ch.title} · ${ch.chatId}` : ch.chatId;
+            return `<option value="${esc(ch.chatId)}"${ch.chatId === curCid ? ' selected' : ''}>${esc(lbl)}${esc(tag)}</option>`;
+        };
+        let h = '<option value="">— Chọn từ DS đã nhắn Bot —</option>';
+        if (priv.length) h += `<optgroup label="👤 Cá nhân đã nhắn Bot (${priv.length})">${priv.map(fmtOpt).join('')}</optgroup>`;
+        if (grps.length) h += `<optgroup label="👥 Nhóm đã nhắn Bot (${grps.length})">${grps.map(fmtOpt).join('')}</optgroup>`;
+        if (!priv.length && !grps.length) h += '<option value="" disabled>Chưa có ai nhắn cho Bot (nhắn /id cho Bot trước)</option>';
+        return h;
+    }
+    function fillNewAccZaloPick() {
+        const sel = $('newAccZaloPick'); if (!sel) return;
+        sel.innerHTML = zaloPickOptions('', '');
+    }
+    $('newAccZaloPick')?.addEventListener('change', function () {
+        if (!this.value) return;
+        const inp = $('newAccZalo');
+        if (inp) inp.value = this.value;
+    });
     $('newAccStaff')?.addEventListener('change', function () {
         if (!this.value) return;
         const uEl = $('newAccUser');
@@ -97,7 +127,9 @@
         const filtered = list.map((a, i) => ({ a, i })).filter(({ a }) => {
             if (flt === 'unassigned' && a.nhanVien) return false;
             if (flt === 'assigned' && !a.nhanVien) return false;
-            if (q && !norm(a.user + ' ' + (a.nhanVien || '')).includes(q)) return false;
+            if (flt === 'has_zalo' && !a.zaloChatId) return false;
+            if (flt === 'no_zalo' && a.zaloChatId) return false;
+            if (q && !norm(a.user + ' ' + (a.nhanVien || '') + ' ' + (a.zaloChatId || '') + ' ' + (a.zaloTitle || '')).includes(q)) return false;
             return true;
         });
         box.innerHTML = filtered.map(({ a, i }) => {
@@ -112,6 +144,19 @@
               </div>
               <div style="font-size:0.75rem; margin-bottom:6px;"><b>Gán nhân viên:</b>
                 <select class="acc-nv emp-in" style="margin:4px 0 0; width:100%;">${nvOptions(a.nhanVien || '')}</select></div>
+              <div style="font-size:0.74rem; margin-bottom:6px; padding:5px 7px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:6px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:5px; flex-wrap:wrap; margin-bottom:4px;">
+                  <b style="color:#0369a1;">📨 Chat ID Zalo cá nhân:</b>
+                  <span style="display:inline-flex; align-items:center; gap:5px;">
+                    <span class="acc-zalo-st" style="font-size:0.67rem; font-weight:800; color:${a.zaloChatId ? '#15803d' : '#64748b'};">${a.zaloChatId ? '🟢 Đã gán' : '⚪ Chưa gán'}</span>
+                    <button type="button" data-act="test_zalo" style="border:1px solid #0284c7; background:#fff; color:#0369a1; border-radius:5px; padding:1px 7px; font-size:0.67rem; font-weight:800; cursor:pointer;" title="Gửi 1 tin nhắn thử tới Chat ID Zalo đang nhập để kiểm tra">📨 Gửi thử</button>
+                  </span>
+                </div>
+                <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                  <input type="text" class="acc-zalo emp-in" value="${esc(a.zaloChatId || '')}" placeholder="Dán Chat ID Zalo (để trống = gỡ liên kết)" autocomplete="off" style="flex:1 1 150px; margin:0; padding:3px 7px; font-size:0.74rem !important; font-family:ui-monospace,Consolas,monospace;">
+                  <select class="acc-zalo-pick emp-in" style="flex:1 1 140px; margin:0; padding:3px 6px; font-size:0.72rem !important;" title="Chọn nhanh Chat ID từ những người đã nhắn cho Bot Zalo">${zaloPickOptions(a.zaloChatId || '', a.user)}</select>
+                </div>
+              </div>
               <div class="acc-admin-note" style="${a.role === 'admin' ? '' : 'display:none; '}font-size:0.74rem; margin-bottom:6px; background:#fefce8; border:1px solid #fde047; color:#854d0e; border-radius:6px; padding:5px 7px; font-weight:700;">👑 Admin mặc định có toàn bộ tất cả các quyền (25 quyền nút chức năng &amp; quản trị + Xếp lịch BS &amp; ĐD + Quản lý tài khoản)</div>
               <div class="acc-nv-perms" style="${a.role === 'admin' ? 'display:none; ' : ''}">
                 <div style="font-size:0.73rem; margin-bottom:5px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:5px 6px;">
@@ -156,7 +201,9 @@
         const xl = role === 'admin' ? 'BS,DD' : [(bsEl && bsEl.checked) ? 'BS' : '', (ddEl && ddEl.checked) ? 'DD' : ''].filter(Boolean).join(',');
         const elIn = card.querySelector('.acc-ebonus');
         const editBonus = role === 'admin' ? '' : (elIn ? String(elIn.value || '').trim() : '');
-        const o = { target: a.user, role, hetHan: card.querySelector('.acc-exp').value || '', xeplich: xl, nhanvien: card.querySelector('.acc-nv').value, editBonus };
+        const zIn = card.querySelector('.acc-zalo');
+        const zaloChatId = zIn ? String(zIn.value || '').trim() : '';
+        const o = { target: a.user, role, hetHan: card.querySelector('.acc-exp').value || '', xeplich: xl, nhanvien: card.querySelector('.acc-nv').value, editBonus, zaloChatId };
         if (role === 'admin') o.quyen = QUYEN.map(x => x[0]).join(',');
         else if (card.querySelector('.acc-q')) o.quyen = [...card.querySelectorAll('.acc-q:checked')].map(x => x.dataset.q).join(',');
         else o.quyen = QUYEN_BASIC.map(x => x[0]).join(',');
@@ -175,6 +222,15 @@
             const an = c.querySelector('.acc-admin-note'), np = c.querySelector('.acc-nv-perms');
             if (an) an.style.display = isAdm ? '' : 'none';
             if (np) np.style.display = isAdm ? 'none' : '';
+        }
+        if (e.target.classList.contains('acc-zalo-pick')) {
+            const val = String(e.target.value || '').trim();
+            const zIn = c.querySelector('.acc-zalo');
+            if (val && zIn) {
+                zIn.value = val;
+                const st = c.querySelector('.acc-zalo-st');
+                if (st) { st.textContent = '🟡 Chưa lưu'; st.style.color = '#b45309'; }
+            }
         }
         markDirty(c, true);
     });
@@ -198,7 +254,7 @@
             const hint = /không tìm thấy hành động/i.test(m) ? '<br>Máy chủ chưa có chức năng này. Hãy cập nhật lại bản Cloudflare Worker mới nhất.' : '';
             box.innerHTML = '<div style="color:#dc2626; font-size:0.78rem; padding:8px; line-height:1.5;">⚠️ ' + esc(m) + hint + '</div>'; say(m); return;
         }
-        list = r.accounts || []; me = r.me || loggedUser;
+        list = r.accounts || []; me = r.me || loggedUser; knownZaloChats = Array.isArray(r.knownZaloChats) ? r.knownZaloChats : [];
         const shBar = $('accSharedEditBar'), shTxt = $('accSharedEditTxt');
         if (shBar && shTxt) {
             const dLbl = r.editLimitDay ? r.editLimitDay.split('-').reverse().join('/') : '';
@@ -213,7 +269,7 @@
             const rs = await apiFetch('POST', 'acc_staff', { user: loggedUser, token: loggedToken, ngay: (typeof ngayInput !== 'undefined' && ngayInput && ngayInput.value) ? ngayInput.value : '' });
             staff = (rs && rs.success && rs.staff) || [];
         } catch (e) { staff = []; }
-        fillNewAccStaff();
+        fillNewAccStaff(); fillNewAccZaloPick();
         draw(); updAll();
     }
 
@@ -239,7 +295,16 @@
         const act = btn.dataset.act; let r;
         if (act === 'save') {
             const o = collect(card, a);
-            r = await apiFetch('POST', 'acc_update', { user: loggedUser, token: loggedToken, target: o.target, role: o.role, hetHan: o.hetHan, xeplich: o.xeplich, nhanvien: o.nhanvien, quyen: o.quyen, editBonus: o.editBonus });
+            r = await apiFetch('POST', 'acc_update', { user: loggedUser, token: loggedToken, target: o.target, role: o.role, hetHan: o.hetHan, xeplich: o.xeplich, nhanvien: o.nhanvien, quyen: o.quyen, editBonus: o.editBonus, zaloChatId: o.zaloChatId });
+        } else if (act === 'test_zalo') {
+            const cid = String(card.querySelector('.acc-zalo')?.value || '').trim();
+            if (!cid) { say('⚠️ Chưa nhập Chat ID Zalo cho tài khoản "' + a.user + '".'); return; }
+            btn.disabled = true; const oldB = btn.textContent; btn.textContent = '⏳…';
+            try {
+                r = await apiFetch('POST', 'zalo_test_send', { user: loggedUser, token: loggedToken, chatId: cid, template: 'test' });
+                say((r && r.message) || 'Không có phản hồi', r && r.success);
+            } finally { btn.disabled = false; btn.textContent = oldB; }
+            return;
         } else if (act === 'pw') {
             const np = prompt('Mật khẩu mới cho "' + a.user + '" (tối thiểu 6 ký tự):'); if (np === null) return;
             if (np.length < 6) { say('Mật khẩu mới tối thiểu 6 ký tự.'); return; }
@@ -254,7 +319,7 @@
         say((r && r.message) || 'Không có phản hồi', r && r.success);
         if (r && r.success) {
             const others = [...document.querySelectorAll('#accListBox .acc-card[data-dirty="1"]')].filter(c => c !== card).length;
-            if (act === 'save' && others) { const o = collect(card, a); Object.assign(a, { role: o.role, hetHan: o.hetHan, xepLich: o.xeplich, nhanVien: o.nhanvien, quyen: o.quyen, editBonus: Math.max(0, parseInt(o.editBonus, 10) || 0), editTotalMax: 3 + Math.max(0, parseInt(o.editBonus, 10) || 0) }); markDirty(card, false); fillNewAccStaff(); }
+            if (act === 'save' && others) { const o = collect(card, a); Object.assign(a, { role: o.role, hetHan: o.hetHan, xepLich: o.xeplich, nhanVien: o.nhanvien, quyen: o.quyen, zaloChatId: o.zaloChatId, editBonus: Math.max(0, parseInt(o.editBonus, 10) || 0), editTotalMax: 3 + Math.max(0, parseInt(o.editBonus, 10) || 0) }); const zst = card.querySelector('.acc-zalo-st'); if (zst) { zst.textContent = o.zaloChatId ? '🟢 Đã gán' : '⚪ Chưa gán'; zst.style.color = o.zaloChatId ? '#15803d' : '#64748b'; } markDirty(card, false); fillNewAccStaff(); fillNewAccZaloPick(); }
             else load();
         }
     });
