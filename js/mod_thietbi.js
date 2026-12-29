@@ -248,8 +248,12 @@
     return matched.length === parts.length ? matched[0] : null;
   }
 
-  let pendingCheckPhoto = null; // { devId, phase, b64, mime, dataUrl, sizeKB, stampedAt }
+  let pendingCheckPhoto = null; // { devId, phase, b64, mime, dataUrl, sizeKB, stampedAt, source: 'live_camera' }
   const photoViewCache = {};    // ref -> { dataUrl, storage, driveUrl }
+
+  let liveCamStream = null, liveCamFacing = 'environment', liveCamTorchOn = false, liveCamTimer = 0;
+  let liveCamCtx = null; // { devId, phase, ma, ten, who }
+  let liveCamShot = null;
 
   function formatNowVNWatermark() {
     const d = new Date();
@@ -257,73 +261,172 @@
     return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
   }
 
-  function compressAndWatermarkPhoto(file, meta) {
-    return new Promise((resolve, reject) => {
-      if (!file) return reject(new Error('Chưa chọn ảnh chụp.'));
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error('Không đọc được tệp ảnh từ máy.'));
-      reader.onload = () => {
-        const img = new Image();
-        img.onerror = () => reject(new Error('Định dạng ảnh không hỗ trợ.'));
-        img.onload = () => {
-          try {
-            const maxSide = 900;
-            let w = img.naturalWidth || img.width || 800;
-            let h = img.naturalHeight || img.height || 600;
-            if (w > maxSide || h > maxSide) {
-              const scale = maxSide / Math.max(w, h);
-              w = Math.max(240, Math.round(w * scale));
-              h = Math.max(180, Math.round(h * scale));
-            }
-            const cv = document.createElement('canvas');
-            cv.width = w;
-            cv.height = h;
-            const ctx = cv.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
+  function setLiveCamStatus(msg, kind) {
+    const el = $('eqLiveCamStatus'); if (!el) return;
+    el.textContent = msg || '';
+    if (kind === 'err') { el.style.background = '#fef2f2'; el.style.color = '#b91c1c'; el.style.borderColor = '#fecaca'; }
+    else if (kind === 'ok') { el.style.background = '#f0fdf4'; el.style.color = '#15803d'; el.style.borderColor = '#bbf7d0'; }
+    else { el.style.background = '#eff6ff'; el.style.color = '#1d4ed8'; el.style.borderColor = '#bfdbfe'; }
+  }
 
-            // Tự động đóng dấu ngày giờ + pha Check-in/Check-out + mã máy + người chụp lên dải nền tối đáy ảnh
-            const stampTime = formatNowVNWatermark();
-            const phaseLbl = meta && meta.phase === 'finish' ? 'CHECK-OUT (LÀM XONG)' : 'CHECK-IN (BẮT ĐẦU)';
-            const devLbl = [meta && meta.ma ? meta.ma : '', meta && meta.ten ? meta.ten : ''].filter(Boolean).join(' · ').slice(0, 52);
-            const whoLbl = (meta && meta.who) ? String(meta.who).slice(0, 32) : '';
-            const line1 = `${phaseLbl}  ·  ${stampTime}`;
-            const line2 = [devLbl, whoLbl].filter(Boolean).join('  |  ');
+  function updateLiveCamHud() {
+    if (!liveCamCtx) return;
+    const phaseLbl = liveCamCtx.phase === 'finish' ? 'CHECK-OUT (LÀM XONG)' : 'CHECK-IN (BẮT ĐẦU)';
+    const devLbl = [liveCamCtx.ma, liveCamCtx.ten].filter(Boolean).join(' · ').slice(0, 52);
+    const l1 = $('eqLiveCamHudL1'), l2 = $('eqLiveCamHudL2'), hud = $('eqLiveCamHud');
+    if (l1) l1.textContent = `${phaseLbl}  ·  ${formatNowVNWatermark()}`;
+    if (l2) l2.textContent = [devLbl, liveCamCtx.who].filter(Boolean).join('  |  ');
+    if (hud) hud.style.borderLeftColor = liveCamCtx.phase === 'finish' ? '#4ade80' : '#38bdf8';
+  }
 
-            const fontSize = Math.max(14, Math.min(24, Math.round(w * 0.025)));
-            const subFont = Math.max(12, Math.round(fontSize * 0.84));
-            const padX = Math.max(10, Math.round(w * 0.018));
-            const padY = Math.max(8, Math.round(fontSize * 0.45));
-            const barH = Math.round(padY * 2 + fontSize * 1.25 + (line2 ? subFont * 1.35 : 0));
+  function stopLiveCheckCamera() {
+    if (liveCamTimer) { clearInterval(liveCamTimer); liveCamTimer = 0; }
+    liveCamTorchOn = false;
+    if (liveCamStream) {
+      try { liveCamStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+      liveCamStream = null;
+    }
+    const v = $('eqLiveCamVideo');
+    if (v) v.srcObject = null;
+    if ($('eqLiveCamTorch')) $('eqLiveCamTorch').style.display = 'none';
+  }
 
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-            ctx.fillRect(0, h - barH, w, barH);
-            ctx.fillStyle = meta && meta.phase === 'finish' ? '#4ade80' : '#38bdf8';
-            ctx.fillRect(0, h - barH, 5, barH);
+  function closeLiveCheckCamera() {
+    stopLiveCheckCamera();
+    liveCamShot = null;
+    if ($('eqLiveCamModal')) $('eqLiveCamModal').style.display = 'none';
+  }
 
-            ctx.textBaseline = 'top';
-            ctx.font = `bold ${fontSize}px system-ui, -apple-system, Segoe UI, Arial, sans-serif`;
-            ctx.fillStyle = '#fef08a';
-            ctx.fillText(line1, padX + 4, h - barH + padY, w - padX * 2 - 8);
-            if (line2) {
-              ctx.font = `600 ${subFont}px system-ui, -apple-system, Segoe UI, Arial, sans-serif`;
-              ctx.fillStyle = '#f8fafc';
-              ctx.fillText(line2, padX + 4, h - barH + padY + Math.round(fontSize * 1.28), w - padX * 2 - 8);
-            }
+  async function startLiveCheckCameraStream() {
+    stopLiveCheckCamera();
+    liveCamShot = null;
+    const v = $('eqLiveCamVideo'), imgEl = $('eqLiveCamSnapImg'), hud = $('eqLiveCamHud');
+    if (v) v.style.display = 'block';
+    if (imgEl) { imgEl.style.display = 'none'; imgEl.src = ''; }
+    if (hud) hud.style.display = '';
+    if ($('eqLiveCamSnapBtn')) { $('eqLiveCamSnapBtn').style.display = ''; $('eqLiveCamSnapBtn').disabled = true; }
+    if ($('eqLiveCamRetry')) $('eqLiveCamRetry').style.display = 'none';
+    if ($('eqLiveCamUseBtn')) $('eqLiveCamUseBtn').style.display = 'none';
+    if ($('eqLiveCamTools')) $('eqLiveCamTools').style.display = 'flex';
 
-            let dataUrl = cv.toDataURL('image/jpeg', 0.65);
-            if (dataUrl.length > 260000) dataUrl = cv.toDataURL('image/jpeg', 0.50);
-            if (dataUrl.length > 380000) dataUrl = cv.toDataURL('image/jpeg', 0.38);
-            const b64 = dataUrl.replace(/^data:image\/[^;]+;base64,/i, '');
-            const sizeKB = Math.max(1, Math.round((b64.length * 3) / 4 / 1024));
-            resolve({ b64, mime: 'image/jpeg', dataUrl, sizeKB, stampedAt: stampTime, w, h });
-          } catch (err) {
-            reject(err);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setLiveCamStatus('⚠️ Trình duyệt không hỗ trợ Camera trực tiếp (yêu cầu truy cập qua HTTPS và cấp quyền Camera). Hệ thống không cho phép lấy ảnh từ tệp/thư viện.', 'err');
+      return;
+    }
+    setLiveCamStatus('⏳ Đang mở Camera trực tiếp...');
+    try {
+      let stream = null;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: liveCamFacing }, width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false,
+        });
+      } catch (e1) {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+      liveCamStream = stream;
+      if (v) {
+        v.srcObject = stream;
+        await v.play();
+      }
+      const track = stream.getVideoTracks()[0];
+      if (track && typeof track.getCapabilities === 'function') {
+        try {
+          const caps = track.getCapabilities();
+          if (caps && caps.torch && $('eqLiveCamTorch')) {
+            $('eqLiveCamTorch').style.display = '';
+            $('eqLiveCamTorch').textContent = '🔦 Đèn pin';
           }
-        };
-        img.src = String(reader.result || '');
-      };
-      reader.readAsDataURL(file);
-    });
+        } catch (eCaps) {}
+      }
+      updateLiveCamHud();
+      liveCamTimer = setInterval(updateLiveCamHud, 1000);
+      if ($('eqLiveCamSnapBtn')) $('eqLiveCamSnapBtn').disabled = false;
+      setLiveCamStatus('📷 Hướng camera vào thiết bị & mức pin rồi bấm "📸 Chụp ảnh" (tự động gắn ngày giờ thật).', 'ok');
+    } catch (err) {
+      setLiveCamStatus('⚠️ Không mở được Camera: ' + ((err && err.message) || 'Vui lòng cấp quyền Camera cho trình duyệt') + '. Không cho phép lấy ảnh từ tệp!', 'err');
+    }
+  }
+
+  function openLiveCheckCamera(dev, phase) {
+    if (!dev || !dev.id) return;
+    liveCamCtx = {
+      devId: dev.id,
+      phase: phase === 'finish' ? 'finish' : 'start',
+      ma: dev.ma || '',
+      ten: dev.ten || '',
+      who: state.actorName || loggedUser || '',
+    };
+    const isOut = liveCamCtx.phase === 'finish';
+    if ($('eqLiveCamTitle')) $('eqLiveCamTitle').textContent = isOut ? '📷 Chụp ảnh Check-out (Làm xong)' : '📷 Chụp ảnh Check-in (Bắt đầu)';
+    if ($('eqLiveCamSub')) $('eqLiveCamSub').textContent = `${dev.ten}${dev.ma ? ' (' + dev.ma + ')' : ''} · Chụp trực tiếp từ Camera (không lấy ảnh từ tệp)`;
+    if ($('eqLiveCamModal')) $('eqLiveCamModal').style.display = 'flex';
+    startLiveCheckCameraStream();
+  }
+
+  function captureLiveVideoFrameWithWatermark() {
+    const v = $('eqLiveCamVideo'), cv = $('eqLiveCamCanvas');
+    if (!v || !cv || !liveCamStream || !v.videoWidth || !v.videoHeight) {
+      setLiveCamStatus('⚠️ Camera chưa sẵn sàng — vui lòng đợi 1 giây rồi bấm Chụp lại.', 'err');
+      return null;
+    }
+    const maxSide = 900;
+    let w = v.videoWidth, h = v.videoHeight;
+    if (w > maxSide || h > maxSide) {
+      const scale = maxSide / Math.max(w, h);
+      w = Math.max(240, Math.round(w * scale));
+      h = Math.max(180, Math.round(h * scale));
+    }
+    cv.width = w;
+    cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(v, 0, 0, w, h);
+
+    // Tự động đóng dấu ngày giờ thật + pha Check-in/Check-out + mã máy + người chụp lên dải nền tối đáy ảnh
+    const stampTime = formatNowVNWatermark();
+    const meta = liveCamCtx || {};
+    const phaseLbl = meta.phase === 'finish' ? 'CHECK-OUT (LÀM XONG)' : 'CHECK-IN (BẮT ĐẦU)';
+    const devLbl = [meta.ma || '', meta.ten || ''].filter(Boolean).join(' · ').slice(0, 52);
+    const whoLbl = meta.who ? String(meta.who).slice(0, 32) : '';
+    const line1 = `${phaseLbl}  ·  ${stampTime}`;
+    const line2 = [devLbl, whoLbl].filter(Boolean).join('  |  ');
+
+    const fontSize = Math.max(14, Math.min(24, Math.round(w * 0.025)));
+    const subFont = Math.max(12, Math.round(fontSize * 0.84));
+    const padX = Math.max(10, Math.round(w * 0.018));
+    const padY = Math.max(8, Math.round(fontSize * 0.45));
+    const barH = Math.round(padY * 2 + fontSize * 1.25 + (line2 ? subFont * 1.35 : 0));
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.80)';
+    ctx.fillRect(0, h - barH, w, barH);
+    ctx.fillStyle = meta.phase === 'finish' ? '#4ade80' : '#38bdf8';
+    ctx.fillRect(0, h - barH, 5, barH);
+
+    ctx.textBaseline = 'top';
+    ctx.font = `bold ${fontSize}px system-ui, -apple-system, Segoe UI, Arial, sans-serif`;
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText(line1, padX + 4, h - barH + padY, w - padX * 2 - 8);
+    if (line2) {
+      ctx.font = `600 ${subFont}px system-ui, -apple-system, Segoe UI, Arial, sans-serif`;
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(line2, padX + 4, h - barH + padY + Math.round(fontSize * 1.28), w - padX * 2 - 8);
+    }
+
+    let dataUrl = cv.toDataURL('image/jpeg', 0.65);
+    if (dataUrl.length > 260000) dataUrl = cv.toDataURL('image/jpeg', 0.50);
+    if (dataUrl.length > 380000) dataUrl = cv.toDataURL('image/jpeg', 0.38);
+    const b64 = dataUrl.replace(/^data:image\/[^;]+;base64,/i, '');
+    const sizeKB = Math.max(1, Math.round((b64.length * 3) / 4 / 1024));
+    return {
+      devId: meta.devId,
+      phase: meta.phase,
+      b64,
+      mime: 'image/jpeg',
+      dataUrl,
+      sizeKB,
+      stampedAt: stampTime,
+      source: 'live_camera',
+    };
   }
 
   async function openEvidencePhotoViewer(ref, title, sub, driveUrlHint) {
@@ -406,7 +509,7 @@
     if (o.batteryStatus !== undefined) payload.battery_status = String(o.batteryStatus || '').trim();
     if (o.pinOk !== undefined) payload.pin_ok = o.pinOk ? '1' : '0';
     if (o.note !== undefined) payload.note = String(o.note || '').trim();
-    if (o.photoB64) { payload.photo_b64 = o.photoB64; payload.photo_mime = o.photoMime || 'image/jpeg'; }
+    if (o.photoB64) { payload.photo_b64 = o.photoB64; payload.photo_mime = o.photoMime || 'image/jpeg'; payload.photo_source = o.photoSource || 'live_camera'; }
     if (o.logVs) payload.log_vs = '1';
 
     try {
@@ -1361,13 +1464,10 @@
         <div style="grid-column:1 / -1; background:#fff; border:1.5px dashed ${hasReadyPh ? '#22c55e' : '#f59e0b'}; border-radius:8px; padding:7px 9px;">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
             <div style="font-size:.73rem; font-weight:800; color:${hasReadyPh ? '#15803d' : '#b45309'};">
-              📷 ${phTitle} <span style="color:#dc2626;">(*)</span> — tự động gắn ngày giờ lên ảnh
+              📷 ${phTitle} <span style="color:#dc2626;">(*)</span> — bắt buộc chụp trực tiếp (không lấy ảnh từ tệp)
             </div>
             <div style="display:flex; gap:5px; flex-wrap:wrap;">
-              <input type="file" id="eqVwPhotoCam" accept="image/*" capture="environment" data-ph-dev="${escAttr(d.id)}" data-ph-phase="${escAttr(phaseMode)}" style="display:none;">
-              <input type="file" id="eqVwPhotoFile" accept="image/*" data-ph-dev="${escAttr(d.id)}" data-ph-phase="${escAttr(phaseMode)}" style="display:none;">
-              <button type="button" class="btn btn-green" data-vw-snap="cam" style="background:#0284c7; padding:4px 10px; font-size:.72rem;">📷 Chụp ảnh ngay</button>
-              <button type="button" class="btn-ghost-light" data-vw-snap="file" style="padding:4px 8px; font-size:.71rem; border:1px solid #cbd5e1; font-weight:700;">🖼️ Chọn ảnh</button>
+              <button type="button" class="btn btn-green" data-vw-snap="live" data-ph-dev="${escAttr(d.id)}" data-ph-phase="${escAttr(phaseMode)}" style="background:#0284c7; padding:5px 11px; font-size:.73rem; font-weight:800;">📷 ${hasReadyPh ? 'Chụp lại (Camera)' : 'Mở Camera chụp trực tiếp'}</button>
             </div>
           </div>
           <div style="font-size:.67rem; margin-top:3px;">${stgBadge}</div>
@@ -2966,8 +3066,8 @@
     const bQr = e.target.closest('[data-vw-qr]'); if (bQr) { const d = state.list.find((x) => x.id === bQr.dataset.vwQr); if (d) openQrForDevices([d]); return; }
     const bSnap = e.target.closest('[data-vw-snap]');
     if (bSnap) {
-      const inp = bSnap.dataset.vwSnap === 'cam' ? $('eqVwPhotoCam') : $('eqVwPhotoFile');
-      if (inp) { inp.value = ''; inp.click(); }
+      const d = state.list.find((x) => x.id === (bSnap.dataset.phDev || viewingDevId));
+      if (d) openLiveCheckCamera(d, bSnap.dataset.phPhase || 'start');
       return;
     }
     const bViewPh = e.target.closest('[data-vw-photo]');
@@ -2999,7 +3099,7 @@
         triggerDailyCheck(d, {
           via: 'manual', checkType: ctype, phase,
           machineStatus: machSt, batteryStatus: battSt, note: chkNote,
-          photoB64: readyPh ? readyPh.b64 : '', photoMime: readyPh ? readyPh.mime : '',
+          photoB64: readyPh ? readyPh.b64 : '', photoMime: readyPh ? readyPh.mime : '', photoSource: readyPh ? 'live_camera' : '',
           pinOk, logVs, refreshModal: true,
         }).finally(() => { bDchk.disabled = false; bDchk.textContent = oldLbl; });
       }
@@ -3054,33 +3154,55 @@
     const bFix = e.target.closest('[data-vw-fix]'); if (bFix) { $('eqViewModal').style.display = 'none'; openRepairModal(null, [bFix.dataset.vwFix], false); return; }
     const bLog = e.target.closest('[data-vw-log]'); if (bLog) { $('eqViewModal').style.display = 'none'; openLogForm([bLog.dataset.vwLog], 'Kiểm tra'); return; }
   });
-  $('eqViewBody')?.addEventListener('change', async (e) => {
-    const inp = e.target;
-    if (!inp || (inp.id !== 'eqVwPhotoCam' && inp.id !== 'eqVwPhotoFile')) return;
-    const file = inp.files && inp.files[0];
-    if (!file) return;
-    const devId = inp.dataset.phDev || viewingDevId;
-    const phase = inp.dataset.phPhase || 'start';
-    const dev = state.list.find((x) => x.id === devId);
-    const prevBox = $('eqVwPhotoPrev');
-    if (prevBox) { prevBox.style.display = ''; prevBox.innerHTML = '<div style="font-size:.72rem; color:#0369a1; font-weight:700;">⏳ Đang nén ảnh &amp; đóng dấu ngày giờ...</div>'; }
-    try {
-      const res = await compressAndWatermarkPhoto(file, {
-        phase,
-        ma: dev ? dev.ma : '',
-        ten: dev ? dev.ten : '',
-        who: state.actorName || loggedUser || '',
-      });
-      pendingCheckPhoto = Object.assign({ devId, phase }, res);
-      if (prevBox) {
-        prevBox.innerHTML = `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><img src="${escAttr(res.dataUrl)}" alt="Preview" style="max-height:110px; max-width:180px; border-radius:6px; border:1.5px solid #22c55e;"><div style="font-size:.71rem; color:#15803d; font-weight:700;">✅ Đã đóng dấu: ${esc(res.stampedAt)}<br>📦 Dung lượng: ~${res.sizeKB} KB · Sẵn sàng gửi!</div></div>`;
-      }
-      showToast(`📷 Đã chụp & gắn ngày giờ (${res.stampedAt} · ~${res.sizeKB} KB) — bấm nút xác nhận để gửi!`, 'ok', 3200);
-    } catch (err) {
-      pendingCheckPhoto = null;
-      if (prevBox) prevBox.innerHTML = `<div style="font-size:.72rem; color:#dc2626; font-weight:700;">⚠️ ${esc(err && err.message ? err.message : err)}</div>`;
-    }
+  $('eqLiveCamClose')?.addEventListener('click', closeLiveCheckCamera);
+  $('eqLiveCamModal')?.addEventListener('click', (e) => { if (e.target.id === 'eqLiveCamModal') closeLiveCheckCamera(); });
+  $('eqLiveCamFlip')?.addEventListener('click', () => {
+    liveCamFacing = liveCamFacing === 'environment' ? 'user' : 'environment';
+    startLiveCheckCameraStream();
   });
+  $('eqLiveCamTorch')?.addEventListener('click', async () => {
+    if (!liveCamStream) return;
+    const track = liveCamStream.getVideoTracks()[0];
+    if (!track || typeof track.applyConstraints !== 'function') return;
+    try {
+      liveCamTorchOn = !liveCamTorchOn;
+      await track.applyConstraints({ advanced: [{ torch: liveCamTorchOn }] });
+      if ($('eqLiveCamTorch')) $('eqLiveCamTorch').textContent = liveCamTorchOn ? '🔦 Đèn: Bật' : '🔦 Đèn pin';
+    } catch (e) { liveCamTorchOn = false; }
+  });
+  $('eqLiveCamSnapBtn')?.addEventListener('click', () => {
+    const shot = captureLiveVideoFrameWithWatermark();
+    if (!shot) return;
+    liveCamShot = shot;
+    stopLiveCheckCamera();
+    if ($('eqLiveCamVideo')) $('eqLiveCamVideo').style.display = 'none';
+    if ($('eqLiveCamHud')) $('eqLiveCamHud').style.display = 'none';
+    const imgEl = $('eqLiveCamSnapImg');
+    if (imgEl) { imgEl.src = shot.dataUrl; imgEl.style.display = 'block'; }
+    if ($('eqLiveCamSnapBtn')) $('eqLiveCamSnapBtn').style.display = 'none';
+    if ($('eqLiveCamTools')) $('eqLiveCamTools').style.display = 'none';
+    if ($('eqLiveCamRetry')) $('eqLiveCamRetry').style.display = '';
+    if ($('eqLiveCamUseBtn')) $('eqLiveCamUseBtn').style.display = '';
+    setLiveCamStatus(`✅ Đã chụp trực tiếp & gắn ngày giờ (${shot.stampedAt} · ~${shot.sizeKB} KB). Bấm "✅ Dùng ảnh này" để xác nhận!`, 'ok');
+  });
+  $('eqLiveCamRetry')?.addEventListener('click', () => {
+    startLiveCheckCameraStream();
+  });
+  $('eqLiveCamUseBtn')?.addEventListener('click', () => {
+    if (!liveCamShot) return;
+    const shot = liveCamShot;
+    pendingCheckPhoto = shot;
+    closeLiveCheckCamera();
+    const prevBox = $('eqVwPhotoPrev');
+    if (prevBox) {
+      prevBox.style.display = '';
+      prevBox.innerHTML = `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><img src="${escAttr(shot.dataUrl)}" alt="Preview" style="max-height:110px; max-width:180px; border-radius:6px; border:1.5px solid #22c55e;"><div style="font-size:.71rem; color:#15803d; font-weight:700;">✅ Chụp Camera trực tiếp: ${esc(shot.stampedAt)}<br>📦 Dung lượng sau nén: ~${shot.sizeKB} KB · Sẵn sàng gửi!</div></div>`;
+    }
+    const snapBtn = $('eqViewBody')?.querySelector('[data-vw-snap="live"]');
+    if (snapBtn) snapBtn.textContent = '📷 Chụp lại (Camera)';
+    showToast(`📷 Đã gắn ảnh chụp trực tiếp (${shot.stampedAt}) — bấm nút xác nhận để gửi!`, 'ok', 3200);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && liveCamStream) stopLiveCheckCamera(); });
   $('eqPhotoClose')?.addEventListener('click', () => { if ($('eqPhotoModal')) $('eqPhotoModal').style.display = 'none'; });
   $('eqPhotoModal')?.addEventListener('click', (e) => { if (e.target.id === 'eqPhotoModal') $('eqPhotoModal').style.display = 'none'; });
 
