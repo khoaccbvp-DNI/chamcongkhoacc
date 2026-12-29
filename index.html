@@ -16097,6 +16097,16 @@ html.night-mode .vb-resizer:hover::before, html.night-mode .vb-resizer.dragging:
 .vb-card-h { font-weight: 800; font-size: .8rem; color: #0f766e; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; }
 .vb-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .vb-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.vb-hdr-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 9px; display: flex; flex-direction: column; gap: 6px; }
+.vb-hdr-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.vb-hdr-top label { font-size: .73rem; font-weight: 800; color: #0f766e; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.vb-hdr-top select { border: 1px solid #94a3b8; border-radius: 6px; padding: 3px 7px; font-size: 12.5px !important; font-weight: 700; color: #0f172a; background: #fff; }
+.vb-hdr-badge { font-size: .68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #ecfeff; border: 1px solid #67e8f9; color: #0e7490; }
+.vb-hdr-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding-top: 4px; border-top: 1px dashed #cbd5e1; }
+html.night-mode .vb-hdr-box { background: #0f172a !important; border-color: #334155 !important; }
+html.night-mode .vb-hdr-top label { color: #5eead4 !important; }
+html.night-mode .vb-hdr-top select { background: #1e293b !important; color: #f8fafc !important; border-color: #475569 !important; }
+html.night-mode .vb-hdr-badge { background: #164e63 !important; border-color: #0891b2 !important; color: #a5f3fc !important; }
 .vb-f { display: flex; flex-direction: column; gap: 2px; font-size: .73rem; font-weight: 700; color: #334155; }
 .vb-f.full { grid-column: 1 / -1; }
 .vb-f input, .vb-f select, .vb-f textarea { border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 8px; font-size: 13px !important; color: #0f172a; background: #fff; font-family: inherit; }
@@ -16472,6 +16482,50 @@ html.night-mode .vb-step-sec-head h4, html.night-mode .vb-step-prog { color: #5e
                   <label class="vb-f" style="justify-content:flex-end;"><span style="display:inline-flex;align-items:center;gap:5px;padding-top:14px;cursor:pointer;color:#1e3a8a;"><input type="checkbox" id="vbDocAutoNd30" checked> ⚖️ Tự chỉnh chuẩn NĐ 30 khi lưu</span></label>
                   <label class="vb-f" style="justify-content:flex-end;"><span style="display:inline-flex;align-items:center;gap:5px;padding-top:14px;cursor:pointer;color:#0f766e;"><input type="checkbox" id="vbDocPrintExactFmt" checked> 🖨️ In theo đúng định dạng file</span></label>
                 </div>
+                <div class="vb-hdr-box" id="vbDocHeaderBox">
+                  <div class="vb-hdr-top">
+                    <label>🏛️ Phần đầu trang:
+                      <select id="vbDocHeaderMode">
+                        <option value="default">🏥 Mặc định theo cài đặt khoa</option>
+                        <option value="file">📄 Giữ nguyên theo file nạp lên</option>
+                        <option value="bv">🏢 Cấp Bệnh viện (Sở Y tế / BV Phổi)</option>
+                        <option value="khoa">🏥 Cấp Khoa (Bệnh viện / Khoa)</option>
+                        <option value="cong_doan">🚩 Công đoàn cơ sở</option>
+                        <option value="chi_bo">⭐ Đảng / Chi bộ (Đảng Cộng sản VN)</option>
+                        <option value="quoc_hieu_only">📜 Chỉ Quốc hiệu – Tiêu ngữ (căn giữa)</option>
+                        <option value="custom">✏️ Tùy chỉnh tự do</option>
+                        <option value="none">🚫 Ẩn phần đầu trang</option>
+                      </select>
+                    </label>
+                    <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                      <span id="vbDocHeaderFileBadge" class="vb-hdr-badge" style="display:none;">📎 Có đầu trang từ file</span>
+                      <button type="button" id="vbDocHeaderUseFileBtn" class="vb-sbtn" style="display:none;padding:2px 7px;font-size:.69rem;" title="Khôi phục đúng phần đầu trang trích xuất từ file gốc">↺ Theo file</button>
+                      <button type="button" id="vbDocHeaderEditToggle" class="vb-sbtn" style="padding:2px 7px;font-size:.69rem;" title="Mở/đóng ô chỉnh trực tiếp tên cơ quan, địa danh, quốc hiệu, tiêu ngữ">✏️ Chỉnh chữ</button>
+                    </div>
+                  </div>
+                  <div class="vb-hdr-fields" id="vbDocHeaderFields" style="display:none;">
+                    <label class="vb-f">Cơ quan chủ quản (dòng trên, bỏ trống nếu chỉ 1 dòng)
+                      <input type="text" id="vbDocOrgParent" placeholder="VD: BỆNH VIỆN PHỔI ĐỒNG NAI hoặc SỞ Y TẾ TỈNH ĐỒNG NAI">
+                    </label>
+                    <label class="vb-f">Cơ quan / Đơn vị ban hành (IN ĐẬM)
+                      <input type="text" id="vbDocOrgUnit" placeholder="VD: KHOA CẤP CỨU - HSTC - CĐ">
+                    </label>
+                    <label class="vb-f">Quốc hiệu / Tiêu đề bên phải (dòng trên)
+                      <input type="text" id="vbDocQuocHieu" placeholder="CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM">
+                    </label>
+                    <label class="vb-f">Tiêu ngữ (dòng dưới có gạch chân — để trống nếu 1 dòng)
+                      <input type="text" id="vbDocTieuNgu" placeholder="Độc lập - Tự do - Hạnh phúc">
+                    </label>
+                    <label class="vb-f">Địa danh ghi ngày tháng
+                      <input type="text" id="vbDocOrgPlace" placeholder="Đồng Nai">
+                    </label>
+                    <label class="vb-f" style="justify-content:flex-end;">
+                      <span style="display:inline-flex;align-items:center;gap:5px;padding-top:14px;cursor:pointer;color:#0f766e;">
+                        <input type="checkbox" id="vbDocHdrShowDate" checked> 📅 Hiện dòng địa danh, ngày tháng trên đầu
+                      </span>
+                    </label>
+                  </div>
+                </div>
                 <div class="vb-grid2">
                   <label class="vb-f">Số / Ký hiệu văn bản
                     <input type="text" id="vbDocSo" placeholder="VD: 12/TTr-KCC">
@@ -16576,7 +16630,7 @@ html.night-mode .vb-step-sec-head h4, html.night-mode .vb-step-prog { color: #5e
                 📥 <b>Bấm chọn hoặc kéo thả file Word (<code>.docx</code>, <code>.doc</code>) / Excel (<code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>)</b> để tạo mẫu tự động<br>
                 <span style="font-size:.69rem;font-weight:600;color:#475569;">Tự giữ nguyên bảng biểu, tự tách Tiêu đề / Số ký hiệu / Kính gửi / Nơi nhận / Người ký chuẩn NĐ 30 · Chọn nhiều file cùng lúc để nhập hàng loạt!</span>
               </div>
-              <div class="vb-nd30-bar"><label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="vbAutoFormatNd30" checked><span>⚖️ Tự động chuẩn hóa định dạng <b>Nghị định 30/2020/NĐ-CP</b> khi nhập / lưu mẫu</span></label><span style="font-size:.69rem;color:#475569;font-weight:600;">(Tắt nếu muốn giữ nguyên bản gốc)</span></div>
+              <div class="vb-nd30-bar" style="flex-wrap:wrap;gap:8px;"><label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="vbAutoFormatNd30" checked><span>⚖️ Chuẩn hóa <b>NĐ 30</b> khi nhập / lưu</span></label><label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:#0f766e;"><input type="checkbox" id="vbTplKeepFileHeader" checked><span>🏛️ <b>Giữ nguyên phần đầu trang theo file</b> khi nhập lên</span></label></div>
               <input type="hidden" id="vbTplId" value="">
               <div class="vb-grid3">
                 <label class="vb-f full">Tên mẫu văn bản (*)
@@ -16595,6 +16649,31 @@ html.night-mode .vb-step-sec-head h4, html.night-mode .vb-step-prog { color: #5e
                 <label class="vb-f">Thứ tự hiển thị
                   <input type="number" id="vbTplThuTu" min="1" max="9999" value="100">
                 </label>
+                <div class="vb-hdr-box full" style="grid-column:1 / -1;">
+                  <div class="vb-hdr-top">
+                    <label>🏛️ Phần đầu trang mặc định của mẫu:
+                      <select id="vbTplHeaderMode">
+                        <option value="default">🏥 Mặc định theo cài đặt khoa</option>
+                        <option value="file">📄 Giữ nguyên theo file nạp lên</option>
+                        <option value="bv">🏢 Cấp Bệnh viện</option>
+                        <option value="khoa">🏥 Cấp Khoa</option>
+                        <option value="cong_doan">🚩 Công đoàn cơ sở</option>
+                        <option value="chi_bo">⭐ Đảng / Chi bộ</option>
+                        <option value="quoc_hieu_only">📜 Chỉ Quốc hiệu – Tiêu ngữ</option>
+                        <option value="custom">✏️ Tùy chỉnh riêng</option>
+                        <option value="none">🚫 Ẩn phần đầu trang</option>
+                      </select>
+                    </label>
+                    <button type="button" id="vbTplHeaderToggle" class="vb-sbtn" style="padding:2px 7px;font-size:.69rem;">✏️ Chỉnh đầu trang</button>
+                  </div>
+                  <div class="vb-hdr-fields" id="vbTplHeaderFields" style="display:none;">
+                    <label class="vb-f">Cơ quan chủ quản<input type="text" id="vbTplOrgParent" placeholder="VD: SỞ Y TẾ TỈNH ĐỒNG NAI"></label>
+                    <label class="vb-f">Đơn vị ban hành<input type="text" id="vbTplOrgUnit" placeholder="VD: BỆNH VIỆN PHỔI ĐỒNG NAI"></label>
+                    <label class="vb-f">Quốc hiệu<input type="text" id="vbTplQuocHieu" placeholder="CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM"></label>
+                    <label class="vb-f">Tiêu ngữ<input type="text" id="vbTplTieuNgu" placeholder="Độc lập - Tự do - Hạnh phúc"></label>
+                    <label class="vb-f">Địa danh<input type="text" id="vbTplOrgPlace" placeholder="Đồng Nai"></label>
+                  </div>
+                </div>
                 <label class="vb-f">Ký hiệu số mặc định
                   <input type="text" id="vbTplSoMau" placeholder="VD: .../TTr-KCC">
                 </label>
@@ -16662,6 +16741,9 @@ html.night-mode .vb-step-sec-head h4, html.night-mode .vb-step-prog { color: #5e
             </label>
             <label style="font-size:.72rem;font-weight:800;color:#1e3a8a;display:inline-flex;align-items:center;gap:4px;cursor:pointer;" title="Lưu giữ nguyên file gốc để xem đúng file đó, đồng thời tự chuẩn hóa sẵn bản NĐ 30 khi bấm nút Chuẩn hóa NĐ 30">
               <input type="checkbox" id="vbArchAutoNd30" checked> ⚖️ Chuẩn hóa NĐ 30 sẵn cho bản soạn
+            </label>
+            <label style="font-size:.72rem;font-weight:800;color:#0f766e;display:inline-flex;align-items:center;gap:4px;cursor:pointer;" title="Tự trích xuất và giữ nguyên tên cơ quan, quốc hiệu, tiêu ngữ, địa danh từ file nạp lên thay vì ghi đè bằng đầu trang mặc định của khoa">
+              <input type="checkbox" id="vbArchKeepFileHeader" checked> 🏛️ Giữ nguyên đầu trang theo file
             </label>
             <span id="vbDriveStatusStrip" style="font-size:.69rem;color:#0f766e;margin-left:auto;font-weight:700;">☁️ File ≤ 1 MB lưu D1 · File &gt; 1 MB tự lưu Google Drive (chặn &gt; 2 MB nếu chưa liên kết Drive)</span>
             <button type="button" id="vbBtnOffloadDrive" class="vb-sbtn" style="display:none;border-color:#0ea5e9;background:#e0f2fe;color:#0369a1;" title="Chuyển các file > 1 MB đang nằm cũ trên D1 sang Google Drive để giải phóng dung lượng D1">☁️ Chuyển file &gt;1MB sang Drive</button>
@@ -16754,7 +16836,7 @@ html.night-mode .vb-step-sec-head h4, html.night-mode .vb-step-prog { color: #5e
   </div>
 </div>
 
-<script src="./js/mod_vanban.js?v=97.43"></script>
+<script src="./js/mod_vanban.js?v=97.51"></script>
 
 
 <style id="aiAssistantStyle">

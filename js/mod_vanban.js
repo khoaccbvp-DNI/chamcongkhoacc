@@ -398,6 +398,154 @@
     el.innerHTML = `📑 <b>Phát hiện ${secs.length} phần tắt/bật</b> (có đánh số sẽ tự động nhảy số liên tiếp khi tắt bớt):<div style="margin-top:2px;">${chips}</div>`;
   }
   let canEditVb = true;
+  let activeFileHeader = null; // { layout, org_parent, org_unit, org_place, quoc_hieu, tieu_ngu, has_date } trích xuất từ file nạp lên
+  let activeTplFileHeader = null;
+  const DEF_QUOC_HIEU = 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM';
+  const DEF_TIEU_NGU = 'Độc lập - Tự do - Hạnh phúc';
+  const VALID_HDR_MODES = ['default', 'file', 'bv', 'khoa', 'cong_doan', 'chi_bo', 'quoc_hieu_only', 'custom', 'none'];
+  const normHeaderMode = (m) => VALID_HDR_MODES.includes(String(m || '').trim()) ? String(m).trim() : 'default';
+
+  function getHeaderPresetValues(mode) {
+    const org = getOrgMeta();
+    const m = normHeaderMode(mode);
+    if (m === 'file' && activeFileHeader) {
+      return {
+        org_parent: activeFileHeader.org_parent || '',
+        org_unit: activeFileHeader.org_unit || '',
+        org_place: activeFileHeader.org_place || org.orgPlace,
+        quoc_hieu: activeFileHeader.quoc_hieu !== undefined ? activeFileHeader.quoc_hieu : DEF_QUOC_HIEU,
+        tieu_ngu: activeFileHeader.tieu_ngu !== undefined ? activeFileHeader.tieu_ngu : DEF_TIEU_NGU,
+        show_date: activeFileHeader.has_date !== false,
+      };
+    }
+    if (m === 'bv') {
+      return {
+        org_parent: 'SỞ Y TẾ TỈNH ĐỒNG NAI',
+        org_unit: org.orgParent || 'BỆNH VIỆN PHỔI ĐỒNG NAI',
+        org_place: org.orgPlace,
+        quoc_hieu: DEF_QUOC_HIEU,
+        tieu_ngu: DEF_TIEU_NGU,
+        show_date: true,
+      };
+    }
+    if (m === 'cong_doan') {
+      return {
+        org_parent: 'CÔNG ĐOÀN NGÀNH Y TẾ ĐỒNG NAI',
+        org_unit: 'CÔNG ĐOÀN CƠ SỞ ' + (org.orgParent || 'BỆNH VIỆN PHỔI ĐỒNG NAI'),
+        org_place: org.orgPlace,
+        quoc_hieu: DEF_QUOC_HIEU,
+        tieu_ngu: DEF_TIEU_NGU,
+        show_date: true,
+      };
+    }
+    if (m === 'chi_bo') {
+      return {
+        org_parent: 'ĐẢNG BỘ ' + (org.orgParent || 'BỆNH VIỆN PHỔI ĐỒNG NAI'),
+        org_unit: 'CHI BỘ ' + (org.orgUnit || 'KHOA CẤP CỨU - HSTC - CĐ'),
+        org_place: org.orgPlace,
+        quoc_hieu: 'ĐẢNG CỘNG SẢN VIỆT NAM',
+        tieu_ngu: '',
+        show_date: true,
+      };
+    }
+    if (m === 'quoc_hieu_only') {
+      return {
+        org_parent: '',
+        org_unit: '',
+        org_place: org.orgPlace,
+        quoc_hieu: DEF_QUOC_HIEU,
+        tieu_ngu: DEF_TIEU_NGU,
+        show_date: true,
+      };
+    }
+    return {
+      org_parent: org.orgParent,
+      org_unit: org.orgUnit,
+      org_place: org.orgPlace,
+      quoc_hieu: DEF_QUOC_HIEU,
+      tieu_ngu: DEF_TIEU_NGU,
+      show_date: true,
+    };
+  }
+
+  function syncDocHeaderUi(openFieldsOpt) {
+    const mode = normHeaderMode($('vbDocHeaderMode')?.value);
+    const hasFile = !!(activeFileHeader && typeof activeFileHeader === 'object');
+    const fBadge = $('vbDocHeaderFileBadge');
+    const fBtn = $('vbDocHeaderUseFileBtn');
+    const fields = $('vbDocHeaderFields');
+    if (fBadge) {
+      fBadge.style.display = hasFile ? '' : 'none';
+      if (hasFile) {
+        fBadge.textContent = activeFileHeader.layout === 'none'
+          ? '📎 File gốc không tiêu ngữ'
+          : ('📎 Từ file: ' + (activeFileHeader.org_unit || activeFileHeader.org_parent || activeFileHeader.quoc_hieu || 'Đầu trang file').slice(0, 28));
+      }
+    }
+    if (fBtn) fBtn.style.display = (hasFile && mode !== 'file') ? '' : 'none';
+    if (fields) {
+      if (mode === 'none') fields.style.display = 'none';
+      else if (openFieldsOpt === true) fields.style.display = 'grid';
+      else if (openFieldsOpt === false) fields.style.display = 'none';
+      else if (mode === 'custom' || mode === 'file') fields.style.display = 'grid';
+    }
+  }
+
+  function applyHeaderCfgToCompose(cfg, fileHdrOpt) {
+    const c = (cfg && typeof cfg === 'object') ? cfg : {};
+    activeFileHeader = (fileHdrOpt && typeof fileHdrOpt === 'object') ? Object.assign({}, fileHdrOpt) : ((c.file_header && typeof c.file_header === 'object') ? Object.assign({}, c.file_header) : null);
+    const mode = normHeaderMode(c.mode || c.header_mode || 'default');
+    if ($('vbDocHeaderMode')) $('vbDocHeaderMode').value = mode;
+    const preset = getHeaderPresetValues(mode);
+    const useCustomVals = mode !== 'default';
+    if ($('vbDocOrgParent')) $('vbDocOrgParent').value = useCustomVals && c.org_parent !== undefined ? (c.org_parent || '') : preset.org_parent;
+    if ($('vbDocOrgUnit')) $('vbDocOrgUnit').value = useCustomVals && c.org_unit !== undefined ? (c.org_unit || '') : preset.org_unit;
+    if ($('vbDocOrgPlace')) $('vbDocOrgPlace').value = (c.org_place !== undefined && c.org_place !== '') ? c.org_place : preset.org_place;
+    const qhVal = c.quoc_hieu !== undefined ? c.quoc_hieu : (c.hdr_quoc_hieu !== undefined ? c.hdr_quoc_hieu : preset.quoc_hieu);
+    const tnVal = c.tieu_ngu !== undefined ? c.tieu_ngu : (c.hdr_tieu_ngu !== undefined ? c.hdr_tieu_ngu : preset.tieu_ngu);
+    if ($('vbDocQuocHieu')) $('vbDocQuocHieu').value = useCustomVals ? (qhVal || '') : preset.quoc_hieu;
+    if ($('vbDocTieuNgu')) $('vbDocTieuNgu').value = useCustomVals ? (tnVal || '') : preset.tieu_ngu;
+    const sd = c.show_date !== undefined && c.show_date !== null ? !!c.show_date : (c.hdr_show_date !== undefined && c.hdr_show_date !== null ? !!c.hdr_show_date : preset.show_date);
+    if ($('vbDocHdrShowDate')) $('vbDocHdrShowDate').checked = sd;
+    syncDocHeaderUi(mode === 'custom' || mode === 'file' ? true : false);
+  }
+
+  function resolveDocHeaderEffective(doc) {
+    const d = doc || {};
+    const orgDef = getOrgMeta();
+    const mode = normHeaderMode(d.header_mode || 'default');
+    const fh = (d.file_header && typeof d.file_header === 'object') ? d.file_header : null;
+    if (mode === 'none') {
+      return { mode, hideAll: true, layout: 'none', orgParent: '', orgUnit: '', orgPlace: d.org_place || orgDef.orgPlace, quocHieu: '', tieuNgu: '', showDateOverride: false };
+    }
+    if (mode === 'file' && fh && fh.layout === 'none' && !d.org_parent && !d.org_unit && !d.hdr_quoc_hieu) {
+      return { mode, hideAll: true, layout: 'none', orgParent: '', orgUnit: '', orgPlace: d.org_place || fh.org_place || orgDef.orgPlace, quocHieu: '', tieuNgu: '', showDateOverride: false };
+    }
+    const isQhOnly = mode === 'quoc_hieu_only'
+      || (mode === 'file' && fh && fh.layout === 'qh_only' && !d.org_parent && !d.org_unit)
+      || (mode === 'default' && d.the_thuc === 'don_gian');
+    const orgParent = mode === 'default' ? (d.org_parent || orgDef.orgParent) : (d.org_parent !== undefined ? String(d.org_parent || '') : (fh ? fh.org_parent || '' : orgDef.orgParent));
+    const orgUnit = mode === 'default' ? (d.org_unit || orgDef.orgUnit) : (d.org_unit !== undefined ? String(d.org_unit || '') : (fh ? fh.org_unit || '' : orgDef.orgUnit));
+    const orgPlace = (d.org_place && String(d.org_place).trim()) || (fh && fh.org_place) || orgDef.orgPlace;
+    const quocHieu = (mode === 'default')
+      ? DEF_QUOC_HIEU
+      : (d.hdr_quoc_hieu !== undefined ? String(d.hdr_quoc_hieu || '') : (fh && fh.quoc_hieu !== undefined ? fh.quoc_hieu : DEF_QUOC_HIEU));
+    const tieuNgu = (mode === 'default')
+      ? DEF_TIEU_NGU
+      : (d.hdr_tieu_ngu !== undefined ? String(d.hdr_tieu_ngu || '') : (fh && fh.tieu_ngu !== undefined ? fh.tieu_ngu : DEF_TIEU_NGU));
+    const showDateOverride = (d.hdr_show_date === true || d.hdr_show_date === false) ? d.hdr_show_date : null;
+    return {
+      mode,
+      hideAll: false,
+      layout: isQhOnly ? 'qh_only' : 'two_col',
+      orgParent,
+      orgUnit,
+      orgPlace,
+      quocHieu,
+      tieuNgu,
+      showDateOverride,
+    };
+  }
   let isAdminVb = false;
   let myUserVb = '';
   let myActorNameVb = '';
@@ -629,6 +777,7 @@
     if (!$('vbDocNgay').value) $('vbDocNgay').value = todayStr();
     $('vbDocNhom').value = tpl.nhom || 'Khác';
     $('vbDocTheThuc').value = normTheThuc(tpl.the_thuc);
+    applyHeaderCfgToCompose(tpl.header_cfg || { mode: 'default' }, tpl.header_cfg && tpl.header_cfg.file_header);
     if (typeof resetVbAiEditUi === 'function') resetVbAiEditUi();
     $('vbDocSo').value = tpl.so_mau || '';
     $('vbDocTieuDe').value = tpl.tieu_de || tpl.ten.toUpperCase();
@@ -676,10 +825,15 @@
         hiddenSecs: Object.assign({}, hiddenSecParts),
         autoRenumber: !!autoRenumberOn,
       },
-      org_parent: org.orgParent,
-      org_unit: org.orgUnit,
+      header_mode: normHeaderMode($('vbDocHeaderMode')?.value),
+      org_parent: normHeaderMode($('vbDocHeaderMode')?.value) === 'default' ? org.orgParent : ($('vbDocOrgParent')?.value || '').trim(),
+      org_unit: normHeaderMode($('vbDocHeaderMode')?.value) === 'default' ? org.orgUnit : ($('vbDocOrgUnit')?.value || '').trim(),
+      org_place: ($('vbDocOrgPlace')?.value || '').trim() || org.orgPlace,
+      hdr_quoc_hieu: normHeaderMode($('vbDocHeaderMode')?.value) === 'default' ? DEF_QUOC_HIEU : ($('vbDocQuocHieu')?.value || '').trim(),
+      hdr_tieu_ngu: normHeaderMode($('vbDocHeaderMode')?.value) === 'default' ? DEF_TIEU_NGU : ($('vbDocTieuNgu')?.value || '').trim(),
+      hdr_show_date: $('vbDocHdrShowDate') ? !!$('vbDocHdrShowDate').checked : true,
+      file_header: activeFileHeader ? Object.assign({}, activeFileHeader) : null,
       source_format: ($('vbDocSourceFmt')?.value || 'word'),
-      org_place: org.orgPlace,
     };
   }
 
@@ -841,6 +995,7 @@
     $('vbEditModeTag').textContent = draft.isOfficialEdit ? '🟡 Khôi phục nháp cục bộ' : '📝 Khôi phục bản nháp tự lưu';
     if ($('vbDocNhom')) $('vbDocNhom').value = d.nhom || 'Khác';
     if ($('vbDocTheThuc')) $('vbDocTheThuc').value = normTheThuc(d.the_thuc);
+    applyHeaderCfgToCompose(d, d.file_header);
     if ($('vbDocSourceFmt')) $('vbDocSourceFmt').value = (d.source_format === 'excel' || d.source_format === 'doc') ? d.source_format : 'word';
     if ($('vbDocSo')) $('vbDocSo').value = d.so_vb || '';
     if ($('vbDocNgay')) $('vbDocNgay').value = d.ngay_vb || todayStr();
@@ -943,17 +1098,17 @@
     const showNoiNhan = !hm.noi_nhan;
     const showChuKy = !hm.chu_ky;
 
-    const org = {
-      orgParent: doc.org_parent || getOrgMeta().orgParent,
-      orgUnit: doc.org_unit || getOrgMeta().orgUnit,
-      orgPlace: doc.org_place || getOrgMeta().orgPlace,
-    };
+    const hdr = resolveDocHeaderEffective(doc);
     const { dd, mm, yy } = fmtNd30DateParts(doc.ngay_vb);
-    const dateLine = `${esc(org.orgPlace)}, ngày ${dd} tháng ${mm} năm ${yy}`;
+    const dateLine = `${esc(hdr.orgPlace)}, ngày ${dd} tháng ${mm} năm ${yy}`;
 
     // Quốc hiệu 01 dòng duy nhất (white-space:nowrap, 12pt) & gạch dưới Tiêu ngữ dài đúng 100% chữ theo Phụ lục I NĐ 30/2020/NĐ-CP
-    const qhHtml = `<div style="font-weight:bold;font-size:12pt;line-height:1.25;white-space:nowrap;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
-      <table align="center" cellspacing="0" cellpadding="0" style="margin:2px auto 0;border-collapse:collapse;width:auto;"><tr><td style="font-weight:bold;font-size:13pt;line-height:1.3;white-space:nowrap;border-bottom:1px solid #000;padding:0 0 2px 0;text-align:center;">Độc lập - Tự do - Hạnh phúc</td></tr></table>`;
+    const qhTop = String(hdr.quocHieu || '').trim();
+    const tnSub = String(hdr.tieuNgu || '').trim();
+    const qhHtml = (qhTop ? `<div style="font-weight:bold;font-size:12pt;line-height:1.25;white-space:nowrap;">${esc(qhTop)}</div>` : '')
+      + (tnSub
+          ? `<table align="center" cellspacing="0" cellpadding="0" style="margin:2px auto 0;border-collapse:collapse;width:auto;"><tr><td style="font-weight:bold;font-size:13pt;line-height:1.3;white-space:nowrap;border-bottom:1px solid #000;padding:0 0 2px 0;text-align:center;">${esc(tnSub)}</td></tr></table>`
+          : (qhTop ? `<table align="center" cellspacing="0" cellpadding="0" style="margin:2px auto 0;border-collapse:collapse;width:auto;"><tr><td style="width:28%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;">&nbsp;</td><td style="width:44%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;border-top:1pt solid #000;">&nbsp;</td><td style="width:28%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;">&nbsp;</td></tr></table>` : ''));
 
     const isCongVan = doc.the_thuc === 'cong_van'
       || (doc.the_thuc !== 'don_gian' && /^(công văn|cong van)$/i.test(String(doc.tieu_de || '').trim()));
@@ -966,21 +1121,22 @@
     const cvTrichYeuUnderSo = (isCongVan && showTrichYeu && cvTrichYeuFmt)
       ? `<div style="font-size:12pt;line-height:1.3;margin-top:4pt;text-align:left;padding-left:2pt;">${esc(cvTrichYeuFmt)}</div>`
       : '';
-    // Theo Mẫu 1.5 Phụ lục III NĐ 30/2020/NĐ-CP: Biên bản không in dòng địa danh ngày tháng dưới Tiêu ngữ (thời gian đã ghi đầu nội dung)
-    const showTopDate = showNgay && !isBienBan;
+    // Theo Mẫu 1.5 Phụ lục III NĐ 30/2020/NĐ-CP: Biên bản không in dòng địa danh ngày tháng dưới Tiêu ngữ (trừ khi người dùng bật tường minh ở tùy chọn đầu trang)
+    const showTopDate = showNgay && (hdr.showDateOverride !== null ? (hdr.showDateOverride && !isBienBan) : !isBienBan);
 
     let headerHtml = '';
-    if (showQH) {
-      if (doc.the_thuc === 'don_gian') {
-        headerHtml = `<div style="text-align:center;margin-bottom:10pt;">${qhHtml}</div>`;
+    if (showQH && !hdr.hideAll) {
+      if (hdr.layout === 'qh_only') {
+        headerHtml = `<div style="text-align:center;margin-bottom:10pt;">${qhHtml}${showTopDate && hdr.mode !== 'default' ? `<div style="font-style:italic;font-size:13pt;margin-top:5pt;text-align:right;">${dateLine}</div>` : ''}</div>`;
       } else {
+        const leftAgencyHtml = (hdr.orgParent ? `<div style="font-size:12pt;font-weight:normal;line-height:1.25;">${esc(hdr.orgParent).toLocaleUpperCase('vi-VN')}</div>` : '')
+          + (hdr.orgUnit ? `<table align="center" cellspacing="0" cellpadding="0" style="margin:1pt auto 0;border-collapse:collapse;width:auto;">
+              <tr><td colspan="3" style="font-weight:bold;font-size:12pt;line-height:1.25;padding:0 0 2.5pt;white-space:nowrap;text-align:center;border:none;">${esc(hdr.orgUnit).toLocaleUpperCase('vi-VN')}</td></tr>
+              <tr><td style="width:29%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;">&nbsp;</td><td style="width:42%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;border-top:0.75pt solid #000;">&nbsp;</td><td style="width:29%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;">&nbsp;</td></tr>
+            </table>` : '');
         headerHtml = `<table class="vb-nd-hdr"><tr>
           <td style="width:42%;vertical-align:top;text-align:center;">
-            <div style="font-size:12pt;font-weight:normal;line-height:1.25;">${esc(org.orgParent).toLocaleUpperCase('vi-VN')}</div>
-            <table align="center" cellspacing="0" cellpadding="0" style="margin:1pt auto 0;border-collapse:collapse;width:auto;">
-              <tr><td colspan="3" style="font-weight:bold;font-size:12pt;line-height:1.25;padding:0 0 2.5pt;white-space:nowrap;text-align:center;border:none;">${esc(org.orgUnit).toLocaleUpperCase('vi-VN')}</td></tr>
-              <tr><td style="width:29%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;">&nbsp;</td><td style="width:42%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;border-top:0.75pt solid #000;">&nbsp;</td><td style="width:29%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;">&nbsp;</td></tr>
-            </table>
+            ${leftAgencyHtml}
             ${showSo ? `<div style="font-size:13pt;margin-top:5pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}
             ${cvTrichYeuUnderSo}
           </td>
@@ -990,7 +1146,7 @@
           </td>
         </tr></table>`;
       }
-    } else if (doc.the_thuc !== 'don_gian' && (showSo || showTopDate)) {
+    } else if (!hdr.hideAll && doc.the_thuc !== 'don_gian' && (showSo || showTopDate)) {
       headerHtml = `<table class="vb-nd-hdr"><tr>
         <td style="width:42%;text-align:center;">${showSo ? `<div style="font-size:13pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}${cvTrichYeuUnderSo}</td>
         <td style="width:58%;text-align:center;">${showTopDate ? `<div style="font-style:italic;font-size:13pt;">${dateLine}</div>` : ''}</td>
@@ -1231,28 +1387,25 @@
     if (typeof XLSX === 'undefined') { say('⚠️ Chưa tải được thư viện Excel (XLSX).', true); return; }
     const pt = (doc && doc.part_toggles && typeof doc.part_toggles === 'object') ? doc.part_toggles : {};
     const hm = (pt.hiddenMeta && typeof pt.hiddenMeta === 'object') ? pt.hiddenMeta : {};
-    const org = {
-      orgParent: doc.org_parent || getOrgMeta().orgParent,
-      orgUnit: doc.org_unit || getOrgMeta().orgUnit,
-      orgPlace: doc.org_place || getOrgMeta().orgPlace,
-    };
+    const hdr = resolveDocHeaderEffective(doc);
     const { dd, mm, yy } = fmtNd30DateParts(doc.ngay_vb);
     const aoa = [];
     const isCongVanXl = doc.the_thuc === 'cong_van' || (doc.the_thuc !== 'don_gian' && /^(công văn|cong van)$/i.test(String(doc.tieu_de || '').trim()));
-    if (!hm.quoc_hieu) {
-      if (doc.the_thuc !== 'don_gian') {
-        aoa.push([org.orgParent.toUpperCase(), '', '', 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM']);
-        aoa.push([org.orgUnit.toUpperCase(), '', '', 'Độc lập - Tự do - Hạnh phúc']);
-        if (!hm.so_vb || !hm.ngay_vb) {
-          aoa.push([(!hm.so_vb && doc.so_vb) ? ('Số: ' + doc.so_vb) : '', '', '', !hm.ngay_vb ? `${org.orgPlace}, ngày ${dd} tháng ${mm} năm ${yy}` : '']);
+    if (!hm.quoc_hieu && !hdr.hideAll) {
+      if (hdr.layout !== 'qh_only') {
+        if (hdr.orgParent || hdr.quocHieu) aoa.push([hdr.orgParent.toLocaleUpperCase('vi-VN'), '', '', hdr.quocHieu]);
+        if (hdr.orgUnit || hdr.tieuNgu) aoa.push([hdr.orgUnit.toLocaleUpperCase('vi-VN'), '', '', hdr.tieuNgu]);
+        const showXlDate = !hm.ngay_vb && hdr.showDateOverride !== false;
+        if (!hm.so_vb || showXlDate) {
+          aoa.push([(!hm.so_vb && doc.so_vb) ? ('Số: ' + doc.so_vb) : '', '', '', showXlDate ? `${hdr.orgPlace}, ngày ${dd} tháng ${mm} năm ${yy}` : '']);
         }
         if (isCongVanXl && !hm.trich_yeu && doc.trich_yeu) {
           const vv = /^v\/v\b/i.test(doc.trich_yeu) ? doc.trich_yeu : ('V/v ' + String(doc.trich_yeu).replace(/^về việc\s+/i, ''));
           aoa.push([vv]);
         }
       } else {
-        aoa.push(['CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM']);
-        aoa.push(['Độc lập - Tự do - Hạnh phúc']);
+        if (hdr.quocHieu) aoa.push([hdr.quocHieu]);
+        if (hdr.tieuNgu) aoa.push([hdr.tieuNgu]);
       }
       aoa.push([]);
     }
@@ -1379,6 +1532,16 @@
     $('vbTplNoiNhan').value = t.noi_nhan || '- Như trên;\n- Lưu: Khoa Cấp cứu.';
     $('vbTplChucDanhKy').value = t.chuc_danh_ky || 'PHỤ TRÁCH KHOA';
     $('vbTplNguoiKy').value = t.nguoi_ky || '';
+    const hc = (t.header_cfg && typeof t.header_cfg === 'object') ? t.header_cfg : null;
+    activeTplFileHeader = (hc && hc.file_header && typeof hc.file_header === 'object') ? Object.assign({}, hc.file_header) : null;
+    const tMode = normHeaderMode(hc && hc.mode);
+    if ($('vbTplHeaderMode')) $('vbTplHeaderMode').value = tMode;
+    if ($('vbTplOrgParent')) $('vbTplOrgParent').value = (hc && hc.org_parent) || '';
+    if ($('vbTplOrgUnit')) $('vbTplOrgUnit').value = (hc && hc.org_unit) || '';
+    if ($('vbTplOrgPlace')) $('vbTplOrgPlace').value = (hc && hc.org_place) || '';
+    if ($('vbTplQuocHieu')) $('vbTplQuocHieu').value = (hc && hc.quoc_hieu !== undefined) ? hc.quoc_hieu : '';
+    if ($('vbTplTieuNgu')) $('vbTplTieuNgu').value = (hc && hc.tieu_ngu !== undefined) ? hc.tieu_ngu : '';
+    if ($('vbTplHeaderFields')) $('vbTplHeaderFields').style.display = (tMode === 'custom' || tMode === 'file') ? 'grid' : 'none';
     const isEdit = !!($('vbTplId').value);
     $('vbTplFormTitle').textContent = isEdit ? ('✏️ Đang sửa mẫu: ' + t.ten) : (isDuplicate ? '📋 Nhân bản thành mẫu mới' : '➕ Thêm mẫu văn bản mới');
     $('vbBtnTplDel').style.display = (isEdit && canEditVb) ? '' : 'none';
@@ -1558,6 +1721,11 @@
       org_parent: dt.org_parent || '',
       org_unit: dt.org_unit || '',
       org_place: dt.org_place || '',
+      header_mode: normHeaderMode(dt.header_mode || 'default'),
+      hdr_quoc_hieu: dt.hdr_quoc_hieu,
+      hdr_tieu_ngu: dt.hdr_tieu_ngu,
+      hdr_show_date: dt.hdr_show_date !== undefined ? dt.hdr_show_date : null,
+      file_header: (dt.file_header && typeof dt.file_header === 'object') ? dt.file_header : null,
       kinh_gui: dt.kinh_gui || '',
       noi_dung: dt.noi_dung || '',
       noi_nhan: dt.noi_nhan || '',
@@ -1591,6 +1759,7 @@
     $('vbEditModeTag').textContent = asCopy ? ('Nhân bản từ: ' + d.tieu_de) : ((d.is_draft ? '📝 Đang sửa bản nháp' : 'Đang sửa văn bản đã lưu') + (d.so_vb ? ' · ' + d.so_vb : ''));
     $('vbDocNhom').value = d.nhom || 'Khác';
     $('vbDocTheThuc').value = normTheThuc(d.the_thuc);
+    applyHeaderCfgToCompose(d, d.file_header);
     if (typeof resetVbAiEditUi === 'function') resetVbAiEditUi();
     if ($('vbDocSourceFmt')) $('vbDocSourceFmt').value = (d.source_format === 'excel' || d.source_format === 'doc') ? d.source_format : 'word';
     $('vbDocSo').value = asCopy ? '' : d.so_vb;
@@ -1787,6 +1956,7 @@
     $('vbDocId').value = '';
     $('vbEditModeTag').textContent = 'Soạn văn bản trống mới';
     if ($('vbDocTheThuc')) $('vbDocTheThuc').value = 'nd30';
+    applyHeaderCfgToCompose({ mode: 'default' }, null);
     if (typeof resetVbAiEditUi === 'function') resetVbAiEditUi();
     $('vbDocNgay').value = todayStr();
     $('vbDocSo').value = ''; $('vbDocTieuDe').value = ''; $('vbDocTrichYeu').value = '';
@@ -1800,6 +1970,80 @@
     clearVbLocalDraft(); markVbBaseline(true);
   });
 
+  $('vbDocHeaderMode')?.addEventListener('change', function () {
+    const m = normHeaderMode(this.value);
+    const preset = getHeaderPresetValues(m);
+    if (m !== 'custom' && m !== 'none') {
+      if ($('vbDocOrgParent')) $('vbDocOrgParent').value = preset.org_parent;
+      if ($('vbDocOrgUnit')) $('vbDocOrgUnit').value = preset.org_unit;
+      if ($('vbDocOrgPlace')) $('vbDocOrgPlace').value = preset.org_place;
+      if ($('vbDocQuocHieu')) $('vbDocQuocHieu').value = preset.quoc_hieu;
+      if ($('vbDocTieuNgu')) $('vbDocTieuNgu').value = preset.tieu_ngu;
+      if ($('vbDocHdrShowDate')) $('vbDocHdrShowDate').checked = preset.show_date !== false;
+    }
+    if (m === 'quoc_hieu_only' && $('vbDocTheThuc') && $('vbDocTheThuc').value !== 'don_gian') {
+      // Giữ nguyên the_thuc hoặc tự thích ứng qua resolveDocHeaderEffective
+    }
+    syncDocHeaderUi(m === 'custom' || m === 'file' ? true : (m === 'default' || m === 'none' ? false : undefined));
+    renderPreviewA4();
+  });
+  $('vbDocHeaderEditToggle')?.addEventListener('click', () => {
+    const f = $('vbDocHeaderFields');
+    if (!f) return;
+    if (normHeaderMode($('vbDocHeaderMode')?.value) === 'none') {
+      $('vbDocHeaderMode').value = 'custom';
+      const p = getHeaderPresetValues('default');
+      if ($('vbDocOrgParent') && !$('vbDocOrgParent').value) $('vbDocOrgParent').value = p.org_parent;
+      if ($('vbDocOrgUnit') && !$('vbDocOrgUnit').value) $('vbDocOrgUnit').value = p.org_unit;
+      if ($('vbDocQuocHieu') && !$('vbDocQuocHieu').value) $('vbDocQuocHieu').value = p.quoc_hieu;
+      if ($('vbDocTieuNgu') && !$('vbDocTieuNgu').value) $('vbDocTieuNgu').value = p.tieu_ngu;
+    }
+    const opening = f.style.display === 'none';
+    f.style.display = opening ? 'grid' : 'none';
+    if (opening && normHeaderMode($('vbDocHeaderMode')?.value) === 'default') {
+      const p = getHeaderPresetValues('default');
+      if ($('vbDocOrgParent')) $('vbDocOrgParent').value = p.org_parent;
+      if ($('vbDocOrgUnit')) $('vbDocOrgUnit').value = p.org_unit;
+      if ($('vbDocOrgPlace')) $('vbDocOrgPlace').value = p.org_place;
+      if ($('vbDocQuocHieu')) $('vbDocQuocHieu').value = p.quoc_hieu;
+      if ($('vbDocTieuNgu')) $('vbDocTieuNgu').value = p.tieu_ngu;
+    }
+  });
+  $('vbDocHeaderUseFileBtn')?.addEventListener('click', () => {
+    if (!activeFileHeader) return;
+    applyHeaderCfgToCompose({ mode: 'file', file_header: activeFileHeader }, activeFileHeader);
+    renderPreviewA4();
+    say('📄 Đã khôi phục phần đầu trang đúng theo file gốc!', false);
+  });
+  ['vbDocOrgParent', 'vbDocOrgUnit', 'vbDocOrgPlace', 'vbDocQuocHieu', 'vbDocTieuNgu'].forEach((id) => {
+    $(id)?.addEventListener('input', () => {
+      if ($('vbDocHeaderMode') && $('vbDocHeaderMode').value === 'default') $('vbDocHeaderMode').value = 'custom';
+      renderPreviewA4();
+    });
+  });
+  $('vbDocHdrShowDate')?.addEventListener('change', () => {
+    if ($('vbDocHeaderMode') && $('vbDocHeaderMode').value === 'default') $('vbDocHeaderMode').value = 'custom';
+    renderPreviewA4();
+  });
+  $('vbTplHeaderMode')?.addEventListener('change', function () {
+    const m = normHeaderMode(this.value);
+    if (m !== 'custom' && m !== 'none') {
+      const savedFh = activeFileHeader;
+      activeFileHeader = activeTplFileHeader;
+      const p = getHeaderPresetValues(m);
+      activeFileHeader = savedFh;
+      if ($('vbTplOrgParent')) $('vbTplOrgParent').value = p.org_parent;
+      if ($('vbTplOrgUnit')) $('vbTplOrgUnit').value = p.org_unit;
+      if ($('vbTplOrgPlace')) $('vbTplOrgPlace').value = p.org_place;
+      if ($('vbTplQuocHieu')) $('vbTplQuocHieu').value = p.quoc_hieu;
+      if ($('vbTplTieuNgu')) $('vbTplTieuNgu').value = p.tieu_ngu;
+    }
+    if ($('vbTplHeaderFields')) $('vbTplHeaderFields').style.display = (m === 'custom' || m === 'file') ? 'grid' : 'none';
+  });
+  $('vbTplHeaderToggle')?.addEventListener('click', () => {
+    const f = $('vbTplHeaderFields');
+    if (f) f.style.display = f.style.display === 'none' ? 'grid' : 'none';
+  });
   ['vbDocNhom', 'vbDocTheThuc', 'vbDocSo', 'vbDocTieuDe', 'vbDocTrichYeu', 'vbDocKinhGui', 'vbDocNoiDung', 'vbDocNoiNhan'].forEach((id) => {
     $(id)?.addEventListener('input', renderPreviewA4);
     $(id)?.addEventListener('change', renderPreviewA4);
@@ -1955,17 +2199,76 @@
     const baseName = String(fileName || 'Mẫu văn bản').replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
     let soMau = '', tieuDe = '', trichYeu = '', kinhGui = '', noiNhan = '', chucDanhKy = '', nguoiKy = '';
     let theThuc = 'nd30';
+    let fileHeader = null;
+    const pAgencyLines = [];
+    let pQuocHieu = '', pTieuNgu = '', pOrgPlace = '', pHasDate = false;
     const bodyOut = [];
     const remaining = [];
+    const isRuleLine = (s) => /^[-–—_•*=\s]{3,}$/.test(String(s || '').trim());
+    const parsePlaceDateLine = (s) => {
+      const m = String(s || '').trim().match(/^([^,\n]{2,55}),\s*ngày\s+.*tháng\s+.*năm/i);
+      return m ? m[1].trim() : '';
+    };
 
     blocks.forEach((b, idx) => {
       if (b.type === 'tbl') {
         const flat = b.rows.map((r) => r.join(' ')).join(' ');
         const flatN = normVbAscii(flat);
-        // 1) Bảng tiêu ngữ đầu trang NĐ 30 (2 cột: Bệnh viện/Khoa/Số | Cộng hòa XHCN)
-        if (idx <= 2 && b.rows.length <= 4 && (flatN.includes('cong hoa xa hoi') || flatN.includes('doc lap - tu do') || flatN.includes('doc lap – tu do'))) {
-          const mSo = flat.match(/Số\s*:\s*([^\n|]{2,40})/i);
-          if (mSo) soMau = mSo[1].trim();
+        // 1) Bảng tiêu ngữ đầu trang NĐ 30 / Đảng (2 cột: Cơ quan / Số | Quốc hiệu / Ngày tháng)
+        if (idx <= 2 && b.rows.length <= 4 && (flatN.includes('cong hoa xa hoi') || flatN.includes('doc lap - tu do') || flatN.includes('doc lap – tu do') || flatN.includes('dang cong san viet nam'))) {
+          const leftLines = [];
+          const rightLines = [];
+          b.rows.forEach((row) => {
+            if (!Array.isArray(row) || !row.length) return;
+            const c0 = String(row[0] || '').trim();
+            const cR = row.length >= 2 ? String(row[row.length - 1] || '').trim() : '';
+            if (c0) c0.split('\n').map((x) => x.trim()).filter((x) => x && !isRuleLine(x)).forEach((x) => leftLines.push(x));
+            if (cR && row.length >= 2) cR.split('\n').map((x) => x.trim()).filter((x) => x && !isRuleLine(x)).forEach((x) => rightLines.push(x));
+          });
+          const agLeft = [];
+          leftLines.forEach((ln) => {
+            if (/^số\s*:/i.test(ln)) {
+              const sv = ln.replace(/^số\s*:\s*/i, '').trim();
+              if (sv && !soMau) soMau = sv.slice(0, 50);
+            } else if (/^v\/v\b/i.test(ln)) {
+              if (!trichYeu) trichYeu = ln.trim();
+              theThuc = 'cong_van';
+            } else {
+              agLeft.push(ln);
+            }
+          });
+          let fQh = '', fTn = '', fPlace = '', fHasDate = false;
+          rightLines.forEach((ln) => {
+            const lnN = normVbAscii(ln);
+            if (lnN.includes('cong hoa xa hoi') || lnN.includes('dang cong san viet nam')) {
+              fQh = ln.trim();
+            } else if (/^doc lap\s*[-–—]\s*tu do/.test(lnN)) {
+              fTn = ln.trim();
+            } else {
+              const pl = parsePlaceDateLine(ln);
+              if (pl) { fPlace = pl; fHasDate = true; }
+            }
+          });
+          if (!soMau) {
+            const mSo = flat.match(/Số\s*:\s*([^\n|]{2,40})/i);
+            if (mSo) soMau = mSo[1].trim();
+          }
+          let fOrgP = '', fOrgU = '';
+          if (agLeft.length === 1) {
+            fOrgU = agLeft[0];
+          } else if (agLeft.length >= 2) {
+            fOrgP = agLeft.slice(0, -1).join(' ').replace(/\s+/g, ' ').trim();
+            fOrgU = agLeft[agLeft.length - 1];
+          }
+          fileHeader = {
+            layout: (fOrgP || fOrgU) ? 'two_col' : 'qh_only',
+            org_parent: fOrgP,
+            org_unit: fOrgU,
+            org_place: fPlace,
+            quoc_hieu: fQh || DEF_QUOC_HIEU,
+            tieu_ngu: fTn,
+            has_date: fHasDate,
+          };
           return;
         }
         // 2) Bảng chữ ký cuối trang (Nơi nhận | Chức danh ký)
@@ -1989,13 +2292,23 @@
         remaining.push(b);
       } else {
         const t = String(b.text || '').trim();
-        if (!t) return;
+        if (!t || isRuleLine(t)) return;
         const tn = normVbAscii(t);
-        if (idx <= 6 && (tn.includes('cong hoa xa hoi chu nghia') || /^doc lap\s*[-–—]\s*tu do/.test(tn))) {
-          if (idx === 0) theThuc = 'don_gian';
+        if (idx <= 6 && (tn.includes('cong hoa xa hoi chu nghia') || tn.includes('dang cong san viet nam'))) {
+          if (idx === 0 && !pAgencyLines.length) theThuc = 'don_gian';
+          pQuocHieu = t;
           return;
         }
-        if (idx <= 5 && (/^(so y te|benh vien phoi|khoa cap cuu|khoa hscc|khoa cc)/.test(tn) || /^[a-zà-ỹ\s]+,\s*ngay\s+.*thang\s+.*nam/i.test(tn))) {
+        if (idx <= 6 && /^doc lap\s*[-–—]\s*tu do/.test(tn)) {
+          pTieuNgu = t;
+          return;
+        }
+        if (idx <= 6) {
+          const pl = parsePlaceDateLine(t);
+          if (pl) { pOrgPlace = pl; pHasDate = true; return; }
+        }
+        if (idx <= 5 && /^(so y te|bo y te|ubnd|uy ban nhan dan|benh vien|khoa |phong |cong doan|dang bo|chi bo|trung tam|hoi dong)/.test(tn) && t.length <= 120) {
+          pAgencyLines.push(t);
           return;
         }
         if (idx <= 6 && /^số\s*:/i.test(t) && t.length <= 50) {
@@ -2005,6 +2318,28 @@
         remaining.push(b);
       }
     });
+
+    if (!fileHeader) {
+      if (pAgencyLines.length || pQuocHieu || pTieuNgu) {
+        let fOrgP = '', fOrgU = '';
+        if (pAgencyLines.length === 1) fOrgU = pAgencyLines[0];
+        else if (pAgencyLines.length >= 2) {
+          fOrgP = pAgencyLines.slice(0, -1).join(' ').replace(/\s+/g, ' ').trim();
+          fOrgU = pAgencyLines[pAgencyLines.length - 1];
+        }
+        fileHeader = {
+          layout: (fOrgP || fOrgU) ? 'two_col' : 'qh_only',
+          org_parent: fOrgP,
+          org_unit: fOrgU,
+          org_place: pOrgPlace,
+          quoc_hieu: pQuocHieu || DEF_QUOC_HIEU,
+          tieu_ngu: pTieuNgu,
+          has_date: pHasDate,
+        };
+      } else {
+        fileHeader = { layout: 'none', org_parent: '', org_unit: '', org_place: '', quoc_hieu: '', tieu_ngu: '', has_date: false };
+      }
+    }
 
     // Trích Tiêu đề, Trích yếu, Kính gửi ở phần đầu các đoạn còn lại
     let kgCollecting = false;
@@ -2054,6 +2389,17 @@
       chuc_danh_ky: chucDanhKy || (theThuc === 'don_gian' ? 'NGƯỜI LÀM ĐƠN' : 'PHỤ TRÁCH KHOA'),
       nguoi_ky: nguoiKy,
       the_thuc: theThuc,
+      file_header: fileHeader,
+      header_cfg: fileHeader ? {
+        mode: fileHeader.layout === 'none' ? 'none' : 'file',
+        org_parent: fileHeader.org_parent || '',
+        org_unit: fileHeader.org_unit || '',
+        org_place: fileHeader.org_place || '',
+        quoc_hieu: fileHeader.quoc_hieu || '',
+        tieu_ngu: fileHeader.tieu_ngu || '',
+        show_date: fileHeader.has_date !== false,
+        file_header: fileHeader,
+      } : null,
       thu_tu: 100,
     };
   }
@@ -2288,6 +2634,7 @@
       say('⏳ Đang đọc tệp "' + f.name + '"...', false);
       try {
         const tpl = await parseUploadedTemplateFile(f);
+        if ($('vbTplKeepFileHeader') && !$('vbTplKeepFileHeader').checked) tpl.header_cfg = { mode: 'default' };
         fillTplForm(tpl, false);
         $('vbTplTen')?.focus();
         say(`✅ Đã đọc "${f.name}" (nhóm: ${tpl.nhom}) — kiểm tra lại, có thể bấm "✨ Chấm … → {{biến}}" rồi bấm "💾 Lưu mẫu lên D1"!`, false);
@@ -2305,6 +2652,7 @@
       say(`⏳ Đang nhập & lưu mẫu ${i + 1}/${arr.length}: "${f.name}"...`, false);
       try {
         const tpl = await parseUploadedTemplateFile(f);
+        if ($('vbTplKeepFileHeader') && !$('vbTplKeepFileHeader').checked) tpl.header_cfg = { mode: 'default' };
         const r = await apiFetch('POST', 'vb_mau_save', { user: loggedUser, token: loggedToken, data: JSON.stringify(tpl) });
         if (r && r.success) okCnt++;
         else errs.push(`${f.name}: ${(r && r.message) || 'lỗi lưu D1'}`);
@@ -2387,6 +2735,19 @@
       noi_nhan: $('vbTplNoiNhan').value || '',
       chuc_danh_ky: ($('vbTplChucDanhKy').value || '').trim(),
       nguoi_ky: ($('vbTplNguoiKy').value || '').trim(),
+      header_cfg: (() => {
+        const tm = normHeaderMode($('vbTplHeaderMode')?.value);
+        if (tm === 'default') return null;
+        return {
+          mode: tm,
+          org_parent: ($('vbTplOrgParent')?.value || '').trim(),
+          org_unit: ($('vbTplOrgUnit')?.value || '').trim(),
+          org_place: ($('vbTplOrgPlace')?.value || '').trim(),
+          quoc_hieu: ($('vbTplQuocHieu')?.value || '').trim(),
+          tieu_ngu: ($('vbTplTieuNgu')?.value || '').trim(),
+          file_header: activeTplFileHeader || null,
+        };
+      })(),
     };
     if (!payload.ten) return say('⚠️ Vui lòng nhập Tên mẫu văn bản.', true);
     if ($('vbAutoFormatNd30')?.checked) { payload.tieu_de = payload.tieu_de.toLocaleUpperCase('vi-VN'); payload.chuc_danh_ky = payload.chuc_danh_ky.toLocaleUpperCase('vi-VN'); payload.kinh_gui = normalizeKinhGuiNd30(payload.kinh_gui); payload.noi_dung = normalizeTextNd30(payload.noi_dung, true); payload.noi_nhan = normalizeNoiNhanNd30(payload.noi_nhan); }
@@ -3250,9 +3611,16 @@
           orig_size: b.size,
           has_orig_file: true,
           is_nd30_normalized: autoNd30 && b.sourceFmt !== 'pdf',
-          org_parent: org.orgParent,
-          org_unit: org.orgUnit,
-          org_place: org.orgPlace,
+          header_mode: ($('vbArchKeepFileHeader')?.checked !== false && parsed.file_header)
+            ? (parsed.file_header.layout === 'none' ? 'none' : 'file')
+            : 'default',
+          org_parent: ($('vbArchKeepFileHeader')?.checked !== false && parsed.file_header) ? (parsed.file_header.org_parent || '') : org.orgParent,
+          org_unit: ($('vbArchKeepFileHeader')?.checked !== false && parsed.file_header) ? (parsed.file_header.org_unit || '') : org.orgUnit,
+          org_place: ($('vbArchKeepFileHeader')?.checked !== false && parsed.file_header && parsed.file_header.org_place) ? parsed.file_header.org_place : org.orgPlace,
+          hdr_quoc_hieu: ($('vbArchKeepFileHeader')?.checked !== false && parsed.file_header) ? (parsed.file_header.quoc_hieu || '') : DEF_QUOC_HIEU,
+          hdr_tieu_ngu: ($('vbArchKeepFileHeader')?.checked !== false && parsed.file_header) ? (parsed.file_header.tieu_ngu || '') : DEF_TIEU_NGU,
+          hdr_show_date: ($('vbArchKeepFileHeader')?.checked !== false && parsed.file_header) ? (parsed.file_header.has_date !== false) : true,
+          file_header: parsed.file_header || null,
         };
         const r = await apiFetch('POST', 'vb_soan_save', {
           user: loggedUser, token: loggedToken,
