@@ -1682,6 +1682,7 @@
       html += '<div style="font-size:.75rem; color:#64748b; padding:6px 4px;">Chưa có dòng nhật ký nào cho thiết bị này.</div>';
     }
     $('eqViewBody').innerHTML = html;
+    renderGroupPanel(d);
     $('eqViewModal').style.display = 'flex';
   }
 
@@ -1758,7 +1759,7 @@
   }
 
   function syncUiAuth() {
-    ['eqBtnAdd', 'eqBtnImport', 'eqBtnSample', 'eqBtnFields', 'eqBtnAssignMgr', 'eqBtnAssignTua', 'eqBtnNoCheckin', 'eqBtnNeedCheckin', 'eqBtnGroup', 'eqBtnAutoAssign'].forEach((id) => { const el = $(id); if (el) el.style.display = state.canManage ? '' : 'none'; });
+    ['eqBtnAdd', 'eqBtnImport', 'eqBtnSample', 'eqBtnFields', 'eqBtnAssignMgr', 'eqBtnAssignTua', 'eqBtnNoCheckin', 'eqBtnNeedCheckin', 'eqBtnGroup', 'eqBtnGroupCfg', 'eqBtnAutoAssign'].forEach((id) => { const el = $(id); if (el) el.style.display = state.canManage ? '' : 'none'; });
     $('eqMaintCfgBox').style.display = state.canManage ? '' : 'none';
     ['eqBulkClean', 'eqSelDue', 'eqScBtnAdd', 'eqDcBtnAdd', 'eqLogBtnNew', 'eqBtnBatchDc', 'eqBtnBatchFix', 'eqKkBtnNew', 'eqKkBtnCam', 'eqKkQuickGo'].forEach((id) => { const el = $(id); if (el) el.style.display = state.canLog ? '' : 'none'; });
   }
@@ -1776,6 +1777,7 @@
     state.today = r.today || todayStr();
     state.canManage = !!r.canManage; state.canLog = !!r.canLog; state.actorName = r.actorName || ''; state.myStaffName = r.myStaffName || ''; state.myUser = r.myUser || '';
     $('eqMaintTitle').value = state.maintTitle;
+    loadGroupInfo();
     $('eqMaintNote').value = state.maintNote;
     const curDev = $('eqLogDev').value;
     $('eqLogDev').innerHTML = '<option value="">Tất cả thiết bị</option>' + state.list.map((d) => `<option value="${escAttr(d.id)}">${esc(d.ten)}${d.ma ? ' (' + esc(d.ma) + ')' : ''}</option>`).join('');
@@ -1846,6 +1848,7 @@
     if ($('eqFAssignMode')) $('eqFAssignMode').value = (dev && isTuaTrucDev(dev)) ? 'tua_truc' : 'person';
     $('eqFGhiChu').value = dev ? dev.ghi_chu : '';
     if ($('eqFNhom')) $('eqFNhom').value = groupOf(dev);
+    if ($('eqFPhuKien')) $('eqFPhuKien').value = (dev && dev.extra && dev.extra._phu_kien) || '';
     fillGroupList();
     if ($('eqFNoCheckin')) $('eqFNoCheckin').checked = !!(dev && dev.extra && dev.extra._no_checkin === '1');
     const cf = state.customFields || [], ex = (dev && dev.extra) || {};
@@ -2161,6 +2164,139 @@
   });
   $('eqGroupRemove')?.addEventListener('click', () => { if (confirm(`Bỏ ${pickedGroupIds.length} thiết bị khỏi nhóm?`)) saveGroup(''); });
   $('eqGroupCancel')?.addEventListener('click', () => { $('eqGroupModal').style.display = 'none'; });
+  // ===== Nhóm thiết bị: hướng dẫn nhanh · phụ kiện · cơ số sẵn sàng =====
+  let grp = { groups: [], files: [], checks: [], low: [] };
+  const splitPk = (s) => [...new Set(String(s || '').split(/[\n;,]+/).map((x) => x.trim()).filter(Boolean))].slice(0, 30);
+  const tbgCall = (action, data) => apiFetch('POST', action, { ...(data || {}), user: loggedUser, token: loggedToken });
+  async function loadGroupInfo() {
+    const r = await tbgCall('tbg_list');
+    if (!r || !r.success) return;
+    grp = r;
+    renderLowBanner();
+    if (viewingDevId && $('eqViewModal').style.display === 'flex') renderGroupPanel(state.list.find((x) => x.id === viewingDevId));
+  }
+  function renderLowBanner() {
+    const box = $('eqLowBanner'); if (!box) return;
+    const lines = grp.low.map((g) => `⚠️ <b>${esc(g.nhom)}</b>: còn ${g.ready}/${g.min} máy sẵn sàng`)
+      .concat(grp.checks.filter((c) => c.thieu).map((c) => `🧩 <b>${esc(c.ten)}</b>${c.ma ? ' (' + esc(c.ma) + ')' : ''} thiếu: ${esc(c.thieu)}`));
+    box.innerHTML = lines.map((x) => `<div>${x}</div>`).join('');
+    box.style.display = lines.length ? 'block' : 'none';
+  }
+  function renderGroupPanel(d) {
+    const body = $('eqViewBody'); if (!body || !d) return;
+    body.querySelector('#eqGrpPanel')?.remove();
+    const g = grp.groups.find((x) => x.nhom === groupOf(d));
+    const files = g ? grp.files.filter((f) => f.nhom === g.nhom) : [];
+    const items = splitPk([(g && g.phu_kien) || '', (d.extra || {})._phu_kien || ''].join('\n'));
+    const hasGuide = !!(g && (g.huong_dan || g.link || files.length));
+    if (!hasGuide && !items.length) return;
+    const done = grp.checks.find((c) => c.tb_id === d.id);
+    const missing = done ? splitPk(done.thieu) : [];
+    const panel = document.createElement('div');
+    panel.id = 'eqGrpPanel';
+    let html = '';
+    if (hasGuide) {
+      html += `<div style="border:2px solid #0284c7; border-radius:9px; padding:9px 11px; margin-bottom:8px;"><b>📖 Hướng dẫn nhanh: ${esc(g.nhom)}</b>
+        ${g.huong_dan ? `<div style="white-space:pre-wrap; margin-top:4px;">${esc(g.huong_dan)}</div>` : ''}
+        <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">${files.map((f) => `<button type="button" class="btn btn-green" data-gfile="${escAttr(f.id)}" style="background:#0369a1;">${f.mime === 'application/pdf' ? '📄' : '🖼️'} ${esc(f.ten || 'Xem tệp')}</button>`).join('')}
+        ${g.link && /^https?:\/\//i.test(g.link) ? `<a href="${escAttr(g.link)}" target="_blank" rel="noopener noreferrer">🔗 Mở tài liệu</a>` : ''}</div><div id="eqGFileView"></div></div>`;
+    }
+    if (items.length) {
+      html += `<div style="border:2px solid #c2410c; border-radius:9px; padding:9px 11px; margin-bottom:8px;"><b>🧩 Kiểm phụ kiện</b> <span style="font-size:.72rem;">(tích món có đủ)</span>
+        ${done ? `<div style="font-size:.74rem;">Đã kiểm hôm nay: ${esc(done.boi)}${done.thieu ? ` · <b style="color:#b91c1c;">thiếu ${esc(done.thieu)}</b>` : ' · đủ'}</div>` : ''}
+        ${items.map((x) => `<label style="display:flex; gap:8px; align-items:center; padding:4px 0;"><input type="checkbox" class="eq-pk" value="${escAttr(x)}" style="width:19px; height:19px;"${done && !missing.includes(x) ? ' checked' : ''}> ${esc(x)}</label>`).join('')}
+        ${state.canLog ? '<input type="text" id="eqPkNote" class="eq-ctrl" maxlength="200" placeholder="Ghi chú (nếu thiếu / hỏng)" style="width:100%;"><button type="button" class="btn btn-green" id="eqPkSave" style="margin-top:6px; background:#c2410c;">✅ Lưu kiểm phụ kiện</button>' : ''}</div>`;
+    }
+    panel.innerHTML = html;
+    body.prepend(panel);
+    panel.querySelectorAll('[data-gfile]').forEach((b) => b.addEventListener('click', async () => {
+      b.disabled = true;
+      const r = await tbgCall('tbg_file_get', { id: b.dataset.gfile });
+      b.disabled = false;
+      if (!r || !r.success) return say('⚠️ ' + ((r && r.message) || 'Không mở được tệp.'), true);
+      const bin = atob(r.b64), buf = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([buf], { type: r.mime }));
+      // Điện thoại hay chặn cửa sổ mới sau khi tải: hiện ngay trong hồ sơ máy
+      panel.querySelector('#eqGFileView').innerHTML = r.mime === 'application/pdf'
+        ? `<a href="${url}" target="_blank" rel="noopener" download="${escAttr(r.ten || 'huong-dan.pdf')}" style="display:block; margin-top:8px; font-weight:800;">📄 Bấm để mở PDF</a>`
+        : `<img src="${url}" alt="${escAttr(r.ten)}" style="max-width:100%; margin-top:8px; border-radius:6px;">`;
+    }));
+    panel.querySelector('#eqPkSave')?.addEventListener('click', async function () {
+      const co = [...panel.querySelectorAll('.eq-pk:checked')].map((x) => x.value);
+      if (co.length < items.length && !confirm(`Ghi nhận THIẾU ${items.length - co.length} phụ kiện?`)) return;
+      this.disabled = true;
+      const r = await tbgCall('tbg_pk_save', { tb_id: d.id, co: JSON.stringify(co), ghi_chu: panel.querySelector('#eqPkNote')?.value || '' });
+      this.disabled = false;
+      if (!r || !r.success) return say('⚠️ ' + ((r && r.message) || 'Lưu thất bại.'), true);
+      let msg = r.message;
+      if (isTuaTrucDev(d) && !getDevCheckExempt(d).exempt && !(state.dailyChecks || {})[d.id]) {
+        const ck = await tbgCall('tb_daily_check', { tb_id: d.id, check_type: 'shift_checkin' });
+        msg += ck && ck.success ? ' Đã check-in đầu ca.' : ' Chưa check-in được: ' + ((ck && ck.message) || '');
+      }
+      say('✅ ' + msg);
+      alert(msg);
+      loadAll();
+    });
+  }
+  const fillCfg = () => {
+    const name = $('eqCfgName').value, g = grp.groups.find((x) => x.nhom === name) || {};
+    $('eqCfgMin').value = g.toi_thieu || 0; $('eqCfgPk').value = g.phu_kien || '';
+    $('eqCfgGuide').value = g.huong_dan || ''; $('eqCfgLink').value = g.link || '';
+    $('eqCfgFiles').innerHTML = grp.files.filter((f) => f.nhom === name).map((f) => `<div>${esc(f.ten)} <button type="button" data-fdel="${escAttr(f.id)}" style="color:#b91c1c;">Xóa</button></div>`).join('');
+    $('eqCfgFiles').querySelectorAll('[data-fdel]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('Xóa tệp này?')) return;
+      const r = await tbgCall('tbg_file_del', { id: b.dataset.fdel });
+      if (r && r.success) { await loadGroupInfo(); fillCfg(); }
+      else say('⚠️ ' + ((r && r.message) || 'Không xóa được.'), true, 'eqCfgMsg');
+    }));
+  };
+  $('eqBtnGroupCfg')?.addEventListener('click', async () => {
+    await loadGroupInfo();
+    const names = [...new Set([...groupNames(), ...grp.groups.map((g) => g.nhom)])];
+    if (!names.length) return say('⚠️ Chưa có nhóm nào. Hãy tích chọn máy rồi bấm "Thêm vào nhóm" trước.', true);
+    $('eqCfgName').innerHTML = names.map((n) => `<option value="${escAttr(n)}">${esc(n)}</option>`).join('');
+    say('', false, 'eqCfgMsg'); fillCfg();
+    $('eqCfgModal').style.display = 'flex';
+  });
+  $('eqCfgName')?.addEventListener('change', fillCfg);
+  $('eqCfgClose')?.addEventListener('click', () => { $('eqCfgModal').style.display = 'none'; });
+  $('eqCfgSave')?.addEventListener('click', async () => {
+    const r = await tbgCall('tbg_save', { nhom: $('eqCfgName').value, toi_thieu: $('eqCfgMin').value, phu_kien: $('eqCfgPk').value, huong_dan: $('eqCfgGuide').value, link: $('eqCfgLink').value.trim() });
+    say((r && r.success ? '✅ ' : '⚠️ ') + ((r && r.message) || 'Lưu thất bại.'), !(r && r.success), 'eqCfgMsg');
+    if (r && r.success) loadGroupInfo();
+  });
+  // Ảnh được thu nhỏ trên máy trước khi tải lên; PDF giữ nguyên
+  const readB64 = (blob) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
+  async function shrinkImage(file) {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+    return cv.toDataURL('image/jpeg', 0.82).split(',')[1];
+  }
+  $('eqCfgFile')?.addEventListener('change', async function () {
+    const f = this.files && this.files[0]; if (!f) return;
+    this.value = '';
+    try {
+      const isImg = f.type.startsWith('image/');
+      const b64 = isImg ? await shrinkImage(f) : await readB64(f);
+      say('⏳ Đang tải tệp...', false, 'eqCfgMsg');
+      const r = await tbgCall('tbg_file_add', { nhom: $('eqCfgName').value, ten: f.name, mime: isImg ? 'image/jpeg' : f.type, b64 });
+      say((r && r.success ? '✅ ' : '⚠️ ') + ((r && r.message) || 'Tải lên thất bại.'), !(r && r.success), 'eqCfgMsg');
+      if (r && r.success) { await loadGroupInfo(); fillCfg(); }
+    } catch (e) { say('⚠️ Không đọc được tệp.', true, 'eqCfgMsg'); }
+  });
+  // Cảnh báo cơ số ngay đầu trang chính khi mở app (đã đăng nhập)
+  setTimeout(async () => {
+    if (!loggedToken) return;
+    const r = await tbgCall('tbg_list');
+    if (!r || !r.success || !r.low.length) return;
+    const bar = document.createElement('div');
+    bar.style.cssText = 'background:#b91c1c; color:#fff; padding:7px 12px; font-size:.83rem; font-weight:700; display:flex; gap:10px; justify-content:space-between; align-items:center;';
+    bar.innerHTML = `<span>⚠️ Thiếu cơ số thiết bị: ${r.low.map((g) => `${esc(g.nhom)} ${g.ready}/${g.min}`).join(' · ')}</span><button type="button" aria-label="Đóng cảnh báo" style="background:none; border:0; color:#fff; font-size:1rem; cursor:pointer;">✖</button>`;
+    bar.querySelector('button').addEventListener('click', () => bar.remove());
+    document.body.prepend(bar);
+  }, 3500);
   $('eqShiftBanner')?.addEventListener('click', async (e) => {
     if (e.target.closest('#eqShiftFilterPend')) {
       if ($('eqFilterDaily')) $('eqFilterDaily').value = 'tua_pending';
@@ -2285,9 +2421,9 @@
     } else if (scope === 'active') {
       devs = devs.filter((d) => d.tinh_trang !== 'Ngưng sử dụng' && d.tinh_trang !== 'Điều chuyển');
     }
-    // Máy đã chia cho nhân viên thì không lấy ra chia tiếp (máy của Tua trực không tính)
+    // Máy/giường đã chia cho nhân viên hoặc cho Tua trực thì không lấy ra chia tiếp
     if ($('eqAutoSkipAssigned')?.checked) {
-      devs = devs.filter((d) => !String(d.nguoi_phu_trach || '').trim() || isTuaTrucDev(d));
+      devs = devs.filter((d) => !String(d.nguoi_phu_trach || '').trim() && !isTuaTrucDev(d));
     }
     if (mode === 'fill_empty') {
       devs = devs.filter((d) => !String(d.nguoi_phu_trach || '').trim());
@@ -3470,6 +3606,7 @@
       serial: $('eqFSerial').value.trim(), vi_tri: $('eqFViTri').value.trim(), tinh_trang: $('eqFTinhTrang').value,
       chu_ky: $('eqFChuKy').value, lich_text: $('eqFLichText').value.trim(), ngay_vs_cuoi: $('eqFCuoi').value,
       ngay_vs_tiep: $('eqFTiep').value, nguoi_phu_trach: $('eqFPhuTrach').value.trim(), assign_mode: $('eqFAssignMode') ? $('eqFAssignMode').value : 'person', ghi_chu: $('eqFGhiChu').value.trim(),
+      ...($('eqFPhuKien') ? { phu_kien: $('eqFPhuKien').value.trim() } : {}),
       ...($('eqFNhom') ? { nhom: $('eqFNhom').value.trim() } : {}),
       no_checkin: $('eqFNoCheckin')?.checked ? '1' : '0',
       extra: JSON.stringify(extra), user: loggedUser, token: loggedToken,
