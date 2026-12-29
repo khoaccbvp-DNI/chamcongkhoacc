@@ -1892,6 +1892,12 @@ function canActOnDev(d) {
       $('eqBtnTuaTime').style.display = r.isAdmin ? '' : 'none';
       $('eqBtnTuaTime').textContent = `⏰ Nhắc Tua: ${state.tuaDeadline}`;
     }
+    state.tuaPopupEnabled = r.tuaPopupEnabled !== false;
+    if ($('eqBtnTuaPopup')) {
+      $('eqBtnTuaPopup').style.display = r.isAdmin ? '' : 'none';
+      $('eqBtnTuaPopup').textContent = state.tuaPopupEnabled ? '🔔 Popup Tua: Bật' : '🔕 Popup Tua: Tắt';
+      $('eqBtnTuaPopup').style.background = state.tuaPopupEnabled ? '#0f766e' : '#64748b';
+    }
     state.customFields = Array.isArray(r.customFields) ? r.customFields : DEF_FIELDS.slice();
     state.maintTitle = r.maintTitle || ''; state.maintNote = r.maintNote || '';
     if (r.lastAutoAssign) { state.lastAutoAssign = r.lastAutoAssign; try { localStorage.setItem('tb_auto_assign_last_v1', JSON.stringify(r.lastAutoAssign)); } catch (e) {} } else if (!state.lastAutoAssign) { try { state.lastAutoAssign = JSON.parse(localStorage.getItem('tb_auto_assign_last_v1') || 'null'); } catch (e) {} }
@@ -2467,6 +2473,21 @@ function canActOnDev(d) {
     const r = await tbgCall('tb_tua_time_save', { time: v.trim() });
     say((r && r.success ? '✅ ' : '⚠️ ') + ((r && r.message) || 'Lưu thất bại.'), !(r && r.success));
     if (r && r.success) loadAll();
+  });
+  $('eqBtnTuaPopup')?.addEventListener('click', async function () {
+    const next = state.tuaPopupEnabled === false;
+    this.disabled = true;
+    const r = await tbgCall('tb_tua_popup_save', { enabled: next ? '1' : '0' });
+    this.disabled = false;
+    say((r && r.success ? '' : '⚠️ ') + ((r && r.message) || 'Lưu thất bại.'), !(r && r.success));
+    if (r && r.success) {
+      state.tuaPopupEnabled = !!r.tuaPopupEnabled;
+      this.textContent = state.tuaPopupEnabled ? '🔔 Popup Tua: Bật' : '🔕 Popup Tua: Tắt';
+      this.style.background = state.tuaPopupEnabled ? '#0f766e' : '#64748b';
+      if (!state.tuaPopupEnabled && typeof window.closeTbCheckWarnPopup === 'function') window.closeTbCheckWarnPopup(false);
+      if (typeof showToast === 'function' && r.message) showToast(r.message, 'ok', 3200);
+      loadAll();
+    }
   });
   $('eqBtnGap')?.addEventListener('click', async () => {
     const v = prompt('Check-out phải sau Check-in ít nhất bao nhiêu phút? (0 = không giới hạn)', String(state.minGap || 0));

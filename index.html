@@ -8810,7 +8810,8 @@ function maybeShowTbCheckPopup(tb) {
     const myTua = Array.isArray(tb.myTuaPending) ? tb.myTuaPending : [];
     const allTua = Array.isArray(tb.tuaPending) ? tb.tuaPending : [];
     const isMgr = (typeof isAdminActive === 'function' && isAdminActive()) || hasPerm('may_moc');
-    const showTuaList = myTua.length ? myTua : ((isMgr && tb.isTuaOverdue18h && allTua.length) ? allTua : []);
+    const tuaPopupOn = tb.tuaPopupEnabled !== false;
+    const showTuaList = tuaPopupOn ? (myTua.length ? myTua : ((isMgr && tb.isTuaOverdue18h && allTua.length) ? allTua : [])) : [];
     const showMyWeek = Array.isArray(tb.myWeeklyPending) ? tb.myWeeklyPending : [];
     if (!showTuaList.length && !showMyWeek.length) return;
 
@@ -12581,6 +12582,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         <button type="button" id="eqBtnAssignTua" class="btn btn-green" style="display:none; background:#c2410c;" disabled title="Phân nhanh các máy đã chọn cho Tua trực check-in đầu ca hàng ngày">🔥 Giao Tua trực (<span id="eqListSelCnt5">0</span>)</button>
         <button type="button" id="eqBtnGap" class="btn btn-green" style="display:none; background:#334155;" title="Thời gian tối thiểu giữa Check-in và Check-out">⏱️ Giãn cách check-out</button>
         <button type="button" id="eqBtnTuaTime" class="btn btn-green" style="display:none; background:#b45309;" title="Đặt giờ cảnh báo quá hạn check-in đầu ca Tua trực (mặc định 18:00 · chỉ Admin)">⏰ Nhắc Tua: 18:00</button>
+        <button type="button" id="eqBtnTuaPopup" class="btn btn-green" style="display:none; background:#0f766e;" title="Bật/tắt popup nhắc check-in máy Tua trực khi mở web (chỉ Admin)">🔔 Popup Tua: Bật</button>
         <button type="button" id="eqBtnGroupCfg" class="btn btn-green" style="display:none; background:#3730a3;" title="Hướng dẫn nhanh, phụ kiện, cơ số sẵn sàng của từng nhóm">⚙️ Cấu hình nhóm</button>
         <button type="button" id="eqBtnNoVs" class="btn btn-green" style="display:none; background:#64748b;" disabled title="Không phân công, không nhắc kiểm tra vệ sinh">🧽 Không cần phân công VS (<span id="eqListSelCnt8">0</span>)</button>
         <button type="button" id="eqBtnNeedVs" class="btn btn-green" style="display:none; background:#0f766e;" disabled>↩ Cần VS lại</button>
@@ -13459,7 +13461,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     </div>
   </div>
 </div>
-<script src="./js/mod_thietbi.js?v=97.85"></script>
+<script src="./js/mod_thietbi.js?v=97.92"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
