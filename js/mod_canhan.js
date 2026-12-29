@@ -79,27 +79,36 @@
     }
   }
 
-  function openMySummaryModal() {
-    if (!isLoggedIn()) { btnOpenLogin?.click(); return; }
-    if (!window.myNhanVien || !String(window.myNhanVien).trim()) {
-      showToast('⚠️ Tài khoản của bạn chưa được gán tên nhân viên. Liên hệ Admin vào mục Tài khoản để gán tên.', 'warn', 3500);
+  function loadMySummaryPanel(thangOpt) {
+    const body = $('myStatsBody');
+    const sub = $('myStatsSub');
+    if (!body) return;
+    if (!isLoggedIn()) {
+      body.innerHTML = '<div style="padding:18px;text-align:center;color:#64748b;font-weight:700;">🔒 Vui lòng đăng nhập để xem hồ sơ cá nhân.</div>';
       return;
     }
-    const modal = $('myStatsModal');
-    if (!modal) return;
-    modal.style.display = 'flex';
-    const curYm = ((ngayInput && ngayInput.value) || todayStr()).slice(0, 7);
+    if (!window.myNhanVien || !String(window.myNhanVien).trim()) {
+      if (sub) sub.textContent = `@${loggedUser || ''} · Chưa gán tên nhân viên`;
+      body.innerHTML = '<div style="padding:18px;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;color:#92400e;font-size:.82rem;line-height:1.5;font-weight:700;">⚠️ Tài khoản này chưa được gán với tên nhân viên trong danh sách khoa.<br><span style="font-weight:600;">Liên hệ Admin vào mục <b>🔑 Tài khoản</b> để chọn tên nhân viên tương ứng, sau đó bấm <b>🔄 Tải lại</b> để xem công tháng, tồn nghỉ bù, tồn phép năm, lịch trực &amp; điểm thi đua của riêng bạn.</span></div>';
+      return;
+    }
+    const curYm = thangOpt || $('myStatsMonth')?.value || ((typeof ngayInput !== 'undefined' && ngayInput && ngayInput.value) || todayStr()).slice(0, 7);
     loadMySummary(curYm);
   }
 
+  function openMySummaryModal() {
+    if (!isLoggedIn()) { btnOpenLogin?.click(); return; }
+    if (typeof setupAdminTabs === 'function') setupAdminTabs('profile');
+    const adm = $('adminPanelModal');
+    if (adm) adm.style.display = 'flex';
+  }
+
+  window.loadMySummaryPanel = loadMySummaryPanel;
   window.openMySummaryModal = openMySummaryModal;
-  $('btnMySummary')?.addEventListener('click', openMySummaryModal);
-  $('myStatsBtnClose')?.addEventListener('click', () => { if ($('myStatsModal')) $('myStatsModal').style.display = 'none'; });
-  $('myStatsModal')?.addEventListener('click', (e) => { if (e.target.id === 'myStatsModal') $('myStatsModal').style.display = 'none'; });
-  $('myStatsMonth')?.addEventListener('change', function () { loadMySummary(this.value); });
-  $('myStatsBtnReload')?.addEventListener('click', () => loadMySummary($('myStatsMonth')?.value));
+  $('myStatsMonth')?.addEventListener('change', function () { loadMySummaryPanel(this.value); });
+  $('myStatsBtnReload')?.addEventListener('click', () => loadMySummaryPanel($('myStatsMonth')?.value));
   $('myStatsBtnSelfBc')?.addEventListener('click', () => {
-    if ($('myStatsModal')) $('myStatsModal').style.display = 'none';
+    if ($('adminPanelModal')) $('adminPanelModal').style.display = 'none';
     $('btnBaoCongCaNhan')?.click();
   });
 })();
