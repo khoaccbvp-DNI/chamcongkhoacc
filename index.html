@@ -1097,7 +1097,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
         <div style="font-size:0.78rem; color:#475569; margin-bottom:10px;">Nhập key được cấp, rồi tự đặt tên đăng nhập và mật khẩu cho tài khoản dùng thử của bạn (quyền Nhân viên, tự hết hạn).</div>
         <div style="margin-bottom:10px;"><input type="text" id="kyKey" placeholder="Key (vd: DT-AB12-CD34)" autocomplete="off" autocapitalize="characters" style="width:100%; border:1px solid var(--border); outline:none; color:#000;"></div>
         <div style="margin-bottom:10px;"><input type="text" id="kyUser" placeholder="Tên đăng nhập mới (không dấu)" autocomplete="off" autocapitalize="off" style="width:100%; border:1px solid var(--border); outline:none; color:#000;"></div>
-        <div style="margin-bottom:15px;"><input type="password" id="kyPass" placeholder="Mật khẩu (tối thiểu 4 ký tự)" autocomplete="new-password" style="width:100%; border:1px solid var(--border); outline:none; color:#000;"></div>
+        <div style="margin-bottom:15px;"><input type="password" id="kyPass" placeholder="Mật khẩu (tối thiểu 6 ký tự)" autocomplete="new-password" style="width:100%; border:1px solid var(--border); outline:none; color:#000;"></div>
         <div id="kyMsg" style="color:#dc2626; font-size:0.8rem; text-align:center; margin-bottom:10px;"></div>
         <div class="print-modal-actions">
             <button class="btn-ghost-light" onclick="document.getElementById('keyModal').style.display='none'">Đóng</button>
@@ -1166,6 +1166,13 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
                     <label style="display:flex; flex-direction:column; gap:3px; font-size:0.75rem; font-weight:700; color:#0f172a;">Địa danh ghi ngày tháng (chuẩn NĐ 30)
                         <input type="text" id="adminOrgPlace" maxlength="80" placeholder="Đồng Nai" style="width:100%; border:1px solid #93c5fd; border-radius:6px; padding:5px 8px; font-weight:600; color:#0f172a; background:#fff;">
                     </label>
+                </div>
+                <div id="admRequireLoginReadWrap" style="margin-top:9px; padding:8px 10px; border:1px solid #fca5a5; border-radius:8px; background:#fef2f2;">
+                    <label style="display:flex; align-items:flex-start; gap:7px; font-size:0.76rem; font-weight:800; color:#991b1b; cursor:pointer;">
+                        <input type="checkbox" id="adminRequireLoginRead" style="width:16px; height:16px; margin-top:1px; accent-color:#dc2626;">
+                        <span>🔒 Bắt buộc đăng nhập mới được xem dữ liệu khoa (Chấm công, Lịch trực, Giao ban, Phân giường, Thiết bị)</span>
+                    </label>
+                    <div id="adminRequireLoginReadHint" style="font-size:0.69rem; color:#7f1d1d; margin-top:3px; line-height:1.4;">Khi bật, người chưa đăng nhập gọi trực tiếp API hoặc mở web sẽ bị chặn đọc dữ liệu nội bộ (chỉ giữ mở Đăng nhập &amp; Quét QR báo công). Chỉ tài khoản Admin được bật/tắt mục này.</div>
                 </div>
             </div>
 
@@ -1724,7 +1731,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
                 <option value="">— Chọn nhân viên trong khoa để gán (tùy chọn) —</option>
             </select>
             <input type="text" id="newAccUser" placeholder="Tên đăng nhập (không dấu, không khoảng trắng)" autocomplete="off" autocapitalize="off" class="emp-in">
-            <input type="password" id="newAccPass" placeholder="Mật khẩu (tối thiểu 4 ký tự)" autocomplete="new-password" class="emp-in">
+            <input type="password" id="newAccPass" placeholder="Mật khẩu (tối thiểu 6 ký tự)" autocomplete="new-password" class="emp-in">
             <select id="newAccRole" class="emp-in">
                 <option value="nhanvien">👤 Nhân viên</option>
                 <option value="admin">👑 Admin</option>
@@ -2038,10 +2045,12 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
                     <div style="font-weight:800; color:#0c4a6e; margin-bottom:4px;">🆔 Chat ID Zalo cá nhân của bạn</div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
                         <input type="text" id="myZaloChatId" placeholder="Dán Chat ID Zalo của bạn" style="flex:1 1 180px; min-width:0; border:1px solid #7dd3fc; border-radius:6px; padding:5px 8px; font-size:13px !important; background:#fff;">
+                        <button type="button" id="btnMyZaloGenCode" class="btn btn-green" style="background:#0f766e; padding:5px 10px; font-size:0.73rem;" title="Tạo mã xác thực 1 lần (hiệu lực 10 phút) để nhắn /link cho Bot Zalo an toàn">🔑 Lấy mã liên kết 1 lần</button>
                         <button type="button" id="btnMyZaloSaveChat" class="btn btn-green" style="background:#0369a1; padding:5px 10px; font-size:0.73rem;">💾 Lưu Chat ID</button>
                         <button type="button" id="btnMyZaloPing" class="btn-ghost-light" style="border:1px solid #0284c7; color:#0369a1; background:#fff; padding:5px 9px; font-size:0.72rem; font-weight:800;">📨 Gửi thử</button>
                     </div>
-                    <div id="myZaloLinkHint" style="font-size:0.69rem; color:#475569; margin-top:5px; line-height:1.45;">💡 Mở Zalo nhắn <code>/id</code> cho Bot để lấy Chat ID, hoặc nhắn <code>/link &lt;tên_đăng_nhập&gt;</code> để Bot tự động liên kết với tài khoản của bạn.</div>
+                    <div id="myZaloOtpBox" style="display:none; margin-top:6px; padding:7px 9px; border:1.5px dashed #0d9488; border-radius:7px; background:#f0fdfa; color:#115e59; font-size:0.74rem;"></div>
+                    <div id="myZaloLinkHint" style="font-size:0.69rem; color:#475569; margin-top:5px; line-height:1.45;">🔒 Bấm <b>🔑 Lấy mã liên kết 1 lần</b> (hiệu lực 10 phút) rồi nhắn <code>/link &lt;MÃ&gt;</code> cho Bot Zalo để tự động liên kết an toàn, hoặc nhắn <code>/id</code> rồi dán Chat ID vào ô trên.</div>
                 </div>
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
                     <b style="color:#0369a1;">🗓️ Danh sách lịch nhắc của tôi (tích bật/tắt từng lịch):</b>
@@ -3776,6 +3785,7 @@ function lockedMessage() { return monthLockedNow ? '🔒 Tháng này đã đư�
 let loadedDay = '';
 
 let siteTitleKhoa = localStorage.getItem('site_title') || 'Khoa Cấp cứu';
+let requireLoginReadKhoa = false, requireLoginReadEnvLocked = false;
 let orgParentKhoa = localStorage.getItem('org_parent') || 'BỆNH VIỆN PHỔI ĐỒNG NAI';
 let orgUnitKhoa = localStorage.getItem('org_unit') || 'KHOA CẤP CỨU - HSTC - CĐ';
 let orgPlaceKhoa = localStorage.getItem('org_place') || 'Đồng Nai';
@@ -4036,7 +4046,7 @@ function canShowPinnedTool(it) {
     if (it.perm === 'pg_any') return hasPerm('xem_phan_giuong') || hasPerm('phan_giuong');
     if (it.perm === 'thu_chi_any') return hasPerm('xem_thu_chi') || hasPerm('thu_chi');
     if (it.perm === 'bb_hop_any') return hasPerm('xem_bb_hop') || hasPerm('bb_hop');
-    if (it.perm === 'gp_any') return hasPerm('giay_phep') || hasPerm('phep');
+    if (it.perm === 'gp_any') return hasPerm('giay_phep') || hasPerm('phep') || !!window.duyetPhepDD;
     return hasPerm(it.perm);
 }
 
@@ -4409,7 +4419,7 @@ function collectUiFeaturesFromAdmin() {
 // (loggedUser, loggedToken, loggedRole đã khai báo ở đầu script để tránh TDZ)
 const btnOpenLogin = document.getElementById('btnOpenLogin');
 
-window.myQuyen = null; window.myXepLich = '';
+window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = '';
 function isLoggedIn() { return (loggedUser !== '' && loggedToken !== ''); }
 function isAdminActive() { return isLoggedIn() && String(loggedRole || '').toLowerCase() === 'admin'; }
 window.isRelayAcc = localStorage.getItem('admin_relay') === '1';
@@ -4425,8 +4435,8 @@ function canSendLichBot() {
 
 function setMsg(el, t, cls) { if(el) { el.textContent = t; el.className = cls || ''; } }
 function clearMsg(el) { if(el) { el.textContent = ''; el.className = ''; } }
-function esc(s) { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; }
-function escAttr(s) { return esc(s).replace(/"/g, '&quot;'); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function escAttr(s) { return esc(s); }
 
 window.myNhanVien = localStorage.getItem('admin_nv') || '';
 function syncPermButtons() {
@@ -4436,7 +4446,7 @@ function syncPermButtons() {
     const sfB = document.getElementById('btnSelfBcFooter'); if (sfB) sfB.title = selfTip;
     const tbB = document.getElementById('btnBaoCongCaNhan'); if (tbB) tbB.title = selfTip;
     const mySumBtn = document.getElementById('btnMySummary'); if (mySumBtn) mySumBtn.style.display = hasNv ? '' : 'none';
-    const gpBtn = document.getElementById('btnGiayPhep'); if (gpBtn) gpBtn.style.display = (hasPerm('giay_phep') || hasPerm('phep')) ? '' : 'none';
+    const gpBtn = document.getElementById('btnGiayPhep'); if (gpBtn) gpBtn.style.display = (hasPerm('giay_phep') || hasPerm('phep') || window.duyetPhepDD) ? '' : 'none';
     const phepBtn = document.getElementById('btnPhep'); if (phepBtn) phepBtn.style.display = hasPerm('phep') ? '' : 'none';
     const canPG = hasPerm('phan_giuong');
     ['btnInheritPrevBeds', 'btnForceAutoChia', 'btnPhanGiuongNgaySave', 'btnPhanGiuongThangSave'].forEach(id => {
@@ -4478,12 +4488,12 @@ async function applyQuyen() {
     const b = document.body, seq = ++quyenSeq;
     ALL_QUYEN_KEYS.forEach(k => b.classList.remove('nq-' + k));
     b.classList.toggle('nonadmin', isLoggedIn() && !isAdminActive());
-    if (!isLoggedIn()) { window.myQuyen = null; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false; localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay'); window.myUiOrder = loadLocalUiOrder(''); syncPermButtons(); applyUiFeatures(uiFeaturesKhoa); applyToolsBarOrder(); renderPinnedToolsBar(); return; }
+    if (!isLoggedIn()) { window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false; localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay'); window.myUiOrder = loadLocalUiOrder(''); syncPermButtons(); applyUiFeatures(uiFeaturesKhoa); applyToolsBarOrder(); renderPinnedToolsBar(); return; }
     let r = null; try { r = await apiFetch('POST', 'my_perms', { user: loggedUser, token: loggedToken }); } catch (e) {}
     if (seq !== quyenSeq || !r || !r.success) return;
     // Phiên đã hết hạn / đổi SECRET / tài khoản bị đổi mật khẩu -> tự đăng xuất gọn, tránh hiện nhầm Admin rồi báo lỗi quyền
     if (r.valid === false || !r.role) {
-        loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false;
+        loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false;
         localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay');
         checkLoginUI(true);
         ['adminPanelModal', 'vanBanModal'].forEach((mid) => { const el = document.getElementById(mid); if (el) el.style.display = 'none'; });
@@ -4497,7 +4507,7 @@ async function applyQuyen() {
     if (r.user) loggedUser = r.user;
     localStorage.setItem('admin_role', loggedRole);
     localStorage.setItem('admin_user', loggedUser);
-    window.myQuyen = r.quyen || {};
+    window.myQuyen = r.quyen || {}; window.duyetPhepDD = !!r.duyetPhepDD;
     window.myXepLich = String(r.xepLich || '').trim();
     window.isRelayAcc = !!r.isRelay;
     if (window.isRelayAcc) localStorage.setItem('admin_relay', '1'); else localStorage.removeItem('admin_relay');
@@ -4538,6 +4548,10 @@ btnOpenLogin?.addEventListener('click', () => {
         if (document.getElementById('adminOrgUnit')) document.getElementById('adminOrgUnit').value = orgUnitKhoa;
         if (document.getElementById('adminOrgParent')) document.getElementById('adminOrgParent').value = orgParentKhoa;
         if (document.getElementById('adminOrgPlace')) document.getElementById('adminOrgPlace').value = orgPlaceKhoa;
+        const rlWrap = document.getElementById('admRequireLoginReadWrap'), rlChk = document.getElementById('adminRequireLoginRead'), rlHint = document.getElementById('adminRequireLoginReadHint');
+        if (rlWrap) rlWrap.style.display = isAdminActive() ? '' : 'none';
+        if (rlChk) { rlChk.checked = !!requireLoginReadKhoa; rlChk.disabled = !!requireLoginReadEnvLocked; }
+        if (rlHint && requireLoginReadEnvLocked) rlHint.textContent = '🔒 Đang được bật cố định qua biến môi trường Worker (REQUIRE_LOGIN_READ=1).';
         document.getElementById('adminTotalBeds').value = totalBedsKhoa; 
         document.getElementById('adminReceivingBeds').value = receivingBedsKhoa;
         if (document.getElementById('adminBedsPhoi')) document.getElementById('adminBedsPhoi').value = bedsPhoiKhoa;
@@ -4565,10 +4579,10 @@ document.getElementById('btnDoLogin')?.addEventListener('click', async function(
     try {
         let res = await apiFetch('POST', 'login', { user: u, pass: p });
         if(res.success) {
-            loggedUser = res.user; loggedToken = res.token; loggedRole = (String(res.role || '').toLowerCase() === 'admin') ? 'admin' : 'nhanvien'; window.myQuyen = res.quyen || null; window.myNhanVien = String(res.nhanVien || '').trim();
+            loggedUser = res.user; loggedToken = res.token; loggedRole = (String(res.role || '').toLowerCase() === 'admin') ? 'admin' : 'nhanvien'; window.myQuyen = res.quyen || null; window.duyetPhepDD = !!res.duyetPhepDD; window.myNhanVien = String(res.nhanVien || '').trim();
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); window.isRelayAcc = !!res.isRelay; if (window.isRelayAcc) localStorage.setItem('admin_relay', '1'); else localStorage.removeItem('admin_relay'); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
             checkLoginUI(); document.getElementById('loginModal').style.display = 'none';
-            if (ngayInput.value) loadDay(ngayInput.value);
+            if (!loadedDay && typeof window.reloadAppInit === 'function') window.reloadAppInit(); else if (ngayInput.value) loadDay(ngayInput.value);
             if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg(); if (window.syncAiFloatVisibility) window.syncAiFloatVisibility();
         } else { const _lm = document.getElementById('lgMsg'); _lm.style.color = '#dc2626'; _lm.textContent = res.message; }
     } catch(e) { document.getElementById('lgMsg').textContent = e.message; }
@@ -4591,15 +4605,15 @@ document.getElementById('btnDoKey')?.addEventListener('click', async function() 
     const msg = document.getElementById('kyMsg');
     if (!key || !u || !p) { msg.textContent = '⚠️ Nhập đủ key, tên đăng nhập và mật khẩu.'; return; }
     if (!/^[A-Za-z0-9._-]{3,30}$/.test(u)) { msg.textContent = '⚠️ Tên đăng nhập 3-30 ký tự, chỉ gồm chữ không dấu, số, . _ -'; return; }
-    if (p.length < 4) { msg.textContent = '⚠️ Mật khẩu tối thiểu 4 ký tự.'; return; }
+    if (p.length < 6) { msg.textContent = '⚠️ Mật khẩu tối thiểu 6 ký tự.'; return; }
     this.disabled = true; this.textContent = '⏳...';
     try {
         const res = await apiFetch('POST', 'redeem_key', { key: key, user: u, pass: p });
         if (res.success) {
-            loggedUser = res.user; loggedToken = res.token; loggedRole = (String(res.role || '').toLowerCase() === 'admin') ? 'admin' : 'nhanvien'; window.myQuyen = res.quyen || null; window.myNhanVien = String(res.nhanVien || '').trim();
+            loggedUser = res.user; loggedToken = res.token; loggedRole = (String(res.role || '').toLowerCase() === 'admin') ? 'admin' : 'nhanvien'; window.myQuyen = res.quyen || null; window.duyetPhepDD = !!res.duyetPhepDD; window.myNhanVien = String(res.nhanVien || '').trim();
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); window.isRelayAcc = !!res.isRelay; if (window.isRelayAcc) localStorage.setItem('admin_relay', '1'); else localStorage.removeItem('admin_relay'); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
             checkLoginUI(); document.getElementById('keyModal').style.display = 'none';
-            if (ngayInput.value) loadDay(ngayInput.value);
+            if (!loadedDay && typeof window.reloadAppInit === 'function') window.reloadAppInit(); else if (ngayInput.value) loadDay(ngayInput.value);
             if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg(); if (window.syncAiFloatVisibility) window.syncAiFloatVisibility();
             showToast('✅ ' + res.message, 'ok', 3200);
         } else msg.textContent = res.message;
@@ -4649,10 +4663,16 @@ document.getElementById('btnCopyKey')?.addEventListener('click', async function(
 
 document.getElementById('btnLogout')?.addEventListener('click', () => {
     if (typeof clearBulkUndo === 'function') clearBulkUndo();
-    loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay');
+    loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay');
     window.myUiOrder = loadLocalUiOrder(''); applyToolsBarOrder(); renderPinnedToolsBar();
     checkLoginUI(); ['adminPanelModal', 'vanBanModal'].forEach((mid) => { const el = document.getElementById(mid); if (el) el.style.display = 'none'; });
-    if (ngayInput.value) loadDay(ngayInput.value);
+    if (requireLoginReadKhoa) {
+        loadedDay = ''; currentData = [];
+        const listEl = document.getElementById('staffList');
+        if (listEl) listEl.innerHTML = '<div style="padding:36px 12px;text-align:center;color:#991b1b;font-weight:700;">🔒 Hệ thống yêu cầu đăng nhập để xem dữ liệu khoa.</div>';
+        const lModal = document.getElementById('loginModal');
+        if (lModal) lModal.style.display = 'flex';
+    } else if (ngayInput.value) loadDay(ngayInput.value);
     if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg(); if (window.syncAiFloatVisibility) window.syncAiFloatVisibility();
 });
 
@@ -4863,7 +4883,7 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
     if(!tb) return;
     this.disabled = true; this.textContent = '...';
     let res = await apiFetch('POST', 'save_settings', { 
-        siteTitle: stTitle, orgParent: stOrgP, orgUnit: stOrgU, orgPlace: stOrgPl,
+        siteTitle: stTitle, orgParent: stOrgP, orgUnit: stOrgU, orgPlace: stOrgPl, ...(isAdminActive() && !requireLoginReadEnvLocked && document.getElementById('adminRequireLoginRead') ? { requireLoginRead: document.getElementById('adminRequireLoginRead').checked ? '1' : '0' } : {}),
         totalBeds: tb, receivingBeds: rb, bedsPhoi: bp, bedsLao: bl,
         rolesBsKb: bskb, rolesBsTk: bstk, rolesBsNoCchn: bsNoCchn, bsNoCchnNames: JSON.stringify(bsNoCchnList),
         ...(serverCoCchnLao ? { bsNoLaoNames: JSON.stringify(bsNoLaoList) } : {}),
@@ -4880,6 +4900,7 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
     
     if(res.success) { 
         siteTitleKhoa = stTitle; orgParentKhoa = stOrgP; orgUnitKhoa = stOrgU; orgPlaceKhoa = stOrgPl;
+        if (isAdminActive() && !requireLoginReadEnvLocked && document.getElementById('adminRequireLoginRead')) requireLoginReadKhoa = !!document.getElementById('adminRequireLoginRead').checked;
         localStorage.setItem('site_title', siteTitleKhoa); localStorage.setItem('org_parent', orgParentKhoa);
         localStorage.setItem('org_unit', orgUnitKhoa); localStorage.setItem('org_place', orgPlaceKhoa);
         applyBrandSettings(true);
@@ -4918,7 +4939,7 @@ document.getElementById('btnChangePw')?.addEventListener('click', async function
     const msg = document.getElementById('adminMsg'), say = (t, ok) => { msg.textContent = t; msg.style.color = ok ? '#16a34a' : '#dc2626'; };
     const o = document.getElementById('oldPw').value, n = document.getElementById('newPw').value, n2 = (document.getElementById('newPw2') || {}).value;
     if (!o || !n) return say('Nhập mật khẩu cũ và mật khẩu mới.', false);
-    if (n.length < 4) return say('Mật khẩu mới tối thiểu 4 ký tự.', false);
+    if (n.length < 6) return say('Mật khẩu mới tối thiểu 6 ký tự.', false);
     if (n !== n2) return say('Nhập lại mật khẩu mới chưa khớp.', false);
     if (n === o) return say('Mật khẩu mới phải khác mật khẩu cũ.', false);
     this.disabled = true; this.textContent = '...';
@@ -5326,7 +5347,7 @@ document.getElementById('btnAddAcc')?.addEventListener('click', async function()
     const u = uEl.value.trim(), p = pEl.value.trim(), role = rEl.value === 'admin' ? 'admin' : 'nhanvien', nv = sEl ? sEl.value.trim() : '';
     if (!u || !p) return say('⚠️ Nhập đủ tên đăng nhập và mật khẩu.', false);
     if (!/^[A-Za-z0-9._-]{3,30}$/.test(u)) return say('⚠️ Tên đăng nhập 3-30 ký tự, chỉ gồm chữ không dấu, số, . _ -', false);
-    if (p.length < 4) return say('⚠️ Mật khẩu tối thiểu 4 ký tự.', false);
+    if (p.length < 6) return say('⚠️ Mật khẩu tối thiểu 6 ký tự.', false);
     const quyen = role === 'admin' ? '' : [...document.querySelectorAll('#newAccPermsBox .na-q:checked')].map(cb => cb.dataset.q).join(',');
     const xeplich = role === 'admin' ? 'BS,DD' : [document.getElementById('newAccXlBs')?.checked ? 'BS' : '', document.getElementById('newAccXlDd')?.checked ? 'DD' : ''].filter(Boolean).join(',');
     if (!confirm(`Tạo tài khoản ${ROLE_LABEL[role].toUpperCase()} "${u}"${nv ? ` và gán cho nhân viên "${nv}"` : ''}?\n\n${ROLE_HINT[role]}`)) return;
@@ -5442,6 +5463,7 @@ function logHistory(action, params, out) {
         else if (action === 'zalo_sched_toggle') entry.summary = (params.enabled === '1' ? 'Bật' : 'Tắt') + ' lịch gửi Zalo';
         else if (action === 'zalo_sched_del') entry.summary = 'Xóa lịch gửi Zalo';
         else if (action === 'zalo_my_chat_save') entry.summary = 'Cập nhật Chat ID Zalo cá nhân';
+        else if (action === 'zalo_link_code_gen') entry.summary = 'Tạo mã liên kết Zalo 1 lần';
         else if (action === 'zalo_send_photo') entry.summary = 'Gửi ảnh qua Zalo Bot (' + (params.template || params.mode || 'ảnh') + ')';
         else if (action === 'xl_save') entry.summary = 'Lưu lịch trực ' + (params.nhom || '') + ' tháng ' + (params.thang || '');
         else if (action === 'xl_chuyen') entry.summary = 'Chuyển quyền xếp lịch ' + (params.nhom || '') + ' cho ' + (params.nguoi_moi || '');
@@ -5488,11 +5510,12 @@ function dnNormList(list) {
 async function apiFetch(method, action, params={}) {
     try {
         let res;
+        const authHdrs = (loggedUser && loggedToken) ? { 'X-Auth-User': loggedUser, 'X-Auth-Token': loggedToken } : {};
         if (method === 'GET') {
             const q = new URLSearchParams();
             q.append('action', action);
             for (const k in params) q.append(k, params[k]);
-            res = await fetch(APPS_SCRIPT_URL + '?' + q.toString());
+            res = await fetch(APPS_SCRIPT_URL + '?' + q.toString(), Object.keys(authHdrs).length ? { headers: authHdrs } : undefined);
         } else {
             let approxLen = 0;
             for (const k in params) {
@@ -5506,7 +5529,7 @@ async function apiFetch(method, action, params={}) {
                 res = await fetch(APPS_SCRIPT_URL, {
                     method: 'POST',
                     body: JSON.stringify(bodyObj),
-                    headers: { 'Content-Type': 'application/json; charset=utf-8' }
+                    headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, authHdrs)
                 });
             } else {
                 const q = new URLSearchParams();
@@ -5514,7 +5537,7 @@ async function apiFetch(method, action, params={}) {
                 for (const k in params) q.append(k, params[k]);
                 res = await fetch(APPS_SCRIPT_URL, {
                     method: 'POST', body: q,
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+                    headers: Object.assign({ 'Content-Type': 'application/x-www-form-urlencoded' }, authHdrs)
                 });
             }
         }
@@ -5524,7 +5547,7 @@ async function apiFetch(method, action, params={}) {
             const out = JSON.parse(text);
             if (out && Array.isArray(out.daiNgay)) dnNormList(out.daiNgay);   // tách dấu duyệt khỏi ghi chú
             if (out && out.authError && isLoggedIn() && action !== 'login' && action !== 'my_perms') {
-                loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = '';
+                loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = '';
                 window.myNhanVien = ''; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay');
                 window.myUiOrder = loadLocalUiOrder(''); applyToolsBarOrder(); renderPinnedToolsBar();
                 checkLoginUI(true);
@@ -5595,46 +5618,61 @@ async function apiFetch(method, action, params={}) {
             if (cachedHolidays) { setHolidaysFromList(JSON.parse(cachedHolidays)); }
         } catch(err) {}
 
-        const [res, kh] = await Promise.all([apiFetch('GET', 'init', { ngay: today }), apiFetch('GET', 'kyhieu', { fresh: 1, _: Date.now() })]);
-        if (kh.success && kh.list && kh.list.length) res.kyhieu = kh.list;   // ký hiệu mới nhất, không dùng bộ nhớ đệm
-      
-        if (res.success) {
+        window.reloadAppInit = async function () {
+            const targetD = (ngayInput && ngayInput.value) ? ngayInput.value : todayStr();
+            const [res, kh] = await Promise.all([apiFetch('GET', 'init', { ngay: targetD }), apiFetch('GET', 'kyhieu', { fresh: 1, _: Date.now() })]);
+            if (kh && kh.success && kh.list && kh.list.length) res.kyhieu = kh.list;
             const loadingScreen = document.getElementById('appLoading');
-            if(loadingScreen) { loadingScreen.style.opacity = '0'; setTimeout(()=> loadingScreen.style.display = 'none', 300); }
-            
-            KY_HIEU = {}; res.kyhieu.forEach(i => KY_HIEU[i.ma] = i); localStorage.setItem('kyhieu', JSON.stringify(res.kyhieu));
-            setHolidaysFromList(res.holidays); localStorage.setItem('holidays', JSON.stringify(res.holidays));
-            
-            if (res.siteTitle) { siteTitleKhoa = String(res.siteTitle).trim(); localStorage.setItem('site_title', siteTitleKhoa); }
-            if (res.orgParent) { orgParentKhoa = String(res.orgParent).trim(); localStorage.setItem('org_parent', orgParentKhoa); }
-            if (res.orgUnit) { orgUnitKhoa = String(res.orgUnit).trim(); localStorage.setItem('org_unit', orgUnitKhoa); }
-            if (res.orgPlace) { orgPlaceKhoa = String(res.orgPlace).trim(); localStorage.setItem('org_place', orgPlaceKhoa); }
-            applyBrandSettings(true);
-            totalBedsKhoa = parseInt(res.totalBeds) || 20; localStorage.setItem('total_beds', totalBedsKhoa);
-            receivingBedsKhoa = (res.receivingBeds !== undefined && res.receivingBeds !== null) ? String(res.receivingBeds) : '6'; localStorage.setItem('receiving_beds', receivingBedsKhoa);
-            bedsPhoiKhoa = res.bedsPhoi || '1-9'; localStorage.setItem('beds_phoi', bedsPhoiKhoa);
-            bedsLaoKhoa = res.bedsLao || '10-20'; localStorage.setItem('beds_lao', bedsLaoKhoa);
-            
-            rolesBsKbKhoa = res.rolesBsKb || 'BS, BSTK'; localStorage.setItem('roles_bs_kb', rolesBsKbKhoa);
-            rolesBsTkKhoa = res.rolesBsTk || 'BSTK'; localStorage.setItem('roles_bs_tk', rolesBsTkKhoa);
-            rolesBsNoCchnKhoa = res.rolesBsNoCchn || ''; localStorage.setItem('roles_bs_no_cchn', rolesBsNoCchnKhoa);
-            bsNoCchnNamesKhoa = Array.isArray(res.bsNoCchnNames) ? res.bsNoCchnNames : []; localStorage.setItem('bs_no_cchn_names', JSON.stringify(bsNoCchnNamesKhoa));
-        serverCoCchnLao = Array.isArray(res.bsNoLaoNames); bsNoLaoNamesKhoa = serverCoCchnLao ? res.bsNoLaoNames : [];
-            serverCoDiHoc = Array.isArray(res.diHocNames); diHocNamesKhoa = serverCoDiHoc ? res.diHocNames : []; setDiHocLichFromServer(res.diHocLich);
-            rolesDdCsKhoa = res.rolesDdCs || 'ĐD, Điều dưỡng'; localStorage.setItem('roles_dd_cs', rolesDdCsKhoa);
-            rolesDdHcKhoa = res.rolesDdHc || 'ĐDHC'; localStorage.setItem('roles_dd_hc', rolesDdHcKhoa);
-            rolesDdPtKhoa = res.rolesDdPt || 'PTĐD'; localStorage.setItem('roles_dd_pt', rolesDdPtKhoa);
-            if (Array.isArray(res.trucRiengNames)) setTrucRiengFromServer(res.trucRiengNames, res.trucRiengNotes || {});
-            if (res.uiFeatures && typeof res.uiFeatures === 'object' && !Array.isArray(res.uiFeatures)) { uiFeaturesKhoa = res.uiFeatures; localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); }
-            if (Array.isArray(res.pinnedTools)) { pinnedToolsKhoa = normalizePinList(res.pinnedTools); localStorage.setItem('pinned_tools', JSON.stringify(pinnedToolsKhoa)); }
-            if (Array.isArray(res.mainTools)) { mainToolsKhoa = normalizePinList(res.mainTools); localStorage.setItem('main_tools', JSON.stringify(mainToolsKhoa)); }
-            if (Array.isArray(res.toolsOrder)) { toolsOrderKhoa = normalizePinList(res.toolsOrder); localStorage.setItem('tools_order_d1', JSON.stringify(toolsOrderKhoa)); applyToolsBarOrder(); }
-            applyUiFeatures(uiFeaturesKhoa);
-            if (res.aiStatus && typeof window.setAiPublicStatus === 'function') window.setAiPublicStatus(res.aiStatus); else if (res.aiStatus) window.__pendingAiStatus = res.aiStatus;
-            
-            updateDateDisplay(today); loadedDay = today; processDayData(res.data || res.dayData, res.sheetName, res.sheetGid, res.isLocked24h, lockInfoOf(res));
-            setTimeout(() => checkReminders(true), 800);
-        } else { setMsg(loadMessage, '⚠️ ' + res.message, 'msg-error'); }
+            if (loadingScreen) { loadingScreen.style.opacity = '0'; setTimeout(() => loadingScreen.style.display = 'none', 300); }
+            if (res && res.requireLoginRead && !res.success) {
+                requireLoginReadKhoa = true;
+                if (res.siteTitle) { siteTitleKhoa = String(res.siteTitle).trim(); applyBrandSettings(true); }
+                setMsg(loadMessage, '🔒 ' + (res.message || 'Vui lòng đăng nhập tài khoản để xem dữ liệu khoa.'), 'msg-error');
+                const lm = document.getElementById('lgMsg');
+                if (lm) { lm.style.color = '#b45309'; lm.textContent = '🔒 Hệ thống đang bật chế độ bắt buộc đăng nhập để xem dữ liệu khoa.'; }
+                const lModal = document.getElementById('loginModal');
+                if (lModal) lModal.style.display = 'flex';
+                return false;
+            }
+            if (res && res.success) {
+                requireLoginReadKhoa = !!res.requireLoginRead;
+                requireLoginReadEnvLocked = !!res.requireLoginReadEnvLocked;
+                KY_HIEU = {}; (res.kyhieu || []).forEach(i => KY_HIEU[i.ma] = i); localStorage.setItem('kyhieu', JSON.stringify(res.kyhieu || []));
+                setHolidaysFromList(res.holidays || []); localStorage.setItem('holidays', JSON.stringify(res.holidays || []));
+                if (res.siteTitle) { siteTitleKhoa = String(res.siteTitle).trim(); localStorage.setItem('site_title', siteTitleKhoa); }
+                if (res.orgParent) { orgParentKhoa = String(res.orgParent).trim(); localStorage.setItem('org_parent', orgParentKhoa); }
+                if (res.orgUnit) { orgUnitKhoa = String(res.orgUnit).trim(); localStorage.setItem('org_unit', orgUnitKhoa); }
+                if (res.orgPlace) { orgPlaceKhoa = String(res.orgPlace).trim(); localStorage.setItem('org_place', orgPlaceKhoa); }
+                applyBrandSettings(true);
+                totalBedsKhoa = parseInt(res.totalBeds) || 20; localStorage.setItem('total_beds', totalBedsKhoa);
+                receivingBedsKhoa = (res.receivingBeds !== undefined && res.receivingBeds !== null) ? String(res.receivingBeds) : '6'; localStorage.setItem('receiving_beds', receivingBedsKhoa);
+                bedsPhoiKhoa = res.bedsPhoi || '1-9'; localStorage.setItem('beds_phoi', bedsPhoiKhoa);
+                bedsLaoKhoa = res.bedsLao || '10-20'; localStorage.setItem('beds_lao', bedsLaoKhoa);
+                rolesBsKbKhoa = res.rolesBsKb || 'BS, BSTK'; localStorage.setItem('roles_bs_kb', rolesBsKbKhoa);
+                rolesBsTkKhoa = res.rolesBsTk || 'BSTK'; localStorage.setItem('roles_bs_tk', rolesBsTkKhoa);
+                rolesBsNoCchnKhoa = res.rolesBsNoCchn || ''; localStorage.setItem('roles_bs_no_cchn', rolesBsNoCchnKhoa);
+                bsNoCchnNamesKhoa = Array.isArray(res.bsNoCchnNames) ? res.bsNoCchnNames : []; localStorage.setItem('bs_no_cchn_names', JSON.stringify(bsNoCchnNamesKhoa));
+                serverCoCchnLao = Array.isArray(res.bsNoLaoNames); bsNoLaoNamesKhoa = serverCoCchnLao ? res.bsNoLaoNames : [];
+                serverCoDiHoc = Array.isArray(res.diHocNames); diHocNamesKhoa = serverCoDiHoc ? res.diHocNames : []; setDiHocLichFromServer(res.diHocLich);
+                rolesDdCsKhoa = res.rolesDdCs || 'ĐD, Điều dưỡng'; localStorage.setItem('roles_dd_cs', rolesDdCsKhoa);
+                rolesDdHcKhoa = res.rolesDdHc || 'ĐDHC'; localStorage.setItem('roles_dd_hc', rolesDdHcKhoa);
+                rolesDdPtKhoa = res.rolesDdPt || 'PTĐD'; localStorage.setItem('roles_dd_pt', rolesDdPtKhoa);
+                if (Array.isArray(res.trucRiengNames)) setTrucRiengFromServer(res.trucRiengNames, res.trucRiengNotes || {});
+                if (res.uiFeatures && typeof res.uiFeatures === 'object' && !Array.isArray(res.uiFeatures)) { uiFeaturesKhoa = res.uiFeatures; localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); }
+                if (Array.isArray(res.pinnedTools)) { pinnedToolsKhoa = normalizePinList(res.pinnedTools); localStorage.setItem('pinned_tools', JSON.stringify(pinnedToolsKhoa)); }
+                if (Array.isArray(res.mainTools)) { mainToolsKhoa = normalizePinList(res.mainTools); localStorage.setItem('main_tools', JSON.stringify(mainToolsKhoa)); }
+                if (Array.isArray(res.toolsOrder)) { toolsOrderKhoa = normalizePinList(res.toolsOrder); localStorage.setItem('tools_order_d1', JSON.stringify(toolsOrderKhoa)); applyToolsBarOrder(); }
+                applyUiFeatures(uiFeaturesKhoa);
+                if (res.aiStatus && typeof window.setAiPublicStatus === 'function') window.setAiPublicStatus(res.aiStatus); else if (res.aiStatus) window.__pendingAiStatus = res.aiStatus;
+                updateDateDisplay(targetD); loadedDay = targetD; processDayData(res.data || res.dayData, res.sheetName, res.sheetGid, res.isLocked24h, lockInfoOf(res));
+                setTimeout(() => checkReminders(true), 800);
+                return true;
+            } else {
+                setMsg(loadMessage, '⚠️ ' + ((res && res.message) || 'Không tải được dữ liệu khởi tạo.'), 'msg-error');
+                return false;
+            }
+        };
+        await window.reloadAppInit();
     } catch(err) {
         showToast("Lỗi khởi tạo hệ thống: " + err.message);
     }
@@ -13252,7 +13290,7 @@ window.makeQrImgSrc = function (text, pxSize) {
 </script>
 
 
-<script src="./js/mod_admin.js?v=97.33"></script>
+<script src="./js/mod_admin.js?v=97.46"></script>
 
 <style id="bcbModalStyle">
 #bcbModal { padding:6px; }
@@ -13338,7 +13376,7 @@ window.makeQrImgSrc = function (text, pxSize) {
     if (!ev || !ev.data) return;
     if (ev.data.type === 'bcb_need_login' || ev.data.type === 'bcb_auth_expired') {
       if (ev.data.type === 'bcb_auth_expired') {
-        loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = '';
+        loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = '';
         checkLoginUI(true);
       }
       const t = $('loginModalTitle'); if (t) t.textContent = ev.data.type === 'bcb_auth_expired' ? '👤 Phiên đăng nhập hết hạn — Đăng nhập lại' : '👤 Đăng nhập để dùng Báo cáo bệnh (Cloudflare D1)';
@@ -13446,7 +13484,7 @@ window.makeQrImgSrc = function (text, pxSize) {
     }
     if (ev.data.type === 'tc_need_login' || ev.data.type === 'tc_auth_expired') {
       if (ev.data.type === 'tc_auth_expired') {
-        loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.myXepLich = '';
+        loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = '';
         checkLoginUI(true);
       }
       const t = $('loginModalTitle'); if (t) t.textContent = ev.data.type === 'tc_auth_expired' ? '👤 Phiên đăng nhập hết hạn — Đăng nhập lại' : '👤 Đăng nhập để dùng Thu chi nội bộ';
@@ -13702,7 +13740,7 @@ window.makeQrImgSrc = function (text, pxSize) {
       grps.get(x.grp).segs.push(x);
     });
     const pending = [...grps.values()].filter((g) => g.st === 'cho');
-    setReqBadge(hasPerm('phep') ? pending.length : 0);
+    setReqBadge(pending.filter((g) => g.segs.every((s) => s.canDuyet)).length);
 
     // Thông báo cho người gửi nếu đơn bị từ chối
     const myRejected = [...grps.values()].filter((g) => g.st === 'tuchoi' && String(g.by || '').trim().toLowerCase() === me);
@@ -19695,8 +19733,7 @@ html.night-mode .modal-x-btn:active {
         }
         const hint = $('myZaloLinkHint');
         if (hint) {
-          const u = r.me || loggedUser || '';
-          hint.innerHTML = `💡 Mở Zalo nhắn <code>/link ${esc(u)}</code> cho Bot để tự liên kết Chat ID (hoặc nhắn <code>/id</code> để lấy mã rồi dán vào ô trên).${r.myStaffName ? ` · Nhân viên lọc lịch trực: <b>${esc(r.myStaffName)}</b>.` : ' · ⚠️ Tài khoản chưa gán tên nhân viên (liên hệ Admin nếu muốn bật nhắc ca trực tự động).'}`;
+          hint.innerHTML = `🔒 Bấm <b>🔑 Lấy mã liên kết 1 lần</b> rồi mở Zalo nhắn <code>/link &lt;MÃ&gt;</code> cho Bot để liên kết an toàn (hiệu lực 10 phút, dùng 1 lần), hoặc nhắn <code>/id</code> rồi dán Chat ID vào ô trên.${r.myStaffName ? ` · Nhân viên lọc lịch trực: <b>${esc(r.myStaffName)}</b>.` : ' · ⚠️ Tài khoản chưa gán tên nhân viên (liên hệ Admin nếu muốn bật nhắc ca trực tự động).'}`;
         }
         renderScheduleListInto($('myZaloSchedList'), mySchedCache, true);
       } catch (e) {
@@ -19708,6 +19745,30 @@ html.night-mode .modal-x-btn:active {
     $('btnMyZaloReload')?.addEventListener('click', loadMyZaloPanel);
     $('btnMyZaloAddSched')?.addEventListener('click', () => {
       openScheduleEditor($('myZaloSchedFormWrap'), 'personal', null, loadMyZaloPanel);
+    });
+        $('btnMyZaloGenCode')?.addEventListener('click', async function () {
+      this.disabled = true; sayMyZ('⏳ Đang tạo mã liên kết Zalo 1 lần…');
+      try {
+        const r = await apiFetch('POST', 'zalo_link_code_gen', { user: loggedUser || '', token: loggedToken || '' });
+        const box = $('myZaloOtpBox');
+        if (r && r.success && r.command) {
+          if (box) {
+            box.style.display = 'block';
+            box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">`
+              + `<span>🔐 Nhắn cho Bot Zalo (hiệu lực <b>${r.expiresInMin || 10} phút</b>, dùng 1 lần): <code style="font-size:0.86rem;font-weight:900;background:#ccfbf1;padding:2px 7px;border-radius:5px;color:#0f766e;">${esc(r.command)}</code></span>`
+              + `<button type="button" id="btnCopyMyZaloOtp" class="btn btn-green" style="background:#0f766e;padding:3px 9px;font-size:0.71rem;">📋 Chép lệnh</button></div>`;
+            $('btnCopyMyZaloOtp')?.addEventListener('click', () => {
+              navigator.clipboard?.writeText(r.command).then(() => showToast('✅ Đã sao chép lệnh ' + r.command, 'ok', 2500)).catch(() => showToast('⚠️ Không sao chép tự động được.', 'warn'));
+            });
+          }
+          sayMyZ('✅ ' + (r.message || 'Đã tạo mã liên kết 1 lần.'), false);
+        } else {
+          if (box) box.style.display = 'none';
+          sayMyZ('⚠️ ' + ((r && r.message) || 'Không tạo được mã liên kết.'), true);
+        }
+      } catch (e) {
+        sayMyZ('❌ Lỗi tạo mã liên kết: ' + e.message, true);
+      } finally { this.disabled = false; }
     });
     $('btnMyZaloSaveChat')?.addEventListener('click', async function () {
       this.disabled = true; sayMyZ('⏳ Đang lưu Chat ID cá nhân…');

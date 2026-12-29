@@ -344,7 +344,7 @@ function ensureDocs(){
 }
 var $=function(i){return document.getElementById(i)};
 var frames={},BANK={},E=null,TM=null,CFG={ids:null,k:10,mode:"t",tpq:0};
-function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
 var DDMETA={id:"dd",grp:"Thi Điều dưỡng",ico:"🩺",short:"Ôn thi lại Điều dưỡng 2025",title:"Ôn thi lại theo đề cương Thi Điều dưỡng 2025"};
 function find(id){for(var i=0;i<META.length;i++)if(META[i].id===id)return META[i];return id==="dd"?DDMETA:null}
@@ -741,7 +741,7 @@ function bmList(){var out=$("bmout"),cnt=$("bmcnt");if(!out)return;
   out.innerHTML=h}
 function bmFetch(){
   return bmApi({action:"listTemplates"}).then(function(j){
-    if(j&&j.success&&Array.isArray(j.data)){BMREM=j.data;BMERR="";if(typeof j.gdriveConfigured==="boolean")BMGDRIVE=j.gdriveConfigured}else BMERR=(j&&j.message)||"Máy chủ biểu mẫu chưa sẵn sàng."})
+    if(j&&j.success&&Array.isArray(j.data)){BMREM=j.data;BMERR="";if(typeof j.gdriveConfigured==="boolean")BMGDRIVE=j.gdriveConfigured}else{BMREM=[];BMERR=(j&&j.message)||"Máy chủ biểu mẫu chưa sẵn sàng."}})
   .catch(function(){BMERR="Không kết nối được máy chủ biểu mẫu."})
   .then(function(){BMLOADED=true;bmAdmin();bmChips();bmAdminFill();bmList()})}
 function bmDownload(id,btn,open){
@@ -979,7 +979,7 @@ function loadBM(){
       var id=b.getAttribute("data-id"),act=b.getAttribute("data-act");
       if(act==="view")bmView(id,b.getAttribute("data-f"),b.getAttribute("data-t"),b.getAttribute("data-e"));else if(act==="dl")bmDownload(id,b,false);else if(act==="open")bmDownload(id,b,true);else if(act==="del")bmDelete(id,b.getAttribute("data-t"))}}
   BMW=true;bmAdmin();bmChips();bmList();bmFetch();
-  Promise.resolve(CMEP).then(function(){BMW=false;bmAdmin();bmList()},function(){BMW=false;bmAdmin();bmList()})}
+  Promise.resolve(CMEP).then(function(){BMW=false;bmAdmin();bmFetch()},function(){BMW=false;bmAdmin();bmList()})}
 function panel(p){["gate","tc","ct","cd","cme","bm","lock","ot"].forEach(function(k){$(k).classList.toggle("on",k===p)});
   $("tabs").classList.toggle("on",p!=="gate");$("tt").textContent=p==="tc"?"🔎 Tra cứu":p==="ct"?"🧮 Công cụ tính":p==="cd"?"📋 Chẩn đoán điều dưỡng":p==="cme"?"🎓 Quản lý CME":p==="bm"?"🖨️ Biểu mẫu in nhanh":"📚 Ôn tập"}
 function route(){var h=location.hash.slice(1);

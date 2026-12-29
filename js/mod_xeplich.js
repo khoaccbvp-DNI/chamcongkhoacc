@@ -1371,7 +1371,7 @@
         const seq = ++xlPermSeq;
         const hb0 = $('btnHeaderXepLich'), gp = $('btnGiayPhep');   // nút Xếp lịch ở thanh tiêu đề + nút Giấy phép nghỉ: chỉ hiện khi tài khoản được cấp quyền xếp lịch
         const hb = { style: { set display(v) { if (hb0) { hb0.style.display = v; if (typeof window.syncTbBarLayout === 'function') requestAnimationFrame(() => window.syncTbBarLayout()); } } } };
-        if (gp) gp.style.display = (hasPerm('giay_phep') || hasPerm('phep')) ? '' : 'none';
+        if (gp) gp.style.display = (hasPerm('giay_phep') || hasPerm('phep') || window.duyetPhepDD) ? '' : 'none';
         if (!isLoggedIn()) {
             if (hb) hb.style.display = 'none';
             if (b) {
@@ -2629,6 +2629,7 @@
     const gpChgGet = st => { try { return +localStorage.getItem(gpChgKey(st)) || 0; } catch (e) { return 0; } };
     const gpChgAdd = st => { try { localStorage.setItem(gpChgKey(st), String(gpChgGet(st) + 1)); } catch (e) {} };
     const gpIsAdm = () => (typeof hasPerm === 'function' && hasPerm('phep')) || !!xl.isAdmin;
+    const gpDirect = nhom => nhom === 'BS' ? gpIsAdm() : !!window.duyetPhepDD;   // ĐD/HL: chỉ Admin, TK, PTĐD
     const gpIsAll = () => gpIsAdm() || GP_ALL_USERS.includes(String(loggedUser || '').trim().toLowerCase());   // Admin / khoacc: xem tất cả + không giới hạn sửa/xóa
     const gpChgLeft = st => gpIsAdm() ? Infinity : Math.max(0, GP_MAX_CHANGE - gpChgGet(st));
     const gpChgMsg = st => `⚠️ ${st.ten} đã sửa/xóa đủ ${GP_MAX_CHANGE} lần trong tuần này, không sửa/xóa thêm được. Tuần sau (từ Thứ 2) sẽ được sửa/xóa lại, hoặc liên hệ Admin.`;
@@ -2855,7 +2856,7 @@
         const m = {}; gpPend.forEach(r => { (m[r.grp] = m[r.grp] || []).push(r); });
         return Object.keys(m).map(g => {
             const rs = m[g].slice().sort((a, b) => a.tu.localeCompare(b.tu)), f = rs[0];
-            return { id: g, pending: true, grp: g, nhom: f.nhom, ten: f.ten, ma: f.ma, tu: f.tu, den: rs.reduce((x, r) => r.den > x ? r.den : x, f.den), ghichu: f.ghichu, st: f.st, by: f.by, at: f.at, xlBy: f.xlBy, xlAt: f.xlAt, lyDoTC: f.lyDoTC, segs: rs.map(r => ({ ma: r.ma, tu: r.tu, den: r.den })) };
+            return { id: g, pending: true, grp: g, nhom: f.nhom, ten: f.ten, ma: f.ma, tu: f.tu, den: rs.reduce((x, r) => r.den > x ? r.den : x, f.den), ghichu: f.ghichu, st: f.st, by: f.by, at: f.at, canDuyet: rs.every(r => r.canDuyet), xlBy: f.xlBy, xlAt: f.xlAt, lyDoTC: f.lyDoTC, segs: rs.map(r => ({ ma: r.ma, tu: r.tu, den: r.den })) };
         });
     }
     async function gpPendLoad() {
@@ -2869,7 +2870,7 @@
     function gpRenderUpcoming() {   // danh sách nghỉ phép toàn khoa từ hôm nay trở đi: đã vào lịch + đơn chờ duyệt
         const box = $('gpUpcoming'), head = $('gpUpHead'); if (!box || !head) return;
         const today = gpTodayIso(), seen = new Set(), arr = [];
-        const okSee = x => gpIsAll() || gpStaff.some(s => trucNorm(s.ten) === trucNorm(x.ten));   // khoacc / Admin: tất cả nhân viên; tài khoản khác: chỉ của mình
+        const okSee = x => gpIsAll() || x.canDuyet || gpStaff.some(s => trucNorm(s.ten) === trucNorm(x.ten));   // khoacc / Admin: tất cả nhân viên; tài khoản khác: chỉ của mình
         ['BS', 'DD'].forEach(n => (gpDn[n] || []).forEach(x => {
             if (!x || !x.ten || !gpIsLeave(x) || !x.den || x.den < today || seen.has(x.id) || !okSee(x)) return;
             seen.add(x.id); arr.push(x);
@@ -2880,8 +2881,8 @@
         head.textContent = `🏖️ Danh sách nghỉ phép từ hôm nay trở đi (${arr.length})` + (nCho ? ` — ${nCho} đơn chờ duyệt` : '') + ' — 🖨️ in · ✏️ sửa · 🗑️ xóa' + (gpIsAdm() ? ' · ✅ duyệt · ❌ từ chối' : '') + ' (phép đã duyệt chỉ Admin sửa/xóa)';
         box.innerHTML = arr.length ? arr.map(x => {
             const half = !x.segs && [gpCode('PS'), gpCode('PC')].includes(x.ma), n = gpCountAny(x), dang = !x.pending && x.tu <= today;
-            const can = gpStaff.some(s => trucNorm(s.ten) === trucNorm(x.ten));   // người này có trong danh sách được phép thao tác
-            const apBtn = gpIsAdm() && x.pending ? '<button type="button" data-act="ap" title="Duyệt: đưa vào chấm công / xếp trực">✅</button><button type="button" data-act="rj" title="Từ chối">❌</button>' : '';
+            const can = x.canDuyet || gpStaff.some(s => trucNorm(s.ten) === trucNorm(x.ten));   // người này có trong danh sách được phép thao tác
+            const apBtn = x.canDuyet && x.pending ? '<button type="button" data-act="ap" title="Duyệt: đưa vào chấm công / xếp trực">✅</button><button type="button" data-act="rj" title="Từ chối">❌</button>' : '';
             const btns = can ? `<div style="display:flex; gap:4px; flex:0 0 auto;">${apBtn}<button type="button" data-act="pr" title="In đơn xin nghỉ phép">🖨️</button>${dnLocked(x) ? '<span title="Đã duyệt: chỉ Admin sửa / xóa" style="padding:0 4px;">🔒</span>' : '<button type="button" data-act="ed" title="Sửa">✏️</button><button type="button" data-act="dl" title="Xóa">🗑️</button>'}</div>` : '';
             const badge = x.pending ? ' <span style="color:#a16207; font-weight:700;">· ⏳ chờ duyệt</span>' : (x.duyet ? ' <span style="color:#15803d; font-weight:700;">· ✅ đã duyệt</span>' : ' <span style="color:#0e7490; font-weight:700;">· đã vào lịch</span>');
             return `<div data-uid="${esc(x.id)}" style="display:flex; justify-content:space-between; align-items:center; gap:6px; border:1px solid #e2e8f0; border-radius:8px; padding:4px 8px; margin-bottom:4px; font-size:.76rem; ${can ? 'cursor:pointer;' : ''} ${x.pending ? 'background:#fefce8;' : (dang ? 'background:#fff7ed;' : '')}" ${can ? 'title="Bấm để chọn người này"' : ''}><div style="flex:1;"><b>${esc(x.ten)}</b>${dang ? ' <span style="color:#c2410c; font-weight:700;">· đang nghỉ</span>' : ''}${badge}<div><b>${xlDmy(x.tu)} → ${xlDmy(x.den)}</b> · ${gpNum(n)} ngày${half ? (x.ma === gpCode('PS') ? ' (sáng)' : ' (chiều)') : ''}</div>${x.ghichu ? `<div style="color:#64748b;">${esc(x.ghichu)}</div>` : ''}</div>${btns}</div>`;
@@ -2900,7 +2901,7 @@
             const half = !x.segs && [gpCode('PS'), gpCode('PC')].includes(x.ma), n = gpCountAny(x);
             const badge = x.pending ? (x.st === 'tuchoi' ? ` <b style="color:#dc2626;">❌ Bị từ chối${x.lyDoTC ? ': ' + esc(x.lyDoTC) : ''}</b>` : ' <b style="color:#a16207;">⏳ Chờ duyệt (chưa vào chấm công / xếp trực)</b>')
                 : (x.duyet ? ` <b style="color:#15803d;">✅ Đã duyệt (${esc(x.duyet.by)}, ${esc(x.duyet.at)})</b>` : '');
-            const apBtn = gpIsAdm() && x.pending ? `<button type="button" class="gp-ap" data-id="${esc(x.id)}" title="Duyệt: đưa vào chấm công / xếp trực">✅</button>${x.st === 'tuchoi' ? '' : `<button type="button" class="gp-rj" data-id="${esc(x.id)}" title="Từ chối">❌</button>`}` : '';
+            const apBtn = x.canDuyet && x.pending ? `<button type="button" class="gp-ap" data-id="${esc(x.id)}" title="Duyệt: đưa vào chấm công / xếp trực">✅</button>${x.st === 'tuchoi' ? '' : `<button type="button" class="gp-rj" data-id="${esc(x.id)}" title="Từ chối">❌</button>`}` : '';
             const act = dnLocked(x) ? '<span title="Đã duyệt: chỉ Admin sửa / xóa" style="padding:0 4px;">🔒</span>' : `<button type="button" class="gp-ed" data-id="${esc(x.id)}" title="Sửa">✏️</button><button type="button" class="gp-dl" data-id="${esc(x.id)}" title="Xóa">🗑️</button>`;
             return `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; border:1px solid #e2e8f0; border-radius:8px; padding:4px 8px; margin-bottom:4px; font-size:.76rem; ${gpEditId === x.id ? 'background:#fffbeb;' : (x.pending ? 'background:#fefce8;' : '')}"><label style="display:flex; gap:6px; align-items:flex-start; cursor:pointer; flex:1;"><input type="checkbox" class="gp-sel" data-id="${esc(x.id)}" style="width:auto; margin-top:2px;"><span><b>${xlDmy(x.tu)} → ${xlDmy(x.den)}</b> · ${gpNum(n)} ngày${half ? (x.ma === gpCode('PS') ? ' (sáng)' : ' (chiều)') : ''}${badge}<div style="color:#64748b;">${esc(x.ghichu || '')}</div></span></label><div style="display:flex; gap:4px; flex:0 0 auto;">${apBtn}${act}</div></div>`;
         }).join('') : '<div style="color:#64748b; font-size:.76rem; padding:4px 0;">Chưa có giấy phép nào.</div>';
@@ -3115,7 +3116,7 @@ h1 { font-size: 14pt; font-weight: bold; text-transform: uppercase; text-align: 
         let win = null; if (mode === 'print') { try { win = window.open('', '_blank'); } catch (e) { win = null; } }   // mở sẵn khi bấm để không bị chặn popup
         gpBusy = true; const btns = ['gpGo', 'gpPdf', 'gpDoc'].map($), old = btns.map(b => b.textContent); btns.forEach(b => b.disabled = true);
         // Tài khoản thường (hoặc sửa đơn chờ): gửi ĐƠN CHỜ DUYỆT, chưa vào chấm công / xếp trực. Admin lập mới: duyệt luôn.
-        const asPend = gpEditPend || (!gpEditId && !gpIsAdm());
+        const asPend = gpEditPend || (!gpEditId && !gpDirect(st.nhom));
         if (asPend && !gpPendOk) { gpBusy = false; btns.forEach((b, i) => { b.disabled = false; b.textContent = old[i]; }); if (win && !win.closed) win.close(); return say('⚠️ Máy chủ chưa cập nhật chức năng duyệt phép (thiếu DuyetPhep.gs). Liên hệ Admin.', false); }
         const dNow = new Date(), dyKeep = gpEditId && !gpEditPend ? (dnDuyet[gpEditId] || null) : (!gpEditId && !asPend ? { by: loggedUser || 'admin', at: p2(dNow.getDate()) + '/' + p2(dNow.getMonth() + 1) + '/' + dNow.getFullYear() } : null);   // Admin sửa đợt đã duyệt: giữ dấu; Admin lập mới: tự duyệt
         const segs = pl.ranges.flatMap(r => r.segs); let err = '', done = 0, first = true;
@@ -3151,7 +3152,7 @@ h1 { font-size: 14pt; font-weight: bold; text-transform: uppercase; text-align: 
         if (upd) gpChgAdd(st);
         if (outErr) { say(`✅ Đã ${asPend ? 'gửi đơn' : 'lưu'} ${gpNum(pl.total)} ngày phép nhưng ⚠️ ${outErr}`, false); gpRenderList(); return; }
         gpResetForm();
-        say(asPend ? `✅ Đã gửi đơn ${gpNum(pl.total)} ngày phép của ${st.ten} — CHỜ ADMIN DUYỆT (chưa vào chấm công / xếp trực), ${gpOutTxt[mode]}` : `✅ Đã ${upd ? 'cập nhật' : 'ghi'} ${gpNum(pl.total)} ngày phép của ${st.ten} vào Lịch dài ngày & Chấm công, ${gpOutTxt[mode]}`, true);
+        say(asPend ? `✅ Đã gửi đơn ${gpNum(pl.total)} ngày phép của ${st.ten} — CHỜ DUYỆT (chưa vào chấm công / xếp trực), ${gpOutTxt[mode]}` : `✅ Đã ${upd ? 'cập nhật' : 'ghi'} ${gpNum(pl.total)} ngày phép của ${st.ten} vào Lịch dài ngày & Chấm công, ${gpOutTxt[mode]}`, true);
     }
     // ----- Hiển thị lịch nghỉ phép cho người xếp lịch (Xếp lịch + Lịch trực) -----
     const gpHalfTxt = x => x.ma === gpCode('PS') ? ' (sáng)' : x.ma === gpCode('PC') ? ' (chiều)' : '';
@@ -3264,7 +3265,7 @@ h1 { font-size: 14pt; font-weight: bold; text-transform: uppercase; text-align: 
         return true;
     }
     async function gpDuyetPend(rec, say) {   // Admin duyệt: đơn chờ -> ghi vào Lịch dài ngày + chấm công + xếp trực
-        if (!gpIsAdm()) return say('⚠️ Chỉ Admin hoặc người có quyền Phép năm / Duyệt phép mới duyệt được.', false);
+        if (!rec.canDuyet) return say('⚠️ Bạn không có quyền duyệt đơn này (ĐD/Hộ lý: Admin, TK hoặc PTĐD).', false);
         if (!rec.pending) return say('Đợt phép này đã vào lịch rồi.', true);
         if (gpBusy) return; gpBusy = true; say('⏳ Đang duyệt và đưa vào chấm công / xếp trực…', true);
         let r = null; try { r = await apiFetch('POST', 'pc', { op: 'duyet', grp: rec.grp, user: loggedUser || '', token: loggedToken || '' }); } catch (ex) { r = { success: false, message: ex.message }; }
@@ -3281,7 +3282,7 @@ h1 { font-size: 14pt; font-weight: bold; text-transform: uppercase; text-align: 
         else say('⚠️ ' + ((r && r.message) || 'Không duyệt được.'), false);
     }
     async function gpTuChoi(rec, say) {   // Admin từ chối: đơn giữ lại kèm lý do, KHÔNG vào lịch
-        if (!gpIsAdm()) return say('⚠️ Chỉ Admin hoặc người có quyền Phép năm / Duyệt phép mới từ chối được.', false);
+        if (!rec.canDuyet) return say('⚠️ Bạn không có quyền từ chối đơn này (ĐD/Hộ lý: Admin, TK hoặc PTĐD).', false);
         if (!rec.pending) return say('⚠️ Đợt phép này đã vào lịch; muốn bỏ thì xóa đợt phép.', false);
         const lyDo = prompt(`Từ chối phép của ${rec.ten} (${xlDmy(rec.tu)} → ${xlDmy(rec.den)}).\nLý do từ chối (có thể bỏ trống):`, rec.lyDoTC || '');
         if (lyDo === null) return;
@@ -3299,6 +3300,9 @@ h1 { font-size: 14pt; font-weight: bold; text-transform: uppercase; text-align: 
         const row = e.target.closest('[data-uid]'); if (!row) return;
         const msg = $('gpMsg'), say = (t, ok) => { msg.style.color = ok ? '#16a34a' : '#dc2626'; msg.textContent = t; };
         const rec = gpFindRec(row.dataset.uid); if (!rec) return;
+        const a0 = e.target.closest('button[data-act]')?.dataset.act;   // duyệt / từ chối không cần người đó nằm trong danh sách được xếp
+        if (a0 === 'ap') { await gpDuyetPend(rec, say); return; }
+        if (a0 === 'rj') { await gpTuChoi(rec, say); return; }
         if (!gpSelectPerson(rec.ten)) return say('⚠️ Bạn không có quyền sửa / xóa giấy phép của người này.', false);
         const btn = e.target.closest('button[data-act]');
         if (!btn) { say(`Đã chọn ${rec.ten}.`, true); return; }
@@ -3347,7 +3351,7 @@ h1 { font-size: 14pt; font-weight: bold; text-transform: uppercase; text-align: 
             const cd = admCd[x.nhom + '|' + trucNorm(x.ten)] || (x.nhom === 'BS' ? 'Bác sĩ' : 'Điều dưỡng'), dang = !x.pending && x.tu <= today && x.den >= today;
             const stTxt = x.pending ? (x.st === 'tuchoi' ? `<b style="color:#dc2626;">❌ Bị từ chối</b>${x.lyDoTC ? '<div style="color:#64748b;">' + esc(x.lyDoTC) + '</div>' : ''}` : '<b style="color:#a16207;">⏳ Chờ duyệt</b>')
                 : (x.duyet ? `<b style="color:#15803d;">✅ Đã duyệt</b><div style="color:#64748b;">${esc(x.duyet.by)}, ${esc(x.duyet.at)}</div>` : '<b style="color:#0e7490;">Đã vào lịch</b>') + (dang ? '<div style="color:#c2410c; font-weight:700;">đang nghỉ</div>' : '');
-            const act = x.pending ? `<button type="button" data-act="ap" data-id="${esc(x.id)}" title="Duyệt: đưa vào chấm công / xếp trực" style="cursor:pointer;">✅</button>${x.st === 'tuchoi' ? '' : ` <button type="button" data-act="rj" data-id="${esc(x.id)}" title="Từ chối" style="cursor:pointer;">❌</button>`}` : '';
+            const act = x.pending && x.canDuyet ? `<button type="button" data-act="ap" data-id="${esc(x.id)}" title="Duyệt: đưa vào chấm công / xếp trực" style="cursor:pointer;">✅</button>${x.st === 'tuchoi' ? '' : ` <button type="button" data-act="rj" data-id="${esc(x.id)}" title="Từ chối" style="cursor:pointer;">❌</button>`}` : '';
             return `<tr style="border-top:1px solid #e2e8f0; ${x.pending && x.st === 'cho' ? 'background:#fefce8;' : (dang ? 'background:#fff7ed;' : '')}"><td style="padding:5px 8px; color:#64748b;">${i + 1}</td><td style="padding:5px 8px;"><b>${esc(x.ten)}</b></td><td style="padding:5px 8px;">${esc(cd)}</td><td style="padding:5px 8px; white-space:nowrap;"><b>${xlDmy(x.tu)} → ${xlDmy(x.den)}</b></td><td style="padding:5px 8px;">${gpNum(gpCountAny(x))}${!x.segs && [gpCode('PS'), gpCode('PC')].includes(x.ma) ? (x.ma === gpCode('PS') ? ' (sáng)' : ' (chiều)') : ''}</td><td style="padding:5px 8px;">${stTxt}</td><td style="padding:5px 8px; color:#334155;">${esc(x.ghichu || '')}</td><td style="padding:5px 8px; white-space:nowrap;">${act}</td></tr>`;
         }).join('') + '</tbody></table>';
     }

@@ -74,7 +74,7 @@ const SETS=buildSets();
 const MODES={};SETS.forEach((s,i)=>{MODES["s"+i]={label:"Đề số "+(i+1)+" ("+s.length+" câu)",n:s.length,min:SET_MIN,qs:s}});
 MODES.all={label:"Ôn tập toàn bộ "+Q.length+" câu (xáo ngẫu nhiên)",n:Q.length,min:180};
 const $=document.getElementById("app");let S={user:null,db:null,dl:null,qs:[],ans:{},i:0,end:0,tm:null,mode:null,t0:0};
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,"0")).join("");
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const L="ABCD";const SALT="dd2025|",hpw=(u,p)=>sha(SALT+u+":"+p);
@@ -139,7 +139,7 @@ function chpw(msg,ok){
  const go=async()=>{const o=f?"":g("o"),n=g("n1"),n2=g("n2");
   if(!SHEET_URL||!S.user||!S.user.token)return chpw("Cần đăng nhập tài khoản Khoa Cấp cứu để đổi mật khẩu.");
   if(!f&&!o)return chpw("Vui lòng nhập mật khẩu hiện tại.");
-  if(n.length<4)return chpw("Mật khẩu mới phải có ít nhất 4 ký tự.");
+  if(n.length<6)return chpw("Mật khẩu mới phải có ít nhất 6 ký tự.");
   if(n!==n2)return chpw("Hai lần nhập mật khẩu mới chưa trùng nhau.");
   if(n===o)return chpw("Mật khẩu mới phải khác mật khẩu hiện tại.");
   sv.disabled=true;sv.textContent="Đang lưu…";

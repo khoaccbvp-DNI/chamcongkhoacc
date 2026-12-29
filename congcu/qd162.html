@@ -794,7 +794,7 @@ function highlight(text, term){
   return escapeHtml(text).replace(re, '<mark>$1</mark>');
 }
 function escapeHtml(s){
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 function snippet(text, term, radius){
   const lower = text.toLowerCase();

@@ -241,8 +241,8 @@
             const o = collect(card, a);
             r = await apiFetch('POST', 'acc_update', { user: loggedUser, token: loggedToken, target: o.target, role: o.role, hetHan: o.hetHan, xeplich: o.xeplich, nhanvien: o.nhanvien, quyen: o.quyen, editBonus: o.editBonus });
         } else if (act === 'pw') {
-            const np = prompt('Mật khẩu mới cho "' + a.user + '" (tối thiểu 4 ký tự):'); if (np === null) return;
-            if (np.length < 4) { say('Mật khẩu mới tối thiểu 4 ký tự.'); return; }
+            const np = prompt('Mật khẩu mới cho "' + a.user + '" (tối thiểu 6 ký tự):'); if (np === null) return;
+            if (np.length < 6) { say('Mật khẩu mới tối thiểu 6 ký tự.'); return; }
             r = await apiFetch('POST', 'acc_reset_pw', { user: loggedUser, token: loggedToken, target: a.user, newPw: np });
         } else if (act === 'reset_edit') {
             const targetDay = (typeof ngayInput !== 'undefined' && ngayInput && ngayInput.value) ? ngayInput.value : todayStr();
@@ -290,7 +290,7 @@
             else if (existUsers.has(ul)) { uIn.classList.add('ba-err'); uIn.title = 'Tên đăng nhập đã tồn tại trong hệ thống'; bad++; }
             else if (seenInBulk.has(ul)) { uIn.classList.add('ba-err'); uIn.title = 'Trùng tên đăng nhập với dòng khác ở trên'; bad++; }
             else seenInBulk.add(ul);
-            if (pw.length < 4) { pIn.classList.add('ba-err'); pIn.title = 'Mật khẩu tối thiểu 4 ký tự'; bad++; }
+            if (pw.length < 6) { pIn.classList.add('ba-err'); pIn.title = 'Mật khẩu tối thiểu 6 ký tự'; bad++; }
         });
         const info = $('baPickedInfo'), btn = $('btnDoBulkAcc');
         if (info) info.textContent = picked ? `Đã chọn ${picked} nhân viên` + (bad ? ` · ⚠️ ${bad} ô lỗi` : '') : 'Chưa chọn nhân viên nào';
@@ -369,7 +369,7 @@
     $('baPattern')?.addEventListener('change', () => renderBulkTable(false));
     $('baApplyPw')?.addEventListener('click', () => {
         const pw = ($('baDefPw').value || '').trim();
-        if (pw.length < 4) { baSay('⚠️ Mật khẩu mặc định phải tối thiểu 4 ký tự.', false); return; }
+        if (pw.length < 6) { baSay('⚠️ Mật khẩu mặc định phải tối thiểu 6 ký tự.', false); return; }
         document.querySelectorAll('#baTbody .ba-pw').forEach(inp => { inp.value = pw; });
         baSay('✅ Đã áp dụng mật khẩu mặc định cho tất cả dòng.', true);
         baValidate();
