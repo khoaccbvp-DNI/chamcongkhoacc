@@ -1481,10 +1481,15 @@
       $('eqDcSearch').value = ''; $('eqDcFilterKhoa').value = ''; $('eqDcFilterLoai').value = '';
       $('eqDcFilterTT').value = 'overdue';
       renderTransfers();
-    } else if (kind === 'tua_pending' || kind === 'week_pending') {
+    } else if (kind === 'tua_pending' || kind === 'week_pending' || kind === 'my_week_pending') {
       showTab('list');
       $('eqSearch').value = ''; $('eqFilterTT').value = ''; $('eqFilterMgr').value = ''; $('eqFilterDue').value = '';
-      if ($('eqFilterDaily')) $('eqFilterDaily').value = kind;
+      if (kind === 'my_week_pending' && state.myStaffName && $('eqFilterMgr')) {
+        const myK = norm(state.myStaffName);
+        const opt = [...$('eqFilterMgr').options].find((o) => o.value === myK);
+        if (opt) $('eqFilterMgr').value = myK;
+      }
+      if ($('eqFilterDaily')) $('eqFilterDaily').value = kind === 'my_week_pending' ? 'week_pending' : kind;
       renderList();
     } else {
       showTab('list');
