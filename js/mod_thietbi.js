@@ -3531,23 +3531,9 @@
     const { orgParent, orgUnit } = getNdOrgLabels();
     const showMgr = $('eqQrShowMgr').checked, showLoc = $('eqQrShowLoc').checked;
     $('eqQrCountLbl').textContent = `Số lượng: ${qrBatchDevs.length} tem QR`;
-    grid.innerHTML = qrBatchDevs.map((item) => {
-      const src = window.makeQrImgSrc(item.url, 220);
-      return `<div class="eq-qr-card">
-        <div class="eq-qr-card-hdr">${esc(orgParent)} · ${esc(orgUnit)}</div>
-        <div class="eq-qr-card-body">
-          <img src="${src}" alt="QR">
-          <div class="eq-qr-card-info">
-            <div style="font-weight:900; color:#0369a1; font-size:.78rem;">${esc(item.title)}</div>
-            ${item.ma ? `<div><b>Mã:</b> ${esc(item.ma)}</div>` : ''}
-            ${item.sub1 ? `<div>${esc(item.sub1)}</div>` : ''}
-            ${showLoc && item.loc ? `<div>📍 ${esc(item.loc)}</div>` : ''}
-            ${showMgr && item.mgr ? `<div>👤 ${esc(item.mgr)}</div>` : ''}
-          </div>
-        </div>
-        <div class="eq-qr-card-foot">${esc(item.foot || 'Quét QR xem hồ sơ · Ký vệ sinh · Báo hỏng')}</div>
-      </div>`;
-    }).join('');
+    grid.innerHTML = qrBatchDevs.map((item) => window.buildStdQrCardHtml(item, {
+      orgParent, orgUnit, showMgr, showLoc, qrPx: 220,
+    })).join('');
   }
 
   function openQrModalItems(items, modalTitle) {
@@ -3650,52 +3636,13 @@
   $('eqQrPrintBtn')?.addEventListener('click', () => {
     if (!qrBatchDevs.length) return;
     const { orgParent, orgUnit } = getNdOrgLabels();
-    const sz = $('eqQrSize').value; // s: 3x7, m: 2x5, l: 2x3
-    const showMgr = $('eqQrShowMgr').checked, showLoc = $('eqQrShowLoc').checked;
-    const cfg = sz === 's' ? { cols: 3, imgMm: 18, fs: '7.5pt', hMm: 36 }
-      : (sz === 'l' ? { cols: 2, imgMm: 32, fs: '10.5pt', hMm: 78 } : { cols: 2, imgMm: 24, fs: '9pt', hMm: 50 });
-    const cardsHtml = qrBatchDevs.map((item) => {
-      const src = window.makeQrImgSrc(item.url, 260);
-      return `<div class="st">
-        <div class="sh">${esc(orgParent)} · ${esc(orgUnit)}</div>
-        <div class="sb">
-          <img src="${src}" alt="QR">
-          <div class="si">
-            <div class="stitle">${esc(item.title)}</div>
-            ${item.ma ? `<div><b>Mã:</b> ${esc(item.ma)}</div>` : ''}
-            ${item.sub1 ? `<div>${esc(item.sub1)}</div>` : ''}
-            ${showLoc && item.loc ? `<div>VT: ${esc(item.loc)}</div>` : ''}
-            ${showMgr && item.mgr ? `<div>QL: ${esc(item.mgr)}</div>` : ''}
-          </div>
-        </div>
-        <div class="sf">${esc(item.foot || 'Quét QR xem hồ sơ · Ký VS · Báo hỏng')}</div>
-      </div>`;
-    }).join('');
-    const docHtml = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>In tem QR Trang thiết bị</title><style>
-      @page { size: A4 portrait; margin: 10mm; }
-      * { box-sizing: border-box; }
-      body { font-family: "Times New Roman", Times, serif; margin: 0; color: #000; background: #fff; }
-      .grid { display: grid; grid-template-columns: repeat(${cfg.cols}, 1fr); gap: 4mm; }
-      .st { border: 0.75pt solid #000; border-radius: 2mm; padding: 2.5mm; min-height: ${cfg.hMm}mm; display: flex; flex-direction: column; justify-content: space-between; page-break-inside: avoid; break-inside: avoid; }
-      .sh { font-size: ${sz === 's' ? '6.5pt' : '8pt'}; font-weight: bold; text-align: center; text-transform: uppercase; border-bottom: 0.5pt solid #333; padding-bottom: 1mm; margin-bottom: 1.5mm; }
-      .sb { display: flex; align-items: center; gap: 2.5mm; flex: 1; }
-      .sb img { width: ${cfg.imgMm}mm; height: ${cfg.imgMm}mm; flex-shrink: 0; }
-      .si { font-size: ${cfg.fs}; line-height: 1.25; overflow: hidden; }
-      .stitle { font-weight: bold; font-size: ${sz === 's' ? '8pt' : (sz === 'l' ? '11.5pt' : '9.5pt')}; margin-bottom: 0.8mm; }
-      .sf { font-size: ${sz === 's' ? '6pt' : '7.5pt'}; font-style: italic; text-align: center; border-top: 0.4pt dashed #666; padding-top: 1mm; margin-top: 1.5mm; }
-    </style></head><body><div class="grid">${cardsHtml}</div></body></html>`;
-    const win = window.open('', '_blank', 'width=960,height=740');
-    if (win && !win.closed) {
-      win.document.open();
-      win.document.write(docHtml.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>'));
-      win.document.close();
-    } else {
-      const f = document.createElement('iframe');
-      f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
-      document.body.appendChild(f);
-      const d = f.contentWindow.document; d.open(); d.write(docHtml); d.close();
-      setTimeout(() => { const rm = () => { try { f.remove(); } catch (e) {} }; try { f.contentWindow.addEventListener('afterprint', rm, { once: true }); } catch (e) {} f.contentWindow.focus(); f.contentWindow.print(); setTimeout(rm, 60000); }, 350);
-    }
+    const sz = $('eqQrSize')?.value || 'm';
+    const showMgr = !!$('eqQrShowMgr')?.checked, showLoc = !!$('eqQrShowLoc')?.checked;
+    window.openStdQrPrintWindow(qrBatchDevs, {
+      orgParent, orgUnit, size: sz, showMgr, showLoc,
+      docTitle: 'In tem Mã QR Trang thiết bị',
+      autoPrint: true,
+    });
   });
 
   // Quét mã QR trên tem máy hoặc biên bản → bắt buộc đăng nhập tài khoản để check vệ sinh / báo hư hỏng / điều chuyển

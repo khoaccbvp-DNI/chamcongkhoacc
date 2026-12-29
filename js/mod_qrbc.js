@@ -77,6 +77,25 @@
     const img = $('qbcQrImg');
     if (img && typeof window.makeQrImgSrc === 'function') {
       img.src = window.makeQrImgSrc(url, 320);
+      const box = img.parentElement;
+      if (box && typeof window.buildStdQrCardHtml === 'function') {
+        let cardWrap = box.querySelector('#qbcStdCardWrap');
+        if (!cardWrap) {
+          img.style.display = 'none';
+          cardWrap = document.createElement('div');
+          cardWrap.id = 'qbcStdCardWrap';
+          cardWrap.style.cssText = 'width:100%; max-width:340px; margin:0 auto; text-align:left;';
+          box.insertBefore(cardWrap, img);
+        }
+        cardWrap.innerHTML = window.buildStdQrCardHtml({
+          url,
+          title: 'QUÉT MÃ QR BÁO CÔNG HÀNG NGÀY',
+          ma: cfg.dailyRotate ? ('Ngày ' + dmy((st.info && st.info.today) || todayStr())) : 'Mã cố định tại khoa',
+          sub1: `⏰ Khung giờ: ${cfg.startTime} – ${cfg.endTime} (giờ VN)`,
+          mgr: 'Tài khoản cá nhân · Không báo bù',
+          foot: 'Quét QR → Đăng nhập → Chọn ký hiệu → Xác nhận báo công',
+        }, { qrPx: 320, showLoc: false, showMgr: true });
+      }
     }
     if ($('qbcQrSummary')) {
       $('qbcQrSummary').innerHTML = `
@@ -493,62 +512,27 @@
     if (!d || !d.cfg) return;
     const cfg = d.cfg;
     const url = buildQrBcUrl(cfg.qrCode || '');
-    const qrSrc = typeof window.makeQrImgSrc === 'function' ? window.makeQrImgSrc(url, 480) : '';
-    let orgParent = 'BỆNH VIỆN PHỔI ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ';
-    try {
-      const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
-      if (c.orgParent) orgParent = c.orgParent;
-      if (c.orgUnit) orgUnit = c.orgUnit;
-    } catch (e) {}
-
-    const docHtml = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Mã QR Báo công hàng ngày</title>
-    <style>
-      @page { size: A4 portrait; margin: 16mm; }
-      * { box-sizing: border-box; }
-      body { font-family: "Times New Roman", Times, serif; color: #0f172a; margin: 0; padding: 14px; background: #e2e8f0; text-align: center; }
-      .no-print { max-width: 190mm; margin: 0 auto 10px; background: #0f766e; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
-      .no-print button { border: none; background: #fff; color: #0f766e; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
-      .poster { width: 180mm; max-width: 100%; margin: 0 auto; background: #fff; border: 3pt solid #0f766e; border-radius: 14pt; padding: 14mm 12mm; box-shadow: 0 3px 16px rgba(0,0,0,.15); }
-      .org-p { font-size: 13pt; text-transform: uppercase; letter-spacing: .5pt; }
-      .org-u { font-size: 14pt; font-weight: bold; text-transform: uppercase; color: #0f766e; margin-top: 2pt; }
-      .title { font-size: 24pt; font-weight: bold; color: #0f172a; margin: 14pt 0 6pt; text-transform: uppercase; }
-      .time-box { display: inline-block; background: #f0fdfa; border: 2pt solid #0d9488; color: #0f766e; border-radius: 10pt; padding: 7pt 18pt; font-size: 16pt; font-weight: bold; margin: 6pt 0 14pt; }
-      .qr-wrap { display: inline-block; border: 2.5pt solid #0f766e; border-radius: 12pt; padding: 10pt; background: #fff; }
-      .qr-wrap img { display: block; width: 92mm; height: 92mm; }
-      .steps { text-align: left; max-width: 145mm; margin: 16pt auto 0; font-size: 13.5pt; line-height: 1.55; }
-      .steps b { color: #0f766e; }
-      .note { margin-top: 10pt; font-size: 12.5pt; font-style: italic; color: #991b1b; font-weight: bold; }
-      @media print { body { background: #fff; padding: 0; } .no-print { display: none !important; } .poster { width: auto; box-shadow: none; } }
-    </style></head><body>
-    <div class="no-print"><span>${autoPrint ? '🖨️ Bảng Mã QR Báo công hàng ngày (Khổ A4)' : '🖥️ Màn hình trình chiếu Mã QR Báo công hôm nay (' + dmy(d.today) + ')'}</span><button type="button" onclick="window.print()">🖨️ In A4</button></div>
-    <div class="poster">
-      <div class="org-p">${esc(orgParent)}</div>
-      <div class="org-u">${esc(orgUnit)}</div>
-      <div class="title">QUÉT MÃ QR BÁO CÔNG HÀNG NGÀY</div>
-      <div class="time-box">⏰ KHUNG GIỜ BÁO CÔNG: ${esc(cfg.startTime)} – ${esc(cfg.endTime)}${cfg.dailyRotate ? ' · NGÀY ' + dmy(d.today) : ''}</div>
-      <div><div class="qr-wrap"><img src="${qrSrc}" alt="QR Báo công"></div></div>
-      <div class="steps">
-        <div><b>Bước 1:</b> Mở camera điện thoại (hoặc Zalo / nút 📷 Quét QR trên ứng dụng) quét mã QR phía trên.</div>
-        <div><b>Bước 2:</b> Đăng nhập tài khoản cá nhân (nếu chưa đăng nhập trên máy).</div>
-        <div><b>Bước 3:</b> Chọn ký hiệu chấm công của bản thân và bấm <b>Xác nhận báo công</b>.</div>
-      </div>
-      <div class="note">⚠️ Lưu ý: Bắt buộc quét đúng Mã QR tại khoa; tài khoản của ai chỉ báo được cho người đó, chỉ báo từ hôm nay trở về sau — quá giờ kết thúc (${esc(cfg.endTime)}) hệ thống tự khóa, không báo bù được.${cfg.note ? '<br>' + esc(cfg.note) : ''}</div>
-    </div></body></html>`;
-
-    const win = window.open('', '_blank', 'width=920,height=800');
-    if (win && !win.closed) {
-      win.document.open();
-      win.document.write(autoPrint
-        ? docHtml.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>')
-        : docHtml);
-      win.document.close();
-      return;
+    const extraSteps = `<div style="margin-top:4pt; text-align:left;">
+      <div><b>Bước 1:</b> Mở camera (hoặc Zalo / nút 📷 Quét QR) quét mã QR.</div>
+      <div><b>Bước 2:</b> Đăng nhập tài khoản cá nhân trên máy.</div>
+      <div><b>Bước 3:</b> Chọn ký hiệu chấm công và bấm <b>Xác nhận báo công</b>.</div>
+      ${cfg.note ? `<div style="color:#991b1b; font-style:italic; margin-top:3pt;">⚠️ ${esc(cfg.note)}</div>` : ''}
+    </div>`;
+    if (typeof window.openStdQrPrintWindow === 'function') {
+      window.openStdQrPrintWindow([{
+        url,
+        title: 'QUÉT MÃ QR BÁO CÔNG HÀNG NGÀY',
+        ma: cfg.dailyRotate ? ('Ngày ' + dmy(d.today)) : 'Mã cố định dán bảng khoa',
+        sub1: `⏰ Khung giờ báo công: ${cfg.startTime} – ${cfg.endTime} (giờ VN)`,
+        mgr: 'Tài khoản cá nhân · Không báo bù sau ' + cfg.endTime,
+        extraHtml: extraSteps,
+        foot: 'Quét QR → Đăng nhập → Chọn ký hiệu → Xác nhận báo công',
+      }], {
+        size: 'a4',
+        docTitle: autoPrint ? 'In Mã QR Báo công hàng ngày' : 'Trình chiếu Mã QR Báo công (' + dmy(d.today) + ')',
+        autoPrint: !!autoPrint,
+      });
     }
-    const f = document.createElement('iframe');
-    f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
-    document.body.appendChild(f);
-    f.contentDocument.open(); f.contentDocument.write(docHtml); f.contentDocument.close();
-    setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => { try { f.remove(); } catch (e) {} }, 60000); }, 300);
   }
 
   function closeQrBcModal() {

@@ -13386,7 +13386,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
   </div>
 </div>
 
-<script src="./js/mod_thietbi.js?v=97.63"></script>
+<script src="./js/mod_thietbi.js?v=97.65"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
@@ -13482,6 +13482,152 @@ window.makeQrImgSrc = function (text, pxSize) {
     }
   } catch (e) {}
   return 'https://api.qrserver.com/v1/create-qr-code/?size=' + sz + 'x' + sz + '&margin=4&data=' + encodeURIComponent(txt);
+};
+
+// ==================== CHUẨN CHUNG THẺ MÃ QR (DÙNG CHUNG TOÀN HỆ THỐNG · IN Ở ĐÂU CŨNG ĐẸP) ====================
+window.getStdQrOrgLabels = function () {
+  let p = 'BỆNH VIỆN PHỔI ĐỒNG NAI', u = 'KHOA CẤP CỨU - HSTC - CĐ';
+  try {
+    const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
+    if (c.orgParent) p = c.orgParent;
+    if (c.orgUnit) u = c.orgUnit;
+  } catch (e) {}
+  return { orgParent: p, orgUnit: u };
+};
+
+window.buildStdQrCardHtml = function (item, opts) {
+  const o = opts || {};
+  const org = window.getStdQrOrgLabels();
+  const orgParent = o.orgParent || org.orgParent;
+  const orgUnit = o.orgUnit || org.orgUnit;
+  const showMgr = o.showMgr !== false;
+  const showLoc = o.showLoc !== false;
+  const px = o.qrPx || 260;
+  const src = item.qrSrc || (typeof window.makeQrImgSrc === 'function' ? window.makeQrImgSrc(item.url || '', px) : '');
+  const e = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const extraHtml = item.extraHtml ? String(item.extraHtml) : '';
+  return `<div class="eq-qr-card std-qr-card">
+    <div class="eq-qr-card-hdr std-qr-hdr">${e(orgParent)} · ${e(orgUnit)}</div>
+    <div class="eq-qr-card-body std-qr-body">
+      <img src="${src}" alt="QR">
+      <div class="eq-qr-card-info std-qr-info">
+        <div class="std-qr-title" style="font-weight:900; color:#0369a1; font-size:.78rem;">${e(item.title || '')}</div>
+        ${item.ma ? `<div><b>Mã:</b> ${e(item.ma)}</div>` : ''}
+        ${item.sub1 ? `<div>${e(item.sub1)}</div>` : ''}
+        ${showLoc && item.loc ? `<div>📍 ${e(item.loc)}</div>` : ''}
+        ${showMgr && item.mgr ? `<div>👤 ${e(item.mgr)}</div>` : ''}
+        ${extraHtml}
+      </div>
+    </div>
+    <div class="eq-qr-card-foot std-qr-foot">${e(item.foot || 'Quét QR xem hồ sơ · Ký VS · Báo hỏng')}</div>
+  </div>`;
+};
+
+window.openStdQrPrintWindow = function (items, opts) {
+  const list = (items || []).filter(Boolean);
+  if (!list.length) return;
+  const o = opts || {};
+  const initSz = o.size || 'm'; // s (3x7), m (2x5), l (2x3), a4 (1 thẻ lớn A4)
+  const docTitle = o.docTitle || 'In tem Mã QR chuẩn';
+  const autoPrint = o.autoPrint !== false;
+  const e = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const cardsHtml = list.map((it) => window.buildStdQrCardHtml(it, {
+    orgParent: o.orgParent, orgUnit: o.orgUnit,
+    showMgr: o.showMgr !== false, showLoc: o.showLoc !== false,
+    qrPx: initSz === 'a4' ? 480 : 300,
+  })).join('');
+
+  const docHtml = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${e(docTitle)}</title><style>
+    @page { size: A4 portrait; margin: 10mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; margin: 0; padding: 12px; color: #0f172a; background: #e2e8f0; }
+    .no-print { max-width: 196mm; margin: 0 auto 10px; background: #0369a1; color: #fff; padding: 8px 12px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+    .no-print .np-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .no-print select, .no-print button { border: none; border-radius: 6px; padding: 5px 10px; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+    .no-print select { background: #e0f2fe; color: #0c4a6e; }
+    .no-print button { background: #fff; color: #0369a1; }
+    .sheet { width: 190mm; max-width: 100%; margin: 0 auto; background: #fff; padding: 5mm; border-radius: 6px; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+    .grid { display: grid; gap: 4mm; }
+    .std-qr-card { background: #fff; border: 1.5pt solid #0284c7; border-radius: 3mm; padding: 2.8mm 3.2mm; display: flex; flex-direction: column; justify-content: space-between; gap: 2mm; page-break-inside: avoid; break-inside: avoid; }
+    .std-qr-hdr { font-weight: 900; text-align: center; color: #1e3a8a; border-bottom: 0.75pt solid #bae6fd; padding-bottom: 1.2mm; text-transform: uppercase; line-height: 1.25; }
+    .std-qr-body { display: flex; align-items: center; gap: 3mm; flex: 1; }
+    .std-qr-body img { flex-shrink: 0; border: 0.75pt solid #cbd5e1; border-radius: 2mm; padding: 1mm; background: #fff; display: block; }
+    .std-qr-info { min-width: 0; flex: 1; color: #0f172a; line-height: 1.32; word-break: break-word; }
+    .std-qr-title { font-weight: 900 !important; color: #0369a1 !important; margin-bottom: 0.8mm; }
+    .std-qr-foot { text-align: center; color: #475569; border-top: 0.6pt dashed #cbd5e1; padding-top: 1.2mm; font-style: italic; }
+    /* 4 kích thước chuẩn: s (3x7), m (2x5), l (2x3), a4 (1 thẻ lớn A4) */
+    body[data-sz="s"] .grid { grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+    body[data-sz="s"] .std-qr-card { min-height: 36mm; padding: 2mm; }
+    body[data-sz="s"] .std-qr-hdr { font-size: 6.4pt; }
+    body[data-sz="s"] .std-qr-body img { width: 17mm; height: 17mm; }
+    body[data-sz="s"] .std-qr-info { font-size: 7pt; }
+    body[data-sz="s"] .std-qr-title { font-size: 7.6pt !important; }
+    body[data-sz="s"] .std-qr-foot { font-size: 5.8pt; }
+
+    body[data-sz="m"] .grid { grid-template-columns: repeat(2, 1fr); gap: 4mm; }
+    body[data-sz="m"] .std-qr-card { min-height: 50mm; }
+    body[data-sz="m"] .std-qr-hdr { font-size: 8pt; }
+    body[data-sz="m"] .std-qr-body img { width: 24mm; height: 24mm; }
+    body[data-sz="m"] .std-qr-info { font-size: 8.6pt; }
+    body[data-sz="m"] .std-qr-title { font-size: 9.6pt !important; }
+    body[data-sz="m"] .std-qr-foot { font-size: 7.2pt; }
+
+    body[data-sz="l"] .grid { grid-template-columns: repeat(2, 1fr); gap: 5mm; }
+    body[data-sz="l"] .std-qr-card { min-height: 78mm; padding: 4mm; }
+    body[data-sz="l"] .std-qr-hdr { font-size: 9.5pt; }
+    body[data-sz="l"] .std-qr-body img { width: 34mm; height: 34mm; }
+    body[data-sz="l"] .std-qr-info { font-size: 10pt; }
+    body[data-sz="l"] .std-qr-title { font-size: 11.5pt !important; }
+    body[data-sz="l"] .std-qr-foot { font-size: 8.5pt; }
+
+    body[data-sz="a4"] .grid { grid-template-columns: 1fr; }
+    body[data-sz="a4"] .std-qr-card { min-height: 235mm; padding: 10mm 11mm; border-width: 2.5pt; border-radius: 5mm; gap: 6mm; }
+    body[data-sz="a4"] .std-qr-hdr { font-size: 15pt; padding-bottom: 4mm; border-bottom-width: 1.5pt; }
+    body[data-sz="a4"] .std-qr-body { flex-direction: column; justify-content: center; gap: 7mm; text-align: center; }
+    body[data-sz="a4"] .std-qr-body img { width: 88mm; height: 88mm; padding: 3mm; border-width: 1.5pt; border-radius: 4mm; }
+    body[data-sz="a4"] .std-qr-info { font-size: 13pt; line-height: 1.5; max-width: 155mm; }
+    body[data-sz="a4"] .std-qr-title { font-size: 20pt !important; margin-bottom: 3mm; }
+    body[data-sz="a4"] .std-qr-foot { font-size: 12pt; padding-top: 4mm; border-top-width: 1pt; }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .no-print { display: none !important; }
+      .sheet { width: auto; padding: 0; box-shadow: none; border-radius: 0; }
+    }
+  </style></head><body data-sz="${e(initSz)}">
+    <div class="no-print">
+      <span>📱 ${e(docTitle)} (${list.length} tem QR chuẩn chung)</span>
+      <div class="np-acts">
+        <select id="szSel" onchange="document.body.setAttribute('data-sz', this.value)" title="Đổi khổ tem in">
+          <option value="s"${initSz === 's' ? ' selected' : ''}>Tem nhỏ (3×7 / A4)</option>
+          <option value="m"${initSz === 'm' ? ' selected' : ''}>Tem vừa (2×5 / A4)</option>
+          <option value="l"${initSz === 'l' ? ' selected' : ''}>Tem lớn (2×3 / A4)</option>
+          <option value="a4"${initSz === 'a4' ? ' selected' : ''}>Khổ lớn A4 (1 bảng/trang)</option>
+        </select>
+        <button type="button" onclick="window.print()">🖨️ In ngay</button>
+      </div>
+    </div>
+    <div class="sheet"><div class="grid">${cardsHtml}</div></div>
+  </body></html>`;
+
+  const win = window.open('', '_blank', 'width=960,height=780');
+  if (win && !win.closed) {
+    win.document.open();
+    win.document.write(autoPrint
+      ? docHtml.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},320);};<\/script></body>')
+      : docHtml);
+    win.document.close();
+    return;
+  }
+  const f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
+  document.body.appendChild(f);
+  const d = f.contentWindow.document; d.open(); d.write(docHtml); d.close();
+  setTimeout(() => {
+    const rm = () => { try { f.remove(); } catch (e2) {} };
+    try { f.contentWindow.addEventListener('afterprint', rm, { once: true }); } catch (e2) {}
+    f.contentWindow.focus(); f.contentWindow.print(); setTimeout(rm, 60000);
+  }, 350);
 };
 
 (function () {
@@ -13668,10 +13814,14 @@ window.makeQrImgSrc = function (text, pxSize) {
       ${(curJob && curJob.qrText && $('ndIncQr') && $('ndIncQr').checked) ? (() => {
         const src = window.makeQrImgSrc(curJob.qrText, 220);
         if (!src) return '';
-        return `<div class="nd-qr-foot"><table class="nd-qr-tbl"><tr>
-          <td style="width:25mm;"><div class="nd-qr-box"><img src="${src}" width="84" height="84" alt="QR"></div></td>
-          <td class="nd-qr-cap"><b>Mã QR tra cứu phiếu điện tử</b><br>${esc(curJob.qrLabel || 'Quét mã QR bằng điện thoại để mở nhanh thông tin phiếu / hồ sơ trang thiết bị trên hệ thống.')}</td>
-        </tr></table></div>`;
+        return `<div class="nd-qr-foot" style="margin-top:8pt; border:1.2pt solid #0284c7; border-radius:6pt; padding:6pt 8pt; background:#fff; page-break-inside:avoid; break-inside:avoid; -webkit-print-color-adjust:exact; print-color-adjust:exact;">
+          <div style="font-size:8.5pt; font-weight:bold; text-align:center; color:#1e3a8a; border-bottom:0.6pt solid #bae6fd; padding-bottom:2pt; margin-bottom:4pt; text-transform:uppercase;">${esc(orgParent)} · ${esc(orgUnit)}</div>
+          <table class="nd-qr-tbl" style="width:100%; border-collapse:collapse;"><tr>
+            <td style="width:24mm; border:none; padding:0; vertical-align:middle;"><div class="nd-qr-box" style="display:inline-block; border:0.6pt solid #cbd5e1; border-radius:4pt; padding:2pt; background:#fff;"><img src="${src}" width="80" height="80" alt="QR" style="display:block;"></div></td>
+            <td class="nd-qr-cap" style="border:none; padding:0 0 0 8pt; vertical-align:middle; font-size:9.5pt; line-height:1.35; color:#0f172a;"><div style="font-weight:bold; color:#0369a1; margin-bottom:2pt;">Mã QR tra cứu phiếu điện tử</div>${esc(curJob.qrLabel || 'Quét mã QR bằng điện thoại để mở nhanh thông tin phiếu / hồ sơ trang thiết bị trên hệ thống.')}</td>
+          </tr></table>
+          <div style="font-size:8pt; font-style:italic; text-align:center; color:#475569; border-top:0.5pt dashed #cbd5e1; padding-top:2pt; margin-top:4pt;">Quét QR xem hồ sơ · Tra cứu trạng thái trực tuyến</div>
+        </div>`;
       })() : ''}
     `;
 
@@ -15671,7 +15821,7 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
   </div>
 </div>
 
-<script src="./js/mod_qrbc.js?v=97.7"></script>
+<script src="./js/mod_qrbc.js?v=97.65"></script>
 
 
 <style id="inboxStyle">
