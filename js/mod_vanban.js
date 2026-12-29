@@ -636,6 +636,27 @@
 
   function buildSigCfgFromTemplate(tpl, ngayIso) {
     const t = tpl || {};
+    if (Array.isArray(t.sig_slots) && t.sig_slots.length >= 2) {
+      const slots = t.sig_slots.slice(0, 5).map((s) => {
+        const sTitle = String((s && s.title) || '').trim().toLocaleUpperCase('vi-VN');
+        const sName = String((s && s.name) || '').replace(/\.{3,}/g, '').trim();
+        return {
+          on: true,
+          pos: 'auto',
+          title: sTitle || 'NGƯỜI KÝ',
+          source: sName ? 'manual' : 'blank',
+          name: sName,
+        };
+      });
+      return {
+        nd30: true,
+        nd30Header: false,
+        showSub: !!t.sig_has_sub,
+        showDate: false,
+        gapRows: 5,
+        slots,
+      };
+    }
     const title = String(t.chuc_danh_ky || 'PHỤ TRÁCH KHOA').trim().toLocaleUpperCase('vi-VN');
     const rawNk = t.nguoi_ky ? interpolate(t.nguoi_ky, {}, ngayIso) : '';
     const nk = rawNk.replace(/\.{3,}/g, '').trim();
@@ -2198,6 +2219,8 @@
     // blocks: [{ type: 'p', text }, { type: 'tbl', rows: [[...], ...] }]
     const baseName = String(fileName || 'Mẫu văn bản').replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
     let soMau = '', tieuDe = '', trichYeu = '', kinhGui = '', noiNhan = '', chucDanhKy = '', nguoiKy = '';
+    const sigSlots = [];
+    let sigHasSub = false;
     let theThuc = 'nd30';
     let fileHeader = null;
     const pAgencyLines = [];
@@ -2271,23 +2294,57 @@
           };
           return;
         }
-        // 2) Bảng chữ ký cuối trang (Nơi nhận | Chức danh ký)
-        if (idx >= blocks.length - 3 && b.rows.length <= 4 && (flatN.includes('noi nhan') || flatN.includes('ky, ghi ro ho ten') || flatN.includes('thu truong') || flatN.includes('phu trach khoa') || flatN.includes('truong khoa') || flatN.includes('nguoi lam don'))) {
-          const allCells = b.rows.flat().map((s) => String(s || '').trim()).filter(Boolean);
-          allCells.forEach((cell) => {
-            const cn = normVbAscii(cell);
-            if (cn.includes('noi nhan')) {
-              const cleaned = cell.replace(/^\s*nơi\s*nhận\s*:?\s*/i, '').trim();
-              if (cleaned) noiNhan = cleaned;
-            } else if (cn.includes('ky, ghi ro') || cn.includes('phu trach') || cn.includes('truong khoa') || cn.includes('giam doc') || cn.includes('nguoi lam don') || cn.includes('nguoi bao cao') || cn.includes('dai dien')) {
+        // 2) Tách chính xác hàng chữ ký ở cuối bảng (KHÔNG BAO GIỜ xóa nhầm bảng dữ liệu STT/Vật tư phía trên)
+        const SIG_KW_RE = /(noi nhan|ky,?\s*ghi ro|thu truong|giam doc|phu trach|truong khoa|truong phong|phong tchc|phong khth|phong vat tu|phong ke hoach|ke toan|nguoi de nghi|nguoi lam don|nguoi bao cao|nguoi lap|dai dien|dieu duong truong|xac nhan|phe duyet|duyet)/;
+        const DATA_HDR_RE = /(^|\b)(stt|ten vat tu|trang thiet bi|don vi tinh|dvt|so luong|tinh trang|ghi chu|don gia|thanh tien|hang muc|quy cach)(\b|$)/;
+        const isPureSigRow = (row) => {
+          const cells = (row || []).map((s) => String(s || '').trim()).filter(Boolean);
+          if (!cells.length || cells.length > 6) return false;
+          if (/^\d{1,3}[.)]?$/.test(cells[0])) return false; // Hàng dữ liệu có STT số (1, 2, 3...)
+          const rowN = normVbAscii(cells.join(' '));
+          if (DATA_HDR_RE.test(rowN)) return false; // Hàng tiêu đề bảng dữ liệu
+          let sigHits = 0;
+          let allShortRoleLike = true;
+          for (const cTxt of cells) {
+            if (cTxt.length > 180) { allShortRoleLike = false; break; }
+            const cn = normVbAscii(cTxt);
+            const firstLn = cTxt.split('\n')[0].trim();
+            if (SIG_KW_RE.test(cn)) sigHits++;
+            else if (!(firstLn.length <= 45 && firstLn === firstLn.toUpperCase() && /[A-ZÀ-Ỹ]/.test(firstLn))) {
+              allShortRoleLike = false;
+            }
+          }
+          return sigHits > 0 && allShortRoleLike;
+        };
+        if (idx >= blocks.length - 3 && b.rows.length >= 1) {
+          let sigStart = b.rows.length;
+          while (sigStart > 0 && isPureSigRow(b.rows[sigStart - 1])) sigStart--;
+          if (sigStart < b.rows.length) {
+            const dataRows = b.rows.slice(0, sigStart);
+            const sigRows = b.rows.slice(sigStart);
+            if (dataRows.length) remaining.push({ type: 'tbl', rows: dataRows });
+            const sigCells = sigRows.flat().map((s) => String(s || '').trim()).filter(Boolean);
+            sigCells.forEach((cell) => {
+              const cn = normVbAscii(cell);
+              if (cn.includes('noi nhan')) {
+                const cleaned = cell.replace(/^\s*nơi\s*nhận\s*:?\s*/i, '').trim();
+                if (cleaned) noiNhan = cleaned;
+                return;
+              }
+              if (/ký,\s*ghi\s*rõ|\(ký/i.test(cell)) sigHasSub = true;
               const ls = cell.split('\n').map((x) => x.trim()).filter(Boolean);
               const roleLine = ls.find((x) => !/ngày\s+.*tháng|ký,\s*ghi\s*rõ|\(ký/i.test(x));
-              if (roleLine && !chucDanhKy) chucDanhKy = roleLine.toUpperCase().slice(0, 100);
               const lastLine = ls[ls.length - 1];
-              if (lastLine && lastLine !== roleLine && !/ký,\s*ghi\s*rõ|\(ký|ngày\s+.*tháng/i.test(lastLine)) nguoiKy = lastLine.slice(0, 100);
-            }
-          });
-          return;
+              const nameLine = (lastLine && lastLine !== roleLine && !/ký,\s*ghi\s*rõ|\(ký|ngày\s+.*tháng/i.test(lastLine)) ? lastLine.slice(0, 100) : '';
+              if (roleLine) {
+                const rUp = roleLine.toLocaleUpperCase('vi-VN').slice(0, 100);
+                sigSlots.push({ title: rUp, name: nameLine });
+                if (!chucDanhKy) chucDanhKy = rUp;
+                if (nameLine && !nguoiKy) nguoiKy = nameLine;
+              }
+            });
+            return;
+          }
         }
         remaining.push(b);
       } else {
@@ -2341,9 +2398,20 @@
       }
     }
 
-    // Trích Tiêu đề, Trích yếu, Kính gửi ở phần đầu các đoạn còn lại
+    // Tách dòng mềm (\n) ở các đoạn đầu để nhận diện chuẩn Tiêu đề / Trích yếu / Kính gửi
+    const expandedRem = [];
+    remaining.forEach((b, idxR) => {
+      if (b.type === 'tbl') { expandedRem.push(b); return; }
+      const rawT = String(b.text || '').trim();
+      if (idxR <= 6 && rawT.includes('\n')) {
+        rawT.split('\n').map((x) => x.trim()).filter(Boolean).forEach((ln) => expandedRem.push({ type: 'p', text: ln }));
+      } else if (rawT) {
+        expandedRem.push({ type: 'p', text: rawT });
+      }
+    });
+
     let kgCollecting = false;
-    remaining.forEach((b, i) => {
+    expandedRem.forEach((b, i) => {
       if (b.type === 'tbl') {
         kgCollecting = false;
         const md = rowsToMdTable(b.rows);
@@ -2351,16 +2419,16 @@
         return;
       }
       const t = b.text;
-      if (!tieuDe && i <= 3 && t.length >= 3 && t.length <= 120 && t === t.toUpperCase() && /[A-ZÀ-Ỹ]/.test(t) && !/^[IVXLC]+\./.test(t)) {
+      if (!tieuDe && i <= 4 && t.length >= 3 && t.length <= 120 && t === t.toUpperCase() && /[A-ZÀ-Ỹ]/.test(t) && !/^[IVXLC]+\./.test(t)) {
         tieuDe = t;
         return;
       }
-      if (!trichYeu && i <= 5 && /^(về việc|v\/v)\b/i.test(t)) {
+      if (!trichYeu && i <= 6 && /^(về việc|v\/v)\b/i.test(t)) {
         trichYeu = t;
         return;
       }
-      if (/^kính\s*gửi\s*:/i.test(t)) {
-        const after = t.replace(/^kính\s*gửi\s*:\s*/i, '').trim();
+      if (/^kính\s*gửi\s*[:：]/i.test(t)) {
+        const after = t.replace(/^kính\s*gửi\s*[:：]\s*/i, '').trim();
         kinhGui = after ? (kinhGui ? kinhGui + '\n' + after : after) : kinhGui;
         kgCollecting = true;
         return;
@@ -2388,6 +2456,8 @@
       noi_nhan: noiNhan || (theThuc === 'don_gian' ? '' : '- Như trên;\n- Lưu: Khoa Cấp cứu.'),
       chuc_danh_ky: chucDanhKy || (theThuc === 'don_gian' ? 'NGƯỜI LÀM ĐƠN' : 'PHỤ TRÁCH KHOA'),
       nguoi_ky: nguoiKy,
+      sig_slots: sigSlots,
+      sig_has_sub: sigHasSub,
       the_thuc: theThuc,
       file_header: fileHeader,
       header_cfg: fileHeader ? {
@@ -2850,7 +2920,7 @@
       while (li >= 0 && !out[li].trim()) li--;
       if (li >= 0) {
         const last = out[li].trim();
-        if (!last.startsWith('|') && !last.endsWith('./.') && !/^(?:[IVXLC]+\.|Điều\s+\d+|Mục\s+\d+)/.test(last)) {
+        if (!last.startsWith('|') && !last.endsWith('./.') && !last.endsWith(':') && !/^(?:[IVXLC]+\.|Điều\s+\d+|Mục\s+\d+)/.test(last)) {
           out[li] = last.replace(/\.+$/, '') + './.';
         }
       }
@@ -3406,15 +3476,16 @@
       return '';
     };
 
-    // Đọc word/styles.xml để biết chính xác viền mặc định của từng Table Style (vd: TableGrid có viền, TableNormal không viền)
     const parseBorderNode = (node) => {
       if (!node) return null;
       const val = String(getAttr(node, 'val') || '').trim().toLowerCase();
       if (!val) return null;
-      if (val === 'none' || val === 'nil') return { none: true };
+      if (val === 'none' || val === 'nil' || val === 'clear') return { none: true };
       const szRaw = parseInt(getAttr(node, 'sz'), 10);
+      if (Number.isFinite(szRaw) && szRaw === 0) return { none: true };
       const pt = Number.isFinite(szRaw) && szRaw > 0 ? Math.max(0.5, Math.min(3, szRaw / 8)) : 0.75;
       const colRaw = String(getAttr(node, 'color') || '').trim();
+      if (colRaw.toLowerCase() === 'ffffff') return { none: true };
       const color = /^[0-9a-f]{6}$/i.test(colRaw) ? ('#' + colRaw) : '#000000';
       let cssStyle = 'solid';
       if (val === 'double') cssStyle = 'double';
@@ -3437,16 +3508,30 @@
       return res;
     };
 
+    // Đọc word/styles.xml: cỡ chữ mặc định & viền các Table Style
     const rawTblStyles = {};
+    let defaultFontPt = 13;
     try {
       const stylesStr = await extractZipEntryUtf8(arrayBuf, 'word/styles.xml');
       const sXml = new DOMParser().parseFromString(stylesStr, 'application/xml');
       if (!sXml.querySelector('parsererror')) {
+        const docDef = sXml.getElementsByTagNameNS('*', 'docDefaults')[0];
+        if (docDef) {
+          const szEl = docDef.getElementsByTagNameNS('*', 'sz')[0];
+          const v = szEl ? parseInt(getAttr(szEl, 'val'), 10) : 0;
+          if (v >= 16 && v <= 40) defaultFontPt = v / 2;
+        }
         const sNodes = sXml.getElementsByTagNameNS('*', 'style');
         for (const sn of sNodes) {
-          if (getAttr(sn, 'type') !== 'table') continue;
+          const sType = getAttr(sn, 'type');
           const sid = getAttr(sn, 'styleId');
           if (!sid) continue;
+          if (sType === 'paragraph' && (getAttr(sn, 'default') === '1' || /^normal$/i.test(sid))) {
+            const szEl = sn.getElementsByTagNameNS('*', 'sz')[0];
+            const v = szEl ? parseInt(getAttr(szEl, 'val'), 10) : 0;
+            if (v >= 16 && v <= 40) defaultFontPt = v / 2;
+          }
+          if (sType !== 'table') continue;
           let basedOn = '', borders = {};
           for (const ch of sn.childNodes) {
             if (ch.nodeType !== 1) continue;
@@ -3462,6 +3547,23 @@
         }
       }
     } catch (eSt) {}
+
+    // Đọc lề trang thật từ w:sectPr > w:pgMar (twips -> px ở 96dpi: 1px = 15 twips)
+    let padTop = 36, padRight = 38, padBottom = 36, padLeft = 56;
+    const sectPr = body.getElementsByTagNameNS('*', 'sectPr')[0];
+    if (sectPr) {
+      const pgMar = sectPr.getElementsByTagNameNS('*', 'pgMar')[0];
+      if (pgMar) {
+        const toPx = (k, defV, lo, hi) => {
+          const v = parseInt(getAttr(pgMar, k), 10);
+          return Number.isFinite(v) && v >= 0 ? Math.max(lo, Math.min(hi, Math.round(v / 15))) : defV;
+        };
+        padTop = toPx('top', 36, 18, 80);
+        padRight = toPx('right', 38, 18, 76);
+        padBottom = toPx('bottom', 36, 18, 80);
+        padLeft = toPx('left', 56, 22, 110);
+      }
+    }
 
     const resolveTblStyleBorders = (styleId) => {
       if (!styleId) return {};
@@ -3509,8 +3611,9 @@
       if (color) st += `color:${color};`;
       return st ? `<span style="${st}">${txt}</span>` : txt;
     };
+
     const renderPara = (pNode) => {
-      let align = '', indent = '', inner = '';
+      let align = '', indent = '', inner = '', bdrBot = '', spBefore = '', spAfter = '';
       for (const ch of pNode.childNodes) {
         if (ch.nodeType !== 1) continue;
         const ln = lnOf(ch);
@@ -3523,10 +3626,17 @@
               if (v === 'center') align = 'center';
               else if (v === 'right') align = 'right';
               else if (v === 'both' || v === 'distribute') align = 'justify';
-            }
-            if (pl === 'ind') {
+            } else if (pl === 'ind') {
               const fl = parseInt(getAttr(pr, 'firstLine'), 10);
               if (fl > 200) indent = `text-indent:${Math.min(2.5, (fl / 567)).toFixed(2)}cm;`;
+            } else if (pl === 'pBdr') {
+              const bObj = parseBordersBox(pr);
+              if (bObj.bottom && !bObj.bottom.none) bdrBot = `border-bottom:${bObj.bottom.css};padding-bottom:2px;`;
+            } else if (pl === 'spacing') {
+              const bf = parseInt(getAttr(pr, 'before'), 10);
+              const af = parseInt(getAttr(pr, 'after'), 10);
+              if (Number.isFinite(bf) && bf >= 0) spBefore = `margin-top:${Math.min(24, Math.round(bf / 20))}pt;`;
+              if (Number.isFinite(af) && af >= 0) spAfter = `margin-bottom:${Math.min(24, Math.round(af / 20))}pt;`;
             }
           }
         } else if (ln === 'r') inner += renderRun(ch);
@@ -3534,8 +3644,9 @@
           for (const hr of ch.childNodes) if (hr.nodeType === 1 && lnOf(hr) === 'r') inner += renderRun(hr);
         }
       }
-      if (!inner.trim()) return '<p style="margin:3px 0;">&nbsp;</p>';
-      return `<p style="margin:3px 0;${align ? 'text-align:' + align + ';' : ''}${indent}">${inner}</p>`;
+      const mCss = (spBefore || spAfter) ? `${spBefore || 'margin-top:2px;'}${spAfter || 'margin-bottom:2px;'}` : 'margin:3px 0;';
+      if (!inner.trim()) return `<p style="${mCss}${bdrBot}">&nbsp;</p>`;
+      return `<p style="${mCss}${align ? 'text-align:' + align + ';' : ''}${indent}${bdrBot}">${inner}</p>`;
     };
 
     const renderTbl = (tblNode) => {
@@ -3561,20 +3672,41 @@
           }
         }
       }
-      const tblBorders = Object.assign({}, resolveTblStyleBorders(styleId), ownTblBorders);
+      const baseTblBorders = Object.assign({}, resolveTblStyleBorders(styleId), ownTblBorders);
 
       const trNodes = [...tblNode.childNodes].filter((n) => n.nodeType === 1 && lnOf(n) === 'tr');
       const parsedRows = [];
       let maxGridCols = gridCols.length;
-      const vMergeTracker = {}; // gridCol -> { cellObj }
+      const vMergeTracker = {};
 
       trNodes.forEach((tr, rIdx) => {
+        let gridBefore = 0, gridAfter = 0;
+        let rowBordersEx = null;
+        for (const ch of tr.childNodes) {
+          if (ch.nodeType !== 1) continue;
+          const ln = lnOf(ch);
+          if (ln === 'trPr') {
+            for (const pr of ch.childNodes) {
+              if (pr.nodeType !== 1) continue;
+              const pl = lnOf(pr);
+              if (pl === 'gridBefore') gridBefore = Math.max(0, parseInt(getAttr(pr, 'val'), 10) || 0);
+              else if (pl === 'gridAfter') gridAfter = Math.max(0, parseInt(getAttr(pr, 'val'), 10) || 0);
+            }
+          } else if (ln === 'tblPrEx') {
+            for (const ex of ch.childNodes) {
+              if (ex.nodeType === 1 && lnOf(ex) === 'tblBorders') {
+                rowBordersEx = Object.assign(rowBordersEx || {}, parseBordersBox(ex));
+              }
+            }
+          }
+        }
         const tcNodes = [...tr.childNodes].filter((n) => n.nodeType === 1 && lnOf(n) === 'tc');
         const rowCells = [];
-        let colCursor = 0;
+        let colCursor = gridBefore;
+        let rowTcWSum = 0;
         tcNodes.forEach((tc) => {
           let colspan = 1;
-          let vMerge = ''; // '' | 'restart' | 'continue'
+          let vMerge = '';
           let tcBorders = {};
           let vAlign = '';
           let bgHex = '';
@@ -3603,7 +3735,8 @@
           const colStart = colCursor;
           const colEnd = colCursor + colspan;
           colCursor = colEnd;
-          if (colEnd > maxGridCols) maxGridCols = colEnd;
+          if (tcW > 0) rowTcWSum += tcW;
+          if (colEnd + gridAfter > maxGridCols) maxGridCols = colEnd + gridAfter;
 
           if (vMerge === 'continue' && vMergeTracker[colStart]) {
             const origin = vMergeTracker[colStart];
@@ -3620,44 +3753,92 @@
           else delete vMergeTracker[colStart];
           rowCells.push(cellObj);
         });
-        parsedRows.push(rowCells);
+        parsedRows.push({ cells: rowCells, colEndTotal: colCursor, gridBefore, gridAfter, rowBordersEx, rowTcWSum });
       });
 
       const numRows = parsedRows.length;
-      const totalGridW = gridCols.reduce((a, b) => a + b, 0);
-      let colgroupHtml = '';
-      if (gridCols.length && totalGridW > 0) {
-        colgroupHtml = '<colgroup>' + gridCols.map((w) => `<col style="width:${((w * 100) / totalGridW).toFixed(2)}%;">`).join('') + '</colgroup>';
-      }
+      if (!numRows) return '';
 
-      const sideCss = (cell, side) => {
+      // Kiểm tra nếu các hàng có tổng số cột/grid lệch nhau (VD: bảng 5 cột dữ liệu + hàng 4 cột chữ ký bị thò ra phải trong Word)
+      // -> Tự tách thành các khối bảng căn chuẩn 100% chiều ngang theo đúng tcW của từng hàng (không bao giờ bị lệch/thò cột!)
+      const hasVerticalSpan = parsedRows.some((r) => r.cells.some((c) => c.rowspan > 1));
+      const colEndSet = new Set(parsedRows.map((r) => r.colEndTotal + r.gridAfter));
+      const hasMismatchedRowWidths = !hasVerticalSpan && colEndSet.size > 1;
+
+      const sideCssFor = (cell, side, rowObj, grpStart, grpEnd, grpMaxCol) => {
+        const effTbl = rowObj.rowBordersEx ? Object.assign({}, baseTblBorders, rowObj.rowBordersEx) : baseTblBorders;
         const tcB = cell.tcBorders[side];
         if (tcB) return tcB.none ? 'none' : tcB.css;
         let tb = null;
-        if (side === 'top') tb = cell.rIdx === 0 ? tblBorders.top : tblBorders.insideH;
-        else if (side === 'bottom') tb = cell.endRow >= numRows - 1 ? tblBorders.bottom : tblBorders.insideH;
-        else if (side === 'left') tb = cell.colStart === 0 ? tblBorders.left : tblBorders.insideV;
-        else if (side === 'right') tb = cell.colEnd >= maxGridCols ? tblBorders.right : tblBorders.insideV;
+        if (side === 'top') tb = cell.rIdx === grpStart ? (cell.rIdx === 0 ? effTbl.top : effTbl.insideH) : effTbl.insideH;
+        else if (side === 'bottom') tb = cell.endRow >= grpEnd ? (cell.endRow >= numRows - 1 ? effTbl.bottom : effTbl.insideH) : effTbl.insideH;
+        else if (side === 'left') tb = cell.colStart === 0 ? effTbl.left : effTbl.insideV;
+        else if (side === 'right') tb = cell.colEnd >= grpMaxCol ? effTbl.right : effTbl.insideV;
         if (!tb || tb.none) return 'none';
         return tb.css;
       };
 
-      let h = `<table style="width:100%;border-collapse:collapse;margin:6px 0;${colgroupHtml ? 'table-layout:fixed;' : ''}">${colgroupHtml}<tbody>`;
-      parsedRows.forEach((rowCells) => {
-        h += '<tr>';
-        rowCells.forEach((cell) => {
-          const bTop = sideCss(cell, 'top');
-          const bRight = sideCss(cell, 'right');
-          const bBottom = sideCss(cell, 'bottom');
-          const bLeft = sideCss(cell, 'left');
-          let st = `border-top:${bTop};border-right:${bRight};border-bottom:${bBottom};border-left:${bLeft};padding:4px 6px;vertical-align:${cell.vAlign || 'top'};`;
-          if (cell.bgHex) st += `background:${cell.bgHex};`;
-          const attrs = (cell.colspan > 1 ? ` colspan="${cell.colspan}"` : '') + (cell.rowspan > 1 ? ` rowspan="${cell.rowspan}"` : '');
-          h += `<td${attrs} style="${st}">${cell.html}</td>`;
+      const renderRowGroupTable = (rowsSlice, grpStart, grpEnd, usePerCellTcW, isSplitPart) => {
+        const grpMaxCol = Math.max(1, ...rowsSlice.map((r) => r.colEndTotal + r.gridAfter));
+        const sameCols = rowsSlice.every((r) => r.cells.length === rowsSlice[0].cells.length && !r.gridBefore && !r.gridAfter);
+        let colgroupHtml = '';
+        if (usePerCellTcW && sameCols && rowsSlice[0].rowTcWSum > 0) {
+          const tot = rowsSlice[0].rowTcWSum;
+          colgroupHtml = '<colgroup>' + rowsSlice[0].cells.map((c) => `<col style="width:${(((c.tcW || (tot / rowsSlice[0].cells.length)) * 100) / tot).toFixed(2)}%;">`).join('') + '</colgroup>';
+        } else if (!usePerCellTcW && gridCols.length >= grpMaxCol) {
+          const sl = gridCols.slice(0, grpMaxCol);
+          const tot = sl.reduce((a, b) => a + b, 0);
+          if (tot > 0) colgroupHtml = '<colgroup>' + sl.map((w) => `<col style="width:${((w * 100) / tot).toFixed(2)}%;">`).join('') + '</colgroup>';
+        }
+        const mTop = isSplitPart && grpStart > 0 ? '0' : '6px';
+        const mBot = isSplitPart && grpEnd < numRows - 1 ? '0' : '6px';
+        let h = `<table style="width:100%;border-collapse:collapse;margin:${mTop} 0 ${mBot} 0;${colgroupHtml ? 'table-layout:fixed;' : ''}">${colgroupHtml}<tbody>`;
+        rowsSlice.forEach((rObj) => {
+          h += '<tr>';
+          if (rObj.gridBefore > 0 && !usePerCellTcW) {
+            h += `<td colspan="${rObj.gridBefore}" style="border:none;padding:0;"></td>`;
+          }
+          rObj.cells.forEach((cell, ci) => {
+            const effColspan = (!usePerCellTcW && ci === rObj.cells.length - 1 && !rObj.gridAfter && cell.colEnd < grpMaxCol)
+              ? (cell.colspan + (grpMaxCol - cell.colEnd))
+              : (usePerCellTcW ? 1 : cell.colspan);
+            const effCell = effColspan !== cell.colspan ? Object.assign({}, cell, { colEnd: cell.colStart + effColspan }) : cell;
+            const bTop = sideCssFor(effCell, 'top', rObj, grpStart, grpEnd, usePerCellTcW ? rObj.colEndTotal : grpMaxCol);
+            const bRight = sideCssFor(effCell, 'right', rObj, grpStart, grpEnd, usePerCellTcW ? rObj.colEndTotal : grpMaxCol);
+            const bBottom = sideCssFor(effCell, 'bottom', rObj, grpStart, grpEnd, usePerCellTcW ? rObj.colEndTotal : grpMaxCol);
+            const bLeft = sideCssFor(effCell, 'left', rObj, grpStart, grpEnd, usePerCellTcW ? rObj.colEndTotal : grpMaxCol);
+            let st = `border-top:${bTop};border-right:${bRight};border-bottom:${bBottom};border-left:${bLeft};padding:4px 6px;vertical-align:${cell.vAlign || 'top'};`;
+            if (cell.bgHex) st += `background:${cell.bgHex};`;
+            if (usePerCellTcW && !colgroupHtml && rObj.rowTcWSum > 0 && cell.tcW > 0) {
+              st += `width:${((cell.tcW * 100) / rObj.rowTcWSum).toFixed(2)}%;`;
+            }
+            const attrs = (effColspan > 1 ? ` colspan="${effColspan}"` : '') + (cell.rowspan > 1 ? ` rowspan="${cell.rowspan}"` : '');
+            h += `<td${attrs} style="${st}">${cell.html}</td>`;
+          });
+          if (rObj.gridAfter > 0 && !usePerCellTcW) {
+            h += `<td colspan="${rObj.gridAfter}" style="border:none;padding:0;"></td>`;
+          }
+          h += '</tr>';
         });
-        h += '</tr>';
-      });
-      return h + '</tbody></table>';
+        return h + '</tbody></table>';
+      };
+
+      if (hasMismatchedRowWidths) {
+        const groups = [];
+        parsedRows.forEach((rObj, idxR) => {
+          const sigKey = `${rObj.colEndTotal}|${rObj.cells.length}|${rObj.gridBefore}|${rObj.gridAfter}`;
+          const prev = groups[groups.length - 1];
+          if (prev && prev.sigKey === sigKey) {
+            prev.rows.push(rObj);
+            prev.end = idxR;
+          } else {
+            groups.push({ sigKey, start: idxR, end: idxR, rows: [rObj] });
+          }
+        });
+        return groups.map((g) => renderRowGroupTable(g.rows, g.start, g.end, true, true)).join('');
+      }
+
+      return renderRowGroupTable(parsedRows, 0, numRows - 1, false, false);
     };
 
     let out = '';
@@ -3667,7 +3848,7 @@
       if (ln === 'p') out += renderPara(ch);
       else if (ln === 'tbl') out += renderTbl(ch);
     }
-    return `<div class="vbv-docx-v2" data-docx-v="2">${out}</div>`;
+    return `<div class="vbv-docx-v3" data-docx-v="3" style="padding:${padTop}px ${padRight}px ${padBottom}px ${padLeft}px;font-size:${defaultFontPt}pt;line-height:1.42;">${out}</div>`;
   }
 
   function sanitizePreviewHtml(rawHtml) {
@@ -4179,6 +4360,9 @@
         noi_dung: normalizeTextNd30(effBody, true),
         noi_nhan: normalizeNoiNhanNd30(viewerState.doc.noi_nhan || '- Như trên;\n- Lưu: Khoa Cấp cứu.'),
       });
+      if (viewerState.autoRecoveredFromOrig && $('vbvStatus')) {
+        $('vbvStatus').textContent = '✨ Đã tự khôi phục đầy đủ bảng dữ liệu & chữ ký từ tệp gốc — bấm "💾 Lưu bản chuẩn NĐ 30 lên D1" để lưu lại!';
+      }
       body.innerHTML = `<div class="vb-a4-sheet" style="width:794px;max-width:100%;min-height:1050px;padding:64px 52px 64px 96px;">${buildDocInnerHtml(ndDoc)}</div>`;
       return;
     }
@@ -4262,8 +4446,10 @@
       return;
     }
     if (f.kind === 'docx' && f.preview_html) {
-      const isV2 = String(f.preview_html).includes('data-docx-v="2"');
-      body.innerHTML = `<div class="vbv-docx-page">${isV2 ? f.preview_html : ('<div class="vbv-docx-legacy">' + f.preview_html + '</div>')}</div>`;
+      const htmlStr = String(f.preview_html);
+      const isV3 = htmlStr.includes('data-docx-v="3"');
+      const isV2 = isV3 || htmlStr.includes('data-docx-v="2"');
+      body.innerHTML = `<div class="vbv-docx-page${isV3 ? ' is-v3' : ''}">${isV2 ? htmlStr : ('<div class="vbv-docx-legacy">' + htmlStr + '</div>')}</div>`;
       return;
     }
     if (f.kind === 'text' && f.raw_text) {
@@ -4389,13 +4575,39 @@
             if (richX.length) viewerState.file.sheets = richX;
           } catch (e) {}
         }
-        // Dựng lại HTML xem trước chuẩn viền bảng gốc (v2) cho file .docx lưu từ bản cũ hoặc lưu trên Drive
-        if (r.file.kind === 'docx' && r.file.b64 && (!r.file.preview_html || !String(r.file.preview_html).includes('data-docx-v="2"'))) {
-          try {
-            const bufD = await base64ToBlob(r.file.b64, r.file.mime).arrayBuffer();
-            const htmlD = await extractDocxRichHtml(bufD);
-            if (htmlD) viewerState.file.preview_html = htmlD;
-          } catch (e) {}
+        // Dựng lại HTML xem trước chuẩn file gốc (v3) & tự khôi phục bảng/chữ ký bị thiếu ở bản chuẩn hóa cũ từ file .docx gốc
+        if (r.file.kind === 'docx' && r.file.b64) {
+          let bufD = null;
+          const needPreviewV3 = !r.file.preview_html || !String(r.file.preview_html).includes('data-docx-v="3"');
+          const curBodyHasTbl = /\|[\s-:]+\|/.test(String(viewerState.doc.noi_dung || ''));
+          const curSigCnt = (viewerState.doc.sig_cfg && Array.isArray(viewerState.doc.sig_cfg.slots)) ? viewerState.doc.sig_cfg.slots.filter((x) => x && x.on).length : 0;
+          if (needPreviewV3 || !curBodyHasTbl || curSigCnt <= 1) {
+            try { bufD = await base64ToBlob(r.file.b64, r.file.mime).arrayBuffer(); } catch (e) {}
+          }
+          if (bufD && needPreviewV3) {
+            try {
+              const htmlD = await extractDocxRichHtml(bufD);
+              if (htmlD) viewerState.file.preview_html = htmlD;
+            } catch (e) {}
+          }
+          if (bufD && (!curBodyHasTbl || curSigCnt <= 1)) {
+            try {
+              const reparsed = await parseDocxToTemplate(bufD, r.file.name || doc.orig_name || 'TaiLieu.docx');
+              if (reparsed) {
+                const newHasTbl = /\|[\s-:]+\|/.test(String(reparsed.noi_dung || ''));
+                const newSigCnt = Array.isArray(reparsed.sig_slots) ? reparsed.sig_slots.length : 0;
+                if ((!curBodyHasTbl && newHasTbl) || (curSigCnt <= 1 && newSigCnt >= 2)) {
+                  if (!curBodyHasTbl && newHasTbl) viewerState.doc.noi_dung = reparsed.noi_dung;
+                  if (!viewerState.doc.kinh_gui && reparsed.kinh_gui) viewerState.doc.kinh_gui = reparsed.kinh_gui;
+                  if (newSigCnt >= 2 && curSigCnt <= 1) {
+                    viewerState.doc.sig_cfg = buildSigCfgFromTemplate(reparsed, viewerState.doc.ngay_vb || todayStr());
+                    viewerState.doc.chuc_danh_ky = reparsed.chuc_danh_ky || viewerState.doc.chuc_danh_ky;
+                  }
+                  viewerState.autoRecoveredFromOrig = true;
+                }
+              }
+            } catch (e) {}
+          }
         }
         if ($('vbvStatus')) $('vbvStatus').textContent = r.file.kind === 'excel'
           ? `✅ Đang mở trình chỉnh sửa Excel${srcTag}: ${r.file.name || doc.orig_name} (${(viewerState.file.sheets || []).length} sheet)`
@@ -4479,7 +4691,7 @@
       return;
     }
     if ((f.kind === 'docx' || f.kind === 'html') && f.preview_html) {
-      const isV2Pr = String(f.preview_html).includes('data-docx-v="2"');
+      const isV2Pr = String(f.preview_html).includes('data-docx-v="2"') || String(f.preview_html).includes('data-docx-v="3"');
       const prHtml = f.kind === 'html' ? f.preview_html : `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(f.name || '')}</title><style>@page{size:A4;margin:20mm 15mm 20mm 30mm;}body{font-family:'Times New Roman',serif;font-size:13.5pt;line-height:1.45;color:#000;}table{width:100%;border-collapse:collapse;margin:6pt 0;}td,th{border:${isV2Pr ? 'none' : '1px solid #000'};padding:4pt 6pt;vertical-align:top;}</style></head><body>${f.preview_html}</body></html>`;
       const fr = document.createElement('iframe');
       fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
