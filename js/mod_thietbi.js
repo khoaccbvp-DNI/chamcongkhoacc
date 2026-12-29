@@ -802,12 +802,71 @@
   }
 
   // ==================== TAB 1: DANH SÁCH THIẾT BỊ ====================
+  // Ô lọc ngay dưới tiêu đề cột của bảng thiết bị
+  const colF = { ma: '', ten: '', model: '', mgr: '', tt: '', due: '' };
+  const hasColF = () => Object.values(colF).some(Boolean);
+  function matchColFilter(d) {
+    const has = (val, q) => !q || norm(val).includes(norm(q));
+    if (!has(d.ma || '', colF.ma)) return false;
+    if (!has([d.ten, d.vi_tri, d.ghi_chu].filter(Boolean).join(' '), colF.ten)) return false;
+    if (!has([d.model, d.serial].filter(Boolean).join(' '), colF.model)) return false;
+    if (!state.groupByMgr && !has(d.nguoi_phu_trach || '', colF.mgr)) return false;
+    if (colF.tt && d.tinh_trang !== colF.tt) return false;
+    if (colF.due) {
+      const k = dueInfo(d).kind;
+      if (colF.due === 'due' ? !(k === 'over' || k === 'now') : k !== colF.due) return false;
+    }
+    return true;
+  }
+  function colFilterRow() {
+    const inp = (k, ph) => `<input type="search" class="eq-ctrl" data-colf="${k}" value="${escAttr(colF[k])}" placeholder="${ph}" aria-label="${ph}" style="width:100%; min-width:0; font-weight:600;">`;
+    const sel = (k, label, opts) => `<select class="eq-ctrl" data-colf="${k}" aria-label="${label}" style="width:100%; min-width:0;">${[['', 'Tất cả'], ...opts].map(([v, n]) => `<option value="${escAttr(v)}"${colF[k] === v ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+    const ttList = [...new Set(state.list.map((d) => d.tinh_trang).filter(Boolean))].map((v) => [v, v]);
+    return `<tr class="eq-colf">
+      ${state.canLog ? '<th></th>' : ''}
+      <th>${inp('ma', 'Lọc mã')}</th><th>${inp('ten', 'Lọc tên, vị trí')}</th><th class="eq-hide-m">${inp('model', 'Lọc model, serial')}</th>
+      ${!state.groupByMgr ? `<th class="eq-hide-m">${inp('mgr', 'Lọc người QL')}</th>` : ''}
+      <th>${sel('tt', 'Lọc tình trạng', ttList)}</th>
+      <th>${sel('due', 'Lọc hạn vệ sinh', [['due', 'Đến hạn / quá hạn'], ['over', 'Quá hạn'], ['soon', 'Sắp đến hạn (7 ngày)'], ['ok', 'Còn hạn'], ['none', 'Chưa đặt hạn']])}</th>
+      <th style="text-align:center;"><button type="button" class="btn-ghost-light" data-colf-clear style="padding:3px 9px; font-size:.73rem; border:1px solid #cbd5e1; background:#fff; color:#334155;">✖ Xóa lọc</button></th>
+    </tr>`;
+  }
+  function bindColFilters() {
+    const wrap = $('eqListWrap');
+    // Hàng lọc dính ngay dưới hàng tiêu đề khi cuộn (không đè lên nhau)
+    const headRow = wrap.querySelector('thead tr');
+    if (headRow) wrap.querySelectorAll('tr.eq-colf th').forEach((th) => { th.style.top = (headRow.offsetHeight || 32) + 'px'; });
+    const apply = (el) => {
+      const k = el.dataset.colf, pos = el.selectionStart;
+      colF[k] = el.value;
+      renderList();
+      const next = wrap.querySelector(`[data-colf="${k}"]`);
+      if (!next) return;
+      next.focus();
+      if (next.tagName === 'INPUT' && pos != null) { try { next.setSelectionRange(pos, pos); } catch (e) {} }
+    };
+    wrap.querySelectorAll('[data-colf]').forEach((el) => {
+      if (el.tagName === 'SELECT') { el.addEventListener('change', () => apply(el)); return; }
+      let timer = 0;
+      const later = () => { clearTimeout(timer); timer = setTimeout(() => apply(el), 300); };
+      // Không vẽ lại khi bộ gõ tiếng Việt đang ghép chữ
+      el.addEventListener('input', (ev) => { if (!ev.isComposing) later(); });
+      el.addEventListener('compositionstart', () => clearTimeout(timer));
+      el.addEventListener('compositionend', later);
+    });
+    wrap.querySelector('[data-colf-clear]')?.addEventListener('click', () => {
+      Object.keys(colF).forEach((k) => { colF[k] = ''; });
+      renderList();
+    });
+  }
+
   function getFilteredList() {
     const q = norm($('eqSearch').value), ftt = $('eqFilterTT').value, fdue = $('eqFilterDue').value, fmgr = $('eqFilterMgr').value, fdaily = $('eqFilterDaily')?.value || '';
     const dChecks = state.dailyChecks || {};
     const wChecks = state.weeklyChecks || {};
     const openScMap = openRepairsByDev();
     return state.list.filter((d) => {
+      if (!matchColFilter(d)) return false;
       if (!matchMgrFilter(d.nguoi_phu_trach, fmgr)) return false;
       if (ftt && d.tinh_trang !== ftt) return false;
       if (fdaily) {
@@ -974,7 +1033,7 @@
       gBtn.textContent = state.groupByMgr ? '👥 Nhóm theo người QL: Bật' : '👥 Nhóm theo người QL: Tắt';
       gBtn.classList.toggle('off', !state.groupByMgr);
     }
-    if (!rows.length) {
+    if (!rows.length && !hasColF()) {
       $('eqListWrap').innerHTML = `<div style="padding:28px; text-align:center; color:#64748b;">${state.list.length ? 'Không có máy nào khớp bộ lọc.' : 'Chưa có thiết bị nào. Admin có thể bấm <b>⚙️ Tùy chỉnh cột</b>, <b>➕ Thêm máy</b> hoặc <b>📥 Nhập Excel</b> để bắt đầu.'}</div>`;
       syncListSelBtn();
       return;
@@ -985,7 +1044,7 @@
       <th style="width:74px;">Mã máy</th><th>Tên thiết bị / Vị trí</th><th class="eq-hide-m">Model / Serial</th>
       ${!state.groupByMgr ? '<th class="eq-hide-m">Người quản lý</th>' : ''}
       <th>Tình trạng</th><th>Lịch &amp; Hạn vệ sinh</th><th style="width:200px; text-align:center;">Thao tác</th>
-    </tr></thead>`;
+    </tr>${colFilterRow()}</thead>`;
 
     let tbody = '';
     if (state.groupByMgr) {
@@ -1030,7 +1089,9 @@
     } else {
       tbody = rows.map((d) => renderDevRow(d, shownFields, openScMap, actDcMap)).join('');
     }
+    if (!rows.length) tbody = `<tr><td colspan="${colSpan}" style="padding:24px; text-align:center; color:#64748b;">Không có máy nào khớp bộ lọc.</td></tr>`;
     $('eqListWrap').innerHTML = `<table class="eq-tbl">${thead}<tbody>${tbody}</tbody></table>`;
+    bindColFilters();
     const chkAll = $('eqListChkAll');
     if (chkAll) chkAll.addEventListener('change', () => {
       document.querySelectorAll('#eqListWrap .eq-list-chk').forEach((c) => { c.checked = chkAll.checked; });
