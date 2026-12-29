@@ -2252,6 +2252,10 @@
     } else if (scope === 'active') {
       devs = devs.filter((d) => d.tinh_trang !== 'Ngưng sử dụng' && d.tinh_trang !== 'Điều chuyển');
     }
+    // Máy đã chia cho nhân viên thì không lấy ra chia tiếp (máy của Tua trực không tính)
+    if ($('eqAutoSkipAssigned')?.checked) {
+      devs = devs.filter((d) => !String(d.nguoi_phu_trach || '').trim() || isTuaTrucDev(d));
+    }
     if (mode === 'fill_empty') {
       devs = devs.filter((d) => !String(d.nguoi_phu_trach || '').trim());
     }
@@ -2520,6 +2524,7 @@
 
     // Tự động nạp lại cấu hình & danh sách người từ lần chia gần nhất
     const restored = applyLastConfigToAutoModal();
+    if ($('eqAutoSkipAssigned')) $('eqAutoSkipAssigned').checked = true;
     if (checkedIds.length > 0 && $('eqAutoScope')) {
       $('eqAutoScope').value = 'selected';
     } else if (!restored && $('eqAutoScope')) {
@@ -2550,6 +2555,7 @@
     computeAutoPlan();
     say('♻️ Đã nạp lại đúng cách chia và danh sách người của lần chia gần nhất.', false, 'eqAutoMsg');
   });
+  $('eqAutoSkipAssigned')?.addEventListener('change', () => { renderAutoPeopleGrid(); computeAutoPlan(); });
   $('eqAutoScope')?.addEventListener('change', () => { renderAutoPeopleGrid(); computeAutoPlan(); });
   $('eqAutoMode')?.addEventListener('change', () => { renderAutoPeopleGrid(); computeAutoPlan(); });
   $('eqAutoShuffleBtn')?.addEventListener('click', () => { autoSeedShift++; computeAutoPlan(); });
