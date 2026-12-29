@@ -1737,6 +1737,42 @@
     'Biểu dương cấp khoa',
     'Không đề nghị',
   ];
+  const YE_ABC_OPTS = ['A', 'B', 'C', 'D', 'K.xét', ''];
+  const YE_ABC_KY_OPTS = ['12T', '6T', ''];
+  function getYeAbcColLabel(pMeta, htmlBr) {
+    if (pMeta && pMeta.isFullYear) return htmlBr ? 'XL A/B/C<br>(12T/6T)' : 'XL A/B/C (12T/6T)';
+    const cnt = (pMeta && pMeta.count) || 12;
+    return htmlBr ? `XL A/B/C<br>(${cnt}T)` : `XL A/B/C (${cnt}T)`;
+  }
+  function getYeAbcScopeShort(pMeta) {
+    if (pMeta && pMeta.isFullYear) return '12T/6T';
+    return `${(pMeta && pMeta.count) || 12}T`;
+  }
+  function fmtYeAbcText(r, pMeta, emptyBlank) {
+    const v = String((r && r.xepLoaiABC) || '').trim();
+    if (!v) return emptyBlank ? '' : '—';
+    const ky = String((r && r.xepLoaiABCKy) || '').trim();
+    if (['A', 'B', 'C', 'D'].includes(v) && pMeta && pMeta.isFullYear && (ky === '12T' || ky === '6T')) {
+      return `${v} (${ky})`;
+    }
+    return v;
+  }
+  function yeAbcCls(v) {
+    const u = String(v || '').trim().toUpperCase();
+    if (u === 'A') return 'abc-a';
+    if (u === 'B') return 'abc-b';
+    if (u === 'C') return 'abc-c';
+    if (u === 'D') return 'abc-d';
+    if (u === 'K.XÉT' || u === 'K.XET') return 'abc-na';
+    return '';
+  }
+  function calcYeAbcFromScore(score, has3ConsecCD) {
+    if (score === null || score === undefined || !Number.isFinite(Number(score))) return '';
+    const g = calcGradeFromScoresClient(score);
+    let abc = g ? g.xepLoai : '';
+    if (has3ConsecCD && (abc === 'A' || abc === 'B')) abc = 'C';
+    return abc;
+  }
   const PERIOD_PRESETS = [
     { key: 'q1',   mFrom: 1,  mTo: 3,  btn: '3T · Quý I (T1–T3)',  shortName: 'Quý I (3 tháng: T1–T3)',  label: 'Quý I (3 tháng: T1–T3)',  upper: 'QUÝ I (3 THÁNG)',  soTag: 'BXQ1',  fileTag: 'Quy1_3Thang' },
     { key: 'q2',   mFrom: 4,  mTo: 6,  btn: '3T · Quý II (T4–T6)', shortName: 'Quý II (3 tháng: T4–T6)', label: 'Quý II (3 tháng: T4–T6)', upper: 'QUÝ II (3 THÁNG)', soTag: 'BXQ2',  fileTag: 'Quy2_3Thang' },
@@ -1834,7 +1870,7 @@
   function suggestPeriodRating(r, pStats, pMeta) {
     const noRateLbl = pMeta.isFullYear ? 'Không xét cuối năm' : 'Không xét kỳ này';
     if (r.isDepartedYear) {
-      return { xl: noRateLbl, dh: 'Không đề nghị', note: r.departedReason || 'Đã nghỉ việc / chuyển công tác' };
+      return { xl: noRateLbl, dh: 'Không đề nghị', abc: 'K.xét', abcKy: '', note: r.departedReason || 'Đã nghỉ việc / chuyển công tác' };
     }
     const fScore = pStats.finalScore;
     const cnt = pStats.cntScore || 0;
@@ -1846,30 +1882,34 @@
       : '';
     if (cnt < pStats.minReq) {
       const reason = pMeta.isFullYear ? 'Chưa đủ 6 tháng công tác/chấm điểm trong năm' : `Chưa đủ ${pStats.minReq} tháng chấm điểm trong kỳ ${pMeta.shortName}`;
-      return { xl: noRateLbl, dh: 'Không đề nghị', note: [prevTxt, reason].filter(Boolean).join('; ') };
+      return { xl: noRateLbl, dh: 'Không đề nghị', abc: 'K.xét', abcKy: '', note: [prevTxt, reason].filter(Boolean).join('; ') };
     }
     if (pStats.has3ConsecCD) {
-      return { xl: 'Hoàn thành nhiệm vụ', dh: 'Không đề nghị', note: [prevTxt, 'Có 3 tháng liên tiếp loại C/D'].filter(Boolean).join('; ') };
+      const abcCap = calcYeAbcFromScore(fScore, true) || 'C';
+      const abcKy3 = pMeta.isFullYear ? (cnt >= 10 ? '12T' : (cnt >= 6 ? '6T' : '')) : (pMeta.count === 6 ? '6T' : `${pMeta.count}T`);
+      return { xl: 'Hoàn thành nhiệm vụ', dh: 'Không đề nghị', abc: abcCap, abcKy: abcKy3, note: [prevTxt, 'Có 3 tháng liên tiếp loại C/D'].filter(Boolean).join('; ') };
     }
     const hasCD = (pStats.cntC || 0) > 0 || (pStats.cntD || 0) > 0;
+    const abc = calcYeAbcFromScore(fScore, false) || '';
+    const abcKy = pMeta.isFullYear ? (cnt >= 10 ? '12T' : (cnt >= 6 ? '6T' : '')) : (pMeta.count === 6 ? '6T' : `${pMeta.count}T`);
     if (fScore !== null && fScore >= 95 && cnt >= pStats.fullReq && !hasCD && (pStats.cntB || 0) === 0) {
       const dh = pMeta.isFullYear
         ? (pStats.nckh ? 'Chiến sĩ thi đua cơ sở' : 'Lao động tiên tiến')
         : 'Biểu dương cấp khoa';
-      return { xl: 'Hoàn thành xuất sắc nhiệm vụ', dh, note: prevTxt };
+      return { xl: 'Hoàn thành xuất sắc nhiệm vụ', dh, abc, abcKy, note: prevTxt };
     }
     if (fScore !== null && fScore >= 85) {
       const dh = (pMeta.isFullYear && cnt >= 10) ? 'Lao động tiên tiến' : 'Không đề nghị';
-      return { xl: 'Hoàn thành tốt nhiệm vụ', dh, note: prevTxt };
+      return { xl: 'Hoàn thành tốt nhiệm vụ', dh, abc, abcKy, note: prevTxt };
     }
     if (fScore !== null && fScore >= 70) {
-      return { xl: 'Hoàn thành nhiệm vụ', dh: 'Không đề nghị', note: prevTxt };
+      return { xl: 'Hoàn thành nhiệm vụ', dh: 'Không đề nghị', abc, abcKy, note: prevTxt };
     }
-    return { xl: 'Không hoàn thành nhiệm vụ', dh: 'Không đề nghị', note: prevTxt };
+    return { xl: 'Không hoàn thành nhiệm vụ', dh: 'Không đề nghị', abc, abcKy, note: prevTxt };
   }
 
   const YE_COL_STORAGE_KEY = 'bbh_ye_hidden_cols_v1';
-  const YE_VALID_COL_KEYS = new Set(['chucdanh', 'months', 'diemTB', 'nckh', 'diemNam', 'soThangA', 'xepLoai', 'danhHieu', 'ghiChu']);
+  const YE_VALID_COL_KEYS = new Set(['chucdanh', 'months', 'diemTB', 'nckh', 'diemNam', 'soThangA', 'xepLoaiABC', 'xepLoai', 'danhHieu', 'ghiChu']);
   function normYeHiddenCols(obj) {
     const out = {};
     if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
@@ -1901,6 +1941,7 @@
     }
     cols.push(
       { key: 'soThangA', label: 'Th.A' },
+      { key: 'xepLoaiABC', label: getYeAbcColLabel(pMeta, false) },
       { key: 'xepLoai', label: pMeta.isFullYear ? 'Xếp loại cuối năm' : 'Xếp loại kỳ' },
       { key: 'danhHieu', label: 'Danh hiệu / Đề nghị' },
       { key: 'ghiChu', label: 'Ghi chú' },
@@ -1995,6 +2036,13 @@
         _numFinal: (!r.isDepartedYear && ps.finalScore != null) ? ps.finalScore : -1,
         _monthVals: ps.monthVals,
         soThangA: ps.cntA,
+        _autoAbc: sug.abc,
+        _autoAbcKy: sug.abcKy,
+        _has3ConsecCD: !!ps.has3ConsecCD,
+        _isDeparted: !!r.isDepartedYear,
+        _underMinReq: ps.cntScore < ps.minReq,
+        xepLoaiABC: (prev && prev.xepLoaiABC !== undefined) ? String(prev.xepLoaiABC) : sug.abc,
+        xepLoaiABCKy: (prev && prev.xepLoaiABCKy !== undefined) ? String(prev.xepLoaiABCKy) : sug.abcKy,
         xetNamMuc: ps.xetMuc,
         xepLoaiNam: (prev && prev.xepLoaiNam) || sug.xl,
         danhHieu: (prev && prev.danhHieu) || sug.dh,
@@ -2028,17 +2076,26 @@
     return base;
   }
 
-  function summarizeYearEndRows(yeRows) {
-    const cXl = {}, cDh = {};
-    let cntXs = 0, cntGoodPlus = 0, cntRated = 0;
+  function summarizeYearEndRows(yeRows, pMeta) {
+    const cXl = {}, cDh = {}, cAbc = {};
+    let cntXs = 0, cntGoodPlus = 0, cntRated = 0, cnt12T = 0, cnt6T = 0;
     (yeRows || []).forEach((r) => {
       const xl = String(r.xepLoaiNam || '').trim();
       const dh = String(r.danhHieu || '').trim();
+      const abc = String(r.xepLoaiABC || '').trim();
+      const ky = String(r.xepLoaiABCKy || '').trim();
       if (xl) {
         cXl[xl] = (cXl[xl] || 0) + 1;
         if (xl === 'Hoàn thành xuất sắc nhiệm vụ') { cntXs++; cntGoodPlus++; cntRated++; }
         else if (xl === 'Hoàn thành tốt nhiệm vụ') { cntGoodPlus++; cntRated++; }
         else if (xl === 'Hoàn thành nhiệm vụ' || xl === 'Không hoàn thành nhiệm vụ') cntRated++;
+      }
+      if (abc) {
+        cAbc[abc] = (cAbc[abc] || 0) + 1;
+        if (['A', 'B', 'C', 'D'].includes(abc)) {
+          if (ky === '12T') cnt12T++;
+          else if (ky === '6T') cnt6T++;
+        }
       }
       if (dh && !/không đề nghị/i.test(dh)) cDh[dh] = (cDh[dh] || 0) + 1;
     });
@@ -2052,12 +2109,28 @@
       : '';
     const xlTxt = YE_XL_OPTS.filter((k) => cXl[k] > 0).map((k) => `<b>${cXl[k]}</b> ${esc(k)}`).join('; ');
     const dhTxt = YE_DH_OPTS.filter((k) => cDh[k] > 0).map((k) => `<b>${cDh[k]}</b> ${esc(k)}`).join('; ');
+    const abcParts = ['A', 'B', 'C', 'D', 'K.xét'].filter((k) => cAbc[k] > 0).map((k) => `<b>${cAbc[k]}</b> ${esc(k)}`);
+    const abcKyNote = (pMeta && pMeta.isFullYear && (cnt12T > 0 || cnt6T > 0)) ? ` <span style="font-weight:600;color:#475569;">(12T: ${cnt12T} · 6T: ${cnt6T})</span>` : '';
+    const abcHtml = abcParts.length ? (abcParts.join('; ') + abcKyNote) : '';
     return {
       xlHtml: xlTxt || 'Chưa có dữ liệu xếp loại',
       dhHtml: dhTxt || 'Chưa có đề nghị danh hiệu',
+      abcHtml,
+      abcHasData: abcParts.length > 0,
       quotaHtml,
-      cntXs, cntGoodPlus, maxXs, pctXs, overQuota,
+      cntXs, cntGoodPlus, maxXs, pctXs, overQuota, cnt12T, cnt6T,
     };
+  }
+  function refreshYeSumBar() {
+    const sb = $('yeSumBar');
+    if (!sb || !st.ye) return;
+    const pMeta = getPeriodMeta(st.ye.period);
+    const perPhrase = pMeta.isFullYear ? `năm ${st.ye.year}` : `${pMeta.label} năm ${st.ye.year}`;
+    const s = summarizeYearEndRows(st.ye.rows, pMeta);
+    sb.innerHTML = `${isYeColOn(st.ye, 'xepLoaiABC') && s.abcHasData ? `<div>• Xếp loại A/B/C (${esc(getYeAbcScopeShort(pMeta))}): ${s.abcHtml}.</div>` : ''}
+      <div${isYeColOn(st.ye, 'xepLoaiABC') && s.abcHasData ? ' style="margin-top:2px;"' : ''}>• Xếp loại ${esc(perPhrase)}: ${s.xlHtml}.</div>
+      <div style="margin-top:2px;">• Đề nghị danh hiệu / khen thưởng: ${s.dhHtml}.</div>
+      ${s.quotaHtml}`;
   }
 
   function exportPeriodExcel() {
@@ -2096,6 +2169,7 @@
     if (pMeta.isFullYear && colOn('diemNam')) colsSpec.push({ key: 'diemNam', title: 'Điểm năm', wch: 10 });
     else if (!pMeta.isFullYear && pMeta.count > 6 && colOn('diemNam')) colsSpec.push({ key: 'diemNam', title: 'Điểm kỳ', wch: 10 });
     if (colOn('soThangA')) colsSpec.push({ key: 'soThangA', title: 'Tháng A', wch: 9 });
+    if (colOn('xepLoaiABC')) colsSpec.push({ key: 'xepLoaiABC', title: getYeAbcColLabel(pMeta, false), wch: pMeta.isFullYear ? 15 : 13 });
     if (colOn('xepLoai')) colsSpec.push({ key: 'xepLoai', title: pMeta.isFullYear ? 'Xếp loại cuối năm' : 'Xếp loại kỳ', wch: 26 });
     if (colOn('danhHieu')) colsSpec.push({ key: 'danhHieu', title: 'Danh hiệu / Đề nghị', wch: 21 });
     if (colOn('ghiChu')) colsSpec.push({ key: 'ghiChu', title: 'Ghi chú', wch: 24 });
@@ -2131,6 +2205,7 @@
     const lastMCol = firstMCol >= 0 ? firstMCol + mArr.length - 1 : -1;
     const avgColIdx = colsSpec.findIndex((cs) => cs.key === 'diemTB');
     const nckhColIdx = colsSpec.findIndex((cs) => cs.key === 'nckh');
+    const diemNamColIdx = colsSpec.findIndex((cs) => cs.key === 'diemNam');
     const fML = firstMCol >= 0 ? colL(firstMCol) : '';
     const lML = lastMCol >= 0 ? colL(lastMCol) : '';
     const R_START = R_HDR + 1;
@@ -2168,6 +2243,19 @@
         } else if (cs.key === 'soThangA') {
           if (fML && lML) put(ws, rr, cIdx, null, { ...baseC, font: F(11, true) }, `COUNTIF(${fML}${exR}:${lML}${exR},">=91")`);
           else put(ws, rr, cIdx, r.soThangA || 0, { ...baseC, font: F(11, true) });
+        } else if (cs.key === 'xepLoaiABC') {
+          const abcVal = String(r.xepLoaiABC || '').trim();
+          const kyVal = String(r.xepLoaiABCKy || '').trim();
+          const abcColor = abcVal === 'A' ? '15803D' : (abcVal === 'B' ? '1D4ED8' : (abcVal === 'C' ? 'B45309' : (abcVal === 'D' ? 'B91C1C' : '475569')));
+          const scoreColForAbc = diemNamColIdx >= 0 ? diemNamColIdx : avgColIdx;
+          const isAutoAbc = ['A', 'B', 'C', 'D'].includes(abcVal) && abcVal === r._autoAbc && !r._has3ConsecCD && !r._isDeparted && !r._underMinReq;
+          const kySfx = (pMeta.isFullYear && (kyVal === '12T' || kyVal === '6T')) ? `&" (${kyVal})"` : '';
+          if (isAutoAbc && scoreColForAbc >= 0) {
+            const sL = colL(scoreColForAbc);
+            put(ws, rr, cIdx, null, { ...baseC, font: F(11, true, false, abcColor) }, `IF(ISNUMBER(${sL}${exR}),IF(${sL}${exR}>=91,"A",IF(${sL}${exR}>=81,"B",IF(${sL}${exR}>=71,"C","D")))${kySfx},"")`);
+          } else {
+            put(ws, rr, cIdx, fmtYeAbcText(r, pMeta, true), { ...baseC, font: F(11, true, false, abcColor) });
+          }
         } else if (cs.key === 'xepLoai') {
           put(ws, rr, cIdx, r.xepLoaiNam || '', { font: F(11, true), alignment: { horizontal: 'left', vertical: 'center', wrapText: true }, border: bdr });
         } else if (cs.key === 'danhHieu') {
@@ -2223,9 +2311,10 @@
             <th style="width:9%;">Chức vụ</th>
             <th style="width:7.5%;">Điểm TB</th>
             ${pMeta.isFullYear ? '<th style="width:7%;">+NCKH</th>' : ''}
-            <th style="width:8.5%;">${scoreLbl}</th>
-            <th style="width:${pMeta.isFullYear ? '21.5%' : '25%'};">${xlLbl}</th>
-            <th style="width:${pMeta.isFullYear ? '20%' : '23.5%'};">Ghi chú</th>
+            <th style="width:8%;">${scoreLbl}</th>
+            ${isYeColOn(ye, 'xepLoaiABC') ? `<th style="width:${pMeta.isFullYear ? '10.5%' : '8%'};">${getYeAbcColLabel(pMeta, false)}</th>` : ''}
+            <th style="width:${isYeColOn(ye, 'xepLoaiABC') ? (pMeta.isFullYear ? '17%' : '21%') : (pMeta.isFullYear ? '22%' : '25.5%')};">${xlLbl}</th>
+            <th style="width:${isYeColOn(ye, 'xepLoaiABC') ? (pMeta.isFullYear ? '14.5%' : '20%') : (pMeta.isFullYear ? '20%' : '23.5%')};">Ghi chú</th>
           </tr></thead>
           <tbody>${list.map((r, i) => `<tr>
             <td class="c">${i + 1}</td>
@@ -2234,13 +2323,14 @@
             <td class="c">${esc(r.diemTB || '—')}</td>
             ${pMeta.isFullYear ? `<td class="c">${r.nckh ? '+5' : ''}</td>` : ''}
             <td class="c"><b>${esc(r.diemNam || '—')}</b></td>
+            ${isYeColOn(ye, 'xepLoaiABC') ? `<td class="c"><b>${esc(fmtYeAbcText(r, pMeta))}</b></td>` : ''}
             <td class="l">${esc(r.xepLoaiNam || '')}</td>
             <td class="l">${esc(r.ghiChu || '')}</td>
           </tr>`).join('')}</tbody>
         </table>`;
     });
     if (!bodyTables) bodyTables = '<p class="bp">Chưa có cá nhân nào được chọn đề nghị danh hiệu thi đua / khen thưởng trong bảng bình xét.</p>';
-    const sum = summarizeYearEndRows(ye.rows);
+    const sum = summarizeYearEndRows(ye.rows, pMeta);
     const titleScope = pMeta.isFullYear ? `NĂM ${ye.year}` : `${pMeta.upper} NĂM ${ye.year}`;
     const subScope = pMeta.isFullYear ? 'cuối năm' : pMeta.label;
     const wordHead = forWord
@@ -2333,7 +2423,7 @@
     const ngD = pNg[2] || '…', ngM = pNg[1] || String(pMeta.mTo).padStart(2, '0'), ngY = pNg[0] || String(ye.year);
     const [h1, m1] = String(ye.gioBd || '14:00').split(':');
     const [h2, m2] = String(ye.gioKt || '16:30').split(':');
-    const sum = summarizeYearEndRows(ye.rows);
+    const sum = summarizeYearEndRows(ye.rows, pMeta);
     const fmtParas = (txt) => String(txt || '').split('\n').map((s) => s.trim()).filter(Boolean)
       .map((s) => `<p class="bp">${esc(s)}</p>`).join('') || '<p class="bp">… … …</p>';
 
@@ -2366,6 +2456,7 @@
     if (!showMonthCols && pMeta.isFullYear && colOn('nckh')) prCols.push({ w: 6, th: '+NCKH', td: (r) => `<td class="c">${r.nckh ? '+5' : ''}</td>` });
     if (!showMonthCols && colOn('diemNam')) prCols.push({ w: 6, th: pMeta.isFullYear ? 'Đ.Năm' : 'Đ.Kỳ', td: (r) => `<td class="c"><b>${esc(r.diemNam || '—')}</b></td>` });
     if (colOn('soThangA')) prCols.push({ w: 5, th: 'Th.A', td: (r) => `<td class="c">${r.soThangA || 0}</td>` });
+    if (colOn('xepLoaiABC')) prCols.push({ w: pMeta.isFullYear ? 9 : 6.8, th: getYeAbcColLabel(pMeta, false), td: (r) => `<td class="c nw"><b>${esc(fmtYeAbcText(r, pMeta))}</b></td>` });
     if (colOn('xepLoai')) prCols.push({ w: 18, th: pMeta.isFullYear ? 'Xếp loại cuối năm' : 'Xếp loại kỳ', td: (r) => `<td class="l"><b>${esc(r.xepLoaiNam || '')}</b></td>` });
     if (colOn('danhHieu')) prCols.push({ w: 15, th: showMonthCols ? 'Đề nghị' : 'Danh hiệu / Đề nghị', td: (r) => `<td class="l">${esc(r.danhHieu && !/không đề nghị/i.test(r.danhHieu) ? r.danhHieu : '—')}</td>` });
     if (colOn('ghiChu')) prCols.push({ w: 15, th: 'Ghi chú', td: (r) => `<td class="l">${esc(r.ghiChu || '')}</td>` });
@@ -2479,6 +2570,7 @@
         <thead>${theadHtml}</thead>
         <tbody>${rowsHtml}</tbody>
       </table>
+      ${colOn('xepLoaiABC') && sum.abcHasData ? `<p class="bp">- <b>Tổng hợp xếp loại A/B/C (${esc(getYeAbcScopeShort(pMeta))}):</b> ${sum.abcHtml}.</p>` : ''}
       <p class="bp">- <b>Tổng hợp xếp loại ${esc(perPhrase)}:</b> ${sum.xlHtml}.</p>
       <p class="bp">- <b>Đề nghị danh hiệu thi đua, khen thưởng:</b> ${sum.dhHtml}.</p>
       ${sum.cntGoodPlus > 0 ? `<p class="bp">- <b>Tỷ lệ Hoàn thành xuất sắc nhiệm vụ:</b> ${sum.cntXs}/${sum.cntGoodPlus} người đạt từ Hoàn thành tốt nhiệm vụ trở lên (${sum.pctXs}%${sum.overQuota ? ` — lưu ý vượt trần 20%, tối đa ${sum.maxXs} người` : ` — đảm bảo trần ≤ 20% theo quy định`}).</p>` : ''}
@@ -2505,7 +2597,7 @@
     if (!PERIOD_PRESETS.some((p) => p.key === pMeta.key) && !extraCustomKeys.includes(pMeta.key)) {
       extraCustomKeys.push(pMeta.key);
     }
-    const sum = summarizeYearEndRows(ye.rows);
+    const sum = summarizeYearEndRows(ye.rows, pMeta);
     const dis = st.canEdit ? '' : ' disabled';
     const showMonthCols = !pMeta.isFullYear && pMeta.count <= 6;
     const mArr = Array.from({ length: pMeta.count }, (_, i) => pMeta.mFrom + i);
@@ -2573,7 +2665,8 @@
       <div class="ytd-ye-card">
         <h4><span>2. Bảng tổng hợp điểm &amp; bình xét xếp loại ${esc(perPhrase)} (${ye.rows.length} viên chức, người lao động · Kỳ T${pMeta.mFrom}–T${pMeta.mTo})</span></h4>
         <div id="yeSumBar" class="ytd-ye-sum">
-          <div>• Xếp loại ${esc(perPhrase)}: ${sum.xlHtml}.</div>
+          ${isYeColOn(ye, 'xepLoaiABC') && sum.abcHasData ? `<div>• Xếp loại A/B/C (${esc(getYeAbcScopeShort(pMeta))}): ${sum.abcHtml}.</div>` : ''}
+          <div${isYeColOn(ye, 'xepLoaiABC') && sum.abcHasData ? ' style="margin-top:2px;"' : ''}>• Xếp loại ${esc(perPhrase)}: ${sum.xlHtml}.</div>
           <div style="margin-top:2px;">• Đề nghị danh hiệu / khen thưởng: ${sum.dhHtml}.</div>
           ${sum.quotaHtml}
         </div>
@@ -2599,6 +2692,7 @@
               ${pMeta.isFullYear && isYeColOn(ye, 'nckh') ? '<th style="width:48px;">+NCKH</th>' : ''}
               ${(pMeta.isFullYear || !showMonthCols) && isYeColOn(ye, 'diemNam') ? `<th style="width:58px;">${pMeta.isFullYear ? 'Đ.Năm' : 'Đ.Kỳ'}</th>` : ''}
               ${isYeColOn(ye, 'soThangA') ? '<th style="width:46px;">Th.A</th>' : ''}
+              ${isYeColOn(ye, 'xepLoaiABC') ? `<th style="min-width:${pMeta.isFullYear ? '92px' : '76px'};">${getYeAbcColLabel(pMeta, true)}</th>` : ''}
               ${isYeColOn(ye, 'xepLoai') ? `<th style="min-width:185px;">${pMeta.isFullYear ? 'Xếp loại cuối năm' : 'Xếp loại kỳ'}</th>` : ''}
               ${isYeColOn(ye, 'danhHieu') ? '<th style="min-width:155px;">Danh hiệu / Đề nghị</th>' : ''}
               ${isYeColOn(ye, 'ghiChu') ? '<th style="min-width:165px;">Ghi chú</th>' : ''}
@@ -2617,6 +2711,7 @@
               ${pMeta.isFullYear && isYeColOn(ye, 'nckh') ? `<td style="color:#0f766e;font-weight:800;">${r.nckh ? '+5' : ''}</td>` : ''}
               ${(pMeta.isFullYear || !showMonthCols) && isYeColOn(ye, 'diemNam') ? `<td style="color:#0f766e;font-weight:800;">${esc(r.diemNam || '—')}</td>` : ''}
               ${isYeColOn(ye, 'soThangA') ? `<td><b>${r.soThangA || 0}</b></td>` : ''}
+              ${isYeColOn(ye, 'xepLoaiABC') ? `<td><div class="ytd-abc-cell"><select data-yer-abc="${idx}" class="ytd-abc-sel ${yeAbcCls(r.xepLoaiABC)}"${dis}>${YE_ABC_OPTS.map((o) => `<option value="${escAttr(o)}"${String(r.xepLoaiABC || '') === o ? ' selected' : ''}>${o ? esc(o) : '—'}</option>`).join('')}</select>${pMeta.isFullYear ? `<select data-yer-abcky="${idx}" class="ytd-abcky-sel" title="Mức thời gian xét xếp loại A/B/C: 12 tháng hoặc 6 tháng"${dis}>${YE_ABC_KY_OPTS.map((k) => `<option value="${escAttr(k)}"${String(r.xepLoaiABCKy || '') === k ? ' selected' : ''}>${k === '12T' ? '12 th' : (k === '6T' ? '6 th' : '—')}</option>`).join('')}</select>` : ''}</div></td>` : ''}
               ${isYeColOn(ye, 'xepLoai') ? `<td><select data-yer-xl="${idx}"${dis}>${YE_XL_OPTS.map((o) => `<option value="${escAttr(o)}"${r.xepLoaiNam === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></td>` : ''}
               ${isYeColOn(ye, 'danhHieu') ? `<td><select data-yer-dh="${idx}"${dis}>${YE_DH_OPTS.map((o) => `<option value="${escAttr(o)}"${r.danhHieu === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></td>` : ''}
               ${isYeColOn(ye, 'ghiChu') ? `<td><input type="text" data-yer-gc="${idx}" value="${escAttr(r.ghiChu || '')}" placeholder="Ghi chú..."${dis}></td>` : ''}
@@ -3302,18 +3397,29 @@
     if (e.target.id === 'yeShowSoBb') { st.ye.showSoBb = !!e.target.checked; return; }
     if (e.target.id === 'yeIncOp') { st.ye.incOpinions = !!e.target.checked; return; }
     if (e.target.id === 'yeShowNn') { st.ye.showNoiNhan = !!e.target.checked; return; }
+    const abcIdx = e.target.dataset && e.target.dataset.yerAbc;
+    if (abcIdx !== undefined && st.ye.rows[Number(abcIdx)]) {
+      st.ye.rows[Number(abcIdx)].xepLoaiABC = e.target.value;
+      e.target.className = 'ytd-abc-sel ' + yeAbcCls(e.target.value);
+      refreshYeSumBar();
+      return;
+    }
+    const abcKyIdx = e.target.dataset && e.target.dataset.yerAbcky;
+    if (abcKyIdx !== undefined && st.ye.rows[Number(abcKyIdx)]) {
+      st.ye.rows[Number(abcKyIdx)].xepLoaiABCKy = e.target.value;
+      refreshYeSumBar();
+      return;
+    }
     const xlIdx = e.target.dataset && e.target.dataset.yerXl;
     if (xlIdx !== undefined && st.ye.rows[Number(xlIdx)]) {
       st.ye.rows[Number(xlIdx)].xepLoaiNam = e.target.value;
-      const sb = $('yeSumBar');
-      if (sb) { const s = summarizeYearEndRows(st.ye.rows); sb.innerHTML = `<div>• Xếp loại cuối năm: ${s.xlHtml}.</div><div style="margin-top:2px;">• Đề nghị danh hiệu: ${s.dhHtml}.</div>${s.quotaHtml}`; }
+      refreshYeSumBar();
       return;
     }
     const dhIdx = e.target.dataset && e.target.dataset.yerDh;
     if (dhIdx !== undefined && st.ye.rows[Number(dhIdx)]) {
       st.ye.rows[Number(dhIdx)].danhHieu = e.target.value;
-      const sb = $('yeSumBar');
-      if (sb) { const s = summarizeYearEndRows(st.ye.rows); sb.innerHTML = `<div>• Xếp loại cuối năm: ${s.xlHtml}.</div><div style="margin-top:2px;">• Đề nghị danh hiệu: ${s.dhHtml}.</div>${s.quotaHtml}`; }
+      refreshYeSumBar();
     }
   });
   $('ytdContent')?.addEventListener('click', async (e) => {
@@ -3471,6 +3577,7 @@
         rows: (ye.rows || []).map((r) => ({
           ten: r.ten, chucdanh: r.chucdanh, soThangCoDiem: r.soThangCoDiem,
           diemTB: r.diemTB, nckh: !!r.nckh, diemNam: r.diemNam, soThangA: r.soThangA,
+          xepLoaiABC: String(r.xepLoaiABC || ''), xepLoaiABCKy: String(r.xepLoaiABCKy || ''),
           xetNamMuc: r.xetNamMuc, xepLoaiNam: r.xepLoaiNam, danhHieu: r.danhHieu, ghiChu: r.ghiChu,
         })),
       });
