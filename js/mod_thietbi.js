@@ -5711,7 +5711,56 @@ function openQrModalItems(items, modalTitle) {
       loadGroupInfo().catch(() => {});
     }
     renderTuaLoopBar();
+    renderQrShortcutTip();
     startDevQrCamera();
+  }
+
+  const QR_SHORTCUT_TIP_KEY = 'kcc_qr_shortcut_tip_dismiss_v1';
+  function isQrStandaloneApp() {
+    try {
+      return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    } catch (e) { return false; }
+  }
+  function renderQrShortcutTip() {
+    const tip = $('eqQrShortcutTip');
+    const txt = $('eqQrShortcutTipText');
+    const goBtn = $('eqQrShortcutTipBtn');
+    if (!tip || !txt) return;
+    if (isQrStandaloneApp()) {
+      tip.style.display = 'none';
+      return;
+    }
+    let dismissedAt = 0;
+    try {
+      dismissedAt = parseInt((typeof kccLsGet === 'function' ? kccLsGet(QR_SHORTCUT_TIP_KEY, '0') : localStorage.getItem(QR_SHORTCUT_TIP_KEY)) || '0', 10) || 0;
+    } catch (e) {}
+    if (dismissedAt && (Date.now() - dismissedAt) < 7 * 24 * 60 * 60 * 1000) {
+      tip.style.display = 'none';
+      return;
+    }
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+    const isInApp = /Zalo|FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(ua);
+    if (isInApp) {
+      txt.innerHTML = `📲 <b>Đặt nút Quét QR ra màn hình chính (${isIOS ? 'iPhone' : 'Android'}):</b> mở bằng <b>${isIOS ? 'Safari' : 'Chrome'}</b> để thêm biểu tượng Quét QR 1 chạm!`;
+      if (goBtn) goBtn.textContent = '📲 Xem hướng dẫn';
+    } else if (isIOS) {
+      txt.innerHTML = '📲 <b>Gợi ý iPhone:</b> Cài nút <b>Quét QR</b> thành shortcut riêng ra màn hình chính (Safari → <b>Chia sẻ</b> → <b>Thêm vào MH chính</b>) để bấm 1 chạm mở thẳng camera!';
+      if (goBtn) goBtn.textContent = '🍎 Cài cho iPhone';
+    } else if (isAndroid) {
+      txt.innerHTML = '📲 <b>Gợi ý Android:</b> Cài nút <b>Quét QR</b> thành biểu tượng riêng trên màn hình chính để bấm 1 chạm mở thẳng camera!';
+      if (goBtn) goBtn.textContent = '🤖 Cài cho Android';
+    } else {
+      txt.innerHTML = '📲 <b>Gợi ý:</b> Cài <b>Quét QR</b> thành shortcut riêng ra màn hình để mở nhanh camera 1 chạm (hỗ trợ cả iPhone &amp; Android).';
+      if (goBtn) goBtn.textContent = '📲 Cài shortcut';
+    }
+    tip.style.display = 'flex';
+  }
+  function openQrShortcutInstaller() {
+    stopDevQrCamera();
+    const target = isQrStandaloneApp() ? './quetqr.html?install=1' : './quetqr.html';
+    window.location.href = target;
   }
 
   window.openDevQrScanner = openDevQrScanner;
@@ -5732,6 +5781,15 @@ function openQrModalItems(items, modalTitle) {
   $('eqBtnScanQr')?.addEventListener('click', openDevQrScanner);
   $('eqViewScanNext')?.addEventListener('click', openDevQrScanner);
   $('eqQrScanClose')?.addEventListener('click', closeDevQrScanner);
+  $('eqQrBtnShortcut')?.addEventListener('click', openQrShortcutInstaller);
+  $('eqQrShortcutTipBtn')?.addEventListener('click', openQrShortcutInstaller);
+  $('eqQrShortcutTipClose')?.addEventListener('click', () => {
+    if ($('eqQrShortcutTip')) $('eqQrShortcutTip').style.display = 'none';
+    try {
+      if (typeof kccLsSet === 'function') kccLsSet(QR_SHORTCUT_TIP_KEY, String(Date.now()));
+      else localStorage.setItem(QR_SHORTCUT_TIP_KEY, String(Date.now()));
+    } catch (e) {}
+  });
   $('eqQrScanModal')?.addEventListener('click', (e) => { if (e.target.id === 'eqQrScanModal') closeDevQrScanner(); });
   $('eqQrBtnTuaLoop')?.addEventListener('click', async () => {
     qrTuaLoopMode = !qrTuaLoopMode;
@@ -5811,10 +5869,22 @@ function openQrModalItems(items, modalTitle) {
   document.addEventListener('visibilitychange', () => { if (document.hidden && qrScanning) stopDevQrCamera(); });
 
   function checkScanHash() {
-    if (/^#(quetqr|scanqr)\b/i.test(String(location.hash || ''))) openDevQrScanner();
+    let viewParam = '', modeParam = '';
+    try {
+      const sp = new URLSearchParams(location.search || '');
+      viewParam = String(sp.get('view') || '').toLowerCase();
+      modeParam = String(sp.get('mode') || '').toLowerCase();
+    } catch (e) {}
+    const h = String(location.hash || '');
+    const isQrEntry = viewParam === 'quetqr' || /^#(quetqr|scanqr)\b/i.test(h);
+    if (!isQrEntry) return;
+    const wantTua = modeParam === 'tua' || /^#(quetqr|scanqr)-tua\b/i.test(h);
+    const ld = $('appLoading');
+    if (ld && viewParam === 'quetqr') ld.style.display = 'none';
+    openDevQrScanner(wantTua ? { tuaLoop: true } : undefined);
   }
   window.addEventListener('hashchange', checkScanHash);
-  setTimeout(checkScanHash, 510);
+  setTimeout(checkScanHash, (new URLSearchParams(location.search || '').get('view') === 'quetqr') ? 80 : 510);
 
   window.addEventListener('hashchange', tbOpenFromLink);
   setTimeout(tbOpenFromLink, 450);

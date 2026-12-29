@@ -1,12 +1,12 @@
 // Service Worker — Khoa Cấp cứu (PWA v97.2)
 // Quy tắc: KHÔNG bao giờ lưu đệm API (chấm công, lịch trực, thiết bị luôn là dữ liệu thời gian thực)
-const CACHE_NAME = 'chamcong-cc-pwa-v227';
+const CACHE_NAME = 'chamcong-cc-pwa-v228';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './js/mod_xeplich.js?v=97.49',
   './js/mod_admin.js?v=97.89',
-  './js/mod_thietbi.js?v=97.94',
+  './js/mod_thietbi.js?v=97.95',
   './js/mod_hopkhoa.js?v=97.93',
   './js/mod_dashboard.js?v=97.90',
   './js/mod_vanban.js?v=97.58',
@@ -29,6 +29,14 @@ const STATIC_ASSETS = [
   './icons/icon-maskable-192.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
+  './quetqr.html',
+  './manifest-qr.json',
+  './icons/qr-icon.svg',
+  './icons/qr-icon-192.png',
+  './icons/qr-icon-512.png',
+  './icons/qr-icon-maskable-192.png',
+  './icons/qr-icon-maskable-512.png',
+  './icons/qr-apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {
@@ -83,7 +91,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Module JS rời (đã có ?v=97.2), biểu tượng & manifest: dùng bản đệm tức thì + cập nhật nền
-  if (url.pathname.includes('/js/') || url.pathname.includes('/icons/') || url.pathname.endsWith('/manifest.json')) {
+  if (url.pathname.includes('/js/') || url.pathname.includes('/icons/') || (url.pathname.endsWith('/manifest.json') || url.pathname.endsWith('/manifest-qr.json'))) {
     event.respondWith(
       caches.match(req).then((cached) => {
         const net = fetch(req).then((res) => {

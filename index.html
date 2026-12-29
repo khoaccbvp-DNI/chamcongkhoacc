@@ -8802,6 +8802,7 @@ function closeTbCheckWarnPopup(remember) {
 }
 function maybeShowTbCheckPopup(tb) {
     if (!tb || !tb.success || !isLoggedIn()) return;
+    if ((new URLSearchParams(location.search).get('view') || '') === 'quetqr') return;
     const modal = document.getElementById('tbCheckWarnModal');
     if (!modal || modal.style.display === 'flex') return;
     const busyIds = ['loginModal', 'keyModal', 'eqModal', 'eqQrScanModal', 'qrBcModal', 'adminPanelModal', 'vanBanModal', 'vbViewerModal'];
@@ -12904,7 +12905,15 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
       <button type="button" id="eqQrBtnFlip" class="btn-ghost-light" style="padding:5px 10px; font-size:.76rem; border:1px solid #cbd5e1;">🔄 Đổi camera</button>
       <button type="button" id="eqQrBtnTorch" class="btn-ghost-light" style="display:none; padding:5px 10px; font-size:.76rem; border:1px solid #fcd34d; background:#fffbeb; color:#b45309;">🔦 Đèn pin</button>
       <button type="button" id="eqQrBtnImg" class="btn-ghost-light" style="padding:5px 10px; font-size:.76rem; border:1px solid #7dd3fc; background:#f0f9ff; color:#0369a1;">🖼️ Quét từ ảnh</button>
+      <button type="button" id="eqQrBtnShortcut" class="btn-ghost-light" style="padding:5px 10px; font-size:.76rem; border:1.5px solid #2dd4bf; background:#f0fdfa; color:#0f766e; font-weight:800;" title="Cài nút Quét QR thành shortcut riêng ra màn hình chính iPhone / Android">📲 Cài shortcut</button>
       <input type="file" id="eqQrFileIn" accept="image/*" style="display:none;">
+    </div>
+    <div id="eqQrShortcutTip" style="display:none; margin:6px 0 8px; padding:8px 10px; background:linear-gradient(135deg,#f0f9ff,#f0fdfa); border:1.5px solid #38bdf8; border-radius:10px; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+      <div id="eqQrShortcutTipText" style="flex:1 1 200px; font-size:.74rem; color:#0c4a6e; line-height:1.4; text-align:left;"></div>
+      <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+        <button type="button" id="eqQrShortcutTipBtn" class="btn btn-green" style="background:#0284c7; padding:5px 10px; font-size:.74rem; font-weight:800;">📲 Cài ra màn hình</button>
+        <button type="button" id="eqQrShortcutTipClose" title="Ẩn gợi ý này trong 7 ngày" aria-label="Ẩn gợi ý" style="border:1px solid #cbd5e1; background:#fff; color:#64748b; border-radius:7px; padding:4px 7px; font-size:.72rem; font-weight:800; cursor:pointer;">✕</button>
+      </div>
     </div>
     <div class="eq-qr-manual">
       <input type="text" id="eqQrManualIn" placeholder="Hoặc nhập mã máy / số Serial / dán link QR...">
@@ -13461,7 +13470,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     </div>
   </div>
 </div>
-<script src="./js/mod_thietbi.js?v=97.94"></script>
+<script src="./js/mod_thietbi.js?v=97.95"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
@@ -14601,7 +14610,7 @@ window.openStdQrPrintWindow = function (items, opts) {
 
   function maybeShowFirstRunPopup() {
     if (!isMobile || isStandalone()) return;
-    if (['lichtruc', 'dashboard'].includes(new URLSearchParams(location.search).get('view') || '')) return;
+    if (['lichtruc', 'dashboard', 'quetqr'].includes(new URLSearchParams(location.search).get('view') || '')) return;
     try { if (kccLsGet(WELCOME_KEY)) return; } catch (e) {}
     let tries = 0;
     const attempt = () => {
@@ -14636,7 +14645,7 @@ window.openStdQrPrintWindow = function (items, opts) {
 
     // Gợi ý cài đặt gọn trên điện thoại (ẩn 14 ngày nếu người dùng bấm đóng)
     const banner = $('pwaBanner');
-    if (banner && isMobile && !['lichtruc', 'dashboard'].includes(new URLSearchParams(location.search).get('view') || '')) {
+    if (banner && isMobile && !['lichtruc', 'dashboard', 'quetqr'].includes(new URLSearchParams(location.search).get('view') || '')) {
       const dismissedAt = parseInt(kccLsGet('pwa_banner_dismiss') || '0', 10) || 0;
       const twoWeeks = 14 * 24 * 60 * 60 * 1000;
       if (Date.now() - dismissedAt > twoWeeks) {

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Quét QR · Khoa Cấp cứu</title>
+  <meta name="theme-color" content="#0284c7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Quét QR">
+  <link rel="manifest" href="./manifest-qr.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/qr-icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/qr-icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/qr-apple-touch-icon.png">
+  <script>
+    (function () {
+      try {
+        var sp = new URLSearchParams(location.search || '');
+        var forceInstall = sp.get('install') === '1';
+        var isLaunch = sp.get('launch') === '1';
+        var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+        if (!forceInstall && (isLaunch || isStandalone)) {
+          var mode = sp.get('mode') === 'tua' ? '&mode=tua' : '';
+          document.documentElement.classList.add('qr-launching');
+          location.replace('./index.html?view=quetqr' + mode);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; min-height: 100dvh; }
+    .qr-launching body > .wrap { display: none; }
+    .splash { display: none; min-height: 100dvh; align-items: center; justify-content: center; flex-direction: column; gap: 12px; text-align: center; padding: 20px; }
+    .qr-launching .splash { display: flex; }
+    .wrap { max-width: 480px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom)); }
+    .card { background: #ffffff; color: #0f172a; border-radius: 18px; overflow: hidden; box-shadow: 0 18px 46px rgba(2, 6, 23, .45); }
+    .hero { background: linear-gradient(135deg, #0284c7, #0f766e); color: #fff; padding: 20px 18px 18px; display: flex; align-items: center; gap: 14px; }
+    .hero img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 6px 18px rgba(0, 0, 0, .28); flex-shrink: 0; border: 2px solid rgba(255, 255, 255, .45); }
+    .hero h1 { margin: 0; font-size: 1.12rem; line-height: 1.25; }
+    .hero p { margin: 4px 0 0; font-size: .78rem; opacity: .94; line-height: 1.4; }
+    .body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .os-pill { display: inline-flex; align-items: center; gap: 6px; font-size: .75rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: #e0f2fe; color: #0369a1; align-self: flex-start; }
+    .warn-box { background: #fef3c7; border: 1.5px solid #fcd34d; color: #92400e; border-radius: 10px; padding: 10px 12px; font-size: .8rem; line-height: 1.45; }
+    .ok-box { background: #f0fdf4; border: 1.5px solid #86efac; color: #166534; border-radius: 10px; padding: 10px 12px; font-size: .8rem; line-height: 1.45; font-weight: 700; }
+    .steps { display: flex; flex-direction: column; gap: 8px; }
+    .step { display: flex; align-items: flex-start; gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 11px; font-size: .82rem; line-height: 1.45; }
+    .step-n { width: 24px; height: 24px; border-radius: 999px; background: #0284c7; color: #fff; font-weight: 900; font-size: .78rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: 100%; border: none; border-radius: 11px; padding: 12px 14px; font-size: .88rem; font-weight: 800; cursor: pointer; text-decoration: none; font-family: inherit; transition: transform .1s, opacity .15s; }
+    .btn:active { transform: scale(.98); }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #0f766e); color: #fff; box-shadow: 0 6px 16px rgba(2, 132, 199, .32); }
+    .btn-open { background: #15803d; color: #fff; }
+    .btn-tua { background: #c2410c; color: #fff; }
+    .btn-ghost { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tabs { display: flex; gap: 6px; }
+    .tab-b { flex: 1; border: 1.5px solid #cbd5e1; background: #fff; color: #475569; border-radius: 9px; padding: 7px 8px; font-size: .78rem; font-weight: 800; cursor: pointer; font-family: inherit; }
+    .tab-b.on { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
+    .url-box { display: flex; gap: 6px; align-items: center; background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 9px; padding: 6px 8px; font-size: .73rem; color: #334155; }
+    .url-box code { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, monospace; }
+    .url-box button { border: 1px solid #0284c7; background: #fff; color: #0369a1; border-radius: 6px; padding: 4px 8px; font-size: .72rem; font-weight: 800; cursor: pointer; flex-shrink: 0; }
+    .foot-note { font-size: .72rem; color: #64748b; text-align: center; line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <div class="splash">
+    <img src="./icons/qr-icon-192.png" alt="Quét QR" style="width:76px; height:76px; border-radius:18px;">
+    <div style="font-size:1.05rem; font-weight:800;">📷 Đang mở Camera Quét QR...</div>
+  </div>
+  <div class="wrap">
+    <div class="card">
+      <div class="hero">
+        <img src="./icons/qr-icon-192.png" alt="Biểu tượng Quét QR">
+        <div>
+          <h1>Cài Shortcut "Quét QR"</h1>
+          <p>Đặt biểu tượng riêng ra màn hình chính điện thoại — chạm 1 lần mở thẳng Camera quét mã QR máy móc &amp; Tua trực.</p>
+        </div>
+      </div>
+      <div class="body">
+        <div id="osPill" class="os-pill">📱 Đang nhận diện thiết bị...</div>
+        <div id="inAppWarn" class="warn-box" style="display:none;"></div>
+        <div id="installedOk" class="ok-box" style="display:none;"></div>
+
+        <button type="button" id="btnInstallNow" class="btn btn-primary" style="display:none;">📲 Cài đặt Shortcut "Quét QR" ra màn hình (1 chạm)</button>
+
+        <div class="tabs" role="tablist">
+          <button type="button" id="tabIos" class="tab-b" role="tab">🍎 iPhone / iPad (Safari)</button>
+          <button type="button" id="tabAndroid" class="tab-b" role="tab">🤖 Android (Chrome / Edge)</button>
+        </div>
+
+        <div id="stepsIos" class="steps" style="display:none;">
+          <div class="step"><span class="step-n">1</span><div>Mở đúng trang này bằng trình duyệt <b>Safari</b> (nếu đang ở Zalo/Messenger hãy bấm <b>⋯</b> → <b>Mở bằng Safari</b>).</div></div>
+          <div class="step"><span class="step-n">2</span><div>Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên hướng lên <b>⬆️</b> ở thanh dưới màn hình Safari).</div></div>
+          <div class="step"><span class="step-n">3</span><div>Cuộn xuống chọn <b>➕ Thêm vào màn hình chính</b> (<i>Add to Home Screen</i>) rồi bấm <b>Thêm</b>.</div></div>
+          <div class="step"><span class="step-n">✓</span><div>Biểu tượng <b>📷 Quét QR</b> sẽ xuất hiện riêng trên màn hình chính iPhone — chạm vào là mở thẳng Camera!</div></div>
+        </div>
+
+        <div id="stepsAndroid" class="steps" style="display:none;">
+          <div class="step"><span class="step-n">1</span><div>Mở trang này bằng trình duyệt <b>Chrome</b>, <b>Edge</b> hoặc <b>Samsung Internet</b>.</div></div>
+          <div class="step"><span class="step-n">2</span><div>Nếu thấy nút xanh <b>"📲 Cài đặt Shortcut Quét QR"</b> ở trên, bấm trực tiếp; hoặc bấm dấu <b>⋮</b> (góc trên phải trình duyệt) → chọn <b>Thêm vào màn hình chính</b> / <b>Cài đặt ứng dụng</b>.</div></div>
+          <div class="step"><span class="step-n">3</span><div>Bấm <b>Cài đặt / Thêm</b>. Biểu tượng <b>📷 Quét QR</b> sẽ nằm riêng ngoài màn hình chính Android — chạm 1 lần mở thẳng Camera!</div></div>
+          <div class="step"><span class="step-n">💡</span><div>Mẹo thêm: Nếu đã cài app <b>Khoa Cấp cứu</b> trên Android, bạn cũng có thể <b>nhấn giữ</b> biểu tượng app rồi kéo lối tắt <b>Quét QR</b> ra màn hình chính.</div></div>
+        </div>
+
+        <div class="url-box" title="Đường dẫn trực tiếp trang cài Shortcut Quét QR">
+          <code id="qrShortcutUrl">—</code>
+          <button type="button" id="btnCopyUrl">📋 Chép link</button>
+        </div>
+
+        <a class="btn btn-open" href="./index.html?view=quetqr">📷 Mở Camera Quét QR ngay</a>
+        <div class="row2">
+          <a class="btn btn-tua" href="./index.html?view=quetqr&amp;mode=tua" style="font-size:.79rem; padding:10px;">🔥 Quét vòng Tua trực</a>
+          <a class="btn btn-ghost" href="./" style="font-size:.79rem; padding:10px;">↩️ Về trang chính</a>
+        </div>
+        <div class="foot-note">Phiên đăng nhập tài khoản Khoa Cấp cứu được dùng chung tự động giữa Shortcut <b>Quét QR</b> và trang chính.</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var ua = navigator.userAgent || '';
+      var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var isAndroid = /Android/i.test(ua);
+      var isInApp = /Zalo|FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(ua);
+      var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+
+      var cleanUrl = location.origin + location.pathname;
+      var urlEl = document.getElementById('qrShortcutUrl');
+      if (urlEl) urlEl.textContent = cleanUrl;
+
+      var pill = document.getElementById('osPill');
+      if (pill) {
+        pill.textContent = isIOS ? '🍎 Thiết bị iPhone / iPad (iOS)' : (isAndroid ? '🤖 Thiết bị Android' : '💻 Trình duyệt Máy tính');
+      }
+
+      var warn = document.getElementById('inAppWarn');
+      if (warn && isInApp) {
+        warn.style.display = 'block';
+        warn.innerHTML = '⚠️ Bạn đang mở trong <b>Zalo / ứng dụng nhắn tin</b> nên chưa hiện nút "Thêm vào màn hình chính". Hãy bấm <b>⋯ / ⋮</b> ở góc trên phải → <b>Mở bằng ' + (isIOS ? 'Safari' : 'Chrome') + '</b> (hoặc bấm <b>📋 Chép link</b> bên dưới rồi dán vào ' + (isIOS ? 'Safari' : 'Chrome') + ').';
+      } else if (warn && isStandalone) {
+        warn.style.display = 'block';
+        warn.innerHTML = 'ℹ️ Bạn đang mở từ chế độ ứng dụng toàn màn hình. Để tạo thêm biểu tượng <b>Quét QR</b> riêng ngoài màn hình chính, hãy bấm <b>📋 Chép link</b> rồi mở bằng <b>' + (isIOS ? 'Safari' : 'Chrome') + '</b> và thêm vào màn hình chính.';
+      }
+
+      var tabIos = document.getElementById('tabIos');
+      var tabAndroid = document.getElementById('tabAndroid');
+      var stepsIos = document.getElementById('stepsIos');
+      var stepsAndroid = document.getElementById('stepsAndroid');
+      function selectTab(kind) {
+        var iosOn = kind === 'ios';
+        if (tabIos) tabIos.classList.toggle('on', iosOn);
+        if (tabAndroid) tabAndroid.classList.toggle('on', !iosOn);
+        if (stepsIos) stepsIos.style.display = iosOn ? 'flex' : 'none';
+        if (stepsAndroid) stepsAndroid.style.display = iosOn ? 'none' : 'flex';
+      }
+      selectTab(isIOS ? 'ios' : 'android');
+      if (tabIos) tabIos.addEventListener('click', function () { selectTab('ios'); });
+      if (tabAndroid) tabAndroid.addEventListener('click', function () { selectTab('android'); });
+
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+      }
+
+      var deferredPrompt = null;
+      var btnInstall = document.getElementById('btnInstallNow');
+      var okBox = document.getElementById('installedOk');
+
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (btnInstall) btnInstall.style.display = 'inline-flex';
+      });
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        if (btnInstall) btnInstall.style.display = 'none';
+        if (okBox) {
+          okBox.style.display = 'block';
+          okBox.textContent = '✅ Đã cài đặt Shortcut "Quét QR" thành công ra màn hình chính! Bạn có thể quay về màn hình điện thoại để mở 1 chạm.';
+        }
+      });
+      if (btnInstall) {
+        btnInstall.addEventListener('click', async function () {
+          if (!deferredPrompt) return;
+          try {
+            deferredPrompt.prompt();
+            var choice = await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            if (choice && choice.outcome === 'accepted') {
+              btnInstall.style.display = 'none';
+            }
+          } catch (err) {}
+        });
+      }
+
+      var btnCopy = document.getElementById('btnCopyUrl');
+      if (btnCopy) {
+        btnCopy.addEventListener('click', async function () {
+          var ok = false;
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(cleanUrl);
+              ok = true;
+            }
+          } catch (e) {}
+          if (!ok) {
+            try {
+              var ta = document.createElement('textarea');
+              ta.value = cleanUrl;
+              ta.style.cssText = 'position:fixed;opacity:0;';
+              document.body.appendChild(ta);
+              ta.select();
+              ok = document.execCommand('copy');
+              ta.remove();
+            } catch (e2) {}
+          }
+          btnCopy.textContent = ok ? '✅ Đã chép!' : '⚠️ Chép tay';
+          setTimeout(function () { btnCopy.textContent = '📋 Chép link'; }, 2200);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
