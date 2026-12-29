@@ -18,7 +18,7 @@
   const UNASSIGNED_KEY = '__unassigned__';
 
   let state = {
-    list: [], logs: [], repairs: [], transfers: [], inventories: [], dailyChecks: {}, dailyCheckDate: todayStr(), weeklyChecks: {}, weekRange: null, todayDutyStaff: [], amIOnDutyToday: false, weekLeaveByNorm: {}, checkSummary: null, customFields: DEF_FIELDS.slice(),
+    list: [], logs: [], repairs: [], transfers: [], inventories: [], dailyChecks: {}, dailyCheckDate: todayStr(), weeklyChecks: {}, weekRange: null, todayDutyStaff: [], amIOnDutyToday: false, weekLeaveByNorm: {}, checkSummary: null, photoStorage: 'd1_temp', customFields: DEF_FIELDS.slice(),
     maintTitle: '', maintNote: '', today: todayStr(),
     canManage: false, canLog: false, tab: 'list',
     repairView: 'tickets',
@@ -248,6 +248,127 @@
     return matched.length === parts.length ? matched[0] : null;
   }
 
+  let pendingCheckPhoto = null; // { devId, phase, b64, mime, dataUrl, sizeKB, stampedAt }
+  const photoViewCache = {};    // ref -> { dataUrl, storage, driveUrl }
+
+  function formatNowVNWatermark() {
+    const d = new Date();
+    const p2 = (n) => String(n).padStart(2, '0');
+    return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`;
+  }
+
+  function compressAndWatermarkPhoto(file, meta) {
+    return new Promise((resolve, reject) => {
+      if (!file) return reject(new Error('Chưa chọn ảnh chụp.'));
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Không đọc được tệp ảnh từ máy.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Định dạng ảnh không hỗ trợ.'));
+        img.onload = () => {
+          try {
+            const maxSide = 900;
+            let w = img.naturalWidth || img.width || 800;
+            let h = img.naturalHeight || img.height || 600;
+            if (w > maxSide || h > maxSide) {
+              const scale = maxSide / Math.max(w, h);
+              w = Math.max(240, Math.round(w * scale));
+              h = Math.max(180, Math.round(h * scale));
+            }
+            const cv = document.createElement('canvas');
+            cv.width = w;
+            cv.height = h;
+            const ctx = cv.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            // Tự động đóng dấu ngày giờ + pha Check-in/Check-out + mã máy + người chụp lên dải nền tối đáy ảnh
+            const stampTime = formatNowVNWatermark();
+            const phaseLbl = meta && meta.phase === 'finish' ? 'CHECK-OUT (LÀM XONG)' : 'CHECK-IN (BẮT ĐẦU)';
+            const devLbl = [meta && meta.ma ? meta.ma : '', meta && meta.ten ? meta.ten : ''].filter(Boolean).join(' · ').slice(0, 52);
+            const whoLbl = (meta && meta.who) ? String(meta.who).slice(0, 32) : '';
+            const line1 = `${phaseLbl}  ·  ${stampTime}`;
+            const line2 = [devLbl, whoLbl].filter(Boolean).join('  |  ');
+
+            const fontSize = Math.max(14, Math.min(24, Math.round(w * 0.025)));
+            const subFont = Math.max(12, Math.round(fontSize * 0.84));
+            const padX = Math.max(10, Math.round(w * 0.018));
+            const padY = Math.max(8, Math.round(fontSize * 0.45));
+            const barH = Math.round(padY * 2 + fontSize * 1.25 + (line2 ? subFont * 1.35 : 0));
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+            ctx.fillRect(0, h - barH, w, barH);
+            ctx.fillStyle = meta && meta.phase === 'finish' ? '#4ade80' : '#38bdf8';
+            ctx.fillRect(0, h - barH, 5, barH);
+
+            ctx.textBaseline = 'top';
+            ctx.font = `bold ${fontSize}px system-ui, -apple-system, Segoe UI, Arial, sans-serif`;
+            ctx.fillStyle = '#fef08a';
+            ctx.fillText(line1, padX + 4, h - barH + padY, w - padX * 2 - 8);
+            if (line2) {
+              ctx.font = `600 ${subFont}px system-ui, -apple-system, Segoe UI, Arial, sans-serif`;
+              ctx.fillStyle = '#f8fafc';
+              ctx.fillText(line2, padX + 4, h - barH + padY + Math.round(fontSize * 1.28), w - padX * 2 - 8);
+            }
+
+            let dataUrl = cv.toDataURL('image/jpeg', 0.65);
+            if (dataUrl.length > 260000) dataUrl = cv.toDataURL('image/jpeg', 0.50);
+            if (dataUrl.length > 380000) dataUrl = cv.toDataURL('image/jpeg', 0.38);
+            const b64 = dataUrl.replace(/^data:image\/[^;]+;base64,/i, '');
+            const sizeKB = Math.max(1, Math.round((b64.length * 3) / 4 / 1024));
+            resolve({ b64, mime: 'image/jpeg', dataUrl, sizeKB, stampedAt: stampTime, w, h });
+          } catch (err) {
+            reject(err);
+          }
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function openEvidencePhotoViewer(ref, title, sub, driveUrlHint) {
+    const modal = $('eqPhotoModal'), body = $('eqPhotoBody');
+    if (!modal || !body || !ref) return;
+    if ($('eqPhotoTitle')) $('eqPhotoTitle').textContent = title || '🖼️ Ảnh bằng chứng thiết bị';
+    if ($('eqPhotoSub')) $('eqPhotoSub').textContent = sub || '';
+    if ($('eqPhotoStorageTag')) $('eqPhotoStorageTag').textContent = ref.startsWith('gdrive:') ? '☁️ Lưu trữ: Google Drive' : '💾 Lưu trữ: Bộ nhớ tạm D1 (30 ngày)';
+    const drLink = $('eqPhotoDriveLink'), dlLink = $('eqPhotoDlLink');
+    if (drLink) { drLink.style.display = driveUrlHint ? '' : 'none'; if (driveUrlHint) drLink.href = driveUrlHint; }
+    if (dlLink) dlLink.style.display = 'none';
+    body.innerHTML = '<span style="color:#cbd5e1; font-size:.82rem;">⏳ Đang tải ảnh bằng chứng...</span>';
+    modal.style.display = 'flex';
+
+    const showLoaded = (obj) => {
+      body.innerHTML = `<img src="${escAttr(obj.dataUrl)}" alt="Ảnh bằng chứng" style="max-width:100%; max-height:72vh; border-radius:8px; box-shadow:0 4px 18px rgba(0,0,0,.45);">`;
+      if ($('eqPhotoStorageTag')) {
+        const kb = obj.size ? ` · ${Math.max(1, Math.round(obj.size / 1024))} KB` : '';
+        $('eqPhotoStorageTag').textContent = (obj.storage === 'gdrive' ? '☁️ Lưu trữ: Google Drive' : '💾 Lưu trữ: Tạm D1 (tự dọn sau 30 ngày)') + kb;
+      }
+      if (drLink && (obj.driveUrl || driveUrlHint)) {
+        drLink.href = obj.driveUrl || driveUrlHint;
+        drLink.style.display = '';
+      }
+      if (dlLink) {
+        dlLink.href = obj.dataUrl;
+        dlLink.download = `BangChung_${String(title || 'May').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 32)}.jpg`;
+        dlLink.style.display = '';
+      }
+    };
+
+    if (photoViewCache[ref]) { showLoaded(photoViewCache[ref]); return; }
+    try {
+      const r = await apiFetch('POST', 'tb_photo_get', { ref, user: loggedUser || '', token: loggedToken || '' });
+      if (r && r.success && r.dataUrl) {
+        photoViewCache[ref] = r;
+        showLoaded(r);
+      } else {
+        body.innerHTML = `<div style="color:#fca5a5; font-size:.82rem; padding:14px;">⚠️ ${esc((r && r.message) || 'Không tải được ảnh bằng chứng.')}</div>`;
+      }
+    } catch (e) {
+      body.innerHTML = `<div style="color:#fca5a5; font-size:.82rem; padding:14px;">⚠️ Lỗi tải ảnh: ${esc(e && e.message ? e.message : e)}</div>`;
+    }
+  }
+
   async function triggerDailyCheck(devOrList, opts) {
     if (!isLoggedIn() || !state.canLog) return null;
     const o = opts || {};
@@ -285,6 +406,7 @@
     if (o.batteryStatus !== undefined) payload.battery_status = String(o.batteryStatus || '').trim();
     if (o.pinOk !== undefined) payload.pin_ok = o.pinOk ? '1' : '0';
     if (o.note !== undefined) payload.note = String(o.note || '').trim();
+    if (o.photoB64) { payload.photo_b64 = o.photoB64; payload.photo_mime = o.photoMime || 'image/jpeg'; }
     if (o.logVs) payload.log_vs = '1';
 
     try {
@@ -316,6 +438,7 @@
         });
       }
       if (r.ngay) state.dailyCheckDate = r.ngay;
+      if (!isBatch && pendingCheckPhoto && pendingCheckPhoto.devId === devs[0].id) pendingCheckPhoto = null;
       if (r.syncedKk && r.syncedKk.id) {
         const kk = (state.inventories || []).find((x) => x.id === r.syncedKk.id);
         if (kk && r.syncedKk.items) kk.items = r.syncedKk.items;
@@ -692,7 +815,7 @@
             wChk.note ? `Ghi chú: ${wChk.note}` : '',
           ].filter(Boolean).join(' · ');
           const miniTxt = [wChk.machine_status, wChk.battery_status].filter(Boolean).join(' · ');
-          return `<div style="margin-top:2px;"><span class="eq-badge eq-tt-ok" style="font-size:.66rem;" title="${escAttr(detailTip)}">${wChk.pin_ok ? '🔋 Xong KT & sạc' : '✅ Xong KT tuần'} (${esc(dtLbl)})</span>${miniTxt ? `<div style="font-size:.64rem; color:#15803d; margin-top:1px;">${esc(miniTxt.slice(0, 60))}</div>` : ''}</div>`;
+          return `<div style="margin-top:2px;"><span class="eq-badge eq-tt-ok" style="font-size:.66rem;" title="${escAttr(detailTip)}">${wChk.pin_ok ? '🔋 Xong KT & sạc' : '✅ Xong KT tuần'} (${esc(dtLbl)})${(wChk.photo_in_ref || wChk.photo_out_ref) ? ' 🖼️' : ''}</span>${miniTxt ? `<div style="font-size:.64rem; color:#15803d; margin-top:1px;">${esc(miniTxt.slice(0, 60))}</div>` : ''}</div>`;
         }
         if (String(d.nguoi_phu_trach || '').trim()) {
           return '<div style="margin-top:2px;"><span style="display:inline-block; font-size:.65rem; font-weight:700; color:#b45309; background:#fefce8; border:1px solid #fde047; border-radius:999px; padding:1px 6px;">🔋 Chưa KT/sạc tuần này</span></div>';
@@ -1226,8 +1349,32 @@
     const wChk = (state.weeklyChecks || {})[d.id] || null;
     const wkLbl = (state.weekRange && state.weekRange.mon && state.weekRange.sun) ? `${dmy(state.weekRange.mon).slice(0, 5)} – ${dmy(state.weekRange.sun).slice(0, 5)}` : 'tuần này';
     const canUncheckDaily = !!(dChk && state.canLog && (state.canManage || (dChk.by && dChk.by === state.actorName)));
-    const mkWeeklyFormHtml = (phaseMode, defMach, defBatt, defNote) => `
+    const draftPh = (pendingCheckPhoto && pendingCheckPhoto.devId === d.id) ? pendingCheckPhoto : null;
+    const stgBadge = state.photoStorage === 'gdrive'
+      ? '<span style="color:#0369a1; font-weight:700;">☁️ Tự nén (~50 KB) &amp; lưu Google Drive</span>'
+      : '<span style="color:#b45309; font-weight:700;">💾 Tự nén (~50 KB) lưu tạm D1 30 ngày (nối Google Drive trong Admin → Sao lưu để lưu lâu dài)</span>';
+    const mkWeeklyFormHtml = (phaseMode, defMach, defBatt, defNote) => {
+      const hasReadyPh = !!(draftPh && draftPh.phase === phaseMode);
+      const phTitle = phaseMode === 'start' ? 'Ảnh Check-in (Bắt đầu)' : 'Ảnh Check-out (Làm xong)';
+      return `
       <div style="width:100%; margin-top:6px; padding-top:6px; border-top:1px dashed rgba(15,23,42,.18); display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:6px;">
+        <div style="grid-column:1 / -1; background:#fff; border:1.5px dashed ${hasReadyPh ? '#22c55e' : '#f59e0b'}; border-radius:8px; padding:7px 9px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+            <div style="font-size:.73rem; font-weight:800; color:${hasReadyPh ? '#15803d' : '#b45309'};">
+              📷 ${phTitle} <span style="color:#dc2626;">(*)</span> — tự động gắn ngày giờ lên ảnh
+            </div>
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <input type="file" id="eqVwPhotoCam" accept="image/*" capture="environment" data-ph-dev="${escAttr(d.id)}" data-ph-phase="${escAttr(phaseMode)}" style="display:none;">
+              <input type="file" id="eqVwPhotoFile" accept="image/*" data-ph-dev="${escAttr(d.id)}" data-ph-phase="${escAttr(phaseMode)}" style="display:none;">
+              <button type="button" class="btn btn-green" data-vw-snap="cam" style="background:#0284c7; padding:4px 10px; font-size:.72rem;">📷 Chụp ảnh ngay</button>
+              <button type="button" class="btn-ghost-light" data-vw-snap="file" style="padding:4px 8px; font-size:.71rem; border:1px solid #cbd5e1; font-weight:700;">🖼️ Chọn ảnh</button>
+            </div>
+          </div>
+          <div style="font-size:.67rem; margin-top:3px;">${stgBadge}</div>
+          <div id="eqVwPhotoPrev" style="margin-top:6px; ${hasReadyPh ? '' : 'display:none;'}">
+            ${hasReadyPh ? `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><img src="${escAttr(draftPh.dataUrl)}" alt="Preview" style="max-height:110px; max-width:180px; border-radius:6px; border:1px solid #86efac;"><div style="font-size:.71rem; color:#15803d; font-weight:700;">✅ Đã đóng dấu: ${esc(draftPh.stampedAt)}<br>📦 Dung lượng sau nén: ~${draftPh.sizeKB} KB</div></div>` : ''}
+          </div>
+        </div>
         <label style="display:flex; flex-direction:column; gap:2px; font-size:.7rem; font-weight:700; color:#334155;">🩺 Tình trạng máy
           <input type="text" id="eqVwMachSt" value="${escAttr(defMach)}" placeholder="VD: Hoạt động tốt, dây/phụ kiện đủ..." style="padding:4px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:.75rem; background:#fff;">
         </label>
@@ -1244,12 +1391,12 @@
           </span>
           <span style="display:inline-flex; gap:6px; flex-wrap:wrap;">
             ${phaseMode === 'start'
-              ? `<button type="button" class="btn btn-green" data-vw-dcheck="${escAttr(d.id)}" data-vw-ctype="weekly_check" data-vw-phase="start" style="background:#0284c7; padding:5px 11px; font-size:.74rem;">▶️ Check-in Bắt đầu KT / Sạc</button>
-                 <button type="button" class="btn btn-green" data-vw-dcheck="${escAttr(d.id)}" data-vw-ctype="weekly_check" data-vw-phase="finish" style="background:#0f766e; padding:5px 11px; font-size:.74rem;">✅ Check-in Làm xong luôn</button>`
-              : `<button type="button" class="btn btn-green" data-vw-dcheck="${escAttr(d.id)}" data-vw-ctype="weekly_check" data-vw-phase="finish" style="background:#15803d; padding:5px 12px; font-size:.75rem;">✅ Check-in LÀM XONG (Hoàn tất KT &amp; Sạc pin)</button>`}
+              ? `<button type="button" class="btn btn-green" data-vw-dcheck="${escAttr(d.id)}" data-vw-ctype="weekly_check" data-vw-phase="start" style="background:#0284c7; padding:5px 12px; font-size:.75rem;">▶️ Check-in BẮT ĐẦU (gửi kèm ảnh)</button>`
+              : `<button type="button" class="btn btn-green" data-vw-dcheck="${escAttr(d.id)}" data-vw-ctype="weekly_check" data-vw-phase="finish" style="background:#15803d; padding:5px 12px; font-size:.75rem;">✅ Check-out LÀM XONG (gửi kèm ảnh)</button>`}
           </span>
         </div>
       </div>`;
+    };
 
     let dailyBannerHtml = '';
     if (exInfo.reason === 'broken') {
@@ -1270,7 +1417,7 @@
       } else if (ownerLeave) {
         dailyBannerHtml = `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#f0f9ff; border:1.5px solid #7dd3fc; color:#0369a1; border-radius:8px; padding:7px 10px; margin-bottom:8px; font-size:.76rem;">
           <div><b>🏖️ Người phụ trách (${esc(d.nguoi_phu_trach)}) có lịch nghỉ phép tuần này (${esc(ownerLeave.detail || ownerLeave.ma)}) — Cho qua</b><div style="font-size:.7rem; color:#0284c7; margin-top:1px;">Hệ thống tự động miễn nhắc kiểm tra / sạc pin tuần ${esc(wkLbl)} cho máy này.${wChk && wChk.work_status === 'done' ? ` (Đã có người check hộ lúc ${esc(wChk.finish_at || wChk.at)})` : ''}</div></div>
-          ${state.canLog && !(wChk && wChk.work_status === 'done') ? `<button type="button" class="btn-ghost-light" data-vw-dcheck="${escAttr(d.id)}" data-vw-ctype="weekly_check" data-vw-phase="finish" style="padding:3px 9px; font-size:.71rem; border:1px solid #38bdf8; color:#0369a1; background:#fff;">🔋 Check hộ tuần này</button>` : ''}
+
         </div>`;
       } else if (wChk && wChk.work_status === 'in_progress') {
         dailyBannerHtml = `<div style="background:#f0f9ff; border:1.5px solid #38bdf8; color:#0c4a6e; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:.76rem;">
@@ -1278,6 +1425,7 @@
             <div>
               <b>⚡ ĐANG KIỂM TRA / SẠC PIN TUẦN NÀY (${esc(wkLbl)}) — Chưa check-in làm xong</b>
               <div style="font-size:.71rem; color:#0369a1; margin-top:2px;">▶️ Bắt đầu lúc: <b>${esc(wChk.start_at || wChk.at)}</b> · 👤 ${esc(wChk.by || '—')}${wChk.machine_status ? ` · 🩺 Máy: <b>${esc(wChk.machine_status)}</b>` : ''}${wChk.battery_status ? ` · 🔋 Pin: <b>${esc(wChk.battery_status)}</b>` : ''}</div>
+              ${wChk.photo_in_ref ? `<div style="margin-top:4px;"><button type="button" class="btn-ghost-light" data-vw-photo="${escAttr(wChk.photo_in_ref)}" data-vw-ptitle="${escAttr('Ảnh Check-in (Bắt đầu): ' + d.ten)}" data-vw-psub="${escAttr('Bắt đầu: ' + (wChk.start_at || wChk.at) + ' · ' + (wChk.by || ''))}" data-vw-purl="${escAttr(wChk.photo_in_url || '')}" style="padding:2px 8px; font-size:.7rem; border:1px solid #38bdf8; color:#0369a1; background:#fff; font-weight:800;">🖼️ Xem ảnh Check-in</button></div>` : ''}
             </div>
             ${canUncheckDaily ? `<button type="button" class="btn-ghost-light" data-vw-dcheck-rm="${escAttr(d.id)}" style="padding:3px 8px; font-size:.7rem; border:1px solid #fca5a5; color:#b91c1c; background:#fff;">↺ Hủy phiên</button>` : ''}
           </div>
@@ -1293,6 +1441,10 @@
               · 👤 ${esc(wChk.finish_by || wChk.by || '—')}
             </div>
             ${(wChk.machine_status || wChk.battery_status || wChk.note) ? `<div style="font-size:.72rem; color:#0f172a; margin-top:3px; background:#fff; border:1px solid #bbf7d0; border-radius:6px; padding:4px 7px;">${wChk.machine_status ? `🩺 <b>Máy:</b> ${esc(wChk.machine_status)}` : ''}${wChk.machine_status && wChk.battery_status ? ' · ' : ''}${wChk.battery_status ? `🔋 <b>Pin:</b> ${esc(wChk.battery_status)}` : ''}${wChk.note ? `<div style="color:#475569; margin-top:2px;">📝 ${esc(wChk.note)}</div>` : ''}</div>` : ''}
+            ${(wChk.photo_in_ref || wChk.photo_out_ref) ? `<div style="margin-top:5px; display:flex; gap:6px; flex-wrap:wrap;">
+              ${wChk.photo_in_ref ? `<button type="button" class="btn-ghost-light" data-vw-photo="${escAttr(wChk.photo_in_ref)}" data-vw-ptitle="${escAttr('Ảnh Check-in (Bắt đầu): ' + d.ten)}" data-vw-psub="${escAttr('Bắt đầu: ' + (wChk.start_at || wChk.at) + ' · ' + (wChk.by || ''))}" data-vw-purl="${escAttr(wChk.photo_in_url || '')}" style="padding:3px 9px; font-size:.71rem; border:1px solid #38bdf8; color:#0369a1; background:#fff; font-weight:800;">🖼️ Ảnh Check-in</button>` : ''}
+              ${wChk.photo_out_ref ? `<button type="button" class="btn-ghost-light" data-vw-photo="${escAttr(wChk.photo_out_ref)}" data-vw-ptitle="${escAttr('Ảnh Check-out (Làm xong): ' + d.ten)}" data-vw-psub="${escAttr('Làm xong: ' + (wChk.finish_at || wChk.at) + ' · ' + (wChk.finish_by || wChk.by || ''))}" data-vw-purl="${escAttr(wChk.photo_out_url || '')}" style="padding:3px 9px; font-size:.71rem; border:1px solid #22c55e; color:#15803d; background:#fff; font-weight:800;">🖼️ Ảnh Check-out</button>` : ''}
+            </div>` : ''}
           </div>
           ${canUncheckDaily ? `<button type="button" class="btn-ghost-light" data-vw-dcheck-rm="${escAttr(d.id)}" style="padding:3px 8px; font-size:.7rem; border:1px solid #fca5a5; color:#b91c1c; background:#fff;">↺ Bỏ check hôm nay</button>` : ''}
         </div>`;
@@ -1447,7 +1599,7 @@
     if (thangLog) params.thang = thangLog;
     const r = await apiFetch('POST', 'tb_list', params);
     if (!r || !r.success) { say('⚠️ ' + ((r && r.message) || 'Không tải được dữ liệu máy móc.'), true); return; }
-    state.list = r.list || []; state.logs = r.logs || []; state.repairs = r.repairs || []; state.transfers = r.transfers || []; state.inventories = r.inventories || []; state.dailyChecks = (r.dailyChecks && typeof r.dailyChecks === 'object') ? r.dailyChecks : {}; state.dailyCheckDate = r.dailyCheckDate || r.today || todayStr(); state.weeklyChecks = (r.weeklyChecks && typeof r.weeklyChecks === 'object') ? r.weeklyChecks : {}; state.weekRange = r.weekRange || null; state.todayDutyStaff = Array.isArray(r.todayDutyStaff) ? r.todayDutyStaff : []; state.amIOnDutyToday = !!r.amIOnDutyToday; state.weekLeaveByNorm = (r.weekLeaveByNorm && typeof r.weekLeaveByNorm === 'object') ? r.weekLeaveByNorm : {}; state.checkSummary = r.checkSummary || null;
+    state.list = r.list || []; state.logs = r.logs || []; state.repairs = r.repairs || []; state.transfers = r.transfers || []; state.inventories = r.inventories || []; state.dailyChecks = (r.dailyChecks && typeof r.dailyChecks === 'object') ? r.dailyChecks : {}; state.dailyCheckDate = r.dailyCheckDate || r.today || todayStr(); state.weeklyChecks = (r.weeklyChecks && typeof r.weeklyChecks === 'object') ? r.weeklyChecks : {}; state.weekRange = r.weekRange || null; state.todayDutyStaff = Array.isArray(r.todayDutyStaff) ? r.todayDutyStaff : []; state.amIOnDutyToday = !!r.amIOnDutyToday; state.weekLeaveByNorm = (r.weekLeaveByNorm && typeof r.weekLeaveByNorm === 'object') ? r.weekLeaveByNorm : {}; state.checkSummary = r.checkSummary || null; state.photoStorage = r.photoStorage || 'd1_temp';
     state.customFields = Array.isArray(r.customFields) ? r.customFields : DEF_FIELDS.slice();
     state.maintTitle = r.maintTitle || ''; state.maintNote = r.maintNote || '';
     if (r.lastAutoAssign) { state.lastAutoAssign = r.lastAutoAssign; try { localStorage.setItem('tb_auto_assign_last_v1', JSON.stringify(r.lastAutoAssign)); } catch (e) {} } else if (!state.lastAutoAssign) { try { state.lastAutoAssign = JSON.parse(localStorage.getItem('tb_auto_assign_last_v1') || 'null'); } catch (e) {} }
@@ -2812,12 +2964,29 @@
   // Quick actions inside Hồ sơ thiết bị
   $('eqViewBody')?.addEventListener('click', (e) => {
     const bQr = e.target.closest('[data-vw-qr]'); if (bQr) { const d = state.list.find((x) => x.id === bQr.dataset.vwQr); if (d) openQrForDevices([d]); return; }
+    const bSnap = e.target.closest('[data-vw-snap]');
+    if (bSnap) {
+      const inp = bSnap.dataset.vwSnap === 'cam' ? $('eqVwPhotoCam') : $('eqVwPhotoFile');
+      if (inp) { inp.value = ''; inp.click(); }
+      return;
+    }
+    const bViewPh = e.target.closest('[data-vw-photo]');
+    if (bViewPh) {
+      openEvidencePhotoViewer(bViewPh.dataset.vwPhoto, bViewPh.dataset.vwPtitle, bViewPh.dataset.vwPsub, bViewPh.dataset.vwPurl);
+      return;
+    }
     const bDchk = e.target.closest('[data-vw-dcheck]');
     if (bDchk) {
       const d = state.list.find((x) => x.id === bDchk.dataset.vwDcheck);
       if (d) {
         const ctype = bDchk.dataset.vwCtype || (isTuaTrucDev(d) ? 'shift_checkin' : 'weekly_check');
         const phase = bDchk.dataset.vwPhase || (ctype === 'shift_checkin' ? 'finish' : 'start');
+        const needPh = !isTuaTrucDev(d) && !!String(d.nguoi_phu_trach || '').trim() && ctype === 'weekly_check';
+        const readyPh = (pendingCheckPhoto && pendingCheckPhoto.devId === d.id && pendingCheckPhoto.phase === phase) ? pendingCheckPhoto : null;
+        if (needPh && !readyPh) {
+          showToast(phase === 'start' ? '📷 Vui lòng bấm "📷 Chụp ảnh ngay" để chụp ảnh Check-in (Bắt đầu) trước!' : '📷 Vui lòng bấm "📷 Chụp ảnh ngay" để chụp ảnh Check-out (Làm xong) trước!', 'warn', 3800);
+          return;
+        }
         const machSt = ($('eqVwMachSt')?.value || '').trim();
         const battSt = ($('eqVwBattSt')?.value || '').trim();
         const chkNote = ($('eqVwChkNote')?.value || '').trim();
@@ -2825,11 +2994,14 @@
         const pinOk = ctype === 'weekly_check' ? (pinEl ? !!pinEl.checked : (phase === 'finish')) : false;
         const logVs = ctype === 'weekly_check' && phase === 'finish' ? (logEl ? !!logEl.checked : true) : false;
         bDchk.disabled = true;
+        const oldLbl = bDchk.textContent;
+        bDchk.textContent = readyPh ? '⏳ Đang tải ảnh & lưu...' : '⏳ Đang lưu...';
         triggerDailyCheck(d, {
           via: 'manual', checkType: ctype, phase,
           machineStatus: machSt, batteryStatus: battSt, note: chkNote,
+          photoB64: readyPh ? readyPh.b64 : '', photoMime: readyPh ? readyPh.mime : '',
           pinOk, logVs, refreshModal: true,
-        }).finally(() => { bDchk.disabled = false; });
+        }).finally(() => { bDchk.disabled = false; bDchk.textContent = oldLbl; });
       }
       return;
     }
@@ -2882,6 +3054,35 @@
     const bFix = e.target.closest('[data-vw-fix]'); if (bFix) { $('eqViewModal').style.display = 'none'; openRepairModal(null, [bFix.dataset.vwFix], false); return; }
     const bLog = e.target.closest('[data-vw-log]'); if (bLog) { $('eqViewModal').style.display = 'none'; openLogForm([bLog.dataset.vwLog], 'Kiểm tra'); return; }
   });
+  $('eqViewBody')?.addEventListener('change', async (e) => {
+    const inp = e.target;
+    if (!inp || (inp.id !== 'eqVwPhotoCam' && inp.id !== 'eqVwPhotoFile')) return;
+    const file = inp.files && inp.files[0];
+    if (!file) return;
+    const devId = inp.dataset.phDev || viewingDevId;
+    const phase = inp.dataset.phPhase || 'start';
+    const dev = state.list.find((x) => x.id === devId);
+    const prevBox = $('eqVwPhotoPrev');
+    if (prevBox) { prevBox.style.display = ''; prevBox.innerHTML = '<div style="font-size:.72rem; color:#0369a1; font-weight:700;">⏳ Đang nén ảnh &amp; đóng dấu ngày giờ...</div>'; }
+    try {
+      const res = await compressAndWatermarkPhoto(file, {
+        phase,
+        ma: dev ? dev.ma : '',
+        ten: dev ? dev.ten : '',
+        who: state.actorName || loggedUser || '',
+      });
+      pendingCheckPhoto = Object.assign({ devId, phase }, res);
+      if (prevBox) {
+        prevBox.innerHTML = `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><img src="${escAttr(res.dataUrl)}" alt="Preview" style="max-height:110px; max-width:180px; border-radius:6px; border:1.5px solid #22c55e;"><div style="font-size:.71rem; color:#15803d; font-weight:700;">✅ Đã đóng dấu: ${esc(res.stampedAt)}<br>📦 Dung lượng: ~${res.sizeKB} KB · Sẵn sàng gửi!</div></div>`;
+      }
+      showToast(`📷 Đã chụp & gắn ngày giờ (${res.stampedAt} · ~${res.sizeKB} KB) — bấm nút xác nhận để gửi!`, 'ok', 3200);
+    } catch (err) {
+      pendingCheckPhoto = null;
+      if (prevBox) prevBox.innerHTML = `<div style="font-size:.72rem; color:#dc2626; font-weight:700;">⚠️ ${esc(err && err.message ? err.message : err)}</div>`;
+    }
+  });
+  $('eqPhotoClose')?.addEventListener('click', () => { if ($('eqPhotoModal')) $('eqPhotoModal').style.display = 'none'; });
+  $('eqPhotoModal')?.addEventListener('click', (e) => { if (e.target.id === 'eqPhotoModal') $('eqPhotoModal').style.display = 'none'; });
 
   // Tab 2 Repair actions & multi-device save + print
   $('eqRepairWrap')?.addEventListener('change', (e) => { if (e.target.classList.contains('eq-sc-chk')) syncScSelBtn(); });
@@ -3413,7 +3614,16 @@
       if (dev) {
         openViewModal(dev);
         if (isLoggedIn() && state.canLog) {
-          triggerDailyCheck(dev, { via: 'qr', refreshModal: true });
+          if (isTuaTrucDev(dev) || !String(dev.nguoi_phu_trach || '').trim()) {
+            triggerDailyCheck(dev, { via: 'qr', refreshModal: true });
+          } else {
+            const wCur = (state.weeklyChecks || {})[dev.id];
+            if (!getDevCheckExempt(dev).exempt && !(wCur && wCur.work_status === 'done')) {
+              showToast(wCur && wCur.work_status === 'in_progress'
+                ? `📷 Máy "${dev.ten}" đang KT/sạc — bấm "Chụp ảnh ngay" để Check-out (Làm xong)!`
+                : `📷 Máy "${dev.ten}" phân theo người — bấm "Chụp ảnh ngay" để Check-in (Bắt đầu)!`, 'info', 4200);
+            }
+          }
         } else if (!isLoggedIn()) {
           pendingQrAutoCheckId = dev.id;
         }
@@ -3466,7 +3676,7 @@
       const dv = state.list.find((x) => x.id === devId);
       if (dv) {
         openViewModal(dv);
-        if (shouldAutoQr && state.canLog) triggerDailyCheck(dv, { via: 'qr', refreshModal: true });
+        if (shouldAutoQr && state.canLog && (isTuaTrucDev(dv) || !String(dv.nguoi_phu_trach || '').trim())) triggerDailyCheck(dv, { via: 'qr', refreshModal: true });
       }
       return;
     }
@@ -4539,7 +4749,16 @@
       showTab('list');
       openViewModal(dev);
       if (isLoggedIn() && state.canLog) {
-        triggerDailyCheck(dev, { via: 'qr', refreshModal: true });
+        if (isTuaTrucDev(dev) || !String(dev.nguoi_phu_trach || '').trim()) {
+          triggerDailyCheck(dev, { via: 'qr', refreshModal: true });
+        } else {
+          const wCur = (state.weeklyChecks || {})[dev.id];
+          if (!getDevCheckExempt(dev).exempt && !(wCur && wCur.work_status === 'done')) {
+            showToast(wCur && wCur.work_status === 'in_progress'
+              ? `📷 Máy "${dev.ten}" đang KT/sạc — bấm "Chụp ảnh ngay" để Check-out (Làm xong)!`
+              : `📷 Máy "${dev.ten}" phân theo người — bấm "Chụp ảnh ngay" để Check-in (Bắt đầu)!`, 'info', 4200);
+          }
+        }
       } else if (!isLoggedIn()) {
         pendingQrAutoCheckId = dev.id;
       }
