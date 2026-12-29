@@ -926,7 +926,7 @@
     const sub = [
       groupOf(d) ? '🗂️ ' + esc(groupOf(d)) : '',
       d.vi_tri ? '📍 ' + esc(d.vi_tri) : '',
-      !state.groupByMgr ? (d.nguoi_phu_trach ? '👤 ' + esc(d.nguoi_phu_trach) : isNoVs(d) ? '' : '<span style="color:#b45309;">⚠️ Chưa phân người QL</span>') : '',
+      d.nguoi_phu_trach ? '👤 <b>' + esc(d.nguoi_phu_trach) + '</b>' : isNoVs(d) ? '' : '<span style="color:#b45309;">⚠️ Chưa phân người QL</span>',
       d.ghi_chu ? '📝 ' + esc(d.ghi_chu) : '',
     ].filter(Boolean).join(' · ');
     const exTags = shownFields.map((f) => {
@@ -2354,6 +2354,7 @@
 
   // ================= PHÂN TRANG THIẾT BỊ TỰ ĐỘNG (CÓ CÁCH CHIA, SỐ NGƯỜI CHỌN, GHI NHỚ LẦN CHIA GẦN NHẤT) =================
   const AUTO_MODE_META = {
+  keep: { desc: '📌 Mỗi người giữ đúng các máy đang có. Dùng ô "Chuyển cả bộ máy cho…" hoặc chọn từng dòng để đổi người / Tua trực. Muốn chia mới, chọn cách chia khác.' },
     rotate:      { label: '🔄 Xoay vòng tránh trùng lần trước', desc: 'Cân bằng đều tổng số máy và từng loại máy; tự động xoay vòng để ưu tiên KHÔNG chia lại đúng máy người đó vừa quản lý ở lần chia gần nhất.' },
     by_type:     { label: '⚖️ Chia đều theo loại/tên máy', desc: 'Gom các máy cùng tên/chủng loại (vd: bơm tiêm điện, monitor, máy thở…) rồi rải đều từng loại cho mỗi nhân sự (tổng số máy chênh tối đa 1).' },
     by_location: { label: '📍 Gom theo vị trí / phòng', desc: 'Ưu tiên gom các thiết bị đặt cùng vị trí/phòng về cùng một người phụ trách để thuận tiện vệ sinh, kiểm kê theo từng khu vực.' },
@@ -2441,7 +2442,7 @@
       devs = devs.filter((d) => d.tinh_trang !== 'Ngưng sử dụng' && d.tinh_trang !== 'Điều chuyển');
     }
     // Máy/giường đã chia cho nhân viên hoặc cho Tua trực thì không lấy ra chia tiếp
-    if ($('eqAutoSkipAssigned')?.checked) {
+    if (mode !== 'keep' && $('eqAutoSkipAssigned')?.checked) {
       devs = devs.filter((d) => !String(d.nguoi_phu_trach || '').trim() && !isTuaTrucDev(d));
     }
     devs = devs.filter((d) => !isNoVs(d)); // không cần phân công kiểm tra vệ sinh
@@ -2508,8 +2509,17 @@
     if ($('eqAutoModeDesc')) $('eqAutoModeDesc').textContent = mInfo.desc;
 
     const devs = getAutoTargetDevices();
-    const people = getSelectedPeopleList();
-    if ($('eqAutoDevCount')) $('eqAutoDevCount').textContent = `${devs.length} thiết bị sẽ được chia`;
+      const people = getSelectedPeopleList();
+  if (mode === 'keep') {
+    const lastK = getLastAutoAssign(), pm = (lastK && lastK.prevMap) || {};
+    autoPlan = devs.map((d) => { const cur = String(d.nguoi_phu_trach || pm[d.id] || '').trim(); return { dev: d, prevMgr: cur, newMgr: cur }; })
+      .filter((x) => x.newMgr)
+      .sort((a, b) => a.newMgr.localeCompare(b.newMgr, 'vi') || (a.dev.ten || '').localeCompare(b.dev.ten || '', 'vi'));
+    if ($('eqAutoDevCount')) $('eqAutoDevCount').textContent = `${autoPlan.length} thiết bị giữ nguyên bộ máy`;
+    renderAutoPreview();
+    return;
+  }
+  if ($('eqAutoDevCount')) $('eqAutoDevCount').textContent = `${devs.length} thiết bị sẽ được chia`;
 
     if (!devs.length || !people.length) {
       autoPlan = [];
@@ -2661,12 +2671,14 @@
       const topNames = [...new Set(info.list.map((d) => d.ten))].slice(0, 3).join(', ');
       return `<div class="eq-auto-scard">
         <b><span>👤 ${esc(nm)}</span><span class="cnt">${info.list.length} máy</span></b>
-        <div class="sub">${info.list.length ? esc(topNames) + (info.list.length > 3 ? '…' : '') : 'Chưa gán máy nào'}</div>
+        ${info.list.length ? `<select data-auto-move="${escAttr(nm)}" style="width:100%; margin:4px 0; font-size:.72rem;"><option value="">⇄ Chuyển cả bộ máy cho…</option>${optsHtml('')}</select>` : ''}
+      <div class="sub">${info.list.length ? esc(topNames) + (info.list.length > 3 ? '…' : '') : 'Chưa gán máy nào'}</div>
         ${info.list.length ? `<div class="sacts"><button type="button" data-auto-print-one="${escAttr(nm)}" title="In A4 kèm mã QR riêng cho ${escAttr(nm)}">🖨️ In A4+QR</button><button type="button" data-auto-html-one="${escAttr(nm)}" title="Xuất file riêng cho ${escAttr(nm)}">📄 Xuất file</button></div>` : ''}
       </div>`;
     }).join('');
 
-    const optList = people.slice();
+    const optList = ['Tua trực', ...people];
+  autoPool.forEach((p) => { if (!optList.includes(p.name)) optList.push(p.name); });
     autoPlan.forEach((x) => { if (x.newMgr && !optList.includes(x.newMgr)) optList.push(x.newMgr); });
     const optsHtml = (cur) => optList.map((nm) => `<option value="${escAttr(nm)}"${nm === cur ? ' selected' : ''}>${esc(nm)}</option>`).join('');
 
@@ -2714,7 +2726,9 @@
     // Tự động nạp lại cấu hình & danh sách người từ lần chia gần nhất
     const restored = applyLastConfigToAutoModal();
     if ($('eqAutoSkipAssigned')) $('eqAutoSkipAssigned').checked = true;
-    if (checkedIds.length > 0 && $('eqAutoScope')) {
+    // Đang có máy đã chia thì mặc định giữ nguyên bộ máy; muốn chia lại từ đầu thì đổi "Cách chia"
+  if (state.list.some((d) => String(d.nguoi_phu_trach || '').trim()) && $('eqAutoMode')) $('eqAutoMode').value = 'keep';
+  if (checkedIds.length > 0 && $('eqAutoScope')) {
       $('eqAutoScope').value = 'selected';
     } else if (!restored && $('eqAutoScope')) {
       $('eqAutoScope').value = 'active';
@@ -2803,10 +2817,16 @@
       renderAutoPreview();
     }
   });
-  $('eqAutoSave')?.addEventListener('click', async function () {
+  $('eqAutoSum')?.addEventListener('change', (e) => {
+  const sel = e.target.closest('select[data-auto-move]'); if (!sel || !sel.value) return;
+  const from = sel.dataset.autoMove;
+  autoPlan.forEach((x) => { if (x.newMgr === from) x.newMgr = sel.value; });
+  renderAutoPreview();
+});
+$('eqAutoSave')?.addEventListener('click', async function () {
     if (!autoPlan.length) return;
-    const people = getSelectedPeopleList();
-    if (!confirm(`Áp dụng phân công tự động ${autoPlan.length} thiết bị cho ${people.length} nhân sự và lưu lên Cloudflare D1?`)) return;
+      const people = [...new Set(autoPlan.map((x) => x.newMgr).filter(Boolean))];
+  if (!confirm(`Áp dụng phân công tự động ${autoPlan.length} thiết bị cho ${people.length} nhân sự và lưu lên Cloudflare D1?`)) return;
     const last = getLastAutoAssign();
     const nextOffset = (((last && Number.isFinite(+last.rotateOffset)) ? (+last.rotateOffset + 1) : 0) + autoSeedShift);
     const assignments = autoPlan.map((x) => ({ tb_id: x.dev.id, nguoi_phu_trach: x.newMgr }));
@@ -3783,11 +3803,43 @@
     })).join('');
   }
 
-  function openQrModalItems(items, modalTitle) {
+  const qrNameKey = (ten) => String(ten || '').replace(/\s*(?:[#(\-–]\s*)?(?:số\s*)?\d+\s*\)?\s*$/i, '').trim() || String(ten || '');
+let qrAllItems = [], qrOffNames = new Set();
+function applyQrFilter() {
+  const who = qrPersonGroups ? $('eqQrPerson').value : '';
+  qrBatchDevs = qrAllItems.filter((it) => (!who || it.group === who) && !qrOffNames.has(it.loai || ''));
+  renderQrModalCards();
+}
+function renderQrNameFilter() {
+  let box = $('eqQrNames');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'eqQrNames';
+    box.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:6px 0; max-height:120px; overflow:auto; font-size:.76rem;';
+    $('eqQrGrid').before(box);
+    box.addEventListener('change', (e) => {
+      const cb = e.target.closest('input[data-qrname]'); if (!cb) return;
+      if (cb.checked) qrOffNames.delete(cb.dataset.qrname); else qrOffNames.add(cb.dataset.qrname);
+      applyQrFilter();
+    });
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-qrall]'); if (!b) return;
+      const on = b.dataset.qrall === '1';
+      box.querySelectorAll('input[data-qrname]').forEach((cb) => { cb.checked = on; if (on) qrOffNames.delete(cb.dataset.qrname); else qrOffNames.add(cb.dataset.qrname); });
+      applyQrFilter();
+    });
+  }
+  const n = new Map();
+  qrAllItems.forEach((it) => { if (it.loai) n.set(it.loai, (n.get(it.loai) || 0) + 1); });
+  box.style.display = n.size > 1 ? 'flex' : 'none';
+  box.innerHTML = '<b>Chọn theo tên máy:</b><button type="button" data-qrall="1">Tất cả</button><button type="button" data-qrall="0">Bỏ hết</button>'
+    + [...n].sort((a, b) => a[0].localeCompare(b[0], 'vi')).map(([nm, c]) => `<label style="display:inline-flex; flex-direction:row; align-items:center; gap:4px; border:1px solid #cbd5e1; border-radius:999px; padding:2px 8px;"><input type="checkbox" data-qrname="${escAttr(nm)}" checked style="width:auto;">${esc(nm)} (${c})</label>`).join('');
+}
+function openQrModalItems(items, modalTitle) {
     qrBatchDevs = (items || []).filter(Boolean);
     if (!qrBatchDevs.length) { showToast('Chưa có thiết bị / phiếu nào để tạo mã QR.'); return; }
     qrPersonGroups = null;
-    if ($('eqQrPersonWrap')) $('eqQrPersonWrap').style.display = 'none';
+  qrAllItems = qrBatchDevs.slice(); qrOffNames = new Set(); renderQrNameFilter();
+  if ($('eqQrPersonWrap')) $('eqQrPersonWrap').style.display = 'none';
     $('eqQrTitle').textContent = modalTitle || '📱 Mã QR Trang thiết bị & In tem dán máy';
     const isSingle = qrBatchDevs.length === 1;
     qrSingleLink = isSingle ? qrBatchDevs[0].url : '';
@@ -3806,6 +3858,7 @@
       url: eqDevUrl(d.id),
       isDevice: true,
       title: d.ten,
+    loai: qrNameKey(d.ten),
       ma: d.ma || '',
       sub1: [d.model, d.serial ? 'S/N: ' + d.serial : ''].filter(Boolean).join(' · '),
       loc: d.vi_tri || '',
@@ -3843,9 +3896,7 @@
   $('eqBtnQrByPerson')?.addEventListener('click', openQrByPerson);
   $('eqQrPerson')?.addEventListener('change', () => {
     if (!qrPersonGroups) return;
-    const who = $('eqQrPerson').value;
-    qrBatchDevs = qrPersonGroups.filter((it) => !who || it.group === who);
-    renderQrModalCards();
+    applyQrFilter();
   });
 
   function openQrForTransfer(t) {
