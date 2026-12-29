@@ -2363,7 +2363,7 @@ function canActOnDev(d) {
 
   // ================= PHÂN TRANG THIẾT BỊ TỰ ĐỘNG (CÓ CÁCH CHIA, SỐ NGƯỜI CHỌN, GHI NHỚ LẦN CHIA GẦN NHẤT) =================
   const AUTO_MODE_META = {
-  keep: { desc: '📌 Mỗi người giữ đúng các máy đang có. Dùng ô "Chuyển cả bộ máy cho…" hoặc chọn từng dòng để đổi người / Tua trực. Muốn chia mới, chọn cách chia khác.' },
+  keep: { desc: '📌 Chia đều cho những người được tích, mỗi người giữ máy cũ nhiều nhất có thể; máy của người bỏ tích được chia lại. Dùng ô "Chuyển cả bộ máy cho…" hoặc chọn từng dòng để đổi người / Tua trực. Muốn chia mới, chọn cách chia khác.' },
     rotate:      { label: '🔄 Xoay vòng tránh trùng lần trước', desc: 'Cân bằng đều tổng số máy và từng loại máy; tự động xoay vòng để ưu tiên KHÔNG chia lại đúng máy người đó vừa quản lý ở lần chia gần nhất.' },
     by_type:     { label: '⚖️ Chia đều theo loại/tên máy', desc: 'Gom các máy cùng tên/chủng loại (vd: bơm tiêm điện, monitor, máy thở…) rồi rải đều từng loại cho mỗi nhân sự (tổng số máy chênh tối đa 1).' },
     by_location: { label: '📍 Gom theo vị trí / phòng', desc: 'Ưu tiên gom các thiết bị đặt cùng vị trí/phòng về cùng một người phụ trách để thuận tiện vệ sinh, kiểm kê theo từng khu vực.' },
@@ -2451,12 +2451,13 @@ function canActOnDev(d) {
       devs = devs.filter((d) => d.tinh_trang !== 'Ngưng sử dụng' && d.tinh_trang !== 'Điều chuyển');
     }
     // Máy/giường đã chia cho nhân viên hoặc cho Tua trực thì không lấy ra chia tiếp
-    if (mode !== 'keep' && $('eqAutoSkipAssigned')?.checked) {
-      devs = devs.filter((d) => !String(d.nguoi_phu_trach || '').trim() && !isTuaTrucDev(d));
+    const heldBySel = (d) => autoSelected.has(norm(d.nguoi_phu_trach || ''));
+  if (mode !== 'keep' && $('eqAutoSkipAssigned')?.checked) {
+      devs = devs.filter((d) => !isTuaTrucDev(d) && !heldBySel(d));
     }
     devs = devs.filter((d) => !isNoVs(d)); // không cần phân công kiểm tra vệ sinh
     if (mode === 'fill_empty') {
-      devs = devs.filter((d) => !String(d.nguoi_phu_trach || '').trim());
+      devs = devs.filter((d) => !heldBySel(d) && !isTuaTrucDev(d));
     }
     return devs;
   }
@@ -2512,6 +2513,23 @@ function canActOnDev(d) {
     if (pickN && selN > 0) pickN.value = String(selN);
   }
 
+// Chia đều cho đúng số người đang chọn, mỗi người giữ tối đa máy cũ; máy của người bỏ tích được chia lại
+function buildKeepPlan(devs, people) {
+  const tua = devs.filter(isTuaTrucDev), rest = devs.filter((d) => !isTuaTrucDev(d));
+  const mine = (nm) => rest.filter((d) => norm(d.nguoi_phu_trach || '') === norm(nm));
+  const order = people.slice().sort((a, b) => mine(b).length - mine(a).length);
+  const base = Math.floor(rest.length / people.length), extra = rest.length % people.length;
+  const quota = new Map(order.map((nm, i) => [nm, base + (i < extra ? 1 : 0)]));
+  const owner = new Map(), count = new Map();
+  people.forEach((nm) => { const keep = mine(nm).slice(0, quota.get(nm)); keep.forEach((d) => owner.set(d.id, nm)); count.set(nm, keep.length); });
+  rest.filter((d) => !owner.has(d.id)).forEach((d) => {
+    const nm = people.find((p) => count.get(p) < quota.get(p));
+    owner.set(d.id, nm); count.set(nm, count.get(nm) + 1);
+  });
+  return [...tua.map((d) => ({ dev: d, prevMgr: d.nguoi_phu_trach, newMgr: 'Tua trực' })),
+    ...rest.map((d) => ({ dev: d, prevMgr: String(d.nguoi_phu_trach || '').trim(), newMgr: owner.get(d.id) }))]
+    .sort((a, b) => a.newMgr.localeCompare(b.newMgr, 'vi') || (a.dev.ten || '').localeCompare(b.dev.ten || '', 'vi'));
+}
   function computeAutoPlan() {
     const mode = $('eqAutoMode')?.value || 'rotate';
     const mInfo = AUTO_MODE_META[mode] || { desc: '' };
@@ -2520,11 +2538,8 @@ function canActOnDev(d) {
     const devs = getAutoTargetDevices();
       const people = getSelectedPeopleList();
   if (mode === 'keep') {
-    const lastK = getLastAutoAssign(), pm = (lastK && lastK.prevMap) || {};
-    autoPlan = devs.map((d) => { const cur = String(d.nguoi_phu_trach || pm[d.id] || '').trim(); return { dev: d, prevMgr: cur, newMgr: cur }; })
-      .filter((x) => x.newMgr)
-      .sort((a, b) => a.newMgr.localeCompare(b.newMgr, 'vi') || (a.dev.ten || '').localeCompare(b.dev.ten || '', 'vi'));
-    if ($('eqAutoDevCount')) $('eqAutoDevCount').textContent = `${autoPlan.length} thiết bị giữ nguyên bộ máy`;
+    autoPlan = people.length ? buildKeepPlan(devs, people) : [];
+    if ($('eqAutoDevCount')) $('eqAutoDevCount').textContent = `${devs.length} thiết bị · chia cho ${people.length} người`;
     renderAutoPreview();
     return;
   }
@@ -2735,9 +2750,7 @@ function canActOnDev(d) {
     // Tự động nạp lại cấu hình & danh sách người từ lần chia gần nhất
     const restored = applyLastConfigToAutoModal();
     if ($('eqAutoSkipAssigned')) $('eqAutoSkipAssigned').checked = true;
-    // Đang có máy đã chia thì mặc định giữ nguyên bộ máy; muốn chia lại từ đầu thì đổi "Cách chia"
-  if (state.list.some((d) => String(d.nguoi_phu_trach || '').trim()) && $('eqAutoMode')) $('eqAutoMode').value = 'keep';
-  if (checkedIds.length > 0 && $('eqAutoScope')) {
+    if (checkedIds.length > 0 && $('eqAutoScope')) {
       $('eqAutoScope').value = 'selected';
     } else if (!restored && $('eqAutoScope')) {
       $('eqAutoScope').value = 'active';
@@ -2748,6 +2761,18 @@ function canActOnDev(d) {
       (ddList.length ? ddList : autoPool).forEach((p) => autoSelected.add(p.key));
     }
 
+  // Đang có máy đã chia thì mặc định giữ nguyên bộ máy; muốn chia lại từ đầu thì đổi "Cách chia"
+  if (state.list.some((d) => String(d.nguoi_phu_trach || '').trim()) && $('eqAutoMode')) $('eqAutoMode').value = 'keep';
+  if ($('eqAutoMode')?.value === 'keep') {
+    const owners = new Set();
+    state.list.filter((d) => !isTuaTrucDev(d)).forEach((d) => {
+      const nm = String(d.nguoi_phu_trach || '').trim(); if (!nm) return;
+      const k = norm(nm);
+      if (!autoPool.some((p) => p.key === k)) autoPool.push({ key: k, name: nm, cd: '', isDd: true, isPrev: false });
+      owners.add(k);
+    });
+    if (owners.size) autoSelected = owners;
+  }
     renderAutoLastBanner();
     renderAutoPeopleGrid();
     computeAutoPlan();
