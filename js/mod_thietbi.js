@@ -284,7 +284,7 @@ function canActOnDev(d) {
 
   function updateLiveCamHud() {
     if (!liveCamCtx) return;
-    const phaseLbl = liveCamCtx.phase === 'finish' ? 'CHECK-OUT (LÀM XONG)' : 'CHECK-IN (BẮT ĐẦU)';
+    const phaseLbl = liveCamCtx.label || (liveCamCtx.phase === 'finish' ? 'CHECK-OUT (LÀM XONG)' : 'CHECK-IN (BẮT ĐẦU)');
     const devLbl = [liveCamCtx.ma, liveCamCtx.ten].filter(Boolean).join(' · ').slice(0, 52);
     const l1 = $('eqLiveCamHudL1'), l2 = $('eqLiveCamHudL2'), hud = $('eqLiveCamHud');
     if (l1) l1.textContent = `${phaseLbl}  ·  ${formatNowVNWatermark()}`;
@@ -361,7 +361,7 @@ function canActOnDev(d) {
     }
   }
 
-  function openLiveCheckCamera(dev, phase) {
+  function openLiveCheckCamera(dev, phase, extra) {
     if (!dev || !dev.id) return;
     liveCamCtx = {
       devId: dev.id,
@@ -369,9 +369,10 @@ function canActOnDev(d) {
       ma: dev.ma || '',
       ten: dev.ten || '',
       who: state.actorName || loggedUser || '',
+      ...(extra || {}),
     };
     const isOut = liveCamCtx.phase === 'finish';
-    if ($('eqLiveCamTitle')) $('eqLiveCamTitle').textContent = isOut ? '📷 Chụp ảnh Check-out (Làm xong)' : '📷 Chụp ảnh Check-in (Bắt đầu)';
+    if ($('eqLiveCamTitle')) $('eqLiveCamTitle').textContent = liveCamCtx.label ? '📷 Chụp ảnh vệ sinh máy' : isOut ? '📷 Chụp ảnh Check-out (Làm xong)' : '📷 Chụp ảnh Check-in (Bắt đầu)';
     if ($('eqLiveCamSub')) $('eqLiveCamSub').textContent = `${dev.ten}${dev.ma ? ' (' + dev.ma + ')' : ''} · Chụp trực tiếp từ Camera (không lấy ảnh từ tệp)`;
     if ($('eqLiveCamModal')) $('eqLiveCamModal').style.display = 'flex';
     startLiveCheckCameraStream();
@@ -398,7 +399,7 @@ function canActOnDev(d) {
     // Tự động đóng dấu ngày giờ thật + pha Check-in/Check-out + mã máy + người chụp lên dải nền tối đáy ảnh
     const stampTime = formatNowVNWatermark();
     const meta = liveCamCtx || {};
-    const phaseLbl = meta.phase === 'finish' ? 'CHECK-OUT (LÀM XONG)' : 'CHECK-IN (BẮT ĐẦU)';
+    const phaseLbl = meta.label || (meta.phase === 'finish' ? 'CHECK-OUT (LÀM XONG)' : 'CHECK-IN (BẮT ĐẦU)');
     const devLbl = [meta.ma || '', meta.ten || ''].filter(Boolean).join(' · ').slice(0, 52);
     const whoLbl = meta.who ? String(meta.who).slice(0, 32) : '';
     const line1 = `${phaseLbl}  ·  ${stampTime}`;
@@ -485,6 +486,86 @@ function canActOnDev(d) {
     }
   }
 
+  // Số phút còn phải chờ mới được Check-out (máy chủ vẫn là nơi quyết định)
+  function stampMs(s) {
+    const m = String(s || '').match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2}):(\d{2})/);
+    return m ? Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +m[6]) : 0;
+  }
+  function checkoutWaitMin(d) {
+    const w = (state.weeklyChecks || {})[d.id];
+    if (!state.minGap || isTuaTrucDev(d) || !w || w.work_status !== 'in_progress') return 0;
+    const start = stampMs(w.start_at || w.at);
+    if (!start) return 0;
+    return Math.max(0, Math.ceil(state.minGap - (Date.now() + state.clockOffset - start) / 60000));
+  }
+  function warnTooSoon(d) {
+    const wait = checkoutWaitMin(d);
+    if (wait) showToast(`⏱️ "${d.ten}" còn ${wait} phút nữa mới được Check-out.`, 'warn', 4500);
+    return !!wait;
+  }
+
+  // Máy đến hạn vệ sinh (và hôm nay chưa ghi vệ sinh) thì phải chụp ảnh
+  function isVsDue(d) {
+    return !!d && !isNoVs(d) && !getDevCheckExempt(d).exempt
+      && !!d.ngay_vs_tiep && d.ngay_vs_tiep <= state.today && d.ngay_vs_cuoi !== state.today;
+  }
+
+  let successTimer = 0;
+  function showCheckSuccess(title, sub, ms) {
+    let box = $('eqOkOverlay');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'eqOkOverlay';
+      box.setAttribute('role', 'status');
+      box.style.cssText = 'position:fixed; inset:0; z-index:500; display:none; align-items:center; justify-content:center; background:rgba(15,23,42,.6); padding:16px;';
+      box.addEventListener('click', () => { box.style.display = 'none'; });
+      document.body.appendChild(box);
+    }
+    box.innerHTML = `<div style="background:#fff; color:#0f172a; border-radius:16px; padding:22px 20px; max-width:360px; width:100%; text-align:center; box-shadow:0 10px 40px rgba(0,0,0,.35);">
+      <div style="font-size:3.2rem; line-height:1;">✅</div>
+      <div style="font-size:1.15rem; font-weight:900; color:#15803d; margin-top:8px;">${esc(title)}</div>
+      <div style="font-size:.86rem; margin-top:6px;">${esc(sub || '')}</div></div>`;
+    box.style.display = 'flex';
+    if (typeof beepKk === 'function') beepKk(true);
+    if (navigator.vibrate) navigator.vibrate(120);
+    clearTimeout(successTimer);
+    return new Promise((res) => { successTimer = setTimeout(() => { box.style.display = 'none'; res(); }, ms || 2200); });
+  }
+
+  function openCleanPhoto(dev) {
+    openLiveCheckCamera(dev, 'finish', {
+      label: 'VỆ SINH',
+      onUse: (shot) => triggerDailyCheck(dev, {
+        via: 'qr', checkType: 'weekly_check', phase: 'finish', veSinh: true, pinOk: false,
+        photoB64: shot.b64, photoMime: shot.mime, photoSource: 'live_camera', refreshModal: true,
+      }),
+    });
+  }
+
+  // Sau khi quét QR: máy chỉ cần điểm danh -> tự báo thành công; cần vệ sinh / sạc pin -> mở camera chụp ảnh
+  async function afterQrScan(dev) {
+    if (!state.canLog || warnTooSoon(dev)) return;
+    if (isTuaTrucDev(dev) || !String(dev.nguoi_phu_trach || '').trim()) {
+      const r = await triggerDailyCheck(dev, { via: 'qr', refreshModal: true });
+      if (r && r.success && !r.exempt && !(r.check && r.check.work_status === 'in_progress') && isVsDue(dev)) {
+        await successDone;
+        openCleanPhoto(dev);
+      }
+      return;
+    }
+    if (getDevCheckExempt(dev).exempt) return;
+    const w = (state.weeklyChecks || {})[dev.id];
+    if (!getDevOwnerLeave(dev) && !(w && w.work_status === 'done')) {
+      openLiveCheckCamera(dev, w && w.work_status === 'in_progress' ? 'finish' : 'start');
+    } else if (isVsDue(dev)) {
+      openCleanPhoto(dev);
+    } else if (w && w.work_status === 'done') {
+      showCheckSuccess('Máy đã check đủ tuần này', dev.ten);
+    }
+  }
+
+  let successDone = Promise.resolve();
+
   async function triggerDailyCheck(devOrList, opts) {
     if (!isLoggedIn() || !state.canLog) return null;
     const o = opts || {};
@@ -524,6 +605,7 @@ function canActOnDev(d) {
     if (o.note !== undefined) payload.note = String(o.note || '').trim();
     if (o.photoB64) { payload.photo_b64 = o.photoB64; payload.photo_mime = o.photoMime || 'image/jpeg'; payload.photo_source = o.photoSource || 'live_camera'; }
     if (o.logVs) payload.log_vs = '1';
+    if (o.veSinh) payload.ve_sinh = '1';
 
     try {
       const r = await apiFetch('POST', 'tb_daily_check', payload);
@@ -572,16 +654,18 @@ function canActOnDev(d) {
           const dev = devs[0];
           const tm = r.check ? fmtDailyTime(r.check.at) : '';
           if (r.removed) showToast(`↺ Đã bỏ dấu check hôm nay của "${dev.ten}".`, 'info', 2500);
-          else if (r.check && r.check.work_status === 'in_progress') {
-            showToast(`⚡ Đã check-in BẮT ĐẦU KT/sạc (${fmtDailyTime(r.check.start_at) || tm}): ${dev.ten} — Nhập tình trạng máy & pin rồi bấm "Làm xong" khi hoàn tất!`, 'info', 4200);
-          } else {
+          else {
             const kkNote = r.syncedKk ? (r.syncedKk.newlyMarked ? ` · Đồng bộ KK "${r.syncedKk.ten_dot}"` : ` · Có trong KK "${r.syncedKk.ten_dot}"`) : '';
-            const lbl = isTuaTrucDev(dev) ? 'Check-in đầu ca Tua trực' : 'Hoàn tất KT & Sạc pin tuần';
-            showToast(`✅ ${lbl} (${tm || 'vừa xong'}): ${dev.ten}${kkNote}`, 'ok', 3800);
+            const title = o.veSinh ? 'Đã ghi nhận vệ sinh'
+              : (r.check && r.check.work_status === 'in_progress') ? 'Check-in BẮT ĐẦU thành công'
+              : isTuaTrucDev(dev) ? 'Check-in đầu ca thành công'
+              : (r.check && r.check.check_type === 'qr') ? 'Check-in thành công'
+              : 'Hoàn tất KT & Sạc pin tuần';
+            successDone = showCheckSuccess(title, `${dev.ten} · ${tm || 'vừa xong'}${kkNote}`);
           }
         }
       }
-      if (o.logVs && !isBatch && r.check && r.check.work_status === 'done') {
+      if ((o.logVs || o.veSinh) && !isBatch && r.check && r.check.work_status === 'done') {
         loadAll().then(() => {
           const refreshed = state.list.find((x) => x.id === devs[0].id);
           if (refreshed && $('eqViewModal')?.style.display === 'flex' && viewingDevId === refreshed.id) openViewModal(refreshed);
@@ -1446,7 +1530,7 @@ function canActOnDev(d) {
     $('eqAssignInput').focus();
   }
 
-  let viewingDevId = '', pendingTbLink = null, pendingViewDevId = '', pendingQrAutoCheckId = '';
+  let viewingDevId = '', pendingTbLink = null, pendingViewDevId = '', pendingQrAutoCheckId = '', reopenScanAfterLogin = false;
 
   function openQrLoginPrompt(reasonText) {
     const t = $('loginModalTitle');
@@ -1782,6 +1866,12 @@ function canActOnDev(d) {
     const r = await apiFetch('POST', 'tb_list', params);
     if (!r || !r.success) { say('⚠️ ' + ((r && r.message) || 'Không tải được dữ liệu máy móc.'), true); return; }
     state.list = r.list || []; state.logs = r.logs || []; state.repairs = r.repairs || []; state.transfers = r.transfers || []; state.inventories = r.inventories || []; state.dailyChecks = (r.dailyChecks && typeof r.dailyChecks === 'object') ? r.dailyChecks : {}; state.dailyCheckDate = r.dailyCheckDate || r.today || todayStr(); state.weeklyChecks = (r.weeklyChecks && typeof r.weeklyChecks === 'object') ? r.weeklyChecks : {}; state.weekRange = r.weekRange || null; state.todayDutyStaff = Array.isArray(r.todayDutyStaff) ? r.todayDutyStaff : []; state.amIOnDutyToday = !!r.amIOnDutyToday; state.weekLeaveByNorm = (r.weekLeaveByNorm && typeof r.weekLeaveByNorm === 'object') ? r.weekLeaveByNorm : {}; state.checkSummary = r.checkSummary || null; state.photoStorage = r.photoStorage || 'd1_temp';
+    state.minGap = Number(r.minGap) || 0;
+    state.clockOffset = (stampMs(r.serverNow) || 0) - Date.now();
+    if ($('eqBtnGap')) {
+      $('eqBtnGap').style.display = r.isAdmin ? '' : 'none';
+      $('eqBtnGap').textContent = state.minGap ? `⏱️ Check-out sau ≥ ${state.minGap} phút` : '⏱️ Giãn cách check-out';
+    }
     state.customFields = Array.isArray(r.customFields) ? r.customFields : DEF_FIELDS.slice();
     state.maintTitle = r.maintTitle || ''; state.maintNote = r.maintNote || '';
     if (r.lastAutoAssign) { state.lastAutoAssign = r.lastAutoAssign; try { localStorage.setItem('tb_auto_assign_last_v1', JSON.stringify(r.lastAutoAssign)); } catch (e) {} } else if (!state.lastAutoAssign) { try { state.lastAutoAssign = JSON.parse(localStorage.getItem('tb_auto_assign_last_v1') || 'null'); } catch (e) {} }
@@ -2346,6 +2436,13 @@ function canActOnDev(d) {
       await triggerDailyCheck(pendDevs, { via: 'manual', checkType: 'shift_checkin', phase: 'finish' });
       bAll.disabled = false;
     }
+  });
+  $('eqBtnGap')?.addEventListener('click', async () => {
+    const v = prompt('Check-out phải sau Check-in ít nhất bao nhiêu phút? (0 = không giới hạn)', String(state.minGap || 0));
+    if (v === null) return;
+    const r = await tbgCall('tb_gap_save', { minutes: v.trim() });
+    say((r && r.success ? '✅ ' : '⚠️ ') + ((r && r.message) || 'Lưu thất bại.'), !(r && r.success));
+    if (r && r.success) loadAll();
   });
   $('eqBtnBatchDc')?.addEventListener('click', () => { const ids = getCheckedListIds(); if (ids.length) openTransferModal(null, ids); });
   $('eqBtnBatchFix')?.addEventListener('click', () => { const ids = getCheckedListIds(); if (ids.length) openRepairModal(null, ids, false); });
@@ -3363,7 +3460,7 @@ $('eqAutoSave')?.addEventListener('click', async function () {
     const bSnap = e.target.closest('[data-vw-snap]');
     if (bSnap) {
       const d = state.list.find((x) => x.id === (bSnap.dataset.phDev || viewingDevId));
-      if (d) openLiveCheckCamera(d, bSnap.dataset.phPhase || 'start');
+      if (d && !(bSnap.dataset.phPhase === 'finish' && warnTooSoon(d))) openLiveCheckCamera(d, bSnap.dataset.phPhase || 'start');
       return;
     }
     const bViewPh = e.target.closest('[data-vw-photo]');
@@ -3377,6 +3474,7 @@ $('eqAutoSave')?.addEventListener('click', async function () {
       if (d) {
         const ctype = bDchk.dataset.vwCtype || (isTuaTrucDev(d) ? 'shift_checkin' : 'weekly_check');
         const phase = bDchk.dataset.vwPhase || (ctype === 'shift_checkin' ? 'finish' : 'start');
+        if (phase === 'finish' && warnTooSoon(d)) return;
         const needPh = !isTuaTrucDev(d) && !!String(d.nguoi_phu_trach || '').trim() && ctype === 'weekly_check';
         const readyPh = (pendingCheckPhoto && pendingCheckPhoto.devId === d.id && pendingCheckPhoto.phase === phase) ? pendingCheckPhoto : null;
         if (needPh && !readyPh) {
@@ -3396,7 +3494,7 @@ $('eqAutoSave')?.addEventListener('click', async function () {
           via: 'manual', checkType: ctype, phase,
           machineStatus: machSt, batteryStatus: battSt, note: chkNote,
           photoB64: readyPh ? readyPh.b64 : '', photoMime: readyPh ? readyPh.mime : '', photoSource: readyPh ? 'live_camera' : '',
-          pinOk, logVs, refreshModal: true,
+          pinOk, logVs, veSinh: ctype === 'weekly_check' && phase === 'finish' && !!readyPh && isVsDue(d), refreshModal: true,
         }).finally(() => { bDchk.disabled = false; bDchk.textContent = oldLbl; });
       }
       return;
@@ -3487,8 +3585,9 @@ $('eqAutoSave')?.addEventListener('click', async function () {
   $('eqLiveCamUseBtn')?.addEventListener('click', () => {
     if (!liveCamShot) return;
     const shot = liveCamShot;
-    pendingCheckPhoto = shot;
     closeLiveCheckCamera();
+    if (liveCamCtx && liveCamCtx.onUse) { liveCamCtx.onUse(shot); return; }
+    pendingCheckPhoto = shot;
     const prevBox = $('eqVwPhotoPrev');
     if (prevBox) {
       prevBox.style.display = '';
@@ -3496,7 +3595,9 @@ $('eqAutoSave')?.addEventListener('click', async function () {
     }
     const snapBtn = $('eqViewBody')?.querySelector('[data-vw-snap="live"]');
     if (snapBtn) snapBtn.textContent = '📷 Chụp lại (Camera)';
-    showToast(`📷 Đã gắn ảnh chụp trực tiếp (${shot.stampedAt}) — bấm nút xác nhận để gửi!`, 'ok', 3200);
+    // Chụp xong tự gửi check-in, không phải bấm thêm
+    const submitBtn = $('eqViewBody')?.querySelector(`[data-vw-dcheck="${CSS.escape(shot.devId)}"][data-vw-phase="${shot.phase}"]`);
+    if (submitBtn) submitBtn.click();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && liveCamStream) stopLiveCheckCamera(); });
   $('eqPhotoClose')?.addEventListener('click', () => { if ($('eqPhotoModal')) $('eqPhotoModal').style.display = 'none'; });
@@ -4048,16 +4149,7 @@ function openQrModalItems(items, modalTitle) {
       if (dev) {
         openViewModal(dev);
         if (isLoggedIn() && state.canLog) {
-          if (isTuaTrucDev(dev) || !String(dev.nguoi_phu_trach || '').trim()) {
-            triggerDailyCheck(dev, { via: 'qr', refreshModal: true });
-          } else {
-            const wCur = (state.weeklyChecks || {})[dev.id];
-            if (!getDevCheckExempt(dev).exempt && !(wCur && wCur.work_status === 'done')) {
-              showToast(wCur && wCur.work_status === 'in_progress'
-                ? `📷 Máy "${dev.ten}" đang KT/sạc — bấm "Chụp ảnh ngay" để Check-out (Làm xong)!`
-                : `📷 Máy "${dev.ten}" phân theo người — bấm "Chụp ảnh ngay" để Check-in (Bắt đầu)!`, 'info', 4200);
-            }
-          }
+          afterQrScan(dev);
         } else if (!isLoggedIn()) {
           pendingQrAutoCheckId = dev.id;
         }
@@ -4094,6 +4186,12 @@ function openQrModalItems(items, modalTitle) {
   }
 
   window.eqOnAuthChanged = async function () {
+    if (isLoggedIn() && reopenScanAfterLogin) {
+      reopenScanAfterLogin = false;
+      await loadAll();
+      openDevQrScanner();
+      return;
+    }
     if (isLoggedIn() && pendingTbLink) {
       const target = pendingTbLink;
       pendingTbLink = null;
@@ -4110,7 +4208,7 @@ function openQrModalItems(items, modalTitle) {
       const dv = state.list.find((x) => x.id === devId);
       if (dv) {
         openViewModal(dv);
-        if (shouldAutoQr && state.canLog && (isTuaTrucDev(dv) || !String(dv.nguoi_phu_trach || '').trim())) triggerDailyCheck(dv, { via: 'qr', refreshModal: true });
+        if (shouldAutoQr) afterQrScan(dv);
       }
       return;
     }
@@ -4125,6 +4223,7 @@ function openQrModalItems(items, modalTitle) {
   $('btnCloseLoginModal')?.addEventListener('click', () => {
     pendingTbLink = null;
     pendingViewDevId = '';
+    reopenScanAfterLogin = false;
   });
 
   // ==================== 1) BIÊN BẢN THU HỒI THIẾT BỊ CHUẨN NĐ 30 ====================
@@ -5183,16 +5282,7 @@ function openQrModalItems(items, modalTitle) {
       showTab('list');
       openViewModal(dev);
       if (isLoggedIn() && state.canLog) {
-        if (isTuaTrucDev(dev) || !String(dev.nguoi_phu_trach || '').trim()) {
-          triggerDailyCheck(dev, { via: 'qr', refreshModal: true });
-        } else {
-          const wCur = (state.weeklyChecks || {})[dev.id];
-          if (!getDevCheckExempt(dev).exempt && !(wCur && wCur.work_status === 'done')) {
-            showToast(wCur && wCur.work_status === 'in_progress'
-              ? `📷 Máy "${dev.ten}" đang KT/sạc — bấm "Chụp ảnh ngay" để Check-out (Làm xong)!`
-              : `📷 Máy "${dev.ten}" phân theo người — bấm "Chụp ảnh ngay" để Check-in (Bắt đầu)!`, 'info', 4200);
-          }
-        }
+        afterQrScan(dev);
       } else if (!isLoggedIn()) {
         pendingQrAutoCheckId = dev.id;
       }
@@ -5281,12 +5371,25 @@ function openQrModalItems(items, modalTitle) {
     if ($('eqViewModal')) $('eqViewModal').style.display = 'none';
     if ($('eqQrManualIn')) $('eqQrManualIn').value = '';
     $('eqQrScanModal').style.display = 'flex';
+    syncQrLoginUI();
     // Tải sẵn danh sách thiết bị ở nền để nhận diện tức thì ngay khi camera bắt được QR
     if (!state.list || !state.list.length) loadAll().catch(() => {});
     startDevQrCamera();
   }
 
   window.openDevQrScanner = openDevQrScanner;
+
+  function syncQrLoginUI() {
+    const logged = isLoggedIn();
+    if ($('eqQrBtnLogin')) $('eqQrBtnLogin').style.display = logged ? 'none' : '';
+    const who = $('eqQrWho');
+    if (who) { who.style.display = logged ? '' : 'none'; who.textContent = logged ? '👤 Đang đăng nhập: ' + loggedUser : ''; }
+  }
+  $('eqQrBtnLogin')?.addEventListener('click', () => {
+    closeDevQrScanner();
+    reopenScanAfterLogin = true;
+    openQrLoginPrompt('📱 Đăng nhập xong hệ thống sẽ mở lại camera quét QR.');
+  });
 
   $('btnScanQrDev')?.addEventListener('click', openDevQrScanner);
   $('eqBtnScanQr')?.addEventListener('click', openDevQrScanner);
