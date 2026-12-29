@@ -1474,7 +1474,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
                             <label style="display:inline-flex; align-items:center; gap:4px; font-weight:700; cursor:pointer;"><input type="checkbox" id="admZaloEvSwap" checked> 🔄 Đổi trực mới</label>
                             <label style="display:inline-flex; align-items:center; gap:4px; font-weight:700; cursor:pointer;"><input type="checkbox" id="admZaloEvEquip" checked> 🛠️ Báo hỏng TB</label>
                             <label style="display:inline-flex; align-items:center; gap:4px; font-weight:700; cursor:pointer;"><input type="checkbox" id="admZaloEvBcb24h" checked> 🦠 TT 54 quá 24h (chỉ đếm số ca)</label>
-                            <label style="display:inline-flex; align-items:center; gap:4px; font-weight:700; cursor:pointer;" title="18:00 hàng ngày tự gửi Zalo riêng cho các ĐD tua trực hôm đó nếu còn máy Tua trực chưa check-in đầu ca"><input type="checkbox" id="admZaloEvTbTua18h" checked> 🔥 Nhắc ĐD Tua trực 18:00 (TB)</label>
+                            <label style="display:inline-flex; align-items:center; gap:4px; font-weight:700; cursor:pointer;" title="Đến giờ nhắc Tua trực đã cấu hình (mặc định 18:00) hàng ngày tự gửi Zalo riêng cho các ĐD tua trực hôm đó nếu còn máy Tua trực chưa check-in đầu ca"><input type="checkbox" id="admZaloEvTbTua18h" checked> 🔥 Nhắc ĐD Tua trực (TB · mặc định 18:00)</label>
                             <label style="display:inline-flex; align-items:center; gap:4px; font-weight:700; cursor:pointer;" title="08:00 Thứ 5 hàng tuần tự gửi Zalo riêng cho từng người được phân công máy chưa xong KT &amp; sạc pin tuần"><input type="checkbox" id="admZaloEvTbWeekThu08h" checked> 🔋 Nhắc KT/Sạc TB 08:00 Thứ 5</label>
                         </div>
 
@@ -1486,7 +1486,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
                                 <option value="giaoban">📊 Mẫu Giao ban &amp; Công suất</option>
                                 <option value="remind">⏰ Mẫu Nhắc thiếu công/GB (theo ĐDHC)</option>
                                 <option value="equip">🩺 Mẫu Cảnh báo Thiết bị</option>
-                                <option value="tb_tua_18h">🔥 Mẫu Nhắc ĐD Tua trực 18:00 (Chưa check-in máy)</option>
+                                <option value="tb_tua_18h">🔥 Mẫu Nhắc ĐD Tua trực (theo giờ đã đặt · mặc định 18:00)</option>
                                 <option value="tb_week_thu08">🔋 Mẫu Nhắc KT &amp; Sạc pin máy theo người (08:00 T5)</option>
                                 <option value="fri_lock_bs">👨‍⚕️ Mẫu Nhắc chốt lịch Bác sĩ</option>
                                 <option value="fri_lock_dd">👩‍⚕️ Mẫu Nhắc chốt lịch ĐD &amp; HL</option>
@@ -3779,6 +3779,10 @@ html.night-mode #ccQuickChipsModeSel { background:#1e293b !important; color:#f8f
 <div id="printArea" class="print-only"><div class="a5-sheet"><div class="a5-half" id="printHalf1"></div><div class="a5-half" id="printHalf2" style="display:none"></div></div></div>
 
 <script>
+// ====== Helper đọc/ghi bộ nhớ trình duyệt an toàn (tránh lỗi SecurityError trong WebView / chế độ riêng tư) ======
+window.kccLsGet = function (k, fb) { try { const v = localStorage.getItem(k); return v === null ? (fb !== undefined ? fb : null) : v; } catch (e) { return fb !== undefined ? fb : null; } };
+window.kccLsSet = function (k, v) { try { localStorage.setItem(k, String(v)); return true; } catch (e) { return false; } };
+window.kccLsDel = function (k) { try { localStorage.removeItem(k); return true; } catch (e) { return false; } };
 // ====== Thông báo nổi Toast toàn cục (thay toàn bộ showToast() chặn màn hình trên điện thoại & máy tính) ======
 window.showToast = function (msg, type, durationMs) {
     const text = String(msg == null ? '' : msg).replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').trim();
@@ -3845,11 +3849,11 @@ const lockInfoOf = res => ({ locked: !!(res && res.monthLocked), by: (res && res
 function lockedMessage() { return monthLockedNow ? '🔒 Tháng này đã được chốt, không sửa được. Admin mở khóa trong mục "📅 Xuất Tháng".' : '⚠️ Bấm "✏️ Bấm để sửa" trước.'; }
 let loadedDay = '';
 
-let siteTitleKhoa = localStorage.getItem('site_title') || 'Khoa Cấp cứu';
+let siteTitleKhoa = kccLsGet('site_title') || 'Khoa Cấp cứu';
 let requireLoginReadKhoa = false, requireLoginReadEnvLocked = false;
-let orgParentKhoa = localStorage.getItem('org_parent') || 'BỆNH VIỆN PHỔI ĐỒNG NAI';
-let orgUnitKhoa = localStorage.getItem('org_unit') || 'KHOA CẤP CỨU - HSTC - CĐ';
-let orgPlaceKhoa = localStorage.getItem('org_place') || 'Đồng Nai';
+let orgParentKhoa = kccLsGet('org_parent') || 'BỆNH VIỆN PHỔI ĐỒNG NAI';
+let orgUnitKhoa = kccLsGet('org_unit') || 'KHOA CẤP CỨU - HSTC - CĐ';
+let orgPlaceKhoa = kccLsGet('org_place') || 'Đồng Nai';
 function applyBrandSettings(syncNd) {
     const title = String(siteTitleKhoa || '').trim() || 'Khoa Cấp cứu';
     const orgP = String(orgParentKhoa || '').trim() || 'BỆNH VIỆN PHỔI ĐỒNG NAI';
@@ -3860,27 +3864,27 @@ function applyBrandSettings(syncNd) {
     if (h1) h1.textContent = title;
     if (syncNd !== false) {
         try {
-            const cur = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}') || {};
+            const cur = JSON.parse(kccLsGet('nd30_print_cfg_v1') || '{}') || {};
             cur.orgParent = orgP;
             cur.orgUnit = orgU;
             cur.place = orgPl;
-            localStorage.setItem('nd30_print_cfg_v1', JSON.stringify(cur));
+            kccLsSet('nd30_print_cfg_v1', JSON.stringify(cur));
         } catch (e) {}
     }
     if (typeof window.syncTbBarLayout === 'function') requestAnimationFrame(() => window.syncTbBarLayout());
 }
 applyBrandSettings(false);
-let totalBedsKhoa = localStorage.getItem('total_beds') || 20;
-let receivingBedsKhoa = localStorage.getItem('receiving_beds') || '6';
-let bedsPhoiKhoa = localStorage.getItem('beds_phoi') || '1-9';
-let bedsLaoKhoa = localStorage.getItem('beds_lao') || '10-20';
-let rolesBsKbKhoa = localStorage.getItem('roles_bs_kb') || 'BS, BSTK';
-let rolesBsTkKhoa = localStorage.getItem('roles_bs_tk') || 'BSTK';
-let rolesBsNoCchnKhoa = localStorage.getItem('roles_bs_no_cchn') || '';
-let bsNoCchnNamesKhoa = (() => { try { const a = JSON.parse(localStorage.getItem('bs_no_cchn_names') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
-let rolesDdCsKhoa = localStorage.getItem('roles_dd_cs') || 'ĐD, Điều dưỡng';
-let rolesDdHcKhoa = localStorage.getItem('roles_dd_hc') || 'ĐDHC';
-let rolesDdPtKhoa = localStorage.getItem('roles_dd_pt') || 'PTĐD';
+let totalBedsKhoa = kccLsGet('total_beds') || 20;
+let receivingBedsKhoa = kccLsGet('receiving_beds') || '6';
+let bedsPhoiKhoa = kccLsGet('beds_phoi') || '1-9';
+let bedsLaoKhoa = kccLsGet('beds_lao') || '10-20';
+let rolesBsKbKhoa = kccLsGet('roles_bs_kb') || 'BS, BSTK';
+let rolesBsTkKhoa = kccLsGet('roles_bs_tk') || 'BSTK';
+let rolesBsNoCchnKhoa = kccLsGet('roles_bs_no_cchn') || '';
+let bsNoCchnNamesKhoa = (() => { try { const a = JSON.parse(kccLsGet('bs_no_cchn_names') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+let rolesDdCsKhoa = kccLsGet('roles_dd_cs') || 'ĐD, Điều dưỡng';
+let rolesDdHcKhoa = kccLsGet('roles_dd_hc') || 'ĐDHC';
+let rolesDdPtKhoa = kccLsGet('roles_dd_pt') || 'PTĐD';
 const UI_FEATURE_GROUPS = [
     {
         title: 'Popup tự động sau khi gửi chấm công',
@@ -3962,7 +3966,7 @@ const ALL_QUYEN_DELEGATE_KEYS = [
 ];
 const ALL_QUYEN_KEYS = [...ALL_QUYEN_BASIC_KEYS, ...ALL_QUYEN_DELEGATE_KEYS];
 const MIN_QUYEN_KEYS = ['cham_cong', 'xem_cong_thang', 'lich_truc', 'giay_phep', 'cong_cu_dd'];
-let uiFeaturesKhoa = (() => { try { const o = JSON.parse(localStorage.getItem('ui_features') || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; } })();
+let uiFeaturesKhoa = (() => { try { const o = JSON.parse(kccLsGet('ui_features') || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; } })();
 function uiFeatureGranted(k) {
     const p = UI_FEATURE_PERM[k];
     if (!p || !isLoggedIn()) return false;
@@ -4019,14 +4023,14 @@ function normalizePinList(arr) {
     });
     return out;
 }
-function loadJsonArr(key) { try { const a = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function loadJsonArr(key) { try { const a = JSON.parse(kccLsGet(key) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 let pinnedToolsKhoa = normalizePinList(loadJsonArr('pinned_tools'));
 let mainToolsKhoa = normalizePinList(loadJsonArr('main_tools'));
 let toolsOrderKhoa = normalizePinList(loadJsonArr('tools_order_d1'));
 
-let loggedUser = localStorage.getItem('admin_user') || '';
-let loggedToken = localStorage.getItem('admin_token') || '';
-let loggedRole = localStorage.getItem('admin_role') || 'admin'; // phiên cũ chưa lưu quyền => Admin (tài khoản cũ đều là admin)
+let loggedUser = kccLsGet('admin_user') || '';
+let loggedToken = kccLsGet('admin_token') || '';
+let loggedRole = kccLsGet('admin_role', '') || 'nhanvien';
 
 // ===== LƯU VỊ TRÍ SẮP XẾP NÚT CHỨC NĂNG RIÊNG THEO TỪNG TÀI KHOẢN (ĐỒNG BỘ CLOUDFLARE D1) =====
 function uiOrderStorageKey(u) {
@@ -4035,7 +4039,7 @@ function uiOrderStorageKey(u) {
 }
 function loadLocalUiOrder(u) {
     try {
-        const raw = JSON.parse(localStorage.getItem(uiOrderStorageKey(u)) || '{}');
+        const raw = JSON.parse(kccLsGet(uiOrderStorageKey(u)) || '{}');
         if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
             return {
                 tools: normalizePinList(raw.tools),
@@ -4054,13 +4058,13 @@ function setMyUiOrder(obj, u) {
         main: normalizePinList(o.main),
         foot: normalizePinList(o.foot),
     };
-    try { localStorage.setItem(uiOrderStorageKey(u), JSON.stringify(window.myUiOrder)); } catch (e) {}
+    try { kccLsSet(uiOrderStorageKey(u), JSON.stringify(window.myUiOrder)); } catch (e) {}
 }
 function persistMyUiOrder(kind, ids) {
     const normIds = normalizePinList(ids);
     if (!window.myUiOrder || typeof window.myUiOrder !== 'object') window.myUiOrder = { tools: [], main: [], foot: [] };
     window.myUiOrder[kind] = normIds;
-    try { localStorage.setItem(uiOrderStorageKey(), JSON.stringify(window.myUiOrder)); } catch (e) {}
+    try { kccLsSet(uiOrderStorageKey(), JSON.stringify(window.myUiOrder)); } catch (e) {}
     if (isLoggedIn()) {
         apiFetch('POST', 'ui_order_save', {
             user: loggedUser,
@@ -4395,14 +4399,14 @@ function applyUiFeatures(cfg) {
 const AFTER_SAVE_PREFS_KEY = 'kcc_after_save_prefs_v1';
 function loadLocalAfterSavePrefs() {
     try {
-        const o = JSON.parse(localStorage.getItem(AFTER_SAVE_PREFS_KEY) || '{}');
+        const o = JSON.parse(kccLsGet(AFTER_SAVE_PREFS_KEY) || '{}');
         return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
     } catch (e) { return {}; }
 }
 function saveLocalAfterSavePrefs(obj) {
     try {
-        if (!obj || !Object.keys(obj).length) localStorage.removeItem(AFTER_SAVE_PREFS_KEY);
-        else localStorage.setItem(AFTER_SAVE_PREFS_KEY, JSON.stringify(obj));
+        if (!obj || !Object.keys(obj).length) kccLsDel(AFTER_SAVE_PREFS_KEY);
+        else kccLsSet(AFTER_SAVE_PREFS_KEY, JSON.stringify(obj));
     } catch (e) {}
 }
 function deptDefaultAutoOpen(key) {
@@ -4474,7 +4478,7 @@ const btnOpenLogin = document.getElementById('btnOpenLogin');
 window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = '';
 function isLoggedIn() { return (loggedUser !== '' && loggedToken !== ''); }
 function isAdminActive() { return isLoggedIn() && String(loggedRole || '').toLowerCase() === 'admin'; }
-window.isRelayAcc = localStorage.getItem('admin_relay') === '1';
+window.isRelayAcc = kccLsGet('admin_relay') === '1';
 function isRelayAccount() { return isLoggedIn() && !isAdminActive() && (window.isRelayAcc === true || hasPerm('tk_trung_gian')); }
 function hasPerm(k) {
     if (!isLoggedIn()) return false;
@@ -4490,7 +4494,7 @@ function clearMsg(el) { if(el) { el.textContent = ''; el.className = ''; } }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function escAttr(s) { return esc(s); }
 
-window.myNhanVien = localStorage.getItem('admin_nv') || '';
+window.myNhanVien = kccLsGet('admin_nv') || '';
 function syncPermButtons() {
     const hasNv = isLoggedIn() && !!(window.myNhanVien && String(window.myNhanVien).trim());
     document.body.classList.toggle('has-nv', hasNv);
@@ -4539,14 +4543,14 @@ async function applyQuyen() {
     const b = document.body, seq = ++quyenSeq;
     ALL_QUYEN_KEYS.forEach(k => b.classList.remove('nq-' + k));
     b.classList.toggle('nonadmin', isLoggedIn() && !isAdminActive());
-    if (!isLoggedIn()) { window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false; localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay'); window.myUiOrder = loadLocalUiOrder(''); syncPermButtons(); applyUiFeatures(uiFeaturesKhoa); applyToolsBarOrder(); renderPinnedToolsBar(); return; }
+    if (!isLoggedIn()) { window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false; kccLsDel('admin_nv'); kccLsDel('admin_relay'); window.myUiOrder = loadLocalUiOrder(''); syncPermButtons(); applyUiFeatures(uiFeaturesKhoa); applyToolsBarOrder(); renderPinnedToolsBar(); return; }
     const sentTok = loggedToken;
     let r = null; try { r = await apiFetch('POST', 'my_perms', { user: loggedUser, token: sentTok }); } catch (e) {}
     if (seq !== quyenSeq || sentTok !== loggedToken || !r || !r.success) return;
     // Phiên đã hết hạn / đổi SECRET / tài khoản bị đổi mật khẩu -> tự đăng xuất gọn, tránh hiện nhầm Admin rồi báo lỗi quyền
     if (r.valid === false || !r.role) {
-        loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false;
-        localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay');
+        loggedUser = ''; loggedToken = ''; loggedRole = 'nhanvien'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false;
+        kccLsDel('admin_user'); kccLsDel('admin_token'); kccLsDel('admin_role'); kccLsDel('admin_nv'); kccLsDel('admin_relay');
         checkLoginUI(true);
         ['adminPanelModal', 'vanBanModal'].forEach((mid) => { const el = document.getElementById(mid); if (el) el.style.display = 'none'; });
         if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg(); if (window.syncAiFloatVisibility) window.syncAiFloatVisibility();
@@ -4557,14 +4561,14 @@ async function applyQuyen() {
     const roleChanged = srvRole !== loggedRole;
     loggedRole = srvRole;
     if (r.user) loggedUser = r.user;
-    localStorage.setItem('admin_role', loggedRole);
-    localStorage.setItem('admin_user', loggedUser);
+    kccLsSet('admin_role', loggedRole);
+    kccLsSet('admin_user', loggedUser);
     window.myQuyen = r.quyen || {}; window.duyetPhepDD = !!r.duyetPhepDD;
     window.myXepLich = String(r.xepLich || '').trim();
     window.isRelayAcc = !!r.isRelay;
-    if (window.isRelayAcc) localStorage.setItem('admin_relay', '1'); else localStorage.removeItem('admin_relay');
+    if (window.isRelayAcc) kccLsSet('admin_relay', '1'); else kccLsDel('admin_relay');
     window.myNhanVien = String(r.nhanVien || '').trim();
-    if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv');
+    if (window.myNhanVien) kccLsSet('admin_nv', window.myNhanVien); else kccLsDel('admin_nv');
     if (r.uiOrder && typeof r.uiOrder === 'object') setMyUiOrder(r.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
     b.classList.toggle('nonadmin', loggedRole !== 'admin');
     if (loggedRole !== 'admin') {
@@ -4629,7 +4633,7 @@ btnOpenLogin?.addEventListener('click', () => {
 const SAVED_USERS_KEY = 'kcc_saved_users_v1';
 function getSavedLoginUsers() {
     try {
-        const arr = JSON.parse(localStorage.getItem(SAVED_USERS_KEY) || '[]');
+        const arr = JSON.parse(kccLsGet(SAVED_USERS_KEY) || '[]');
         return Array.isArray(arr) ? arr.map(x => String(x || '').trim()).filter(Boolean).slice(0, 8) : [];
     } catch (e) { return []; }
 }
@@ -4637,11 +4641,11 @@ function saveLoginUserLocal(u) {
     const cleanU = String(u || '').trim();
     if (!cleanU) return;
     const list = [cleanU, ...getSavedLoginUsers().filter(x => x.toLowerCase() !== cleanU.toLowerCase())].slice(0, 8);
-    try { localStorage.setItem(SAVED_USERS_KEY, JSON.stringify(list)); } catch (e) {}
+    try { kccLsSet(SAVED_USERS_KEY, JSON.stringify(list)); } catch (e) {}
 }
 function removeSavedLoginUser(u) {
     const list = getSavedLoginUsers().filter(x => x.toLowerCase() !== String(u || '').toLowerCase());
-    try { localStorage.setItem(SAVED_USERS_KEY, JSON.stringify(list)); } catch (e) {}
+    try { kccLsSet(SAVED_USERS_KEY, JSON.stringify(list)); } catch (e) {}
 }
 function renderSavedLoginUsers(prefill) {
     const box = document.getElementById('lgSavedAccs');
@@ -4682,7 +4686,7 @@ document.getElementById('btnDoLogin')?.addEventListener('click', async function(
         if(res.success) {
             quyenSeq++;
             loggedUser = res.user; loggedToken = res.token; loggedRole = (String(res.role || '').toLowerCase() === 'admin') ? 'admin' : 'nhanvien'; window.myQuyen = res.quyen || null; window.duyetPhepDD = !!res.duyetPhepDD; window.myNhanVien = String(res.nhanVien || '').trim();
-            localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); window.isRelayAcc = !!res.isRelay; if (window.isRelayAcc) localStorage.setItem('admin_relay', '1'); else localStorage.removeItem('admin_relay'); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
+            kccLsSet('admin_user', loggedUser); kccLsSet('admin_token', loggedToken); kccLsSet('admin_role', loggedRole); window.isRelayAcc = !!res.isRelay; if (window.isRelayAcc) kccLsSet('admin_relay', '1'); else kccLsDel('admin_relay'); if (window.myNhanVien) kccLsSet('admin_nv', window.myNhanVien); else kccLsDel('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
             if (document.getElementById('lgRememberUser')?.checked !== false) { saveLoginUserLocal(loggedUser); renderSavedLoginUsers(false); }
             checkLoginUI(); document.getElementById('loginModal').style.display = 'none';
             if (!loadedDay && typeof window.reloadAppInit === 'function') window.reloadAppInit(); else if (ngayInput.value) loadDay(ngayInput.value);
@@ -4715,7 +4719,7 @@ document.getElementById('btnDoKey')?.addEventListener('click', async function() 
         if (res.success) {
             quyenSeq++;
             loggedUser = res.user; loggedToken = res.token; loggedRole = (String(res.role || '').toLowerCase() === 'admin') ? 'admin' : 'nhanvien'; window.myQuyen = res.quyen || null; window.duyetPhepDD = !!res.duyetPhepDD; window.myNhanVien = String(res.nhanVien || '').trim();
-            localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); window.isRelayAcc = !!res.isRelay; if (window.isRelayAcc) localStorage.setItem('admin_relay', '1'); else localStorage.removeItem('admin_relay'); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
+            kccLsSet('admin_user', loggedUser); kccLsSet('admin_token', loggedToken); kccLsSet('admin_role', loggedRole); window.isRelayAcc = !!res.isRelay; if (window.isRelayAcc) kccLsSet('admin_relay', '1'); else kccLsDel('admin_relay'); if (window.myNhanVien) kccLsSet('admin_nv', window.myNhanVien); else kccLsDel('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
             checkLoginUI(); document.getElementById('keyModal').style.display = 'none';
             if (!loadedDay && typeof window.reloadAppInit === 'function') window.reloadAppInit(); else if (ngayInput.value) loadDay(ngayInput.value);
             if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg(); if (window.syncAiFloatVisibility) window.syncAiFloatVisibility();
@@ -4768,7 +4772,7 @@ document.getElementById('btnCopyKey')?.addEventListener('click', async function(
 document.getElementById('btnLogout')?.addEventListener('click', () => {
     quyenSeq++;
     if (typeof clearBulkUndo === 'function') clearBulkUndo();
-    loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay');
+    loggedUser = ''; loggedToken = ''; loggedRole = 'nhanvien'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false; kccLsDel('admin_user'); kccLsDel('admin_token'); kccLsDel('admin_role'); kccLsDel('admin_nv'); kccLsDel('admin_relay');
     window.myUiOrder = loadLocalUiOrder(''); applyToolsBarOrder(); renderPinnedToolsBar();
     checkLoginUI(); ['adminPanelModal', 'vanBanModal'].forEach((mid) => { const el = document.getElementById(mid); if (el) el.style.display = 'none'; });
     if (requireLoginReadKhoa) {
@@ -4843,13 +4847,13 @@ function updateAdminBsNoCchnCount() {
 }
 let bsNoLaoNamesKhoa = [], serverCoCchnLao = false;
 let diHocNamesKhoa = [], serverCoDiHoc = false, diHocLichKhoa = {};   // diHocLichKhoa: { [normNameSimple(tên)]: { thu: [1..5], ngay: 'text' } }
-let trucRiengNamesKhoa = (() => { try { const a = JSON.parse(localStorage.getItem('truc_rieng_names') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
-let trucRiengNotesKhoa = (() => { try { const o = JSON.parse(localStorage.getItem('truc_rieng_notes') || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; } })();
+let trucRiengNamesKhoa = (() => { try { const a = JSON.parse(kccLsGet('truc_rieng_names') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } })();
+let trucRiengNotesKhoa = (() => { try { const o = JSON.parse(kccLsGet('truc_rieng_notes') || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; } })();
 function setTrucRiengFromServer(names, notes) {
     trucRiengNamesKhoa = Array.isArray(names) ? names.filter(Boolean) : [];
     trucRiengNotesKhoa = {};
     Object.keys(notes || {}).forEach(n => { const v = String(notes[n] || '').trim(); if (v) trucRiengNotesKhoa[normNameSimple(n)] = v; });
-    try { localStorage.setItem('truc_rieng_names', JSON.stringify(trucRiengNamesKhoa)); localStorage.setItem('truc_rieng_notes', JSON.stringify(trucRiengNotesKhoa)); } catch (e) {}
+    try { kccLsSet('truc_rieng_names', JSON.stringify(trucRiengNamesKhoa)); kccLsSet('truc_rieng_notes', JSON.stringify(trucRiengNotesKhoa)); } catch (e) {}
 }
 function isTrucRieng(ten) { const k = normNameSimple(ten); return !!k && trucRiengNamesKhoa.some(n => normNameSimple(n) === k); }
 function trucRiengNoteOf(ten) { return trucRiengNotesKhoa[normNameSimple(ten)] || ''; }
@@ -5016,8 +5020,8 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
     if(res.success) { 
         siteTitleKhoa = stTitle; orgParentKhoa = stOrgP; orgUnitKhoa = stOrgU; orgPlaceKhoa = stOrgPl;
         if (isAdminActive() && !requireLoginReadEnvLocked && document.getElementById('adminRequireLoginRead')) requireLoginReadKhoa = !!document.getElementById('adminRequireLoginRead').checked;
-        localStorage.setItem('site_title', siteTitleKhoa); localStorage.setItem('org_parent', orgParentKhoa);
-        localStorage.setItem('org_unit', orgUnitKhoa); localStorage.setItem('org_place', orgPlaceKhoa);
+        kccLsSet('site_title', siteTitleKhoa); kccLsSet('org_parent', orgParentKhoa);
+        kccLsSet('org_unit', orgUnitKhoa); kccLsSet('org_place', orgPlaceKhoa);
         applyBrandSettings(true);
         totalBedsKhoa = parseInt(tb); receivingBedsKhoa = rb; bedsPhoiKhoa = bp; bedsLaoKhoa = bl;
         rolesBsKbKhoa = bskb; rolesBsTkKhoa = bstk; rolesBsNoCchnKhoa = bsNoCchn; bsNoCchnNamesKhoa = bsNoCchnList;
@@ -5025,12 +5029,12 @@ document.getElementById('btnSaveSettings')?.addEventListener('click', async func
         if (serverCoDiHoc) { diHocNamesKhoa = diHocList; setDiHocLichFromServer(diHoc.lich); }
         rolesDdCsKhoa = ddcs; rolesDdHcKhoa = ddhc; rolesDdPtKhoa = ddpt;
         
-        localStorage.setItem('total_beds', totalBedsKhoa); localStorage.setItem('receiving_beds', receivingBedsKhoa);
-        localStorage.setItem('beds_phoi', bedsPhoiKhoa); localStorage.setItem('beds_lao', bedsLaoKhoa);
-        localStorage.setItem('roles_bs_kb', rolesBsKbKhoa); localStorage.setItem('roles_bs_tk', rolesBsTkKhoa);
-        localStorage.setItem('roles_bs_no_cchn', rolesBsNoCchnKhoa); localStorage.setItem('bs_no_cchn_names', JSON.stringify(bsNoCchnNamesKhoa));
-        localStorage.setItem('roles_dd_cs', rolesDdCsKhoa); localStorage.setItem('roles_dd_hc', rolesDdHcKhoa); localStorage.setItem('roles_dd_pt', rolesDdPtKhoa);
-        uiFeaturesKhoa = collectUiFeaturesFromAdmin(); localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); saveLocalAfterSavePrefs({}); pinnedToolsKhoa = collectPinnedToolsFromAdmin(); localStorage.setItem('pinned_tools', JSON.stringify(pinnedToolsKhoa)); mainToolsKhoa = collectMainToolsFromAdmin(); localStorage.setItem('main_tools', JSON.stringify(mainToolsKhoa)); toolsOrderKhoa = collectToolsOrderFromAdmin(); localStorage.setItem('tools_order_d1', JSON.stringify(toolsOrderKhoa)); try { localStorage.removeItem('pinned_tools_order_v1'); localStorage.removeItem('main_tools_order_v1'); localStorage.removeItem('tools_order_v1'); } catch (e) {} applyToolsBarOrder(toolsOrderKhoa); applyUiFeatures(uiFeaturesKhoa);
+        kccLsSet('total_beds', totalBedsKhoa); kccLsSet('receiving_beds', receivingBedsKhoa);
+        kccLsSet('beds_phoi', bedsPhoiKhoa); kccLsSet('beds_lao', bedsLaoKhoa);
+        kccLsSet('roles_bs_kb', rolesBsKbKhoa); kccLsSet('roles_bs_tk', rolesBsTkKhoa);
+        kccLsSet('roles_bs_no_cchn', rolesBsNoCchnKhoa); kccLsSet('bs_no_cchn_names', JSON.stringify(bsNoCchnNamesKhoa));
+        kccLsSet('roles_dd_cs', rolesDdCsKhoa); kccLsSet('roles_dd_hc', rolesDdHcKhoa); kccLsSet('roles_dd_pt', rolesDdPtKhoa);
+        uiFeaturesKhoa = collectUiFeaturesFromAdmin(); kccLsSet('ui_features', JSON.stringify(uiFeaturesKhoa)); saveLocalAfterSavePrefs({}); pinnedToolsKhoa = collectPinnedToolsFromAdmin(); kccLsSet('pinned_tools', JSON.stringify(pinnedToolsKhoa)); mainToolsKhoa = collectMainToolsFromAdmin(); kccLsSet('main_tools', JSON.stringify(mainToolsKhoa)); toolsOrderKhoa = collectToolsOrderFromAdmin(); kccLsSet('tools_order_d1', JSON.stringify(toolsOrderKhoa)); try { kccLsDel('pinned_tools_order_v1'); kccLsDel('main_tools_order_v1'); kccLsDel('tools_order_v1'); } catch (e) {} applyToolsBarOrder(toolsOrderKhoa); applyUiFeatures(uiFeaturesKhoa);
         const _tr = collectTrucRieng(); setTrucRiengFromServer(_tr.names, _tr.notes); if (typeof refreshDoiTruc === 'function') refreshDoiTruc();
         
         document.getElementById('adminMsg').textContent = res.message; document.getElementById('adminMsg').style.color = '#16a34a'; 
@@ -5062,7 +5066,7 @@ document.getElementById('btnChangePw')?.addEventListener('click', async function
         const res = await apiFetch('POST', 'change_pw', { user: loggedUser, oldPw: o, newPw: n });
         say(res.message || 'Không có phản hồi', !!res.success);
         if (res.success) {
-            if (res.token) { loggedToken = res.token; localStorage.setItem('admin_token', loggedToken); }   // token = mã băm mật khẩu -> phải cập nhật, nếu không phiên đăng nhập bị hỏng
+            if (res.token) { loggedToken = res.token; kccLsSet('admin_token', loggedToken); }   // token = mã băm mật khẩu -> phải cập nhật, nếu không phiên đăng nhập bị hỏng
             ['oldPw', 'newPw', 'newPw2'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
         }
     } catch (e) { say('Lỗi: ' + e.message, false); } finally { this.disabled = false; this.textContent = 'Đổi mật khẩu'; }
@@ -5493,8 +5497,8 @@ const btnSaveBottom = document.getElementById('btnSaveBottom');
 
 // ================= GHI LỊCH SỬ CHỈNH SỬA (khách & tài khoản) =================
 function getDeviceId() {
-    let id = localStorage.getItem('device_id');
-    if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); localStorage.setItem('device_id', id); }
+    let id = kccLsGet('device_id');
+    if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); kccLsSet('device_id', id); }
     return id;
 }
 function logHistory(action, params, out) {
@@ -5665,8 +5669,8 @@ async function apiFetch(method, action, params={}) {
             const out = JSON.parse(text);
             if (out && Array.isArray(out.daiNgay)) dnNormList(out.daiNgay);   // tách dấu duyệt khỏi ghi chú
             if (out && out.authError && !out.needLogin && reqTok && reqTok === loggedToken && isLoggedIn() && action !== 'login' && action !== 'my_perms') {
-                loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = '';
-                window.myNhanVien = ''; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay');
+                loggedUser = ''; loggedToken = ''; loggedRole = 'nhanvien'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = '';
+                window.myNhanVien = ''; kccLsDel('admin_user'); kccLsDel('admin_token'); kccLsDel('admin_role'); kccLsDel('admin_nv'); kccLsDel('admin_relay');
                 window.myUiOrder = loadLocalUiOrder(''); applyToolsBarOrder(); renderPinnedToolsBar();
                 checkLoginUI(true);
             }
@@ -5731,7 +5735,7 @@ async function apiFetch(method, action, params={}) {
         ngayInput.value = today; updateDateDisplay(today);
         
         try {
-            const cachedKyHieu = localStorage.getItem('kyhieu'); const cachedHolidays = localStorage.getItem('holidays');
+            const cachedKyHieu = kccLsGet('kyhieu'); const cachedHolidays = kccLsGet('holidays');
             if (cachedKyHieu) { KY_HIEU = {}; JSON.parse(cachedKyHieu).forEach(i => KY_HIEU[i.ma] = i); }
             if (cachedHolidays) { setHolidaysFromList(JSON.parse(cachedHolidays)); }
         } catch(err) {}
@@ -5755,32 +5759,32 @@ async function apiFetch(method, action, params={}) {
             if (res && res.success) {
                 requireLoginReadKhoa = !!res.requireLoginRead;
                 requireLoginReadEnvLocked = !!res.requireLoginReadEnvLocked;
-                KY_HIEU = {}; (res.kyhieu || []).forEach(i => KY_HIEU[i.ma] = i); localStorage.setItem('kyhieu', JSON.stringify(res.kyhieu || []));
-                setHolidaysFromList(res.holidays || []); localStorage.setItem('holidays', JSON.stringify(res.holidays || []));
-                if (res.siteTitle) { siteTitleKhoa = String(res.siteTitle).trim(); localStorage.setItem('site_title', siteTitleKhoa); }
-                if (res.orgParent) { orgParentKhoa = String(res.orgParent).trim(); localStorage.setItem('org_parent', orgParentKhoa); }
-                if (res.orgUnit) { orgUnitKhoa = String(res.orgUnit).trim(); localStorage.setItem('org_unit', orgUnitKhoa); }
-                if (res.orgPlace) { orgPlaceKhoa = String(res.orgPlace).trim(); localStorage.setItem('org_place', orgPlaceKhoa); }
+                KY_HIEU = {}; (res.kyhieu || []).forEach(i => KY_HIEU[i.ma] = i); kccLsSet('kyhieu', JSON.stringify(res.kyhieu || []));
+                setHolidaysFromList(res.holidays || []); kccLsSet('holidays', JSON.stringify(res.holidays || []));
+                if (res.siteTitle) { siteTitleKhoa = String(res.siteTitle).trim(); kccLsSet('site_title', siteTitleKhoa); }
+                if (res.orgParent) { orgParentKhoa = String(res.orgParent).trim(); kccLsSet('org_parent', orgParentKhoa); }
+                if (res.orgUnit) { orgUnitKhoa = String(res.orgUnit).trim(); kccLsSet('org_unit', orgUnitKhoa); }
+                if (res.orgPlace) { orgPlaceKhoa = String(res.orgPlace).trim(); kccLsSet('org_place', orgPlaceKhoa); }
                 if (res.gbIndexAcc && res.gbIndexAcc.tk && res.gbIndexAcc.khoa && typeof syncGbAccFromServer === 'function') syncGbAccFromServer(res.gbIndexAcc);
                 applyBrandSettings(true);
-                totalBedsKhoa = parseInt(res.totalBeds) || 20; localStorage.setItem('total_beds', totalBedsKhoa);
-                receivingBedsKhoa = (res.receivingBeds !== undefined && res.receivingBeds !== null) ? String(res.receivingBeds) : '6'; localStorage.setItem('receiving_beds', receivingBedsKhoa);
-                bedsPhoiKhoa = res.bedsPhoi || '1-9'; localStorage.setItem('beds_phoi', bedsPhoiKhoa);
-                bedsLaoKhoa = res.bedsLao || '10-20'; localStorage.setItem('beds_lao', bedsLaoKhoa);
-                rolesBsKbKhoa = res.rolesBsKb || 'BS, BSTK'; localStorage.setItem('roles_bs_kb', rolesBsKbKhoa);
-                rolesBsTkKhoa = res.rolesBsTk || 'BSTK'; localStorage.setItem('roles_bs_tk', rolesBsTkKhoa);
-                rolesBsNoCchnKhoa = res.rolesBsNoCchn || ''; localStorage.setItem('roles_bs_no_cchn', rolesBsNoCchnKhoa);
-                bsNoCchnNamesKhoa = Array.isArray(res.bsNoCchnNames) ? res.bsNoCchnNames : []; localStorage.setItem('bs_no_cchn_names', JSON.stringify(bsNoCchnNamesKhoa));
+                totalBedsKhoa = parseInt(res.totalBeds) || 20; kccLsSet('total_beds', totalBedsKhoa);
+                receivingBedsKhoa = (res.receivingBeds !== undefined && res.receivingBeds !== null) ? String(res.receivingBeds) : '6'; kccLsSet('receiving_beds', receivingBedsKhoa);
+                bedsPhoiKhoa = res.bedsPhoi || '1-9'; kccLsSet('beds_phoi', bedsPhoiKhoa);
+                bedsLaoKhoa = res.bedsLao || '10-20'; kccLsSet('beds_lao', bedsLaoKhoa);
+                rolesBsKbKhoa = res.rolesBsKb || 'BS, BSTK'; kccLsSet('roles_bs_kb', rolesBsKbKhoa);
+                rolesBsTkKhoa = res.rolesBsTk || 'BSTK'; kccLsSet('roles_bs_tk', rolesBsTkKhoa);
+                rolesBsNoCchnKhoa = res.rolesBsNoCchn || ''; kccLsSet('roles_bs_no_cchn', rolesBsNoCchnKhoa);
+                bsNoCchnNamesKhoa = Array.isArray(res.bsNoCchnNames) ? res.bsNoCchnNames : []; kccLsSet('bs_no_cchn_names', JSON.stringify(bsNoCchnNamesKhoa));
                 serverCoCchnLao = Array.isArray(res.bsNoLaoNames); bsNoLaoNamesKhoa = serverCoCchnLao ? res.bsNoLaoNames : [];
                 serverCoDiHoc = Array.isArray(res.diHocNames); diHocNamesKhoa = serverCoDiHoc ? res.diHocNames : []; setDiHocLichFromServer(res.diHocLich);
-                rolesDdCsKhoa = res.rolesDdCs || 'ĐD, Điều dưỡng'; localStorage.setItem('roles_dd_cs', rolesDdCsKhoa);
-                rolesDdHcKhoa = res.rolesDdHc || 'ĐDHC'; localStorage.setItem('roles_dd_hc', rolesDdHcKhoa);
-                rolesDdPtKhoa = res.rolesDdPt || 'PTĐD'; localStorage.setItem('roles_dd_pt', rolesDdPtKhoa);
+                rolesDdCsKhoa = res.rolesDdCs || 'ĐD, Điều dưỡng'; kccLsSet('roles_dd_cs', rolesDdCsKhoa);
+                rolesDdHcKhoa = res.rolesDdHc || 'ĐDHC'; kccLsSet('roles_dd_hc', rolesDdHcKhoa);
+                rolesDdPtKhoa = res.rolesDdPt || 'PTĐD'; kccLsSet('roles_dd_pt', rolesDdPtKhoa);
                 if (Array.isArray(res.trucRiengNames)) setTrucRiengFromServer(res.trucRiengNames, res.trucRiengNotes || {});
-                if (res.uiFeatures && typeof res.uiFeatures === 'object' && !Array.isArray(res.uiFeatures)) { uiFeaturesKhoa = res.uiFeatures; localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); }
-                if (Array.isArray(res.pinnedTools)) { pinnedToolsKhoa = normalizePinList(res.pinnedTools); localStorage.setItem('pinned_tools', JSON.stringify(pinnedToolsKhoa)); }
-                if (Array.isArray(res.mainTools)) { mainToolsKhoa = normalizePinList(res.mainTools); localStorage.setItem('main_tools', JSON.stringify(mainToolsKhoa)); }
-                if (Array.isArray(res.toolsOrder)) { toolsOrderKhoa = normalizePinList(res.toolsOrder); localStorage.setItem('tools_order_d1', JSON.stringify(toolsOrderKhoa)); applyToolsBarOrder(); }
+                if (res.uiFeatures && typeof res.uiFeatures === 'object' && !Array.isArray(res.uiFeatures)) { uiFeaturesKhoa = res.uiFeatures; kccLsSet('ui_features', JSON.stringify(uiFeaturesKhoa)); }
+                if (Array.isArray(res.pinnedTools)) { pinnedToolsKhoa = normalizePinList(res.pinnedTools); kccLsSet('pinned_tools', JSON.stringify(pinnedToolsKhoa)); }
+                if (Array.isArray(res.mainTools)) { mainToolsKhoa = normalizePinList(res.mainTools); kccLsSet('main_tools', JSON.stringify(mainToolsKhoa)); }
+                if (Array.isArray(res.toolsOrder)) { toolsOrderKhoa = normalizePinList(res.toolsOrder); kccLsSet('tools_order_d1', JSON.stringify(toolsOrderKhoa)); applyToolsBarOrder(); }
                 applyUiFeatures(uiFeaturesKhoa);
                 if (res.aiStatus && typeof window.setAiPublicStatus === 'function') window.setAiPublicStatus(res.aiStatus); else if (res.aiStatus) window.__pendingAiStatus = res.aiStatus;
                 updateDateDisplay(targetD); loadedDay = targetD; processDayData(res.data || res.dayData, res.sheetName, res.sheetGid, res.isLocked24h, lockInfoOf(res));
@@ -6050,13 +6054,13 @@ function gbFill(rec) {
 }
 // ----- Tài khoản index: nhập 1 lần, lưu trên máy (chỉ lưu tên tài khoản + tên khoa, KHÔNG lưu mật khẩu) -----
 const GB_ACC_MAC_DINH = { tk: 'khoacc', khoa: 'Cấp cứu' };   // tài khoản báo cáo P. Điều dưỡng mặc định (KHÔNG chứa mật khẩu)
-let gbAcc = null; try { gbAcc = JSON.parse(localStorage.getItem('index_acc') || 'null'); } catch (e) {}
+let gbAcc = null; try { gbAcc = JSON.parse(kccLsGet('index_acc') || 'null'); } catch (e) {}
 if (!gbAcc || !gbAcc.tk || !gbAcc.khoa) gbAcc = null;
-if (!gbAcc) { gbAcc = { tk: GB_ACC_MAC_DINH.tk, khoa: GB_ACC_MAC_DINH.khoa }; try { localStorage.setItem('index_acc', JSON.stringify(gbAcc)); } catch (e) {} }   // máy chưa có tài khoản: dùng tài khoản mặc định
+if (!gbAcc) { gbAcc = { tk: GB_ACC_MAC_DINH.tk, khoa: GB_ACC_MAC_DINH.khoa }; try { kccLsSet('index_acc', JSON.stringify(gbAcc)); } catch (e) {} }   // máy chưa có tài khoản: dùng tài khoản mặc định
 function syncGbAccFromServer(srvAcc) {
     if (!srvAcc || !srvAcc.tk || !srvAcc.khoa) return;
     gbAcc = { tk: String(srvAcc.tk).trim(), khoa: String(srvAcc.khoa).trim() };
-    try { localStorage.setItem('index_acc', JSON.stringify(gbAcc)); } catch (e) {}
+    try { kccLsSet('index_acc', JSON.stringify(gbAcc)); } catch (e) {}
     gbAccRender();
 }
 function gbAccRender() {
@@ -6580,7 +6584,7 @@ document.getElementById('btnGbAccSave')?.addEventListener('click', async functio
         const khoa = String(j.khoa || '').trim(), kl = khoa.toLowerCase();
         if (!khoa || kl === 'quản trị' || kl === 'admin') { msg.textContent = '⚠️ Đây là tài khoản Quản trị. Hãy dùng tài khoản của khoa (Cấp cứu).'; msg.className = 'gb-hint warn'; return; }
         gbAcc = { tk: u, khoa };
-        localStorage.setItem('index_acc', JSON.stringify(gbAcc));
+        kccLsSet('index_acc', JSON.stringify(gbAcc));
         document.getElementById('gbAccPass').value = '';
         gbAccRender(); gbAccOpen(false);
         let d1Note = '';
@@ -6596,7 +6600,7 @@ document.getElementById('btnGbAccSave')?.addEventListener('click', async functio
 });
 document.getElementById('btnGbSaveAccQuick')?.addEventListener('click', async function () {
     if (!gbAcc || !gbAcc.tk || !gbAcc.khoa) { gbAccOpen(true); return; }
-    try { localStorage.setItem('index_acc', JSON.stringify(gbAcc)); } catch (e) {}
+    try { kccLsSet('index_acc', JSON.stringify(gbAcc)); } catch (e) {}
     const oldTxt = this.textContent;
     this.disabled = true; this.textContent = '⏳ Đang lưu...';
     try {
@@ -8834,6 +8838,9 @@ function maybeShowTbCheckPopup(tb) {
     if (sub) sub.textContent = `Ngày ${dmyToday}${tb.nowHHMM ? ` · ${tb.nowHHMM}` : ''}${window.myNhanVien ? ` · 👤 ${window.myNhanVien}` : ''}`;
 
     const sections = [];
+    const tuaDl = tb.tuaDeadline || '18:00';
+    const btnQrWarn = document.getElementById('tbCheckWarnBtnQr');
+    if (btnQrWarn) btnQrWarn.dataset.tuaLoop = showTuaList.length ? '1' : '0';
     if (showTuaList.length) {
         const ddNames = (tb.todayDutyDd || []).map((x) => `${x.ten} (${x.ma})`).join(', ');
         const itemsHtml = showTuaList.slice(0, 8).map((d) =>
@@ -8842,11 +8849,11 @@ function maybeShowTbCheckPopup(tb) {
         sections.push(`
           <div style="background:${isUrgentTua ? '#fef2f2' : '#fff7ed'}; border:1.5px solid ${isUrgentTua ? '#fca5a5' : '#fdba74'}; border-radius:10px; padding:10px 12px;">
             <div style="font-weight:900; font-size:.83rem; color:${isUrgentTua ? '#b91c1c' : '#c2410c'};">
-              ${isUrgentTua ? '⚠️ ĐÃ QUÁ 18:00 — TUA TRỰC CHƯA CHECK-IN ĐẦU CA' : '🔥 TUA TRỰC HÔM NAY CHƯA CHECK-IN ĐẦU CA'} (${showTuaList.length} máy)
+              ${isUrgentTua ? `⚠️ ĐÃ QUÁ ${esc(tuaDl)} — TUA TRỰC CHƯA CHECK-IN ĐẦU CA` : '🔥 TUA TRỰC HÔM NAY CHƯA CHECK-IN ĐẦU CA'} (${showTuaList.length} máy)
             </div>
             <div style="font-size:.73rem; color:#475569; margin-top:3px;">
               ${myTua.length ? 'Bạn thuộc <b>ĐD tua trực hôm nay</b>.' : `ĐD tua trực hôm nay: <b>${esc(ddNames || 'Chưa xếp lịch')}</b>.`}
-              ${isUrgentTua ? ' Hệ thống tự động gửi cảnh báo Zalo lúc 18:00.' : ' Đến 18:00 nếu chưa check-in, Bot Zalo sẽ tự gửi nhắc trực tiếp cho ĐD tua trực.'}
+              ${isUrgentTua ? ` Hệ thống tự động gửi cảnh báo Zalo lúc ${esc(tuaDl)}.` : ` Đến ${esc(tuaDl)} nếu chưa check-in, Bot Zalo sẽ tự gửi nhắc trực tiếp cho ĐD tua trực.`}
             </div>
             <ul style="margin:6px 0 0 18px; padding:0; font-size:.77rem; color:#0f172a; line-height:1.45;">${itemsHtml}</ul>
           </div>`);
@@ -8882,9 +8889,11 @@ document.addEventListener('click', (e) => {
         closeTbCheckWarnPopup(true);
         return;
     }
-    if (t.closest('#tbCheckWarnBtnQr')) {
+    const bQrW = t.closest('#tbCheckWarnBtnQr');
+    if (bQrW) {
+        const wantLoop = bQrW.dataset.tuaLoop === '1';
         closeTbCheckWarnPopup(true);
-        if (typeof window.openDevQrScanner === 'function') window.openDevQrScanner();
+        if (typeof window.openDevQrScanner === 'function') window.openDevQrScanner(wantLoop ? { tuaLoop: true } : undefined);
         return;
     }
     if (t.closest('#tbCheckWarnBtnTua')) {
@@ -8936,10 +8945,10 @@ async function loadPhanGiuongNgay(isForceAuto, liveEntries, isInheritPrev) {
             document.getElementById('phanGiuongNgayContent').innerHTML = `<div style="text-align: center; color: #dc2626; padding: 20px;">⚠️ Không có người đi làm (Chỉ hiện Bác sĩ Khám bệnh & Điều dưỡng Chăm sóc). Vui lòng chấm công trước!</div>`; return; 
         }
         
-        if (res.bedsPhoi) { bedsPhoiKhoa = res.bedsPhoi; localStorage.setItem('beds_phoi', bedsPhoiKhoa); }
-        if (res.bedsLao) { bedsLaoKhoa = res.bedsLao; localStorage.setItem('beds_lao', bedsLaoKhoa); }
-        if (res.totalBeds) { totalBedsKhoa = parseInt(res.totalBeds, 10) || totalBedsKhoa; localStorage.setItem('total_beds', totalBedsKhoa); }
-        let recv = (res.receivingBeds !== undefined && res.receivingBeds !== null) ? String(res.receivingBeds) : (localStorage.getItem('receiving_beds') || '6');
+        if (res.bedsPhoi) { bedsPhoiKhoa = res.bedsPhoi; kccLsSet('beds_phoi', bedsPhoiKhoa); }
+        if (res.bedsLao) { bedsLaoKhoa = res.bedsLao; kccLsSet('beds_lao', bedsLaoKhoa); }
+        if (res.totalBeds) { totalBedsKhoa = parseInt(res.totalBeds, 10) || totalBedsKhoa; kccLsSet('total_beds', totalBedsKhoa); }
+        let recv = (res.receivingBeds !== undefined && res.receivingBeds !== null) ? String(res.receivingBeds) : (kccLsGet('receiving_beds') || '6');
         const recvNums = extractBedsClient(recv);
         const recvSet = new Set(recvNums);
         const phoiNums = extractBedsClient(bedsPhoiKhoa).filter(b => b <= totalBedsKhoa && !recvSet.has(b));
@@ -9173,7 +9182,7 @@ document.getElementById('btnLoadPhanGiuongThang')?.addEventListener('click', asy
     
     const res = await apiFetch('GET', 'get_phan_giuong', { thang: thang });
     if (res.success && res.list.length > 0) {
-        let recv = res.receivingBeds || localStorage.getItem('receiving_beds') || '';
+        let recv = res.receivingBeds || kccLsGet('receiving_beds') || '';
         let html = '';
         if (recv.trim() !== '') {
             html += `<div style="background:#e0f2fe; color:#0369a1; padding:8px; border-radius:8px; margin-bottom:10px; border:1px dashed #7dd3fc; text-align:center;">
@@ -10166,7 +10175,7 @@ window.ND30Sig = (function () {
         const meta = PROFILES[profile]; if (!meta) return null;
         if (state[profile]) return state[profile];
         try {
-            const raw = JSON.parse(localStorage.getItem(meta.key) || 'null');
+            const raw = JSON.parse(kccLsGet(meta.key) || 'null');
             if (raw && Array.isArray(raw.slots) && raw.slots.length) {
                 state[profile] = {
                     nd30: raw.nd30 !== false,
@@ -10191,7 +10200,7 @@ window.ND30Sig = (function () {
     function save(profile) {
         const meta = PROFILES[profile], cfg = state[profile];
         if (meta && cfg) {
-            try { localStorage.setItem(meta.key, JSON.stringify(cfg)); } catch (e) {}
+            try { kccLsSet(meta.key, JSON.stringify(cfg)); } catch (e) {}
             notifyChange(profile);
         }
     }
@@ -10509,7 +10518,7 @@ window.ND30Sig = (function () {
         const cfg = load(profile);
         let orgParent = 'BỆNH VIỆN PHỔI ĐỒNG NAI', orgUnit = orgUnitFallback || 'KHOA CC – HSTC – CĐ', place = 'Đồng Nai';
         try {
-            const nd = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
+            const nd = JSON.parse(kccLsGet('nd30_print_cfg_v1') || '{}');
             if (nd.orgParent) orgParent = nd.orgParent;
             if (nd.orgUnit) orgUnit = nd.orgUnit;
             if (nd.place) place = nd.place;
@@ -10530,7 +10539,7 @@ window.ND30Sig = (function () {
         const cfg = load(profile), signers = activeSigners(profile, employeesList);
         if (!signers.length) return '';
         let place = 'Đồng Nai';
-        try { const nd = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}'); if (nd.place) place = nd.place; } catch (e) {}
+        try { const nd = JSON.parse(kccLsGet('nd30_print_cfg_v1') || '{}'); if (nd.place) place = nd.place; } catch (e) {}
         const o = opts || {};
         const gapMm = o.gapMm !== undefined ? o.gapMm : Math.max(12, (cfg.gapRows || 5) * 4);
         const mtMm = o.marginTopMm !== undefined ? o.marginTopMm : 4;
@@ -10606,7 +10615,7 @@ window.ND30Sig = (function () {
         const cfg = load(profile), signers = activeSigners(profile, employeesList);
         if (!signers.length) return { sr: startRow, lastR: startRow };
         let place = 'Đồng Nai';
-        try { const nd = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}'); if (nd.place) place = nd.place; } catch (e) {}
+        try { const nd = JSON.parse(kccLsGet('nd30_print_cfg_v1') || '{}'); if (nd.place) place = nd.place; } catch (e) {}
         const spans = computeExcelSpans(signers, colsArr);
         const sr = startRow + (cfg.showDate ? 1 : 0);
         if (cfg.showDate) {
@@ -10628,7 +10637,7 @@ window.ND30Sig = (function () {
 
 const A5_SIG_KEY = 'a5_sig_cfg_v1';
 function a5LoadSigCfg() {
-    try { return Object.assign({ title: 'NGƯỜI CHẤM CÔNG', src: 'auto_cc', custom: '', align: 'right', showSub: true }, JSON.parse(localStorage.getItem(A5_SIG_KEY) || '{}')); }
+    try { return Object.assign({ title: 'NGƯỜI CHẤM CÔNG', src: 'auto_cc', custom: '', align: 'right', showSub: true }, JSON.parse(kccLsGet(A5_SIG_KEY) || '{}')); }
     catch (e) { return { title: 'NGƯỜI CHẤM CÔNG', src: 'auto_cc', custom: '', align: 'right', showSub: true }; }
 }
 function a5SaveSigCfg() {
@@ -10639,7 +10648,7 @@ function a5SaveSigCfg() {
         align: document.getElementById('a5SigAlign')?.value || 'right',
         showSub: !!document.getElementById('a5SigSub')?.checked,
     };
-    try { localStorage.setItem(A5_SIG_KEY, JSON.stringify(o)); } catch (e) {}
+    try { kccLsSet(A5_SIG_KEY, JSON.stringify(o)); } catch (e) {}
     return o;
 }
 function a5SyncSigUI() {
@@ -10729,8 +10738,8 @@ function buildGiayHtml(ngayStr, data) {
         return '';
     };
     let sigName = '';
-    if (a5Cfg.src === 'auto_cc') sigName = window.ND30Sig.toTitleNameVN(roleMatch(localStorage.getItem('roles_dd_hc') || 'ĐDHC'));
-    else if (a5Cfg.src === 'auto_tk') sigName = window.ND30Sig.toTitleNameVN(roleMatch(localStorage.getItem('roles_bs_tk') || 'BSTK'));
+    if (a5Cfg.src === 'auto_cc') sigName = window.ND30Sig.toTitleNameVN(roleMatch(kccLsGet('roles_dd_hc') || 'ĐDHC'));
+    else if (a5Cfg.src === 'auto_tk') sigName = window.ND30Sig.toTitleNameVN(roleMatch(kccLsGet('roles_bs_tk') || 'BSTK'));
     else if (a5Cfg.src === 'blank') sigName = '';
     else if (a5Cfg.src === 'manual') sigName = window.ND30Sig.toTitleNameVN(a5Cfg.custom);
     else if (a5Cfg.src.startsWith('emp:')) sigName = window.ND30Sig.toTitleNameVN(a5Cfg.src.slice(4));
@@ -10774,7 +10783,7 @@ async function refreshKyHieu() {   // true = đã đọc được sheet KyHieu m
         if (res && res.success && Array.isArray(list) && list.length) {
             KY_HIEU_LIST = list.filter(i => i && i.ma);
             KY_HIEU = {}; list.forEach(i => KY_HIEU[i.ma] = i);
-            localStorage.setItem('kyhieu', JSON.stringify(list));
+            kccLsSet('kyhieu', JSON.stringify(list));
             return true;
         }
     } catch (e) {}
@@ -12571,6 +12580,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         <button type="button" id="eqBtnAssignMgr" class="btn btn-green" style="display:none; background:#0f766e;" disabled>👤 Phân người QL (<span id="eqListSelCnt">0</span>)</button>
         <button type="button" id="eqBtnAssignTua" class="btn btn-green" style="display:none; background:#c2410c;" disabled title="Phân nhanh các máy đã chọn cho Tua trực check-in đầu ca hàng ngày">🔥 Giao Tua trực (<span id="eqListSelCnt5">0</span>)</button>
         <button type="button" id="eqBtnGap" class="btn btn-green" style="display:none; background:#334155;" title="Thời gian tối thiểu giữa Check-in và Check-out">⏱️ Giãn cách check-out</button>
+        <button type="button" id="eqBtnTuaTime" class="btn btn-green" style="display:none; background:#b45309;" title="Đặt giờ cảnh báo quá hạn check-in đầu ca Tua trực (mặc định 18:00 · chỉ Admin)">⏰ Nhắc Tua: 18:00</button>
         <button type="button" id="eqBtnGroupCfg" class="btn btn-green" style="display:none; background:#3730a3;" title="Hướng dẫn nhanh, phụ kiện, cơ số sẵn sàng của từng nhóm">⚙️ Cấu hình nhóm</button>
         <button type="button" id="eqBtnNoVs" class="btn btn-green" style="display:none; background:#64748b;" disabled title="Không phân công, không nhắc kiểm tra vệ sinh">🧽 Không cần phân công VS (<span id="eqListSelCnt8">0</span>)</button>
         <button type="button" id="eqBtnNeedVs" class="btn btn-green" style="display:none; background:#0f766e;" disabled>↩ Cần VS lại</button>
@@ -12880,12 +12890,15 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     <div id="eqQrScanStatus" class="eq-qr-status">⏳ Đang khởi động camera...</div>
     <button type="button" id="eqQrBtnLogin" class="btn btn-green" style="display:none; width:100%; margin-bottom:8px; background:#0f766e; padding:9px 12px; font-weight:800;">👤 Đăng nhập để check-in</button>
     <div id="eqQrWho" style="display:none; text-align:center; font-size:.76rem; font-weight:700; color:#0f766e; margin-bottom:6px;"></div>
+    <div id="eqQrTuaBar" style="display:none; background:#fff7ed; border:1.5px solid #fdba74; border-radius:9px; padding:7px 10px; margin-bottom:8px; font-size:.75rem; color:#9a3412;"></div>
+    <div id="eqQrTuaCard" style="display:none; background:#fff; border:2px solid #0284c7; border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:.78rem; color:#0f172a; box-shadow:0 4px 14px rgba(2,132,199,.16);"></div>
     <div class="eq-qr-stage" id="eqQrScanStage">
       <video id="eqQrScanVideo" playsinline muted autoplay></video>
       <div class="eq-qr-reticle"></div>
       <canvas id="eqQrScanCanvas" style="display:none;"></canvas>
     </div>
     <div class="eq-qr-ctrls">
+      <button type="button" id="eqQrBtnTuaLoop" class="btn-ghost-light" style="padding:5px 10px; font-size:.76rem; border:1.5px solid #fb923c; background:#fff7ed; color:#c2410c; font-weight:800;" title="Quét liên tiếp từng máy Tua trực không đóng camera">🔥 Quét 1 vòng Tua trực</button>
       <button type="button" id="eqQrBtnFlip" class="btn-ghost-light" style="padding:5px 10px; font-size:.76rem; border:1px solid #cbd5e1;">🔄 Đổi camera</button>
       <button type="button" id="eqQrBtnTorch" class="btn-ghost-light" style="display:none; padding:5px 10px; font-size:.76rem; border:1px solid #fcd34d; background:#fffbeb; color:#b45309;">🔦 Đèn pin</button>
       <button type="button" id="eqQrBtnImg" class="btn-ghost-light" style="padding:5px 10px; font-size:.76rem; border:1px solid #7dd3fc; background:#f0f9ff; color:#0369a1;">🖼️ Quét từ ảnh</button>
@@ -13415,7 +13428,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
   </div>
 </div>
 
-<div id="eqGroupModal" class="print-modal-overlay" style="display:none; z-index:100000;" role="dialog" aria-modal="true">
+<div id="eqGroupModal" class="print-modal-overlay" style="display:none; z-index:420;" role="dialog" aria-modal="true">
   <div class="print-modal print-modal-small" style="width:100%; max-width:380px; border-radius:12px; padding:16px;">
     <h3 style="margin:0 0 6px;">🗂️ Nhóm thiết bị</h3>
     <div id="eqGroupInfo" style="font-size:.8rem; margin-bottom:8px;"></div>
@@ -13429,7 +13442,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     </div>
   </div>
 </div>
-<div id="eqCfgModal" class="print-modal-overlay" style="display:none; z-index:100000;" role="dialog" aria-modal="true">
+<div id="eqCfgModal" class="print-modal-overlay" style="display:none; z-index:422;" role="dialog" aria-modal="true">
   <div class="print-modal print-modal-small" style="width:100%; max-width:480px; max-height:92vh; overflow:auto; border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:8px; font-size:.82rem;">
     <h3 style="margin:0;">⚙️ Cấu hình nhóm thiết bị</h3>
     <label>Nhóm<select id="eqCfgName" class="eq-ctrl" style="width:100%;"></select></label>
@@ -13446,7 +13459,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     </div>
   </div>
 </div>
-<script src="./js/mod_thietbi.js?v=97.82"></script>
+<script src="./js/mod_thietbi.js?v=97.85"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
@@ -13548,7 +13561,7 @@ window.makeQrImgSrc = function (text, pxSize) {
 window.getStdQrOrgLabels = function () {
   let p = 'BỆNH VIỆN PHỔI ĐỒNG NAI', u = 'KHOA CẤP CỨU - HSTC - CĐ';
   try {
-    const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
+    const c = JSON.parse(kccLsGet('nd30_print_cfg_v1') || '{}');
     if (c.orgParent) p = c.orgParent;
     if (c.orgUnit) u = c.orgUnit;
   } catch (e) {}
@@ -13720,11 +13733,11 @@ window.openStdQrPrintWindow = function (items, opts) {
   let curJob = null;
 
   function loadCfg() {
-    try { return Object.assign({}, DEF_CFG, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); }
+    try { return Object.assign({}, DEF_CFG, JSON.parse(kccLsGet(CFG_KEY) || '{}')); }
     catch (e) { return Object.assign({}, DEF_CFG); }
   }
   function saveCfg(c) {
-    try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch (e) {}
+    try { kccLsSet(CFG_KEY, JSON.stringify(c)); } catch (e) {}
   }
 
   window.renderMaintBox = function (maint) {
@@ -14011,7 +14024,7 @@ window.openStdQrPrintWindow = function (items, opts) {
 </script>
 
 
-<script src="./js/mod_admin.js?v=97.57"></script>
+<script src="./js/mod_admin.js?v=97.89"></script>
 
 <style id="bcbModalStyle">
 #bcbModal { padding:6px; }
@@ -14097,7 +14110,7 @@ window.openStdQrPrintWindow = function (items, opts) {
     if (!ev || !ev.data) return;
     if (ev.data.type === 'bcb_need_login' || ev.data.type === 'bcb_auth_expired') {
       if (ev.data.type === 'bcb_auth_expired') {
-        loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = '';
+        loggedUser = ''; loggedToken = ''; loggedRole = 'nhanvien'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = '';
         checkLoginUI(true);
       }
       const t = $('loginModalTitle'); if (t) t.textContent = ev.data.type === 'bcb_auth_expired' ? '👤 Phiên đăng nhập hết hạn — Đăng nhập lại' : '👤 Đăng nhập để dùng Báo cáo bệnh (Cloudflare D1)';
@@ -14205,7 +14218,7 @@ window.openStdQrPrintWindow = function (items, opts) {
     }
     if (ev.data.type === 'tc_need_login' || ev.data.type === 'tc_auth_expired') {
       if (ev.data.type === 'tc_auth_expired') {
-        loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = '';
+        loggedUser = ''; loggedToken = ''; loggedRole = 'nhanvien'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = '';
         checkLoginUI(true);
       }
       const t = $('loginModalTitle'); if (t) t.textContent = ev.data.type === 'tc_auth_expired' ? '👤 Phiên đăng nhập hết hạn — Đăng nhập lại' : '👤 Đăng nhập để dùng Thu chi nội bộ';
@@ -14344,7 +14357,7 @@ window.openStdQrPrintWindow = function (items, opts) {
   let queue = [], active = null, pcSeq = 0, lastWho = '';
 
   function getSeen() {
-    try { const o = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+    try { const o = JSON.parse(kccLsGet(SEEN_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
   }
   function markSeen(id) {
     if (!id) return;
@@ -14353,7 +14366,7 @@ window.openStdQrPrintWindow = function (items, opts) {
     // Giữ tối đa 200 dấu đã xem gần nhất
     const ks = Object.keys(o);
     if (ks.length > 200) ks.sort((a, b) => o[a] - o[b]).slice(0, ks.length - 200).forEach((k) => delete o[k]);
-    try { localStorage.setItem(SEEN_KEY, JSON.stringify(o)); } catch (e) {}
+    try { kccLsSet(SEEN_KEY, JSON.stringify(o)); } catch (e) {}
   }
 
   function renderPopup() {
@@ -14571,7 +14584,7 @@ window.openStdQrPrintWindow = function (items, opts) {
     const m = $('pwaWelcomeModal');
     if (m) m.style.display = 'none';
     if (markSeen) {
-      try { localStorage.setItem(WELCOME_KEY, String(Date.now())); } catch (e) {}
+      try { kccLsSet(WELCOME_KEY, String(Date.now())); } catch (e) {}
     }
   }
 
@@ -14587,11 +14600,11 @@ window.openStdQrPrintWindow = function (items, opts) {
   function maybeShowFirstRunPopup() {
     if (!isMobile || isStandalone()) return;
     if (['lichtruc', 'dashboard'].includes(new URLSearchParams(location.search).get('view') || '')) return;
-    try { if (localStorage.getItem(WELCOME_KEY)) return; } catch (e) {}
+    try { if (kccLsGet(WELCOME_KEY)) return; } catch (e) {}
     let tries = 0;
     const attempt = () => {
       if (isStandalone()) return;
-      try { if (localStorage.getItem(WELCOME_KEY)) return; } catch (e) {}
+      try { if (kccLsGet(WELCOME_KEY)) return; } catch (e) {}
       const ld = $('appLoading');
       const stillLoading = ld && ld.style.display !== 'none' && getComputedStyle(ld).display !== 'none';
       if ((stillLoading || hasBlockingModalOpen()) && tries < 12) {
@@ -14622,7 +14635,7 @@ window.openStdQrPrintWindow = function (items, opts) {
     // Gợi ý cài đặt gọn trên điện thoại (ẩn 14 ngày nếu người dùng bấm đóng)
     const banner = $('pwaBanner');
     if (banner && isMobile && !['lichtruc', 'dashboard'].includes(new URLSearchParams(location.search).get('view') || '')) {
-      const dismissedAt = parseInt(localStorage.getItem('pwa_banner_dismiss') || '0', 10) || 0;
+      const dismissedAt = parseInt(kccLsGet('pwa_banner_dismiss') || '0', 10) || 0;
       const twoWeeks = 14 * 24 * 60 * 60 * 1000;
       if (Date.now() - dismissedAt > twoWeeks) {
         banner.classList.add('show');
@@ -14693,7 +14706,7 @@ window.openStdQrPrintWindow = function (items, opts) {
   $('pwaWelcomeModal')?.addEventListener('click', (e) => { if (e.target.id === 'pwaWelcomeModal') closeWelcome(true); });
   $('btnPwaBannerClose')?.addEventListener('click', () => {
     if ($('pwaBanner')) $('pwaBanner').classList.remove('show');
-    try { localStorage.setItem('pwa_banner_dismiss', String(Date.now())); } catch (e) {}
+    try { kccLsSet('pwa_banner_dismiss', String(Date.now())); } catch (e) {}
   });
   $('btnPwaHelpClose')?.addEventListener('click', () => { if ($('pwaHelpModal')) $('pwaHelpModal').style.display = 'none'; });
   $('pwaHelpModal')?.addEventListener('click', (e) => { if (e.target.id === 'pwaHelpModal') e.target.style.display = 'none'; });
@@ -15604,6 +15617,16 @@ html.night-mode .ytd-imp-box h4 { color:#ddd6fe !important; }
 .ytd-ye-f input, .ytd-ye-f select, .ytd-ye-f textarea { border:1px solid #cbd5e1; border-radius:7px; padding:5px 8px; font-size:.8rem; font-family:inherit; background:#fff; color:#0f172a; }
 .ytd-ye-f textarea { min-height:66px; resize:vertical; line-height:1.45; }
 .ytd-ye-sum { background:#eff6ff; border:1px solid #93c5fd; border-radius:8px; padding:7px 10px; font-size:.78rem; color:#1e3a8a; font-weight:700; margin-bottom:8px; }
+  .ytd-ye-cols { display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-bottom:8px; padding:6px 9px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px; }
+  .ytd-ye-cols-lbl { font-size:.73rem; font-weight:800; color:#334155; margin-right:2px; }
+  .ytd-ye-col-chip { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:999px; border:1px solid #cbd5e1; background:#fff; color:#64748b; font-size:.72rem; font-weight:700; cursor:pointer; user-select:none; transition:all .12s; }
+  .ytd-ye-col-chip input { width:auto; margin:0; accent-color:#0369a1; cursor:pointer; }
+  .ytd-ye-col-chip.on { background:#e0f2fe; border-color:#38bdf8; color:#0c4a6e; }
+  .ytd-ye-cols-reset { border:1px solid #93c5fd; background:#eff6ff; color:#1d4ed8; border-radius:999px; padding:2px 8px; font-size:.71rem; font-weight:800; cursor:pointer; }
+  html.night-mode .ytd-ye-cols { background:#0f172a !important; border-color:#334155 !important; }
+  html.night-mode .ytd-ye-cols-lbl { color:#cbd5e1 !important; }
+  html.night-mode .ytd-ye-col-chip { background:#1e293b !important; border-color:#475569 !important; color:#94a3b8 !important; }
+  html.night-mode .ytd-ye-col-chip.on { background:#0c4a6e !important; border-color:#38bdf8 !important; color:#e0f2fe !important; }
 .ytd-ye-tbl select, .ytd-ye-tbl input[type="text"] { width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:3px 5px; font-size:.75rem; background:#fff; color:#0f172a; }
 html.night-mode .ytd-ye-card { background:#1e293b !important; border-color:#334155 !important; color:#f1f5f9 !important; }
 html.night-mode .ytd-ye-card h4, html.night-mode .ytd-ye-f { color:#e2e8f0 !important; }
@@ -15682,7 +15705,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   </div>
 </div>
 
-<script src="./js/mod_hopkhoa.js?v=97.44"></script>
+<script src="./js/mod_hopkhoa.js?v=97.89"></script>
 
 
 
@@ -17328,7 +17351,7 @@ html.night-mode .vb-step-sec-head h4, html.night-mode .vb-step-prog { color: #5e
 
 /* Cửa sổ chat nhỏ gọn (không che toàn màn hình, vẫn tương tác web bình thường) */
 #aiChatModal {
-  position: fixed; left: 12px; bottom: 72px; z-index: 485;
+  position: fixed; left: 12px; bottom: 72px; z-index: 475;
   display: none; pointer-events: auto;
   width: min(400px, calc(100vw - 24px));
   height: min(550px, calc(100vh - 104px));
@@ -18341,7 +18364,7 @@ html.night-mode .modal-x-btn:active {
       dock.style.bottom = 'auto';
       if (save) {
         try {
-          localStorage.setItem(POS_KEY, JSON.stringify({
+          kccLsSet(POS_KEY, JSON.stringify({
             rx: p.left / Math.max(1, window.innerWidth),
             ry: p.top / Math.max(1, window.innerHeight),
           }));
@@ -18352,12 +18375,12 @@ html.night-mode .modal-x-btn:active {
     function resetDockDefault(save) {
       const h = dock.offsetHeight || 42;
       applyDockPos(12, window.innerHeight - h - 78, false);
-      if (save) { try { localStorage.removeItem(POS_KEY); } catch (e) {} }
+      if (save) { try { kccLsDel(POS_KEY); } catch (e) {} }
     }
 
     function restoreDockPos() {
       try {
-        const saved = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+        const saved = JSON.parse(kccLsGet(POS_KEY) || 'null');
         if (saved && typeof saved.rx === 'number' && typeof saved.ry === 'number') {
           applyDockPos(saved.rx * window.innerWidth, saved.ry * window.innerHeight, false);
           return;
@@ -18578,11 +18601,11 @@ html.night-mode .modal-x-btn:active {
       grid.classList.toggle('cc-mob-1col', c === 1);
       grid.classList.toggle('cc-mob-2col', c === 2);
       if (colBtn) colBtn.textContent = c === 1 ? '⊞ 2 cột' : '☰ 1 cột';
-      if (save) { try { localStorage.setItem(COL_KEY, String(c)); } catch (e) {} }
+      if (save) { try { kccLsSet(COL_KEY, String(c)); } catch (e) {} }
       if (typeof fitGridColumns === 'function') fitGridColumns();
     }
     let initCols = 1;
-    try { if (localStorage.getItem(COL_KEY) === '2') initCols = 2; } catch (e) {}
+    try { if (kccLsGet(COL_KEY) === '2') initCols = 2; } catch (e) {}
     applyMobCols(initCols, false);
     colBtn?.addEventListener('click', () => {
       const next = grid.classList.contains('cc-mob-2col') ? 1 : 2;
@@ -19331,12 +19354,12 @@ html.night-mode .modal-x-btn:active {
     let qchipMode = 'hover'; // 'hover' (mặc định) | 'always' | 'off'
 
     try {
-      const parsed = JSON.parse(localStorage.getItem(RECENT_KEY) || '{}');
+      const parsed = JSON.parse(kccLsGet(RECENT_KEY) || '{}');
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) localRecentMap = parsed;
     } catch (e) {}
 
     function saveLocalRecentMap() {
-      try { localStorage.setItem(RECENT_KEY, JSON.stringify(localRecentMap)); } catch (e) {}
+      try { kccLsSet(RECENT_KEY, JSON.stringify(localRecentMap)); } catch (e) {}
     }
 
     function pushCodeFront(arr, code) {
@@ -19513,7 +19536,7 @@ html.night-mode .modal-x-btn:active {
         grid.classList.toggle('cc-hide-qchips', m === 'off');
       }
       if (modeSel) modeSel.value = m;
-      if (save) { try { localStorage.setItem(PREF_KEY, m); } catch (e) {} }
+      if (save) { try { kccLsSet(PREF_KEY, m); } catch (e) {} }
     }
     window.syncQuickChipsPrefUi = function () {
       if (modeSel) modeSel.value = qchipMode;
@@ -19584,7 +19607,7 @@ html.night-mode .modal-x-btn:active {
 
     let initMode = 'hover';
     try {
-      const savedMode = localStorage.getItem(PREF_KEY);
+      const savedMode = kccLsGet(PREF_KEY);
       if (savedMode === 'hover' || savedMode === 'always' || savedMode === 'off') initMode = savedMode;
     } catch (e) {}
     applyQuickChipsMode(initMode, false);
@@ -19629,10 +19652,10 @@ html.night-mode .modal-x-btn:active {
         b.textContent = on ? '☀️' : '🌙';
         b.title = on ? 'Chuyển sang giao diện Sáng' : 'Bật Chế độ Tối cho tua trực đêm (dịu mắt)';
       });
-      if (save) { try { localStorage.setItem(NIGHT_KEY, on ? '1' : '0'); } catch (e) {} }
+      if (save) { try { kccLsSet(NIGHT_KEY, on ? '1' : '0'); } catch (e) {} }
     }
     let initNight = false;
-    try { initNight = localStorage.getItem(NIGHT_KEY) === '1'; } catch (e) {}
+    try { initNight = kccLsGet(NIGHT_KEY) === '1'; } catch (e) {}
     applyNightMode(initNight, false);
     ['btnNightMode', 'dashBtnNight'].forEach((id) => {
       $(id)?.addEventListener('click', () => {
@@ -21253,7 +21276,7 @@ html.night-mode .modal-x-btn:active {
           if (r && r.success) {
             if (r.uiFeatures && typeof r.uiFeatures === 'object') {
               uiFeaturesKhoa = r.uiFeatures;
-              try { localStorage.setItem('ui_features', JSON.stringify(uiFeaturesKhoa)); } catch (e) {}
+              try { kccLsSet('ui_features', JSON.stringify(uiFeaturesKhoa)); } catch (e) {}
             }
             saveLocalAfterSavePrefs({});
             if (typeof renderAdminFeatureList === 'function') renderAdminFeatureList();

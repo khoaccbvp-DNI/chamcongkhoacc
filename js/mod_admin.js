@@ -1534,7 +1534,7 @@
         const hlRes = await apiFetch('GET', 'holidays');
         if (hlRes && hlRes.success && Array.isArray(hlRes.holidays)) {
           setHolidaysFromList(hlRes.holidays);
-          localStorage.setItem('holidays', JSON.stringify(hlRes.holidays));
+          try { localStorage.setItem('holidays', JSON.stringify(hlRes.holidays)); } catch (e) {}
           if (ngayInput && ngayInput.value) updateDateDisplay(ngayInput.value);
         }
         monthTrucCache = {}; monthDataCache = {};

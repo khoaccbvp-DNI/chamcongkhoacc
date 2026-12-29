@@ -1333,7 +1333,7 @@
       const cs1Avg = sum.cs1 / nDays;
       const cs2Avg = sum.cs2 / nDays;
       const cs3Avg = sum.cs3 / nDays;
-      const bedsPlan = Math.max(1, parseInt(typeof totalBedsKhoa !== 'undefined' ? totalBedsKhoa : (localStorage.getItem('total_beds') || 20), 10) || 20);
+      const bedsPlan = Math.max(1, parseInt(typeof totalBedsKhoa !== 'undefined' ? totalBedsKhoa : ((typeof kccLsGet === 'function' ? kccLsGet('total_beds', '20') : '20') || 20), 10) || 20);
       const bedPct = (sum.hd / (bedsPlan * nDays)) * 100;
 
       const nhapParts = [`nhập viện: ${sum.nhap_vien} BN`];
@@ -1868,6 +1868,46 @@
     return { xl: 'Không hoàn thành nhiệm vụ', dh: 'Không đề nghị', note: prevTxt };
   }
 
+  const YE_COL_STORAGE_KEY = 'bbh_ye_hidden_cols_v1';
+  const YE_VALID_COL_KEYS = new Set(['chucdanh', 'months', 'diemTB', 'nckh', 'diemNam', 'soThangA', 'xepLoai', 'danhHieu', 'ghiChu']);
+  function normYeHiddenCols(obj) {
+    const out = {};
+    if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+      Object.keys(obj).forEach((k) => { if (YE_VALID_COL_KEYS.has(k) && obj[k]) out[k] = true; });
+    }
+    return out;
+  }
+  function loadDefaultYeHiddenCols() {
+    try { return normYeHiddenCols(JSON.parse(localStorage.getItem(YE_COL_STORAGE_KEY) || '{}')); } catch (e) { return {}; }
+  }
+  function saveDefaultYeHiddenCols(obj) {
+    try { localStorage.setItem(YE_COL_STORAGE_KEY, JSON.stringify(normYeHiddenCols(obj))); } catch (e) {}
+  }
+  function isYeColOn(ye, key) {
+    return !(ye && ye.hiddenCols && ye.hiddenCols[key]);
+  }
+  function getYeToggleableCols(pMeta) {
+    const showMonthCols = !pMeta.isFullYear && pMeta.count <= 6;
+    const cols = [
+      { key: 'chucdanh', label: 'Chức vụ' },
+      { key: 'months', label: showMonthCols ? `Các tháng (T${pMeta.mFrom}–T${pMeta.mTo})` : 'Số tháng' },
+      { key: 'diemTB', label: 'Đ.TB' },
+    ];
+    if (pMeta.isFullYear) {
+      cols.push({ key: 'nckh', label: '+NCKH' });
+      cols.push({ key: 'diemNam', label: 'Đ.Năm' });
+    } else if (!showMonthCols) {
+      cols.push({ key: 'diemNam', label: 'Đ.Kỳ' });
+    }
+    cols.push(
+      { key: 'soThangA', label: 'Th.A' },
+      { key: 'xepLoai', label: pMeta.isFullYear ? 'Xếp loại cuối năm' : 'Xếp loại kỳ' },
+      { key: 'danhHieu', label: 'Danh hiệu / Đề nghị' },
+      { key: 'ghiChu', label: 'Ghi chú' },
+    );
+    return cols;
+  }
+
   function ensureYearEndModel(forceAutoSuggest) {
     const d = st.data;
     if (!d) return null;
@@ -1896,6 +1936,11 @@
     const cached = (!forceAutoSuggest && st.yeCache && st.yeCache[pk] && Number(st.yeCache[pk].year) === Number(d.year)) ? st.yeCache[pk] : null;
     const perPhrase = pMeta.isFullYear ? `năm ${d.year}` : `${pMeta.label} năm ${d.year}`;
 
+    const keptHiddenCols = (st.yeCache && st.yeCache[pk] && st.yeCache[pk].hiddenCols && typeof st.yeCache[pk].hiddenCols === 'object')
+      ? normYeHiddenCols(st.yeCache[pk].hiddenCols)
+      : ((saved && saved.hiddenCols && typeof saved.hiddenCols === 'object')
+          ? normYeHiddenCols(saved.hiddenCols)
+          : loadDefaultYeHiddenCols());
     const base = cached || {
       year: d.year,
       period: pk,
@@ -1925,6 +1970,7 @@
       s4KetLuan: (saved && saved.s4KetLuan) || `- Thống nhất thông qua kết quả bình xét thi đua ${perPhrase} và gửi Phòng Tổ chức cán bộ, Hội đồng Thi đua - Khen thưởng Bệnh viện xem xét, tổng hợp.`,
       showNoiNhan: saved ? (saved.showNoiNhan !== false) : true,
       noiNhan: (saved && saved.noiNhan) || 'Ban Giám đốc (để báo cáo);\nHội đồng Thi đua - Khen thưởng Bệnh viện;\nLưu: Khoa CC-HSTC-CĐ.',
+      hiddenCols: keptHiddenCols,
       updatedAt: (saved && saved.updatedAt) || '',
       updatedBy: (saved && saved.updatedBy) || '',
       rows: [],
@@ -2035,18 +2081,28 @@
     };
     const colL = (c) => XLSX.utils.encode_col(c);
     const mArr = Array.from({ length: pMeta.count }, (_, i) => pMeta.mFrom + i);
-    const headers = [
-      'STT', 'Họ và tên', 'Chức vụ',
-      ...mArr.map((m) => `Tháng ${m}`),
-      'Số tháng', 'Điểm TB',
-      ...(pMeta.isFullYear ? ['+NCKH', 'Điểm năm'] : []),
-      'Tháng A',
-      pMeta.isFullYear ? 'Xếp loại cuối năm' : 'Xếp loại kỳ',
-      'Danh hiệu / Đề nghị',
-      'Ghi chú',
+    const colOn = (k) => isYeColOn(ye, k);
+    const colsSpec = [
+      { key: 'stt', title: 'STT', wch: 6 },
+      { key: 'ten', title: 'Họ và tên', wch: 26 },
     ];
-    const C_LAST = headers.length - 1;
-    const cSplit = Math.max(3, Math.floor(C_LAST * 0.42));
+    if (colOn('chucdanh')) colsSpec.push({ key: 'chucdanh', title: 'Chức vụ', wch: 9 });
+    if (colOn('months')) {
+      mArr.forEach((m) => colsSpec.push({ key: 'm', m, title: `Tháng ${m}`, wch: 8 }));
+      colsSpec.push({ key: 'soThang', title: 'Số tháng', wch: 9 });
+    }
+    if (colOn('diemTB')) colsSpec.push({ key: 'diemTB', title: 'Điểm TB', wch: 9 });
+    if (pMeta.isFullYear && colOn('nckh')) colsSpec.push({ key: 'nckh', title: '+NCKH', wch: 8 });
+    if (pMeta.isFullYear && colOn('diemNam')) colsSpec.push({ key: 'diemNam', title: 'Điểm năm', wch: 10 });
+    else if (!pMeta.isFullYear && pMeta.count > 6 && colOn('diemNam')) colsSpec.push({ key: 'diemNam', title: 'Điểm kỳ', wch: 10 });
+    if (colOn('soThangA')) colsSpec.push({ key: 'soThangA', title: 'Tháng A', wch: 9 });
+    if (colOn('xepLoai')) colsSpec.push({ key: 'xepLoai', title: pMeta.isFullYear ? 'Xếp loại cuối năm' : 'Xếp loại kỳ', wch: 26 });
+    if (colOn('danhHieu')) colsSpec.push({ key: 'danhHieu', title: 'Danh hiệu / Đề nghị', wch: 21 });
+    if (colOn('ghiChu')) colsSpec.push({ key: 'ghiChu', title: 'Ghi chú', wch: 24 });
+
+    const headers = colsSpec.map((cs) => cs.title);
+    const C_LAST = Math.max(1, headers.length - 1);
+    const cSplit = Math.min(C_LAST - 1, Math.max(0, Math.floor(C_LAST * 0.42)));
     const ws = {};
     const merges = [
       { s: { r: 0, c: 0 }, e: { r: 0, c: cSplit } }, { s: { r: 0, c: cSplit + 1 }, e: { r: 0, c: C_LAST } },
@@ -2071,50 +2127,70 @@
       border: bdr,
     }));
 
-    const firstMCol = 3, lastMCol = 3 + mArr.length - 1;
-    const fML = colL(firstMCol), lML = colL(lastMCol);
+    const firstMCol = colsSpec.findIndex((cs) => cs.key === 'm');
+    const lastMCol = firstMCol >= 0 ? firstMCol + mArr.length - 1 : -1;
+    const avgColIdx = colsSpec.findIndex((cs) => cs.key === 'diemTB');
+    const nckhColIdx = colsSpec.findIndex((cs) => cs.key === 'nckh');
+    const fML = firstMCol >= 0 ? colL(firstMCol) : '';
+    const lML = lastMCol >= 0 ? colL(lastMCol) : '';
     const R_START = R_HDR + 1;
     ye.rows.forEach((r, idx) => {
       const rr = R_START + idx, exR = rr + 1;
       const baseC = { font: F(11), alignment: { horizontal: 'center', vertical: 'center' }, border: bdr };
-      put(ws, rr, 0, idx + 1, baseC);
-      put(ws, rr, 1, r.ten, { font: F(11, true), alignment: { horizontal: 'left', vertical: 'center' }, border: bdr });
-      put(ws, rr, 2, r.chucdanh || '', baseC);
-      mArr.forEach((m, mi) => {
-        const mc = r._monthVals && r._monthVals[m];
-        const v = mc ? (mc.score !== null && mc.score !== undefined ? Number(mc.score) : (mc.xepLoai || '')) : '';
-        put(ws, rr, 3 + mi, v, baseC);
+      colsSpec.forEach((cs, cIdx) => {
+        if (cs.key === 'stt') put(ws, rr, cIdx, idx + 1, baseC);
+        else if (cs.key === 'ten') put(ws, rr, cIdx, r.ten, { font: F(11, true), alignment: { horizontal: 'left', vertical: 'center' }, border: bdr });
+        else if (cs.key === 'chucdanh') put(ws, rr, cIdx, r.chucdanh || '', baseC);
+        else if (cs.key === 'm') {
+          const mc = r._monthVals && r._monthVals[cs.m];
+          const v = mc ? (mc.score !== null && mc.score !== undefined ? Number(mc.score) : (mc.xepLoai || '')) : '';
+          put(ws, rr, cIdx, v, baseC);
+        } else if (cs.key === 'soThang') {
+          if (fML && lML) put(ws, rr, cIdx, null, { ...baseC, font: F(11, true) }, `COUNT(${fML}${exR}:${lML}${exR})`);
+          else put(ws, rr, cIdx, r.soThangCoDiem || 0, { ...baseC, font: F(11, true) });
+        } else if (cs.key === 'diemTB') {
+          if (fML && lML) put(ws, rr, cIdx, null, { ...baseC, font: F(11, true), numFmt: '0.##' }, `IF(COUNT(${fML}${exR}:${lML}${exR})>0,ROUND(AVERAGE(${fML}${exR}:${lML}${exR}),2),"")`);
+          else {
+            const tbRaw = String(r.diemTB || '').replace(',', '.').trim();
+            const tbNum = Number(tbRaw);
+            put(ws, rr, cIdx, tbRaw !== '' && Number.isFinite(tbNum) ? tbNum : (r.diemTB || ''), { ...baseC, font: F(11, true), numFmt: '0.##' });
+          }
+        } else if (cs.key === 'nckh') {
+          put(ws, rr, cIdx, r.nckh ? 5 : '', { ...baseC, font: F(11, true, false, '0F766E') });
+        } else if (cs.key === 'diemNam') {
+          if (pMeta.isFullYear && avgColIdx >= 0 && nckhColIdx >= 0) {
+            put(ws, rr, cIdx, null, { ...baseC, font: F(11, true, false, '0F766E'), numFmt: '0.##' }, `IF(ISNUMBER(${colL(avgColIdx)}${exR}),MIN(100,ROUND(${colL(avgColIdx)}${exR}+N(${colL(nckhColIdx)}${exR}),2)),"")`);
+          } else {
+            const nmRaw = String(r.diemNam || '').replace(',', '.').trim();
+            const nv = Number(nmRaw);
+            put(ws, rr, cIdx, nmRaw !== '' && Number.isFinite(nv) ? nv : (r.diemNam || ''), { ...baseC, font: F(11, true, false, '0F766E'), numFmt: '0.##' });
+          }
+        } else if (cs.key === 'soThangA') {
+          if (fML && lML) put(ws, rr, cIdx, null, { ...baseC, font: F(11, true) }, `COUNTIF(${fML}${exR}:${lML}${exR},">=91")`);
+          else put(ws, rr, cIdx, r.soThangA || 0, { ...baseC, font: F(11, true) });
+        } else if (cs.key === 'xepLoai') {
+          put(ws, rr, cIdx, r.xepLoaiNam || '', { font: F(11, true), alignment: { horizontal: 'left', vertical: 'center', wrapText: true }, border: bdr });
+        } else if (cs.key === 'danhHieu') {
+          put(ws, rr, cIdx, r.danhHieu && !/không đề nghị/i.test(r.danhHieu) ? r.danhHieu : '', { font: F(11), alignment: { horizontal: 'left', vertical: 'center', wrapText: true }, border: bdr });
+        } else if (cs.key === 'ghiChu') {
+          put(ws, rr, cIdx, r.ghiChu || '', { font: F(10.5), alignment: { horizontal: 'left', vertical: 'center', wrapText: true }, border: bdr });
+        }
       });
-      let col = lastMCol + 1;
-      put(ws, rr, col, null, { ...baseC, font: F(11, true) }, `COUNT(${fML}${exR}:${lML}${exR})`);
-      const avgCol = col + 1;
-      put(ws, rr, avgCol, null, { ...baseC, font: F(11, true), numFmt: '0.##' }, `IF(COUNT(${fML}${exR}:${lML}${exR})>0,ROUND(AVERAGE(${fML}${exR}:${lML}${exR}),2),"")`);
-      col = avgCol + 1;
-      if (pMeta.isFullYear) {
-        const nckhCol = col;
-        put(ws, rr, nckhCol, r.nckh ? 5 : '', { ...baseC, font: F(11, true, false, '0F766E') });
-        col++;
-        put(ws, rr, col, null, { ...baseC, font: F(11, true, false, '0F766E'), numFmt: '0.##' }, `IF(ISNUMBER(${colL(avgCol)}${exR}),MIN(100,ROUND(${colL(avgCol)}${exR}+N(${colL(nckhCol)}${exR}),2)),"")`);
-        col++;
-      }
-      put(ws, rr, col++, null, { ...baseC, font: F(11, true) }, `COUNTIF(${fML}${exR}:${lML}${exR},">=91")`);
-      put(ws, rr, col++, r.xepLoaiNam || '', { font: F(11, true), alignment: { horizontal: 'left', vertical: 'center', wrapText: true }, border: bdr });
-      put(ws, rr, col++, r.danhHieu && !/không đề nghị/i.test(r.danhHieu) ? r.danhHieu : '', { font: F(11), alignment: { horizontal: 'left', vertical: 'center', wrapText: true }, border: bdr });
-      put(ws, rr, col, r.ghiChu || '', { font: F(10.5), alignment: { horizontal: 'left', vertical: 'center', wrapText: true }, border: bdr });
     });
 
     const rSig = R_START + ye.rows.length + 2;
-    merges.push({ s: { r: rSig, c: 1 }, e: { r: rSig, c: cSplit } }, { s: { r: rSig + 1, c: 1 }, e: { r: rSig + 1, c: cSplit } }, { s: { r: rSig + 5, c: 1 }, e: { r: rSig + 5, c: cSplit } });
+    const sigL = C_LAST >= 2 ? 1 : 0;
+    merges.push({ s: { r: rSig, c: sigL }, e: { r: rSig, c: cSplit } }, { s: { r: rSig + 1, c: sigL }, e: { r: rSig + 1, c: cSplit } }, { s: { r: rSig + 5, c: sigL }, e: { r: rSig + 5, c: cSplit } });
     merges.push({ s: { r: rSig, c: cSplit + 1 }, e: { r: rSig, c: C_LAST } }, { s: { r: rSig + 1, c: cSplit + 1 }, e: { r: rSig + 1, c: C_LAST } }, { s: { r: rSig + 5, c: cSplit + 1 }, e: { r: rSig + 5, c: C_LAST } });
-    put(ws, rSig, 1, 'THƯ KÝ', { font: F(12, true), alignment: { horizontal: 'center' } });
-    put(ws, rSig + 1, 1, '(Ký, ghi rõ họ tên)', { font: F(11, false, true), alignment: { horizontal: 'center' } });
-    put(ws, rSig + 5, 1, ye.thuKy || '', { font: F(12, true), alignment: { horizontal: 'center' } });
+    put(ws, rSig, sigL, 'THƯ KÝ', { font: F(12, true), alignment: { horizontal: 'center' } });
+    put(ws, rSig + 1, sigL, '(Ký, ghi rõ họ tên)', { font: F(11, false, true), alignment: { horizontal: 'center' } });
+    put(ws, rSig + 5, sigL, ye.thuKy || '', { font: F(12, true), alignment: { horizontal: 'center' } });
     put(ws, rSig, cSplit + 1, 'CHỦ TRÌ', { font: F(12, true), alignment: { horizontal: 'center' } });
     put(ws, rSig + 1, cSplit + 1, '(Ký, ghi rõ họ tên)', { font: F(11, false, true), alignment: { horizontal: 'center' } });
     put(ws, rSig + 5, cSplit + 1, ye.chuTri || '', { font: F(12, true), alignment: { horizontal: 'center' } });
 
     ws['!merges'] = merges;
-    ws['!cols'] = [{ wch: 6 }, { wch: 26 }, { wch: 9 }, ...mArr.map(() => ({ wch: 8 })), { wch: 9 }, { wch: 9 }, ...(pMeta.isFullYear ? [{ wch: 8 }, { wch: 10 }] : []), { wch: 9 }, { wch: 26 }, { wch: 21 }, { wch: 24 }];
+    ws['!cols'] = colsSpec.map((cs) => ({ wch: cs.wch }));
     ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rSig + 5, c: C_LAST } });
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Binh_Xet_' + pMeta.soTag);
@@ -2265,67 +2341,38 @@
     const mArr = Array.from({ length: pMeta.count }, (_, i) => pMeta.mFrom + i);
     const perPhrase = pMeta.isFullYear ? `năm ${ye.year}` : `${pMeta.label} năm ${ye.year}`;
 
-    let theadHtml = '';
-    let rowsHtml = '';
-    if (showMonthCols) {
-      const mColW = pMeta.count <= 3 ? 6.5 : 4.6;
-      const usedM = Math.round(mColW * pMeta.count * 10) / 10;
-      const remXl = Math.max(15, Math.round((44 - usedM) * 0.45 * 10) / 10);
-      const remDh = Math.max(12, Math.round((44 - usedM) * 0.28 * 10) / 10);
-      const remGc = Math.max(11, Math.round((44 - usedM - remXl - remDh) * 10) / 10);
-      theadHtml = `<tr>
-        <th style="width:3.5%;">STT</th>
-        <th style="width:16%;">Họ và tên</th>
-        <th style="width:6.5%;">Chức vụ</th>
-        ${mArr.map((m) => `<th style="width:${mColW}%;">T${m}</th>`).join('')}
-        <th style="width:5.5%;">Đ.TB</th>
-        <th style="width:4.5%;">Th.A</th>
-        <th style="width:${remXl}%;">Xếp loại kỳ</th>
-        <th style="width:${remDh}%;">Đề nghị</th>
-        <th style="width:${remGc}%;">Ghi chú</th>
-      </tr>`;
-      rowsHtml = (ye.rows || []).map((r, i) => `<tr>
-        <td class="c">${i + 1}</td>
-        <td class="l nm"><b>${esc(r.ten)}</b></td>
-        <td class="c nw">${esc(r.chucdanh || '')}</td>
-        ${mArr.map((m) => {
-          const mc = r._monthVals && r._monthVals[m];
-          return `<td class="c">${esc(mc ? cellScoreText(mc) : '')}</td>`;
-        }).join('')}
-        <td class="c"><b>${esc(r.diemTB || '—')}</b></td>
-        <td class="c">${r.soThangA || 0}</td>
-        <td class="l"><b>${esc(r.xepLoaiNam || '')}</b></td>
-        <td class="l">${esc(r.danhHieu && !/không đề nghị/i.test(r.danhHieu) ? r.danhHieu : '—')}</td>
-        <td class="l">${esc(r.ghiChu || '')}</td>
-      </tr>`).join('');
-    } else {
-      theadHtml = `<tr>
-        <th style="width:3.5%;">STT</th>
-        <th style="width:16%;">Họ và tên</th>
-        <th style="width:6.5%;">Chức vụ</th>
-        <th style="width:5.5%;">Tháng</th>
-        <th style="width:5.5%;">Đ.TB</th>
-        ${pMeta.isFullYear ? '<th style="width:6%;">+NCKH</th>' : ''}
-        <th style="width:6%;">${pMeta.isFullYear ? 'Đ.Năm' : 'Đ.Kỳ'}</th>
-        <th style="width:5%;">Th.A</th>
-        <th style="width:${pMeta.isFullYear ? '17.5%' : '20%'};">${pMeta.isFullYear ? 'Xếp loại cuối năm' : 'Xếp loại kỳ'}</th>
-        <th style="width:${pMeta.isFullYear ? '14%' : '15.5%'};">Danh hiệu / Đề nghị</th>
-        <th style="width:${pMeta.isFullYear ? '14.5%' : '16.5%'};">Ghi chú</th>
-      </tr>`;
-      rowsHtml = (ye.rows || []).map((r, i) => `<tr>
-        <td class="c">${i + 1}</td>
-        <td class="l nm"><b>${esc(r.ten)}</b></td>
-        <td class="c nw">${esc(r.chucdanh || '')}</td>
-        <td class="c">${r.soThangCoDiem || 0}</td>
-        <td class="c">${esc(r.diemTB || '—')}</td>
-        ${pMeta.isFullYear ? `<td class="c">${r.nckh ? '+5' : ''}</td>` : ''}
-        <td class="c"><b>${esc(r.diemNam || '—')}</b></td>
-        <td class="c">${r.soThangA || 0}</td>
-        <td class="l"><b>${esc(r.xepLoaiNam || '')}</b></td>
-        <td class="l">${esc(r.danhHieu && !/không đề nghị/i.test(r.danhHieu) ? r.danhHieu : '—')}</td>
-        <td class="l">${esc(r.ghiChu || '')}</td>
-      </tr>`).join('');
+    const colOn = (k) => isYeColOn(ye, k);
+    const prCols = [
+      { w: 4, th: 'STT', td: (r, i) => `<td class="c">${i + 1}</td>` },
+      { w: 17, th: 'Họ và tên', td: (r) => `<td class="l nm"><b>${esc(r.ten)}</b></td>` },
+    ];
+    if (colOn('chucdanh')) prCols.push({ w: 6.5, th: 'Chức vụ', td: (r) => `<td class="c nw">${esc(r.chucdanh || '')}</td>` });
+    if (colOn('months')) {
+      if (showMonthCols) {
+        const mColW = pMeta.count <= 3 ? 6.5 : 4.6;
+        mArr.forEach((m) => prCols.push({
+          w: mColW,
+          th: `T${m}`,
+          td: (r) => {
+            const mc = r._monthVals && r._monthVals[m];
+            return `<td class="c">${esc(mc ? cellScoreText(mc) : '')}</td>`;
+          },
+        }));
+      } else {
+        prCols.push({ w: 5.5, th: 'Tháng', td: (r) => `<td class="c">${r.soThangCoDiem || 0}</td>` });
+      }
     }
+    if (colOn('diemTB')) prCols.push({ w: 5.5, th: 'Đ.TB', td: (r) => `<td class="c">${showMonthCols ? `<b>${esc(r.diemTB || '—')}</b>` : esc(r.diemTB || '—')}</td>` });
+    if (!showMonthCols && pMeta.isFullYear && colOn('nckh')) prCols.push({ w: 6, th: '+NCKH', td: (r) => `<td class="c">${r.nckh ? '+5' : ''}</td>` });
+    if (!showMonthCols && colOn('diemNam')) prCols.push({ w: 6, th: pMeta.isFullYear ? 'Đ.Năm' : 'Đ.Kỳ', td: (r) => `<td class="c"><b>${esc(r.diemNam || '—')}</b></td>` });
+    if (colOn('soThangA')) prCols.push({ w: 5, th: 'Th.A', td: (r) => `<td class="c">${r.soThangA || 0}</td>` });
+    if (colOn('xepLoai')) prCols.push({ w: 18, th: pMeta.isFullYear ? 'Xếp loại cuối năm' : 'Xếp loại kỳ', td: (r) => `<td class="l"><b>${esc(r.xepLoaiNam || '')}</b></td>` });
+    if (colOn('danhHieu')) prCols.push({ w: 15, th: showMonthCols ? 'Đề nghị' : 'Danh hiệu / Đề nghị', td: (r) => `<td class="l">${esc(r.danhHieu && !/không đề nghị/i.test(r.danhHieu) ? r.danhHieu : '—')}</td>` });
+    if (colOn('ghiChu')) prCols.push({ w: 15, th: 'Ghi chú', td: (r) => `<td class="l">${esc(r.ghiChu || '')}</td>` });
+
+    const sumW = prCols.reduce((acc, c) => acc + c.w, 0) || 100;
+    const theadHtml = `<tr>${prCols.map((c) => `<th style="width:${(c.w * 100 / sumW).toFixed(1)}%;">${c.th}</th>`).join('')}</tr>`;
+    const rowsHtml = (ye.rows || []).map((r, i) => `<tr>${prCols.map((c) => c.td(r, i)).join('')}</tr>`).join('');
 
     let secNo = 3;
     const opSec = ye.incOpinions !== false
@@ -2530,34 +2577,49 @@
           <div style="margin-top:2px;">• Đề nghị danh hiệu / khen thưởng: ${sum.dhHtml}.</div>
           ${sum.quotaHtml}
         </div>
-        <div class="ytd-tbl-wrap" style="max-height:42vh;">
+        ${(() => {
+          const tCols = getYeToggleableCols(pMeta);
+          const hidCnt = tCols.filter((c) => !isYeColOn(ye, c.key)).length;
+          return `<div id="yeColBar" class="ytd-ye-cols">
+            <span class="ytd-ye-cols-lbl">🎛️ Bật/tắt cột (hiển thị, in &amp; xuất):</span>
+            ${tCols.map((c) => {
+              const on = isYeColOn(ye, c.key);
+              return `<label class="ytd-ye-col-chip${on ? ' on' : ''}"><input type="checkbox" data-ye-col="${escAttr(c.key)}"${on ? ' checked' : ''}>${esc(c.label)}</label>`;
+            }).join('')}
+            ${hidCnt ? '<button type="button" id="yeBtnShowAllCols" class="ytd-ye-cols-reset">↺ Hiện tất cả</button>' : ''}
+          </div>`;
+        })()}
+        <div class="ytd-tbl-wrap" id="yeTblWrap" style="max-height:42vh;">
           <table class="ytd-tbl ytd-ye-tbl">
             <thead><tr>
-              <th style="width:38px;">STT</th><th style="min-width:160px;">Họ và tên</th><th style="width:64px;">CV</th>
-              ${showMonthCols ? mArr.map((m) => `<th style="width:50px;">T${m}</th>`).join('') : '<th style="width:46px;">Tháng</th>'}
-              <th style="width:52px;">Đ.TB</th>
-              ${pMeta.isFullYear ? '<th style="width:48px;">+NCKH</th><th style="width:58px;">Đ.Năm</th>' : ''}
-              <th style="width:46px;">Th.A</th>
-              <th style="min-width:185px;">${pMeta.isFullYear ? 'Xếp loại cuối năm' : 'Xếp loại kỳ'}</th>
-              <th style="min-width:155px;">Danh hiệu / Đề nghị</th>
-              <th style="min-width:165px;">Ghi chú</th>
+              <th style="width:38px;">STT</th><th style="min-width:160px;">Họ và tên</th>
+              ${isYeColOn(ye, 'chucdanh') ? '<th style="width:64px;">CV</th>' : ''}
+              ${isYeColOn(ye, 'months') ? (showMonthCols ? mArr.map((m) => `<th style="width:50px;">T${m}</th>`).join('') : '<th style="width:46px;">Tháng</th>') : ''}
+              ${isYeColOn(ye, 'diemTB') ? '<th style="width:52px;">Đ.TB</th>' : ''}
+              ${pMeta.isFullYear && isYeColOn(ye, 'nckh') ? '<th style="width:48px;">+NCKH</th>' : ''}
+              ${(pMeta.isFullYear || !showMonthCols) && isYeColOn(ye, 'diemNam') ? `<th style="width:58px;">${pMeta.isFullYear ? 'Đ.Năm' : 'Đ.Kỳ'}</th>` : ''}
+              ${isYeColOn(ye, 'soThangA') ? '<th style="width:46px;">Th.A</th>' : ''}
+              ${isYeColOn(ye, 'xepLoai') ? `<th style="min-width:185px;">${pMeta.isFullYear ? 'Xếp loại cuối năm' : 'Xếp loại kỳ'}</th>` : ''}
+              ${isYeColOn(ye, 'danhHieu') ? '<th style="min-width:155px;">Danh hiệu / Đề nghị</th>' : ''}
+              ${isYeColOn(ye, 'ghiChu') ? '<th style="min-width:165px;">Ghi chú</th>' : ''}
             </tr></thead>
             <tbody>${ye.rows.map((r, idx) => `<tr>
               <td><b>${idx + 1}</b></td>
               <td style="text-align:left;font-weight:700;white-space:nowrap;">${esc(r.ten)}<div style="font-size:.65rem;color:#64748b;font-weight:600;">${esc(r.xetNamMuc || '')}</div></td>
-              <td>${esc(r.chucdanh || '')}</td>
-              ${showMonthCols
+              ${isYeColOn(ye, 'chucdanh') ? `<td>${esc(r.chucdanh || '')}</td>` : ''}
+              ${isYeColOn(ye, 'months') ? (showMonthCols
                 ? mArr.map((m) => {
                     const mc = r._monthVals && r._monthVals[m];
                     return `<td class="${mc && mc.fromPrevDept ? 'c-prev' : (mc && mc.fromExcel ? 'c-excel' : cellScoreClass(mc))}">${esc(mc ? cellScoreText(mc) : '')}</td>`;
                   }).join('')
-                : `<td><b>${r.soThangCoDiem || 0}</b></td>`}
-              <td style="color:#0f766e;font-weight:800;">${esc(r.diemTB || '—')}</td>
-              ${pMeta.isFullYear ? `<td style="color:#0f766e;font-weight:800;">${r.nckh ? '+5' : ''}</td><td style="color:#0f766e;font-weight:800;">${esc(r.diemNam || '—')}</td>` : ''}
-              <td><b>${r.soThangA || 0}</b></td>
-              <td><select data-yer-xl="${idx}"${dis}>${YE_XL_OPTS.map((o) => `<option value="${escAttr(o)}"${r.xepLoaiNam === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></td>
-              <td><select data-yer-dh="${idx}"${dis}>${YE_DH_OPTS.map((o) => `<option value="${escAttr(o)}"${r.danhHieu === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></td>
-              <td><input type="text" data-yer-gc="${idx}" value="${escAttr(r.ghiChu || '')}" placeholder="Ghi chú..."${dis}></td>
+                : `<td><b>${r.soThangCoDiem || 0}</b></td>`) : ''}
+              ${isYeColOn(ye, 'diemTB') ? `<td style="color:#0f766e;font-weight:800;">${esc(r.diemTB || '—')}</td>` : ''}
+              ${pMeta.isFullYear && isYeColOn(ye, 'nckh') ? `<td style="color:#0f766e;font-weight:800;">${r.nckh ? '+5' : ''}</td>` : ''}
+              ${(pMeta.isFullYear || !showMonthCols) && isYeColOn(ye, 'diemNam') ? `<td style="color:#0f766e;font-weight:800;">${esc(r.diemNam || '—')}</td>` : ''}
+              ${isYeColOn(ye, 'soThangA') ? `<td><b>${r.soThangA || 0}</b></td>` : ''}
+              ${isYeColOn(ye, 'xepLoai') ? `<td><select data-yer-xl="${idx}"${dis}>${YE_XL_OPTS.map((o) => `<option value="${escAttr(o)}"${r.xepLoaiNam === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></td>` : ''}
+              ${isYeColOn(ye, 'danhHieu') ? `<td><select data-yer-dh="${idx}"${dis}>${YE_DH_OPTS.map((o) => `<option value="${escAttr(o)}"${r.danhHieu === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></td>` : ''}
+              ${isYeColOn(ye, 'ghiChu') ? `<td><input type="text" data-yer-gc="${idx}" value="${escAttr(r.ghiChu || '')}" placeholder="Ghi chú..."${dis}></td>` : ''}
             </tr>`).join('')}</tbody>
           </table>
         </div>
@@ -3223,6 +3285,20 @@
   });
   $('ytdContent')?.addEventListener('change', (e) => {
     if (st.tab !== 'yearend' || !st.ye) return;
+    const colKey = e.target.dataset && e.target.dataset.yeCol;
+    if (colKey && YE_VALID_COL_KEYS.has(colKey)) {
+      st.ye.hiddenCols = normYeHiddenCols(st.ye.hiddenCols);
+      if (e.target.checked) delete st.ye.hiddenCols[colKey];
+      else st.ye.hiddenCols[colKey] = true;
+      saveDefaultYeHiddenCols(st.ye.hiddenCols);
+      const wrapEl = $('yeTblWrap');
+      const sl = wrapEl ? wrapEl.scrollLeft : 0, stp = wrapEl ? wrapEl.scrollTop : 0;
+      renderCurrentTab();
+      const wrapAfter = $('yeTblWrap');
+      if (wrapAfter) { wrapAfter.scrollLeft = sl; wrapAfter.scrollTop = stp; }
+      return;
+    }
+    if (!st.canEdit) return;
     if (e.target.id === 'yeShowSoBb') { st.ye.showSoBb = !!e.target.checked; return; }
     if (e.target.id === 'yeIncOp') { st.ye.incOpinions = !!e.target.checked; return; }
     if (e.target.id === 'yeShowNn') { st.ye.showNoiNhan = !!e.target.checked; return; }
@@ -3241,6 +3317,18 @@
     }
   });
   $('ytdContent')?.addEventListener('click', async (e) => {
+    if (e.target.closest('#yeBtnShowAllCols')) {
+      if (st.ye) {
+        st.ye.hiddenCols = {};
+        saveDefaultYeHiddenCols({});
+        const wrapEl = $('yeTblWrap');
+        const sl = wrapEl ? wrapEl.scrollLeft : 0, stp = wrapEl ? wrapEl.scrollTop : 0;
+        renderCurrentTab();
+        const wrapAfter = $('yeTblWrap');
+        if (wrapAfter) { wrapAfter.scrollLeft = sl; wrapAfter.scrollTop = stp; }
+      }
+      return;
+    }
     const perBtn = e.target.closest('button[data-ye-per]');
     if (perBtn) {
       st.period = canonicalPeriodKey(perBtn.dataset.yePer);
