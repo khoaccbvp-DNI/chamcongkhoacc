@@ -806,7 +806,9 @@
 
   // ==================== TAB 1: DANH SÁCH THIẾT BỊ ====================
   // Ô lọc ngay dưới tiêu đề cột của bảng thiết bị
-  const colF = { ma: '', ten: '', model: '', mgr: '', tt: '', due: '' };
+  const colF = { ma: '', ten: '', model: '', mgr: '', tt: '', due: '', nhom: '' };
+  const groupOf = (d) => String((d && d.extra && d.extra._nhom) || '').trim();
+  const groupNames = () => [...new Set(state.list.map(groupOf).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
   const hasColF = () => Object.values(colF).some(Boolean);
   function matchColFilter(d) {
     const has = (val, q) => !q || norm(val).includes(norm(q));
@@ -815,6 +817,7 @@
     if (!has([d.model, d.serial].filter(Boolean).join(' '), colF.model)) return false;
     if (!state.groupByMgr && !has(d.nguoi_phu_trach || '', colF.mgr)) return false;
     if (colF.tt && d.tinh_trang !== colF.tt) return false;
+    if (colF.nhom && (colF.nhom === '-' ? !!groupOf(d) : groupOf(d) !== colF.nhom)) return false;
     if (colF.due) {
       const k = dueInfo(d).kind;
       if (colF.due === 'due' ? !(k === 'over' || k === 'now') : k !== colF.due) return false;
@@ -827,7 +830,7 @@
     const ttList = [...new Set(state.list.map((d) => d.tinh_trang).filter(Boolean))].map((v) => [v, v]);
     return `<tr class="eq-colf">
       ${state.canLog ? '<th></th>' : ''}
-      <th>${inp('ma', 'Lọc mã')}</th><th>${inp('ten', 'Lọc tên, vị trí')}</th><th class="eq-hide-m">${inp('model', 'Lọc model, serial')}</th>
+      <th>${inp('ma', 'Lọc mã')}</th><th>${inp('ten', 'Lọc tên, vị trí')}${groupNames().length || colF.nhom ? sel('nhom', 'Lọc nhóm thiết bị', [['-', 'Chưa có nhóm'], ...groupNames().map((g) => [g, '🗂️ ' + g])]) : ''}</th><th class="eq-hide-m">${inp('model', 'Lọc model, serial')}</th>
       ${!state.groupByMgr ? `<th class="eq-hide-m">${inp('mgr', 'Lọc người QL')}</th>` : ''}
       <th>${sel('tt', 'Lọc tình trạng', ttList)}</th>
       <th>${sel('due', 'Lọc hạn vệ sinh', [['due', 'Đến hạn / quá hạn'], ['over', 'Quá hạn'], ['soon', 'Sắp đến hạn (7 ngày)'], ['ok', 'Còn hạn'], ['none', 'Chưa đặt hạn']])}</th>
@@ -905,9 +908,9 @@
 
   function syncListSelBtn() {
     const n = document.querySelectorAll('#eqListWrap .eq-list-chk:checked').length;
-    ['eqListSelCnt', 'eqListSelCnt2', 'eqListSelCnt3', 'eqListSelCnt5', 'eqListSelCnt6'].forEach((id) => { const el = $(id); if (el) el.textContent = String(n); });
+    ['eqListSelCnt', 'eqListSelCnt2', 'eqListSelCnt3', 'eqListSelCnt5', 'eqListSelCnt6', 'eqListSelCnt7'].forEach((id) => { const el = $(id); if (el) el.textContent = String(n); });
     const c4 = $('eqListSelCnt4'); if (c4) c4.textContent = n > 0 ? String(n) : 'Tất cả';
-    ['eqBtnAssignMgr', 'eqBtnAssignTua', 'eqBtnNoCheckin', 'eqBtnNeedCheckin', 'eqBtnBatchDc', 'eqBtnBatchFix'].forEach((id) => { const b = $(id); if (b) b.disabled = n === 0; });
+    ['eqBtnAssignMgr', 'eqBtnAssignTua', 'eqBtnNoCheckin', 'eqBtnNeedCheckin', 'eqBtnGroup', 'eqBtnBatchDc', 'eqBtnBatchFix'].forEach((id) => { const b = $(id); if (b) b.disabled = n === 0; });
   }
 
   function renderDevRow(d, shownFields, openScMap, actDcMap) {
@@ -915,6 +918,7 @@
     const openSc = openScMap[d.id] || [];
     const actDc = actDcMap[d.id] || null;
     const sub = [
+      groupOf(d) ? '🗂️ ' + esc(groupOf(d)) : '',
       d.vi_tri ? '📍 ' + esc(d.vi_tri) : '',
       !state.groupByMgr ? (d.nguoi_phu_trach ? '👤 ' + esc(d.nguoi_phu_trach) : '<span style="color:#b45309;">⚠️ Chưa phân người QL</span>') : '',
       d.ghi_chu ? '📝 ' + esc(d.ghi_chu) : '',
@@ -1754,7 +1758,7 @@
   }
 
   function syncUiAuth() {
-    ['eqBtnAdd', 'eqBtnImport', 'eqBtnSample', 'eqBtnFields', 'eqBtnAssignMgr', 'eqBtnAssignTua', 'eqBtnNoCheckin', 'eqBtnNeedCheckin', 'eqBtnAutoAssign'].forEach((id) => { const el = $(id); if (el) el.style.display = state.canManage ? '' : 'none'; });
+    ['eqBtnAdd', 'eqBtnImport', 'eqBtnSample', 'eqBtnFields', 'eqBtnAssignMgr', 'eqBtnAssignTua', 'eqBtnNoCheckin', 'eqBtnNeedCheckin', 'eqBtnGroup', 'eqBtnAutoAssign'].forEach((id) => { const el = $(id); if (el) el.style.display = state.canManage ? '' : 'none'; });
     $('eqMaintCfgBox').style.display = state.canManage ? '' : 'none';
     ['eqBulkClean', 'eqSelDue', 'eqScBtnAdd', 'eqDcBtnAdd', 'eqLogBtnNew', 'eqBtnBatchDc', 'eqBtnBatchFix', 'eqKkBtnNew', 'eqKkBtnCam', 'eqKkQuickGo'].forEach((id) => { const el = $(id); if (el) el.style.display = state.canLog ? '' : 'none'; });
   }
@@ -1841,6 +1845,8 @@
     $('eqFPhuTrach').value = dev ? dev.nguoi_phu_trach : '';
     if ($('eqFAssignMode')) $('eqFAssignMode').value = (dev && isTuaTrucDev(dev)) ? 'tua_truc' : 'person';
     $('eqFGhiChu').value = dev ? dev.ghi_chu : '';
+    if ($('eqFNhom')) $('eqFNhom').value = groupOf(dev);
+    fillGroupList();
     if ($('eqFNoCheckin')) $('eqFNoCheckin').checked = !!(dev && dev.extra && dev.extra._no_checkin === '1');
     const cf = state.customFields || [], ex = (dev && dev.extra) || {};
     $('eqFExtraSec').style.display = cf.length ? '' : 'none';
@@ -2128,6 +2134,33 @@
       else say('⚠️ ' + ((r && r.message) || 'Lưu thất bại.'), true);
     });
   });
+  function fillGroupList() {
+    const dl = $('eqGroupList');
+    if (dl) dl.innerHTML = groupNames().map((g) => `<option value="${escAttr(g)}"></option>`).join('');
+  }
+  let pickedGroupIds = [];
+  async function saveGroup(nhom) {
+    const r = await apiFetch('POST', 'tb_assign_manager', { tb_ids: JSON.stringify(pickedGroupIds), nhom, user: loggedUser, token: loggedToken });
+    if (r && r.success) { $('eqGroupModal').style.display = 'none'; say('✅ ' + r.message); loadAll(); }
+    else say('⚠️ ' + ((r && r.message) || 'Lưu nhóm thất bại.'), true, 'eqGroupMsg');
+  }
+  $('eqBtnGroup')?.addEventListener('click', () => {
+    pickedGroupIds = getCheckedListIds();
+    if (!pickedGroupIds.length) return say('⚠️ Hãy tích chọn máy trước.', true);
+    fillGroupList();
+    $('eqGroupInfo').textContent = `Đang chọn ${pickedGroupIds.length} thiết bị`;
+    $('eqGroupName').value = '';
+    say('', false, 'eqGroupMsg');
+    $('eqGroupModal').style.display = 'flex';
+    $('eqGroupName').focus();
+  });
+  $('eqGroupSave')?.addEventListener('click', () => {
+    const nhom = $('eqGroupName').value.replace(/\s+/g, ' ').trim();
+    if (!nhom) return say('⚠️ Nhập tên nhóm.', true, 'eqGroupMsg');
+    saveGroup(nhom);
+  });
+  $('eqGroupRemove')?.addEventListener('click', () => { if (confirm(`Bỏ ${pickedGroupIds.length} thiết bị khỏi nhóm?`)) saveGroup(''); });
+  $('eqGroupCancel')?.addEventListener('click', () => { $('eqGroupModal').style.display = 'none'; });
   $('eqShiftBanner')?.addEventListener('click', async (e) => {
     if (e.target.closest('#eqShiftFilterPend')) {
       if ($('eqFilterDaily')) $('eqFilterDaily').value = 'tua_pending';
@@ -3437,6 +3470,7 @@
       serial: $('eqFSerial').value.trim(), vi_tri: $('eqFViTri').value.trim(), tinh_trang: $('eqFTinhTrang').value,
       chu_ky: $('eqFChuKy').value, lich_text: $('eqFLichText').value.trim(), ngay_vs_cuoi: $('eqFCuoi').value,
       ngay_vs_tiep: $('eqFTiep').value, nguoi_phu_trach: $('eqFPhuTrach').value.trim(), assign_mode: $('eqFAssignMode') ? $('eqFAssignMode').value : 'person', ghi_chu: $('eqFGhiChu').value.trim(),
+      ...($('eqFNhom') ? { nhom: $('eqFNhom').value.trim() } : {}),
       no_checkin: $('eqFNoCheckin')?.checked ? '1' : '0',
       extra: JSON.stringify(extra), user: loggedUser, token: loggedToken,
     });
