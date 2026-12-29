@@ -12566,6 +12566,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         <button type="button" id="eqBtnBatchDc" class="btn btn-green" style="display:none; background:#7c3aed;" disabled title="Gộp các máy đã tích vào 1 phiếu điều chuyển">🚚 Điều chuyển (<span id="eqListSelCnt2">0</span>)</button>
         <button type="button" id="eqBtnBatchFix" class="btn btn-green" style="display:none; background:#ea580c;" disabled title="Gộp các máy đã tích vào 1 phiếu báo hỏng / sửa chữa">🛠️ Báo hỏng gộp (<span id="eqListSelCnt3">0</span>)</button>
         <button type="button" id="eqBtnPrintQrBatch" class="btn btn-green" style="background:#0369a1;" title="Tạo & in tem mã QR dán lên máy (các máy đã tích, hoặc toàn bộ danh sách đang lọc)">📱 Tem QR (<span id="eqListSelCnt4">Tất cả</span>)</button>
+        <button type="button" id="eqBtnQrByPerson" class="btn btn-green" style="background:#0f766e;" title="In tem mã QR dán máy, gom theo từng người phụ trách (các máy đã tích, hoặc danh sách đang lọc)">👤 Tem QR theo người</button>
         <button type="button" id="eqBtnAdd" class="btn btn-green" style="display:none; background:#0284c7;">➕ Thêm máy</button>
         <button type="button" id="eqBtnImport" class="btn btn-green" style="display:none; background:#6d28d9;">📥 Nhập Excel</button>
         <button type="button" id="eqBtnSample" class="btn-ghost-light" style="display:none; padding:5px 10px; font-size:.76rem; border:1px solid #cbd5e1;">📄 File mẫu</button>
@@ -13359,6 +13360,9 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
   <div class="print-modal" style="max-width:840px; width:96vw; max-height:93vh; display:flex; flex-direction:column;">
     <h3 id="eqQrTitle" style="margin-top:0; color:#0369a1;">📱 Mã QR Trang thiết bị &amp; In tem dán máy</h3>
     <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:7px 10px;">
+      <label id="eqQrPersonWrap" style="font-size:.76rem; font-weight:700; color:#0c4a6e; display:none; align-items:center; gap:5px;">Người phụ trách:
+        <select id="eqQrPerson" class="eq-ctrl"></select>
+      </label>
       <label style="font-size:.76rem; font-weight:700; color:#0c4a6e; display:inline-flex; align-items:center; gap:5px;">Cỡ tem khi in A4:
         <select id="eqQrSize" class="eq-ctrl">
           <option value="m" selected>Tem vừa (2 cột × 5 hàng · 10 tem/A4)</option>
@@ -13386,7 +13390,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
   </div>
 </div>
 
-<script src="./js/mod_thietbi.js?v=97.66"></script>
+<script src="./js/mod_thietbi.js?v=97.67"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
@@ -13531,11 +13535,18 @@ window.openStdQrPrintWindow = function (items, opts) {
   const docTitle = o.docTitle || 'In tem Mã QR chuẩn';
   const autoPrint = o.autoPrint !== false;
   const e = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const cardsHtml = list.map((it) => window.buildStdQrCardHtml(it, {
+  const cardOf = (it) => window.buildStdQrCardHtml(it, {
     orgParent: o.orgParent, orgUnit: o.orgUnit,
     showMgr: o.showMgr !== false, showLoc: o.showLoc !== false,
     qrPx: initSz === 'a4' ? 480 : 300,
-  })).join('');
+  });
+  const groups = new Map();
+  list.forEach((it) => {
+    const k = o.groupByPerson ? String(it.group || '') : '';
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(it);
+  });
+  const gridsHtml = [...groups].map(([name, its]) => `<section class="grp">${name ? `<div class="grp-hdr">👤 ${e(name)} · ${its.length} thiết bị</div>` : ''}<div class="grid">${its.map(cardOf).join('')}</div></section>`).join('');
 
   const docHtml = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${e(docTitle)}</title><style>
     @page { size: A4 portrait; margin: 10mm; }
@@ -13548,6 +13559,8 @@ window.openStdQrPrintWindow = function (items, opts) {
     .no-print button { background: #fff; color: #0369a1; }
     .sheet { width: 190mm; max-width: 100%; margin: 0 auto; background: #fff; padding: 5mm; border-radius: 6px; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
     .grid { display: grid; gap: 4mm; }
+    .grp + .grp { break-before: page; page-break-before: always; margin-top: 6mm; }
+    .grp-hdr { font-weight: 900; font-size: 11pt; margin: 0 0 3mm; }
     .std-qr-card { background: #fff; border: 1.5pt solid #0284c7; border-radius: 3mm; padding: 2.8mm 3.2mm; display: flex; flex-direction: column; justify-content: space-between; gap: 2mm; page-break-inside: avoid; break-inside: avoid; }
     .std-qr-hdr { font-weight: 900; text-align: center; color: #1e3a8a; border-bottom: 0.75pt solid #bae6fd; padding-bottom: 1.2mm; text-transform: uppercase; line-height: 1.25; }
     .std-qr-body { display: flex; align-items: center; gap: 3mm; flex: 1; }
@@ -13614,7 +13627,7 @@ window.openStdQrPrintWindow = function (items, opts) {
         <button type="button" onclick="window.print()">🖨️ In ngay</button>
       </div>
     </div>
-    <div class="sheet"><div class="grid">${cardsHtml}</div></div>
+    <div class="sheet">${gridsHtml}</div>
   </body></html>`;
 
   const win = window.open('', '_blank', 'width=960,height=780');

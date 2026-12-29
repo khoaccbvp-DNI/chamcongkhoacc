@@ -3494,6 +3494,7 @@
     return { orgParent: p, orgUnit: u };
   }
 
+  let qrPersonGroups = null;
   function renderQrModalCards() {
     const grid = $('eqQrGrid'); if (!grid) return;
     const { orgParent, orgUnit } = getNdOrgLabels();
@@ -3507,6 +3508,8 @@
   function openQrModalItems(items, modalTitle) {
     qrBatchDevs = (items || []).filter(Boolean);
     if (!qrBatchDevs.length) { showToast('Chưa có thiết bị / phiếu nào để tạo mã QR.'); return; }
+    qrPersonGroups = null;
+    if ($('eqQrPersonWrap')) $('eqQrPersonWrap').style.display = 'none';
     $('eqQrTitle').textContent = modalTitle || '📱 Mã QR Trang thiết bị & In tem dán máy';
     const isSingle = qrBatchDevs.length === 1;
     qrSingleLink = isSingle ? qrBatchDevs[0].url : '';
@@ -3537,6 +3540,35 @@
   function openQrForDevices(devs) {
     openQrModalItems((devs || []).map(devToQrItem), devs.length === 1 ? `📱 Tem QR: ${devs[0].ten}` : `📱 In tem mã QR hàng loạt (${devs.length} thiết bị)`);
   }
+
+  function openQrByPerson() {
+    const ids = getCheckedListIds();
+    let groups = buildGroupsFromCurrentList();
+    if (ids.length) {
+      const map = new Map();
+      ids.map((id) => state.list.find((x) => x.id === id)).filter(Boolean).forEach((d) => {
+        const nm = String(d.nguoi_phu_trach || '').trim() || 'Chưa phân người quản lý';
+        if (!map.has(nm)) map.set(nm, []);
+        map.get(nm).push(d);
+      });
+      groups = [...map].map(([person, devices]) => ({ person, devices })).sort((a, b) => a.person.localeCompare(b.person, 'vi'));
+    }
+    const all = groups.flatMap((g) => g.devices.map((d) => ({ ...devToQrItem(d), group: g.person })));
+    openQrModalItems(all, '👤 In tem mã QR theo người phụ trách');
+    if (!all.length) return;
+    qrPersonGroups = all;
+    const sel = $('eqQrPerson');
+    sel.innerHTML = `<option value="">Tất cả (${groups.length} người, mỗi người một trang)</option>`
+      + groups.map((g) => `<option value="${escAttr(g.person)}">${esc(g.person)} (${g.devices.length})</option>`).join('');
+    $('eqQrPersonWrap').style.display = 'inline-flex';
+  }
+  $('eqBtnQrByPerson')?.addEventListener('click', openQrByPerson);
+  $('eqQrPerson')?.addEventListener('change', () => {
+    if (!qrPersonGroups) return;
+    const who = $('eqQrPerson').value;
+    qrBatchDevs = qrPersonGroups.filter((it) => !who || it.group === who);
+    renderQrModalCards();
+  });
 
   function openQrForTransfer(t) {
     const items = t.items || [];
@@ -3611,6 +3643,7 @@
       orgParent, orgUnit, size: sz, showMgr, showLoc,
       docTitle: 'In tem Mã QR Trang thiết bị',
       autoPrint: true,
+      groupByPerson: !!qrPersonGroups,
     });
   });
 
