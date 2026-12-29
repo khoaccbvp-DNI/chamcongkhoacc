@@ -92,7 +92,11 @@
   }
   const isTuaTrucName = (raw) => { const n = norm(raw || ''); return n === 'tuatruc' || n.startsWith('tuatruc'); };
   const isTuaTrucDev = (d) => !!(d && (d.assign_mode === 'tua_truc' || (d.extra && d.extra._assign_mode === 'tua_truc') || (!(d.extra && d.extra._assign_mode === 'person') && isTuaTrucName(d.nguoi_phu_trach))));
-  function canActOnDev(d) {
+  // Vệ sinh / khử khuẩn: ai đăng nhập (có quyền xem máy) cũng làm thay được với máy đã phân công
+function canCleanDev(d) {
+  return canActOnDev(d) || !!(d && state.canLog && String(d.nguoi_phu_trach || '').trim());
+}
+function canActOnDev(d) {
     if (!d) return false;
     if (state.canManage) return true;
     if (!state.canLog) return false;
@@ -1007,7 +1011,7 @@
         <button type="button" class="qr" data-qr="${escAttr(d.id)}" title="Tạo & in tem mã QR dán lên máy">📱</button>
         ${canActOnDev(d) ? `<button type="button" class="mv" data-dc="${escAttr(d.id)}" title="Lập phiếu điều chuyển sang khoa khác">🚚</button>` : ''}
         ${canActOnDev(d) ? `<button type="button" class="fix" data-fix="${escAttr(d.id)}" title="Báo hỏng / Tạo phiếu sửa chữa">🛠️</button>` : ''}
-        ${canActOnDev(d) ? `<button type="button" class="go" data-vs="${escAttr(d.id)}" title="Ghi nhật ký vệ sinh / bảo dưỡng">✅ VS</button>` : ''}
+        ${canCleanDev(d) ? `<button type="button" class="go" data-vs="${escAttr(d.id)}" title="Ghi nhật ký vệ sinh / bảo dưỡng">✅ VS</button>` : ''}
         ${state.canManage ? `<button type="button" data-edit="${escAttr(d.id)}" title="Sửa thiết bị">✏️</button><button type="button" class="del" data-del="${escAttr(d.id)}" title="Xóa thiết bị">🗑️</button>` : ''}
       </div></td>
     </tr>`;
@@ -1518,7 +1522,8 @@
     } else {
       const whoMe = state.myStaffName ? `${esc(state.myStaffName)} (${esc(loggedUser)})` : `tài khoản ${esc(loggedUser)} (chưa gắn tên NV)`;
       quickHtml = `<div class="eq-vw-login-box" style="background:#fef2f2; border-color:#fca5a5; color:#991b1b;">
-        <span>🔒 Máy này được phân cho <b>${esc(mgrLabel)}</b> phụ trách — ${whoMe} chỉ xem được, không thao tác được máy của người khác.</span>
+        <span>🔒 Máy này được phân cho <b>${esc(mgrLabel)}</b> phụ trách — ${whoMe} vẫn vệ sinh thay được, nhật ký ghi tên bạn. Các thao tác khác chỉ người phụ trách.</span>
+        <button type="button" data-vw-clean="${escAttr(d.id)}">✅ Check vệ sinh</button>
       </div>`;
     }
     const exInfo = getDevCheckExempt(d);
@@ -1711,12 +1716,12 @@
       const di = dueInfo(d), isDue = di.kind === 'over' || di.kind === 'now';
       const meta = [d.vi_tri ? '📍 ' + esc(d.vi_tri) : '', d.nguoi_phu_trach ? '👤 ' + esc(d.nguoi_phu_trach) : ''].filter(Boolean).join(' · ');
       return `<tr style="${di.kind === 'over' ? 'background:#fff1f2;' : (di.kind === 'now' ? 'background:#fff7ed;' : '')}">
-        ${state.canLog ? `<td style="text-align:center;">${canActOnDev(d) ? `<input type="checkbox" class="eq-chk" value="${escAttr(d.id)}" data-due="${isDue ? '1' : '0'}">` : '<span style="color:#cbd5e1;" title="Máy của người khác phụ trách">🔒</span>'}</td>` : ''}
+        ${state.canLog ? `<td style="text-align:center;">${canCleanDev(d) ? `<input type="checkbox" class="eq-chk" value="${escAttr(d.id)}" data-due="${isDue ? '1' : '0'}">` : '<span style="color:#cbd5e1;" title="Máy của người khác phụ trách">🔒</span>'}</td>` : ''}
         <td><b>${esc(d.ten)}</b>${d.ma ? ` <span style="color:#64748b;">(${esc(d.ma)})</span>` : ''}${meta ? `<div style="font-size:.7rem; color:#64748b;">${meta}</div>` : ''}</td>
         <td>${d.lich_text ? `<b>${esc(d.lich_text)}</b>` : '—'}${d.chu_ky ? `<div style="font-size:.69rem; color:#64748b;">Chu kỳ ${d.chu_ky} ngày</div>` : ''}</td>
         <td>${d.ngay_vs_cuoi ? dmy(d.ngay_vs_cuoi) : '<span style="color:#94a3b8;">Chưa ghi</span>'}</td>
         <td>${di.html}</td>
-        ${state.canLog ? `<td style="text-align:center;">${canActOnDev(d) ? `<div class="eq-acts"><button type="button" class="go" data-vs="${escAttr(d.id)}">✅ VS</button></div>` : '<span style="font-size:.7rem; color:#94a3b8;" title="Chỉ người được phân quản lý mới ký được">🔒</span>'}</td>` : ''}
+        ${state.canLog ? `<td style="text-align:center;">${canCleanDev(d) ? `<div class="eq-acts"><button type="button" class="go" data-vs="${escAttr(d.id)}">✅ VS</button></div>` : '<span style="font-size:.7rem; color:#94a3b8;" title="Chỉ người được phân quản lý mới ký được">🔒</span>'}</td>` : ''}
       </tr>`;
     }).join('') + '</tbody></table>';
     const chkAll = $('eqChkAll');
@@ -1910,7 +1915,7 @@
     fillStaffDatalist();
     const pickWrap = $('eqLPickDevWrap'), pickSel = $('eqLPickDev');
     if (!pickedLogIds.length) {
-      pickSel.innerHTML = '<option value="">— Chọn thiết bị —</option>' + state.list.filter(canActOnDev).map((d) =>
+      pickSel.innerHTML = '<option value="">— Chọn thiết bị —</option>' + state.list.filter(canCleanDev).map((d) =>
         `<option value="${escAttr(d.id)}">${esc(d.ten)}${d.ma ? ' (' + esc(d.ma) + ')' : ''}${d.nguoi_phu_trach ? ' · QL: ' + esc(d.nguoi_phu_trach) : ''}</option>`
       ).join('');
       if ($('eqLogDev').value) pickSel.value = $('eqLogDev').value;
@@ -1926,7 +1931,11 @@
     $('eqLNgay').value = state.today || todayStr();
     $('eqLLoai').value = presetLoai || 'Vệ sinh'; $('eqLKq').value = 'Đạt'; $('eqLNote').value = ''; $('eqLUpdTT').checked = true;
     if (!$('eqLNguoi').value || $('eqLNguoi').value === loggedUser) $('eqLNguoi').value = state.actorName || loggedUser || '';
-    say('', false, 'eqLMsg'); $('eqLogModal').style.display = 'flex';
+    // Làm thay máy của người khác: khóa ô người thực hiện đúng tên đang đăng nhập
+  const lamThay = pickedLogIds.some((id) => !canActOnDev(state.list.find((d) => d.id === id)));
+  if (lamThay) $('eqLNguoi').value = state.actorName || loggedUser || '';
+  $('eqLNguoi').readOnly = lamThay;
+  say('', false, 'eqLMsg'); $('eqLogModal').style.display = 'flex';
   }
 
   // ---- Xuất Excel ----
