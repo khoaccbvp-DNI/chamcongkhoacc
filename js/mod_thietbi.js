@@ -375,6 +375,7 @@ function canActOnDev(d) {
     liveCamCtx = {
       devId: dev.id,
       phase: phase === 'finish' ? 'finish' : 'start',
+      via: 'manual',
       ma: dev.ma || '',
       ten: dev.ten || '',
       who: state.actorName || loggedUser || '',
@@ -449,6 +450,7 @@ function canActOnDev(d) {
       sizeKB,
       stampedAt: stampTime,
       source: 'live_camera',
+      via: meta.via || 'manual',
     };
   }
 
@@ -565,7 +567,7 @@ function canActOnDev(d) {
     if (getDevCheckExempt(dev).exempt) return;
     const w = (state.weeklyChecks || {})[dev.id];
     if (!getDevOwnerLeave(dev) && !(w && w.work_status === 'done')) {
-      openLiveCheckCamera(dev, w && w.work_status === 'in_progress' ? 'finish' : 'start');
+      openLiveCheckCamera(dev, w && w.work_status === 'in_progress' ? 'finish' : 'start', { via: 'qr' });
     } else if (isVsDue(dev)) {
       openCleanPhoto(dev);
     } else if (w && w.work_status === 'done') {
@@ -1634,42 +1636,53 @@ function canActOnDev(d) {
       : '<span style="color:#b45309; font-weight:700;">💾 Tự nén (~50 KB) lưu tạm D1 30 ngày (nối Google Drive trong Admin → Sao lưu để lưu lâu dài)</span>';
     const mkWeeklyFormHtml = (phaseMode, defMach, defBatt, defNote) => {
       const hasReadyPh = !!(draftPh && draftPh.phase === phaseMode);
-      const phTitle = phaseMode === 'start' ? 'Ảnh Check-in (Bắt đầu)' : 'Ảnh Check-out (Làm xong)';
+      const isOut = phaseMode === 'finish';
+      const phTitle = isOut ? 'Ảnh Check-out (Làm xong)' : 'Ảnh Check-in (Bắt đầu)';
       return `
-      <div style="width:100%; margin-top:6px; padding-top:6px; border-top:1px dashed rgba(15,23,42,.18); display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:6px;">
-        <div style="grid-column:1 / -1; background:#fff; border:1.5px dashed ${hasReadyPh ? '#22c55e' : '#f59e0b'}; border-radius:8px; padding:7px 9px;">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
-            <div style="font-size:.73rem; font-weight:800; color:${hasReadyPh ? '#15803d' : '#b45309'};">
-              📷 ${phTitle} <span style="color:#dc2626;">(*)</span> — bắt buộc chụp trực tiếp (không lấy ảnh từ tệp)
+      <div style="width:100%; margin-top:7px; padding-top:7px; border-top:1px dashed rgba(15,23,42,.18);">
+        <div id="eqVwStartCamBar" style="display:${hasReadyPh ? 'none' : 'flex'}; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#fff; border:1.5px solid ${isOut ? '#86efac' : '#7dd3fc'}; border-radius:9px; padding:8px 10px;">
+          <div style="flex:1 1 200px; min-width:0;">
+            <div style="font-size:.75rem; font-weight:800; color:${isOut ? '#15803d' : '#0369a1'};">
+              📷 Bước 1: Chụp ảnh trực tiếp → Bước 2: Điền thông tin máy &amp; xác nhận
             </div>
-            <div style="display:flex; gap:5px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-green" data-vw-snap="live" data-ph-dev="${escAttr(d.id)}" data-ph-phase="${escAttr(phaseMode)}" style="background:#0284c7; padding:5px 11px; font-size:.73rem; font-weight:800;">📷 ${hasReadyPh ? 'Chụp lại (Camera)' : 'Mở Camera chụp trực tiếp'}</button>
-            </div>
+            <div style="font-size:.67rem; margin-top:2px;">${stgBadge}</div>
           </div>
-          <div style="font-size:.67rem; margin-top:3px;">${stgBadge}</div>
-          <div id="eqVwPhotoPrev" style="margin-top:6px; ${hasReadyPh ? '' : 'display:none;'}">
-            ${hasReadyPh ? `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><img src="${escAttr(draftPh.dataUrl)}" alt="Preview" style="max-height:110px; max-width:180px; border-radius:6px; border:1px solid #86efac;"><div style="font-size:.71rem; color:#15803d; font-weight:700;">✅ Đã đóng dấu: ${esc(draftPh.stampedAt)}<br>📦 Dung lượng sau nén: ~${draftPh.sizeKB} KB</div></div>` : ''}
-          </div>
+          <button type="button" class="btn btn-green" data-vw-dcheck="${escAttr(d.id)}" data-vw-ctype="weekly_check" data-vw-phase="${escAttr(phaseMode)}" style="background:${isOut ? '#15803d' : '#0284c7'}; padding:7px 14px; font-size:.78rem; font-weight:800;">
+            ${isOut ? '📷 Check-out (Chụp ảnh ngay)' : '📷 Check-in (Chụp ảnh ngay)'}
+          </button>
         </div>
-        <label style="display:flex; flex-direction:column; gap:2px; font-size:.7rem; font-weight:700; color:#334155;">🩺 Tình trạng máy
-          <input type="text" id="eqVwMachSt" value="${escAttr(defMach)}" placeholder="VD: Hoạt động tốt, dây/phụ kiện đủ..." style="padding:4px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:.75rem; background:#fff;">
-        </label>
-        <label style="display:flex; flex-direction:column; gap:2px; font-size:.7rem; font-weight:700; color:#334155;">🔋 Tình trạng pin / sạc
-          <input type="text" id="eqVwBattSt" value="${escAttr(defBatt)}" placeholder="${phaseMode === 'start' ? 'VD: Pin 35%, đang cắm sạc...' : 'VD: Sạc đầy 100%, nguồn ổn định...'}" style="padding:4px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:.75rem; background:#fff;">
-        </label>
-        <label style="grid-column:1 / -1; display:flex; flex-direction:column; gap:2px; font-size:.7rem; font-weight:700; color:#334155;">📝 Ghi chú chi tiết (nếu có)
-          <input type="text" id="eqVwChkNote" value="${escAttr(defNote)}" placeholder="Ghi chú vệ sinh, test chức năng, phụ kiện..." style="padding:4px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:.75rem; background:#fff;">
-        </label>
-        <div style="grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:2px;">
-          <span style="display:inline-flex; gap:10px; flex-wrap:wrap; align-items:center;">
-            <label style="font-size:.72rem; font-weight:700; display:inline-flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" id="eqVwPinOk" ${phaseMode === 'finish' ? 'checked' : ''}> 🔋 Đã sạc pin</label>
-            ${phaseMode === 'finish' ? '<label style="font-size:.72rem; font-weight:700; display:inline-flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" id="eqVwLogVs" checked> 📜 Tự ghi vào Nhật ký thiết bị</label>' : ''}
-          </span>
-          <span style="display:inline-flex; gap:6px; flex-wrap:wrap;">
-            ${phaseMode === 'start'
-              ? `<button type="button" class="btn btn-green" data-vw-dcheck="${escAttr(d.id)}" data-vw-ctype="weekly_check" data-vw-phase="start" style="background:#0284c7; padding:5px 12px; font-size:.75rem;">▶️ Check-in BẮT ĐẦU (gửi kèm ảnh)</button>`
-              : `<button type="button" class="btn btn-green" data-vw-dcheck="${escAttr(d.id)}" data-vw-ctype="weekly_check" data-vw-phase="finish" style="background:#15803d; padding:5px 12px; font-size:.75rem;">✅ Check-out LÀM XONG (gửi kèm ảnh)</button>`}
-          </span>
+        <div id="eqVwFieldsBox" style="${hasReadyPh ? 'display:grid;' : 'display:none;'} grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:6px; background:#fff; border:1.5px solid #22c55e; border-radius:9px; padding:9px 10px;">
+          <div style="grid-column:1 / -1; background:#f0fdf4; border:1px solid #86efac; border-radius:7px; padding:7px 9px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+              <div style="font-size:.73rem; font-weight:800; color:#15803d;">
+                ✅ Đã chụp ${phTitle} — điền thông tin máy bên dưới rồi bấm Xác nhận gửi
+              </div>
+              <button type="button" class="btn-ghost-light" data-vw-snap="live" data-ph-dev="${escAttr(d.id)}" data-ph-phase="${escAttr(phaseMode)}" style="border:1px solid #0284c7; color:#0369a1; background:#fff; padding:3px 9px; font-size:.71rem; font-weight:800;">📷 Chụp lại</button>
+            </div>
+            <div id="eqVwPhotoPrev" style="margin-top:6px;">
+              ${hasReadyPh ? `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><img src="${escAttr(draftPh.dataUrl)}" alt="Preview" style="max-height:110px; max-width:180px; border-radius:6px; border:1.5px solid #22c55e;"><div style="font-size:.71rem; color:#15803d; font-weight:700;">✅ Chụp Camera trực tiếp: ${esc(draftPh.stampedAt)}<br>📦 Dung lượng sau nén: ~${draftPh.sizeKB} KB</div></div>` : ''}
+            </div>
+          </div>
+          <label style="display:flex; flex-direction:column; gap:2px; font-size:.7rem; font-weight:700; color:#334155;">🩺 Tình trạng máy
+            <input type="text" id="eqVwMachSt" value="${escAttr(defMach)}" placeholder="VD: Hoạt động tốt, dây/phụ kiện đủ..." style="padding:5px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:.75rem; background:#fff;">
+          </label>
+          <label style="display:flex; flex-direction:column; gap:2px; font-size:.7rem; font-weight:700; color:#334155;">🔋 Tình trạng pin / sạc
+            <input type="text" id="eqVwBattSt" value="${escAttr(defBatt)}" placeholder="${isOut ? 'VD: Sạc đầy 100%, nguồn ổn định...' : 'VD: Pin 35%, đang cắm sạc...'}" style="padding:5px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:.75rem; background:#fff;">
+          </label>
+          <label style="grid-column:1 / -1; display:flex; flex-direction:column; gap:2px; font-size:.7rem; font-weight:700; color:#334155;">📝 Ghi chú chi tiết (nếu có)
+            <input type="text" id="eqVwChkNote" value="${escAttr(defNote)}" placeholder="Ghi chú vệ sinh, test chức năng, phụ kiện..." style="padding:5px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:.75rem; background:#fff;">
+          </label>
+          <div style="grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:2px;">
+            <span style="display:inline-flex; gap:10px; flex-wrap:wrap; align-items:center;">
+              <label style="font-size:.72rem; font-weight:700; display:inline-flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" id="eqVwPinOk" ${isOut ? 'checked' : ''}> 🔋 Đã sạc pin</label>
+              ${isOut ? '<label style="font-size:.72rem; font-weight:700; display:inline-flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" id="eqVwLogVs" checked> 📜 Tự ghi vào Nhật ký thiết bị</label>' : ''}
+            </span>
+            <span style="display:inline-flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-green" data-vw-dcheck="${escAttr(d.id)}" data-vw-ctype="weekly_check" data-vw-phase="${escAttr(phaseMode)}" style="background:${isOut ? '#15803d' : '#0284c7'}; padding:6px 14px; font-size:.76rem; font-weight:800;">
+                ${isOut ? '💾 Xác nhận &amp; Gửi Check-out' : '💾 Xác nhận &amp; Gửi Check-in'}
+              </button>
+            </span>
+          </div>
         </div>
       </div>`;
     };
@@ -1732,7 +1745,7 @@ function canActOnDev(d) {
         dailyBannerHtml = `<div style="background:#fefce8; border:1.5px solid #fde047; color:#854d0e; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:.76rem;">
           <div>
             <b>🔋 Chưa check-in kiểm tra &amp; sạc pin tuần này (${esc(wkLbl)})</b>
-            <div style="font-size:.7rem; color:#a16207; margin-top:1px;">Bấm <b>▶️ Bắt đầu</b> khi bắt đầu kiểm tra/cắm sạc, sau khi xong nhập tình trạng máy &amp; pin rồi bấm <b>✅ Làm xong</b>.</div>
+            <div style="font-size:.7rem; color:#a16207; margin-top:1px;">Bấm <b>📷 Check-in</b> để mở Camera chụp ảnh, điền tình trạng máy &amp; pin rồi gửi; khi làm xong bấm <b>📷 Check-out</b> để chụp ảnh &amp; chốt hoàn tất.</div>
           </div>
           ${state.canLog ? mkWeeklyFormHtml('start', 'Hoạt động tốt', '', '') : ''}
         </div>`;
@@ -3534,7 +3547,7 @@ $('eqAutoSave')?.addEventListener('click', async function () {
         const needPh = !isTuaTrucDev(d) && !!String(d.nguoi_phu_trach || '').trim() && ctype === 'weekly_check';
         const readyPh = (pendingCheckPhoto && pendingCheckPhoto.devId === d.id && pendingCheckPhoto.phase === phase) ? pendingCheckPhoto : null;
         if (needPh && !readyPh) {
-          showToast(phase === 'start' ? '📷 Vui lòng bấm "📷 Chụp ảnh ngay" để chụp ảnh Check-in (Bắt đầu) trước!' : '📷 Vui lòng bấm "📷 Chụp ảnh ngay" để chụp ảnh Check-out (Làm xong) trước!', 'warn', 3800);
+          openLiveCheckCamera(d, phase, { via: 'manual' });
           return;
         }
         const machSt = ($('eqVwMachSt')?.value || '').trim();
@@ -3547,7 +3560,7 @@ $('eqAutoSave')?.addEventListener('click', async function () {
         const oldLbl = bDchk.textContent;
         bDchk.textContent = readyPh ? '⏳ Đang tải ảnh & lưu...' : '⏳ Đang lưu...';
         triggerDailyCheck(d, {
-          via: 'manual', checkType: ctype, phase,
+          via: (readyPh && readyPh.via) || 'manual', checkType: ctype, phase,
           machineStatus: machSt, batteryStatus: battSt, note: chkNote,
           photoB64: readyPh ? readyPh.b64 : '', photoMime: readyPh ? readyPh.mime : '', photoSource: readyPh ? 'live_camera' : '',
           pinOk, logVs, veSinh: ctype === 'weekly_check' && phase === 'finish' && !!readyPh && isVsDue(d), refreshModal: true,
@@ -3632,8 +3645,18 @@ $('eqAutoSave')?.addEventListener('click', async function () {
     if ($('eqLiveCamSnapBtn')) $('eqLiveCamSnapBtn').style.display = 'none';
     if ($('eqLiveCamTools')) $('eqLiveCamTools').style.display = 'none';
     if ($('eqLiveCamRetry')) $('eqLiveCamRetry').style.display = '';
-    if ($('eqLiveCamUseBtn')) $('eqLiveCamUseBtn').style.display = '';
-    setLiveCamStatus(`✅ Đã chụp trực tiếp & gắn ngày giờ (${shot.stampedAt} · ~${shot.sizeKB} KB). Bấm "✅ Dùng ảnh này" để xác nhận!`, 'ok');
+    const useBtn = $('eqLiveCamUseBtn');
+    const isCustomUse = !!(liveCamCtx && liveCamCtx.onUse);
+    if (useBtn) {
+      useBtn.style.display = '';
+      useBtn.textContent = isCustomUse ? '✅ Dùng ảnh này' : '✅ Dùng ảnh & điền thông tin';
+    }
+    setLiveCamStatus(
+      isCustomUse
+        ? `✅ Đã chụp trực tiếp & gắn ngày giờ (${shot.stampedAt} · ~${shot.sizeKB} KB). Bấm "✅ Dùng ảnh này" để xác nhận!`
+        : `✅ Đã chụp trực tiếp & gắn ngày giờ (${shot.stampedAt} · ~${shot.sizeKB} KB). Bấm "✅ Dùng ảnh & điền thông tin" để nhập tình trạng máy!`,
+      'ok'
+    );
   });
   $('eqLiveCamRetry')?.addEventListener('click', () => {
     startLiveCheckCameraStream();
@@ -3641,19 +3664,40 @@ $('eqAutoSave')?.addEventListener('click', async function () {
   $('eqLiveCamUseBtn')?.addEventListener('click', () => {
     if (!liveCamShot) return;
     const shot = liveCamShot;
+    const ctx = liveCamCtx;
     closeLiveCheckCamera();
-    if (liveCamCtx && liveCamCtx.onUse) { liveCamCtx.onUse(shot); return; }
+    if (ctx && ctx.onUse) { ctx.onUse(shot); return; }
     pendingCheckPhoto = shot;
+    // Nếu hồ sơ máy chưa mở hoặc đang xem máy khác -> mở lại đúng hồ sơ máy để hiện khung điền thông tin
+    const fieldsBox0 = $('eqVwFieldsBox');
+    if (!fieldsBox0 || viewingDevId !== shot.devId) {
+      const dv = (state.list || []).find((x) => x.id === shot.devId);
+      if (dv) openViewModal(dv);
+    }
+    const startBar = $('eqVwStartCamBar');
+    if (startBar) startBar.style.display = 'none';
+    const fieldsBox = $('eqVwFieldsBox');
+    if (fieldsBox) fieldsBox.style.display = 'grid';
     const prevBox = $('eqVwPhotoPrev');
     if (prevBox) {
       prevBox.style.display = '';
-      prevBox.innerHTML = `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><img src="${escAttr(shot.dataUrl)}" alt="Preview" style="max-height:110px; max-width:180px; border-radius:6px; border:1.5px solid #22c55e;"><div style="font-size:.71rem; color:#15803d; font-weight:700;">✅ Chụp Camera trực tiếp: ${esc(shot.stampedAt)}<br>📦 Dung lượng sau nén: ~${shot.sizeKB} KB · Sẵn sàng gửi!</div></div>`;
+      prevBox.innerHTML = `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><img src="${escAttr(shot.dataUrl)}" alt="Preview" style="max-height:110px; max-width:180px; border-radius:6px; border:1.5px solid #22c55e;"><div style="font-size:.71rem; color:#15803d; font-weight:700;">✅ Chụp Camera trực tiếp: ${esc(shot.stampedAt)}<br>📦 Dung lượng sau nén: ~${shot.sizeKB} KB · Đã sẵn sàng gửi!</div></div>`;
     }
-    const snapBtn = $('eqViewBody')?.querySelector('[data-vw-snap="live"]');
-    if (snapBtn) snapBtn.textContent = '📷 Chụp lại (Camera)';
-    // Chụp xong tự gửi check-in, không phải bấm thêm
-    const submitBtn = $('eqViewBody')?.querySelector(`[data-vw-dcheck="${CSS.escape(shot.devId)}"][data-vw-phase="${shot.phase}"]`);
-    if (submitBtn) submitBtn.click();
+    showToast(
+      shot.phase === 'finish'
+        ? '✅ Đã chụp ảnh Check-out! Hãy điền tình trạng máy, pin bên dưới rồi bấm "💾 Xác nhận & Gửi Check-out".'
+        : '✅ Đã chụp ảnh Check-in! Hãy điền tình trạng máy, pin bên dưới rồi bấm "💾 Xác nhận & Gửi Check-in".',
+      'ok',
+      4000
+    );
+    setTimeout(() => {
+      try {
+        if ($('eqVwFieldsBox')) $('eqVwFieldsBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        const battIn = $('eqVwBattSt'), machIn = $('eqVwMachSt');
+        if (battIn && !battIn.value.trim()) battIn.focus();
+        else if (machIn) machIn.focus();
+      } catch (e) {}
+    }, 80);
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && liveCamStream) stopLiveCheckCamera(); });
   $('eqPhotoClose')?.addEventListener('click', () => { if ($('eqPhotoModal')) $('eqPhotoModal').style.display = 'none'; });
