@@ -8724,6 +8724,14 @@ function renderRemindBar() {
             const tip = remindTbTip('Máy cho mượn / điều chuyển QUÁ HẠN dự kiến trả', tb.dcOverdue, x => `• ${x.khoa_nhan}: ${x.names || (x.count + ' máy')} — hẹn trả ${remindFmtDmy(x.ngay_du_kien_tra)} (quá ${x.days} ngày)`);
             tbChips.push(`<button type="button" class="rm-chip tb-dc-over" data-eq-alert="dc_over" title="${escAttr(tip)}">🚚 Quá hạn trả máy: ${tb.dcOverdue.length} phiếu (${sumDevs} máy)</button>`);
         }
+        if ((tb.tuaPending || []).length) {
+            const tip = remindTbTip('Máy phân Tua trực CHƯA check-in đầu ca hôm nay (đã miễn máy hỏng)', tb.tuaPending, x => `• ${x.ten}${x.ma ? ' (' + x.ma + ')' : ''}${x.vi_tri ? ' · ' + x.vi_tri : ''}`);
+            tbChips.push(`<button type="button" class="rm-chip tb-vs-now" data-eq-alert="tua_pending" title="${escAttr(tip)}">🔥 Đầu ca Tua trực: ${tb.tuaPending.length} máy</button>`);
+        }
+        if ((tb.weeklyPending || []).length) {
+            const tip = remindTbTip('Máy phân theo người CHƯA hoàn tất KT/sạc pin tuần này (đã miễn máy hỏng & người nghỉ phép)', tb.weeklyPending, x => `• ${x.ten}${x.ma ? ' (' + x.ma + ')' : ''}${x.inProgress ? ' [⚡ đang sạc]' : ''}${x.nguoi_phu_trach ? ' · ' + x.nguoi_phu_trach : ''}`);
+            tbChips.push(`<button type="button" class="rm-chip tb-kd-soon" data-eq-alert="week_pending" title="${escAttr(tip)}">🔋 Chưa xong KT/Sạc tuần: ${tb.weeklyPending.length} máy</button>`);
+        }
     }
     const hasTb = tbChips.length > 0;
     if (!hasAtt && !hasTb) { bar.style.display = 'none'; return; }
@@ -12412,12 +12420,19 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
           <option value="kd_warn">🧪 Hết / Sắp hết kiểm định (30 ngày)</option>
           <option value="none">Chưa có hạn VS</option>
         </select>
-        <select id="eqFilterDaily" class="eq-ctrl" title="Lọc theo trạng thái quét QR / check máy hiện diện hôm nay">
-          <option value="">📷 Check hôm nay: Tất cả</option>
-          <option value="checked">✅ Đã check hôm nay</option>
+        <select id="eqFilterDaily" class="eq-ctrl" title="Lọc theo check-in đầu ca Tua trực &amp; kiểm tra sạc pin tuần">
+          <option value="">📷 Check-in &amp; Sạc: Tất cả</option>
+          <option value="tua_pending">🔥 Tua trực — chưa check-in đầu ca</option>
+          <option value="tua_done">🔥 Tua trực — đã check-in đầu ca</option>
+          <option value="week_inprog">⚡ Theo người — đang KT/sạc (chưa chốt xong)</option>
+          <option value="week_pending">🔋 Theo người — chưa xong KT/sạc tuần này</option>
+          <option value="week_done">✅ Theo người — đã xong KT/sạc tuần này</option>
+          <option value="exempt">🛠️ Miễn check (báo hỏng / nghỉ phép)</option>
+          <option value="checked">📷 Đã quét QR hôm nay (tất cả)</option>
           <option value="unchecked">⬜ Chưa check hôm nay</option>
         </select>
         <button type="button" id="eqBtnAssignMgr" class="btn btn-green" style="display:none; background:#0f766e;" disabled>👤 Phân người QL (<span id="eqListSelCnt">0</span>)</button>
+        <button type="button" id="eqBtnAssignTua" class="btn btn-green" style="display:none; background:#c2410c;" disabled title="Phân nhanh các máy đã chọn cho Tua trực check-in đầu ca hàng ngày">🔥 Giao Tua trực (<span id="eqListSelCnt5">0</span>)</button>
         <button type="button" id="eqBtnAutoAssign" class="btn btn-green" style="display:none; background:#4f46e5;" title="Chia trang thiết bị tự động cho các nhân sự được chọn, có chọn cách chia &amp; ghi nhớ lần chia gần nhất">🤖 Chia máy tự động</button>
         <button type="button" id="eqBtnPrintByMgr" class="btn btn-green" style="background:#0f766e;" title="In A4 hoặc xuất file danh sách máy theo từng người quản lý (kèm mã QR từng máy)">🖨️ In A4+QR theo người</button>
         <button type="button" id="eqBtnBatchDc" class="btn btn-green" style="display:none; background:#7c3aed;" disabled title="Gộp các máy đã tích vào 1 phiếu điều chuyển">🚚 Điều chuyển (<span id="eqListSelCnt2">0</span>)</button>
@@ -12428,6 +12443,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         <button type="button" id="eqBtnSample" class="btn-ghost-light" style="display:none; padding:5px 10px; font-size:.76rem; border:1px solid #cbd5e1;">📄 File mẫu</button>
         <button type="button" id="eqBtnExport" class="btn-ghost-light" style="padding:5px 10px; font-size:.76rem; border:1px solid #cbd5e1;">📤 Xuất Excel</button>
       </div>
+      <div id="eqShiftBanner" style="display:none; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#fff7ed; border:1px solid #fdba74; border-radius:8px; padding:6px 10px; margin-bottom:6px; font-size:.76rem; color:#9a3412;"></div>
       <div class="eq-wrap" id="eqListWrap"></div>
     </div>
 
@@ -12606,6 +12622,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
           <option value="Khử khuẩn">🧴 Khử khuẩn</option>
           <option value="Bảo dưỡng">🔧 Bảo dưỡng</option>
           <option value="Kiểm tra">🔍 Kiểm tra</option>
+          <option value="Kiểm tra &amp; Sạc pin">🔋 Kiểm tra &amp; Sạc pin</option>
+          <option value="Check-in đầu ca">🔥 Check-in đầu ca</option>
           <option value="Báo hỏng">🚨 Báo hỏng</option>
           <option value="Sửa chữa">🛠️ Sửa chữa</option>
           <option value="Điều chuyển">🚚 Điều chuyển</option>
@@ -12703,7 +12721,13 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
       <label>Lịch vệ sinh cố định (hiện trên Lịch Trực)<input type="text" id="eqFLichText" placeholder="Vd: Thứ 2, Thứ 5 · hoặc Chủ nhật"></label>
       <label>Ngày vệ sinh gần nhất<input type="date" id="eqFCuoi"></label>
       <label>Ngày vệ sinh kế tiếp (để trống = tự tính)<input type="date" id="eqFTiep"></label>
-      <label class="full">👤 Người quản lý (phụ trách thiết bị)<input type="text" id="eqFPhuTrach" list="eqStaffDatalist" placeholder="Chọn nhân viên trong khoa hoặc nhập tên người quản lý..."></label>
+      <label class="full">🏷️ Hình thức phân công kiểm tra máy
+        <select id="eqFAssignMode">
+          <option value="person">👤 Phân theo người quản lý (Check-in bắt đầu &amp; làm xong KT/sạc pin ≥ 1 lần/tuần — nghỉ phép cho qua)</option>
+          <option value="tua_truc">🔥 Phân cho Tua trực (Tua trực check-in đầu ca hàng ngày)</option>
+        </select>
+      </label>
+      <label class="full">👤 Người quản lý / Nhãn Tua trực<input type="text" id="eqFPhuTrach" list="eqStaffDatalist" placeholder="Chọn nhân viên trong khoa hoặc nhập tên người quản lý..."></label>
       <label class="full">Ghi chú<textarea id="eqFGhiChu" rows="2" placeholder="Tình trạng kỹ thuật, lưu ý vệ sinh..."></textarea></label>
     </div>
     <div id="eqFExtraSec" style="display:none;">
@@ -13085,6 +13109,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
           <option value="Khử khuẩn">🧴 Khử khuẩn</option>
           <option value="Bảo dưỡng">🔧 Bảo dưỡng</option>
           <option value="Kiểm tra">🔍 Kiểm tra</option>
+          <option value="Kiểm tra &amp; Sạc pin">🔋 Kiểm tra &amp; Sạc pin</option>
+          <option value="Check-in đầu ca">🔥 Check-in đầu ca</option>
           <option value="Báo hỏng">🚨 Báo hỏng</option>
           <option value="Sửa chữa">🛠️ Sửa chữa</option>
           <option value="Điều chuyển">🚚 Điều chuyển</option>
@@ -13175,7 +13201,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
   </div>
 </div>
 
-<script src="./js/mod_thietbi.js?v=97.59"></script>
+<script src="./js/mod_thietbi.js?v=97.60"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->

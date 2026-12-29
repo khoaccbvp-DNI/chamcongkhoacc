@@ -18,7 +18,7 @@
   const UNASSIGNED_KEY = '__unassigned__';
 
   let state = {
-    list: [], logs: [], repairs: [], transfers: [], inventories: [], dailyChecks: {}, dailyCheckDate: todayStr(), customFields: DEF_FIELDS.slice(),
+    list: [], logs: [], repairs: [], transfers: [], inventories: [], dailyChecks: {}, dailyCheckDate: todayStr(), weeklyChecks: {}, weekRange: null, todayDutyStaff: [], amIOnDutyToday: false, weekLeaveByNorm: {}, checkSummary: null, customFields: DEF_FIELDS.slice(),
     maintTitle: '', maintNote: '', today: todayStr(),
     canManage: false, canLog: false, tab: 'list',
     repairView: 'tickets',
@@ -90,10 +90,16 @@
     if (keys.includes(norm(mgr))) return true;
     return mgr.split(/[,;/+&|\n]+/).map((x) => norm(x)).filter(Boolean).some((k) => keys.includes(k));
   }
+  const isTuaTrucName = (raw) => { const n = norm(raw || ''); return n === 'tuatruc' || n.startsWith('tuatruc'); };
+  const isTuaTrucDev = (d) => !!(d && (d.assign_mode === 'tua_truc' || (d.extra && d.extra._assign_mode === 'tua_truc') || (!(d.extra && d.extra._assign_mode === 'person') && isTuaTrucName(d.nguoi_phu_trach))));
   function canActOnDev(d) {
     if (!d) return false;
     if (state.canManage) return true;
     if (!state.canLog) return false;
+    if (isTuaTrucDev(d)) {
+      if (!state.todayDutyStaff || !state.todayDutyStaff.length) return true;
+      return !!state.amIOnDutyToday;
+    }
     return isAssignedToMe(d);
   }
 
@@ -205,29 +211,109 @@
     const m = String(at || '').match(/(\d{2}:\d{2})/);
     return m ? m[1] : String(at || '');
   };
+  function fmtDurationBetween(startStr, endStr) {
+    const parseTs = (s) => {
+      const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+      if (!m) return 0;
+      return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    };
+    const t1 = parseTs(startStr), t2 = parseTs(endStr);
+    if (!t1 || !t2 || t2 <= t1) return '';
+    const mins = Math.round((t2 - t1) / 60000);
+    if (mins < 60) return `${mins} phút`;
+    const h = Math.floor(mins / 60), r = mins % 60;
+    return r ? `${h} giờ ${r} phút` : `${h} giờ`;
+  }
+  function getDevCheckExempt(d, openScMapOpt) {
+    if (!d) return { exempt: true, reason: 'inactive', label: 'Không xác định' };
+    if (d.tinh_trang === 'Ngưng sử dụng') return { exempt: true, reason: 'inactive', label: 'Ngưng sử dụng' };
+    if (d.tinh_trang === 'Điều chuyển') return { exempt: true, reason: 'transfer', label: 'Đang ở khoa khác' };
+    if (d.tinh_trang === 'Hư hỏng' || d.tinh_trang === 'Đang bảo trì') {
+      return { exempt: true, reason: 'broken', label: d.tinh_trang === 'Hư hỏng' ? 'Đã báo hỏng' : 'Đang bảo trì' };
+    }
+    const openScMap = openScMapOpt || openRepairsByDev();
+    if (openScMap[d.id] && openScMap[d.id].length) {
+      return { exempt: true, reason: 'broken', label: 'Đã báo hỏng (đang sửa)' };
+    }
+    return { exempt: false, reason: '', label: '' };
+  }
+  function getDevOwnerLeave(d) {
+    if (!d || isTuaTrucDev(d)) return null;
+    const lvMap = state.weekLeaveByNorm || {};
+    const mgrRaw = String(d.nguoi_phu_trach || '').trim();
+    if (!mgrRaw) return null;
+    const parts = mgrRaw.split(/[,;/+&|\n]+/).map((s) => norm(s)).filter(Boolean);
+    if (!parts.length) return null;
+    const matched = parts.map((k) => lvMap[k]).filter(Boolean);
+    return matched.length === parts.length ? matched[0] : null;
+  }
 
-  async function triggerDailyCheck(dev, opts) {
-    if (!dev || !dev.id) return null;
+  async function triggerDailyCheck(devOrList, opts) {
     if (!isLoggedIn() || !state.canLog) return null;
     const o = opts || {};
+    const isBatch = Array.isArray(devOrList);
+    const devs = isBatch ? devOrList.filter((x) => x && x.id) : (devOrList && devOrList.id ? [devOrList] : []);
+    if (!devs.length) return null;
+
+    let effPhase = o.phase || '';
+    let effCheckType = o.checkType || '';
+    if (!isBatch && !o.remove && !effPhase) {
+      const d0 = devs[0];
+      if (isTuaTrucDev(d0)) {
+        effCheckType = effCheckType || 'shift_checkin';
+        effPhase = 'finish';
+      } else {
+        effCheckType = effCheckType || 'weekly_check';
+        const curW = (state.weeklyChecks || {})[d0.id];
+        if (!curW || curW.work_status === 'in_progress') effPhase = 'start';
+        else effPhase = 'finish';
+      }
+    }
+
+    const payload = {
+      via: o.via || 'qr',
+      remove: o.remove ? '1' : '0',
+      sync_kk: o.syncKk === false ? '0' : '1',
+      user: loggedUser || '',
+      token: loggedToken || '',
+    };
+    if (isBatch) payload.tb_ids = JSON.stringify(devs.map((d) => d.id));
+    else payload.tb_id = devs[0].id;
+    if (effCheckType) payload.check_type = effCheckType;
+    if (effPhase) payload.phase = effPhase;
+    if (o.machineStatus !== undefined) payload.machine_status = String(o.machineStatus || '').trim();
+    if (o.batteryStatus !== undefined) payload.battery_status = String(o.batteryStatus || '').trim();
+    if (o.pinOk !== undefined) payload.pin_ok = o.pinOk ? '1' : '0';
+    if (o.note !== undefined) payload.note = String(o.note || '').trim();
+    if (o.logVs) payload.log_vs = '1';
+
     try {
-      const r = await apiFetch('POST', 'tb_daily_check', {
-        tb_id: dev.id,
-        via: o.via || 'qr',
-        remove: o.remove ? '1' : '0',
-        sync_kk: o.syncKk === false ? '0' : '1',
-        user: loggedUser || '',
-        token: loggedToken || '',
-      });
+      const r = await apiFetch('POST', 'tb_daily_check', payload);
       if (!r || !r.success) {
         if (!o.silent && r && r.message) showToast('⚠️ ' + r.message, 'warn', 3200);
         return r;
       }
+      if (r.exempt) {
+        if (!o.silent && r.message) showToast(r.message, 'info', 3400);
+        return r;
+      }
       if (!state.dailyChecks || typeof state.dailyChecks !== 'object') state.dailyChecks = {};
-      if (r.removed) {
-        delete state.dailyChecks[dev.id];
-      } else if (r.check) {
-        state.dailyChecks[dev.id] = r.check;
+      if (!state.weeklyChecks || typeof state.weeklyChecks !== 'object') state.weeklyChecks = {};
+      if (r.removed && !isBatch) {
+        delete state.dailyChecks[devs[0].id];
+        if (state.weeklyChecks[devs[0].id] && state.weeklyChecks[devs[0].id].ngay === (r.ngay || state.dailyCheckDate)) {
+          delete state.weeklyChecks[devs[0].id];
+        }
+      } else {
+        const resMap = (r.checks && typeof r.checks === 'object') ? r.checks : (r.check && devs[0] ? { [devs[0].id]: r.check } : {});
+        Object.keys(resMap).forEach((id) => {
+          const item = Object.assign({ ngay: r.ngay || state.today }, resMap[id]);
+          state.dailyChecks[id] = item;
+          const prevW = state.weeklyChecks[id];
+          if (!prevW || prevW.work_status !== 'done' || item.work_status === 'done') {
+            state.weeklyChecks[id] = Object.assign({ source: 'check' }, item);
+          }
+        });
       }
       if (r.ngay) state.dailyCheckDate = r.ngay;
       if (r.syncedKk && r.syncedKk.id) {
@@ -237,29 +323,54 @@
       }
       renderChips();
       renderList();
-      if (o.refreshModal && $('eqViewModal')?.style.display === 'flex' && viewingDevId === dev.id) {
-        openViewModal(dev);
+      if (o.refreshModal && !isBatch && $('eqViewModal')?.style.display === 'flex' && viewingDevId === devs[0].id) {
+        openViewModal(devs[0]);
       }
       if (!o.silent) {
-        const tm = r.check ? fmtDailyTime(r.check.at) : '';
-        if (r.removed) showToast(`↺ Đã bỏ dấu check hôm nay của "${dev.ten}".`, 'info', 2500);
-        else {
-          const kkNote = r.syncedKk ? (r.syncedKk.newlyMarked ? ` · Đồng bộ KK "${r.syncedKk.ten_dot}"` : ` · Có trong KK "${r.syncedKk.ten_dot}"`) : '';
-          showToast(`✅ Đã check máy còn hiện diện hôm nay (${tm || 'vừa xong'}): ${dev.ten}${kkNote}`, 'ok', 3600);
+        if (isBatch) {
+          showToast(r.message || `✅ Đã check-in ${r.count || devs.length} thiết bị!`, 'ok', 3600);
+        } else {
+          const dev = devs[0];
+          const tm = r.check ? fmtDailyTime(r.check.at) : '';
+          if (r.removed) showToast(`↺ Đã bỏ dấu check hôm nay của "${dev.ten}".`, 'info', 2500);
+          else if (r.check && r.check.work_status === 'in_progress') {
+            showToast(`⚡ Đã check-in BẮT ĐẦU KT/sạc (${fmtDailyTime(r.check.start_at) || tm}): ${dev.ten} — Nhập tình trạng máy & pin rồi bấm "Làm xong" khi hoàn tất!`, 'info', 4200);
+          } else {
+            const kkNote = r.syncedKk ? (r.syncedKk.newlyMarked ? ` · Đồng bộ KK "${r.syncedKk.ten_dot}"` : ` · Có trong KK "${r.syncedKk.ten_dot}"`) : '';
+            const lbl = isTuaTrucDev(dev) ? 'Check-in đầu ca Tua trực' : 'Hoàn tất KT & Sạc pin tuần';
+            showToast(`✅ ${lbl} (${tm || 'vừa xong'}): ${dev.ten}${kkNote}`, 'ok', 3800);
+          }
         }
+      }
+      if (o.logVs && !isBatch && r.check && r.check.work_status === 'done') {
+        loadAll().then(() => {
+          const refreshed = state.list.find((x) => x.id === devs[0].id);
+          if (refreshed && $('eqViewModal')?.style.display === 'flex' && viewingDevId === refreshed.id) openViewModal(refreshed);
+        });
       }
       return r;
     } catch (e) {
-      if (!o.silent) showToast('⚠️ Không lưu được check máy hôm nay: ' + (e && e.message ? e.message : e), 'warn', 3000);
+      if (!o.silent) showToast('⚠️ Không lưu được check-in thiết bị: ' + (e && e.message ? e.message : e), 'warn', 3000);
       return null;
     }
   }
 
   function renderChips() {
-    const active = state.list.filter(isActiveForDailyCheck);
+    const openScMap = openRepairsByDev();
+    const active = state.list.filter((d) => !getDevCheckExempt(d, openScMap).exempt);
     const dChecks = state.dailyChecks || {};
+    const wChecks = state.weeklyChecks || {};
+    const tuaActive = active.filter(isTuaTrucDev);
+    const tuaDone = tuaActive.filter((d) => !!dChecks[d.id]).length;
+    const tuaPend = Math.max(0, tuaActive.length - tuaDone);
+    const personDevs = active.filter((d) => !isTuaTrucDev(d) && String(d.nguoi_phu_trach || '').trim());
+    const leaveDevs = personDevs.filter((d) => !!getDevOwnerLeave(d));
+    const personReq = personDevs.filter((d) => !getDevOwnerLeave(d));
+    const personDone = personReq.filter((d) => wChecks[d.id] && wChecks[d.id].work_status === 'done').length;
+    const personInProg = personReq.filter((d) => wChecks[d.id] && wChecks[d.id].work_status === 'in_progress').length;
+    const personPend = Math.max(0, personReq.length - personDone);
+    const brokenExemptCnt = state.list.filter((d) => getDevCheckExempt(d, openScMap).reason === 'broken').length;
     const dailyCheckedCnt = active.filter((d) => !!dChecks[d.id]).length;
-    const dailyUncheckedCnt = Math.max(0, active.length - dailyCheckedCnt);
     const ok = state.list.filter((d) => d.tinh_trang === 'Hoạt động').length;
     const bad = state.list.filter((d) => d.tinh_trang === 'Hư hỏng' || d.tinh_trang === 'Đang bảo trì').length;
     const dcDevCnt = state.list.filter((d) => d.tinh_trang === 'Điều chuyển').length;
@@ -284,8 +395,11 @@
       `<span class="eq-chip ${due ? 'bad' : 'ok'}" data-f="due">🧼 Cần VS: ${due}</span>` +
       (soon ? `<span class="eq-chip warn" data-f="soon">⏳ Sắp hạn VS: ${soon}</span>` : '') +
       (kdWarn ? `<span class="eq-chip ${kdExp ? 'bad' : 'warn'}" data-f="kd_warn">🧪 Kiểm định ≤30n: ${kdWarn}</span>` : '') +
-      `<span class="eq-chip ${dailyUncheckedCnt === 0 && active.length ? 'ok' : 'info'}" data-f="daily_checked" title="Bấm để lọc các thiết bị đã được quét QR / check hiện diện hôm nay">📷 Đã check hôm nay: ${dailyCheckedCnt}/${active.length}</span>` +
-      (dailyUncheckedCnt ? `<span class="eq-chip warn" data-f="daily_unchecked" title="Bấm để lọc các thiết bị đang hoạt động nhưng chưa quét QR check hôm nay">⬜ Chưa check: ${dailyUncheckedCnt}</span>` : '');
+      (tuaActive.length ? `<span class="eq-chip ${tuaPend ? 'bad' : 'ok'}" data-f="tua_pending" title="Máy phân Tua trực check-in đầu ca hôm nay (tự miễn máy đã báo hỏng)">🔥 Tua trực đầu ca: ${tuaDone}/${tuaActive.length}</span>` : '') +
+      (personReq.length ? `<span class="eq-chip ${personPend ? 'warn' : 'ok'}" data-f="week_pending" title="Máy phân theo người check-in bắt đầu &amp; làm xong KT/sạc pin ≥ 1 lần/tuần (tự miễn máy hỏng &amp; người nghỉ phép)">🔋 KT/Sạc tuần: ${personDone}/${personReq.length}${personInProg ? ` (⚡${personInProg} đang làm)` : ''}</span>` : '') +
+      (personInProg ? `<span class="eq-chip warn" data-f="week_inprog" title="Các máy đã check-in bắt đầu kiểm tra/cắm sạc nhưng chưa bấm Làm xong">⚡ Đang sạc/KT: ${personInProg}</span>` : '') +
+      ((brokenExemptCnt || leaveDevs.length) ? `<span class="eq-chip info" data-f="exempt" title="Bấm xem các máy được miễn check-in do đang báo hỏng hoặc người phụ trách đang nghỉ phép">🛡️ Miễn: ${brokenExemptCnt ? `🛠️${brokenExemptCnt} hỏng` : ''}${brokenExemptCnt && leaveDevs.length ? ' · ' : ''}${leaveDevs.length ? `🏖️${leaveDevs.length} phép` : ''}</span>` : '') +
+      `<span class="eq-chip info" data-f="daily_checked" title="Bấm xem các thiết bị đã quét QR check hiện diện hôm nay">📷 Quét QR hôm nay: ${dailyCheckedCnt}/${active.length}</span>`;
   }
 
   // ==================== IN BIÊN BẢN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP ====================
@@ -465,11 +579,25 @@
   function getFilteredList() {
     const q = norm($('eqSearch').value), ftt = $('eqFilterTT').value, fdue = $('eqFilterDue').value, fmgr = $('eqFilterMgr').value, fdaily = $('eqFilterDaily')?.value || '';
     const dChecks = state.dailyChecks || {};
+    const wChecks = state.weeklyChecks || {};
+    const openScMap = openRepairsByDev();
     return state.list.filter((d) => {
       if (!matchMgrFilter(d.nguoi_phu_trach, fmgr)) return false;
       if (ftt && d.tinh_trang !== ftt) return false;
-      if (fdaily === 'checked' && !dChecks[d.id]) return false;
-      if (fdaily === 'unchecked' && (!isActiveForDailyCheck(d) || !!dChecks[d.id])) return false;
+      if (fdaily) {
+        const ex = getDevCheckExempt(d, openScMap);
+        const lv = getDevOwnerLeave(d);
+        const isTua = isTuaTrucDev(d);
+        const w = wChecks[d.id];
+        if (fdaily === 'tua_pending' && (!isTua || ex.exempt || !!dChecks[d.id])) return false;
+        if (fdaily === 'tua_done' && (!isTua || !dChecks[d.id])) return false;
+        if (fdaily === 'week_inprog' && (isTua || !(w && w.work_status === 'in_progress'))) return false;
+        if (fdaily === 'week_pending' && (isTua || ex.exempt || !String(d.nguoi_phu_trach || '').trim() || !!lv || (w && w.work_status === 'done'))) return false;
+        if (fdaily === 'week_done' && (isTua || !(w && w.work_status === 'done'))) return false;
+        if (fdaily === 'exempt' && !(ex.reason === 'broken' || !!lv)) return false;
+        if (fdaily === 'checked' && !dChecks[d.id]) return false;
+        if (fdaily === 'unchecked' && (ex.exempt || !!lv || !!dChecks[d.id])) return false;
+      }
       if (fdue) {
         const di = dueInfo(d);
         if (fdue === 'due' && !(di.kind === 'over' || di.kind === 'now')) return false;
@@ -488,9 +616,9 @@
 
   function syncListSelBtn() {
     const n = document.querySelectorAll('#eqListWrap .eq-list-chk:checked').length;
-    ['eqListSelCnt', 'eqListSelCnt2', 'eqListSelCnt3'].forEach((id) => { const el = $(id); if (el) el.textContent = String(n); });
+    ['eqListSelCnt', 'eqListSelCnt2', 'eqListSelCnt3', 'eqListSelCnt5'].forEach((id) => { const el = $(id); if (el) el.textContent = String(n); });
     const c4 = $('eqListSelCnt4'); if (c4) c4.textContent = n > 0 ? String(n) : 'Tất cả';
-    ['eqBtnAssignMgr', 'eqBtnBatchDc', 'eqBtnBatchFix'].forEach((id) => { const b = $(id); if (b) b.disabled = n === 0; });
+    ['eqBtnAssignMgr', 'eqBtnAssignTua', 'eqBtnBatchDc', 'eqBtnBatchFix'].forEach((id) => { const b = $(id); if (b) b.disabled = n === 0; });
   }
 
   function renderDevRow(d, shownFields, openScMap, actDcMap) {
@@ -527,16 +655,51 @@
       <td class="eq-hide-m">${esc(d.model || '—')}${d.serial ? `<div style="font-size:.7rem; color:#64748b;">S/N: ${esc(d.serial)}</div>` : ''}</td>
       ${!state.groupByMgr ? `<td class="eq-hide-m">${d.nguoi_phu_trach ? `<b>${esc(d.nguoi_phu_trach)}</b>` : '<span style="color:#b45309; font-size:.72rem;">Chưa phân</span>'}</td>` : ''}
       <td>${ttBadge(d.tinh_trang)}${(() => {
+        const ex = getDevCheckExempt(d, openScMap);
+        if (ex.reason === 'broken') {
+          return `<div style="margin-top:2px;"><span style="display:inline-block; font-size:.65rem; font-weight:700; color:#64748b; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:999px; padding:1px 6px;" title="Máy đang báo hỏng / bảo trì — không phải check-in">🛠️ Miễn (${esc(ex.label)})</span></div>`;
+        }
+        if (ex.exempt) return '';
         const chk = (state.dailyChecks || {})[d.id];
-        if (chk) {
-          const hm = fmtDailyTime(chk.at);
-          const tip = `Đã check còn hiện diện hôm nay (${dmy(state.dailyCheckDate || state.today)}) lúc ${chk.at}${chk.by ? ' bởi ' + chk.by : ''}${chk.count > 1 ? ' · Quét ' + chk.count + ' lần' : ''}`;
-          return `<div style="margin-top:2px;"><span class="eq-badge eq-tt-ok" style="font-size:.66rem;" title="${escAttr(tip)}">✅ Check ${esc(hm)} (${chk.via === 'qr' ? 'QR' : 'tay'}${chk.count > 1 ? ' ×' + chk.count : ''})</span></div>`;
+        if (isTuaTrucDev(d)) {
+          if (chk) {
+            const hm = fmtDailyTime(chk.at);
+            const tip = `Tua trực đã check-in đầu ca hôm nay (${dmy(state.dailyCheckDate || state.today)}) lúc ${chk.at}${chk.by ? ' bởi ' + chk.by : ''}`;
+            return `<div style="margin-top:2px;"><span class="eq-badge eq-tt-ok" style="font-size:.66rem;" title="${escAttr(tip)}">🔥 Đầu ca ${esc(hm)} (${chk.via === 'qr' ? 'QR' : 'tay'})</span></div>`;
+          }
+          return '<div style="margin-top:2px;"><span style="display:inline-block; font-size:.65rem; font-weight:800; color:#c2410c; background:#fff7ed; border:1px solid #fdba74; border-radius:999px; padding:1px 6px;">🔥 Chưa check-in đầu ca</span></div>';
         }
-        if (isActiveForDailyCheck(d)) {
-          return '<div style="margin-top:2px;"><span style="display:inline-block; font-size:.65rem; font-weight:700; color:#9a3412; background:#fff7ed; border:1px solid #fed7aa; border-radius:999px; padding:1px 6px;">⬜ Chưa check hôm nay</span></div>';
+        const lv = getDevOwnerLeave(d);
+        if (lv) {
+          return `<div style="margin-top:2px;"><span style="display:inline-block; font-size:.65rem; font-weight:700; color:#0369a1; background:#f0f9ff; border:1px solid #7dd3fc; border-radius:999px; padding:1px 6px;" title="Người phụ trách có lịch nghỉ phép tuần này (${escAttr(lv.detail || lv.ma)}) — tự động cho qua">🏖️ Nghỉ phép (${esc(lv.ma)}) · Cho qua</span></div>`;
         }
-        return '';
+        const wChk = (state.weeklyChecks || {})[d.id];
+        if (wChk && wChk.work_status === 'in_progress') {
+          const stHm = fmtDailyTime(wChk.start_at || wChk.at);
+          const sub = [wChk.machine_status ? 'Máy: ' + wChk.machine_status : '', wChk.battery_status ? 'Pin: ' + wChk.battery_status : ''].filter(Boolean).join(' · ');
+          return `<div style="margin-top:2px;"><span style="display:inline-block; font-size:.65rem; font-weight:800; color:#0369a1; background:#e0f2fe; border:1px solid #38bdf8; border-radius:999px; padding:1px 6px;" title="${escAttr('Đã check-in bắt đầu lúc ' + (wChk.start_at || wChk.at) + (sub ? ' · ' + sub : '') + ' — Bấm xem máy để check-in Làm xong')}">⚡ Đang KT/sạc từ ${esc(stHm)}</span></div>`;
+        }
+        if (wChk && wChk.work_status === 'done') {
+          const dtLbl = wChk.ngay ? (wChk.ngay.slice(8, 10) + '/' + wChk.ngay.slice(5, 7)) : fmtDailyTime(wChk.at);
+          const tmRange = (wChk.start_at && wChk.finish_at && fmtDailyTime(wChk.start_at) !== fmtDailyTime(wChk.finish_at))
+            ? `${fmtDailyTime(wChk.start_at)}→${fmtDailyTime(wChk.finish_at)}`
+            : fmtDailyTime(wChk.finish_at || wChk.at);
+          const detailTip = [
+            `Hoàn tất tuần này (${dtLbl}${tmRange ? ' ' + tmRange : ''})`,
+            wChk.finish_by || wChk.by ? `Bởi: ${wChk.finish_by || wChk.by}` : '',
+            wChk.machine_status ? `Máy: ${wChk.machine_status}` : '',
+            wChk.battery_status ? `Pin: ${wChk.battery_status}` : '',
+            wChk.note ? `Ghi chú: ${wChk.note}` : '',
+          ].filter(Boolean).join(' · ');
+          const miniTxt = [wChk.machine_status, wChk.battery_status].filter(Boolean).join(' · ');
+          return `<div style="margin-top:2px;"><span class="eq-badge eq-tt-ok" style="font-size:.66rem;" title="${escAttr(detailTip)}">${wChk.pin_ok ? '🔋 Xong KT & sạc' : '✅ Xong KT tuần'} (${esc(dtLbl)})</span>${miniTxt ? `<div style="font-size:.64rem; color:#15803d; margin-top:1px;">${esc(miniTxt.slice(0, 60))}</div>` : ''}</div>`;
+        }
+        if (String(d.nguoi_phu_trach || '').trim()) {
+          return '<div style="margin-top:2px;"><span style="display:inline-block; font-size:.65rem; font-weight:700; color:#b45309; background:#fefce8; border:1px solid #fde047; border-radius:999px; padding:1px 6px;">🔋 Chưa KT/sạc tuần này</span></div>';
+        }
+        return chk
+          ? `<div style="margin-top:2px;"><span class="eq-badge eq-tt-ok" style="font-size:.66rem;">✅ Check ${esc(fmtDailyTime(chk.at))}</span></div>`
+          : '<div style="margin-top:2px;"><span style="display:inline-block; font-size:.65rem; font-weight:700; color:#9a3412; background:#fff7ed; border:1px solid #fed7aa; border-radius:999px; padding:1px 6px;">⬜ Chưa check hôm nay</span></div>';
       })()}${dcTag}${scTag}</td>
       <td>${di.html}${lsub ? `<div style="font-size:.69rem; color:#64748b; margin-top:2px;">${lsub}</div>` : ''}</td>
       <td style="text-align:center;"><div class="eq-acts">
@@ -550,11 +713,36 @@
     </tr>`;
   }
 
+  function renderShiftBanner(openScMap) {
+    const box = $('eqShiftBanner'); if (!box) return;
+    const tuaActive = state.list.filter((d) => isTuaTrucDev(d) && !getDevCheckExempt(d, openScMap).exempt);
+    if (!tuaActive.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    const dChecks = state.dailyChecks || {};
+    const pend = tuaActive.filter((d) => !dChecks[d.id]);
+    const done = tuaActive.length - pend.length;
+    const dutyNames = (state.todayDutyStaff || []).map((x) => `${x.ten} (${x.ma})`).join(', ');
+    box.style.display = 'flex';
+    box.style.background = pend.length ? '#fff7ed' : '#f0fdf4';
+    box.style.borderColor = pend.length ? '#fdba74' : '#86efac';
+    box.style.color = pend.length ? '#9a3412' : '#166534';
+    box.innerHTML = `
+      <div style="min-width:0;">
+        <b>🔥 Check-in đầu ca Tua trực hôm nay (${dmy(state.dailyCheckDate || state.today)}): ${done}/${tuaActive.length} máy</b>${pend.length ? ` <span style="color:#dc2626; font-weight:800;">· Còn ${pend.length} máy chưa check-in</span>` : ' <span style="color:#15803d; font-weight:800;">· Đã đủ 100%!</span>'}
+        <div style="font-size:.7rem; color:#475569; margin-top:2px;">👨‍⚕️ Tua trực hôm nay: <b>${esc(dutyNames || 'Chưa xếp lịch trực hôm nay')}</b>${state.amIOnDutyToday ? ' <span style="color:#0f766e; font-weight:800;">(Bạn đang trong tua trực)</span>' : ''}</div>
+      </div>
+      <div style="display:flex; gap:5px; flex-wrap:wrap;">
+        ${pend.length ? '<button type="button" id="eqShiftFilterPend" class="btn-ghost-light" style="padding:3px 9px; font-size:.72rem; border:1px solid #fb923c; color:#c2410c; background:#fff; font-weight:800;">🔎 Xem máy chưa check-in</button>' : ''}
+        ${state.canLog ? '<button type="button" id="eqShiftScanQrBtn" class="btn btn-green" style="background:#0284c7; padding:4px 9px; font-size:.72rem;">📷 Quét QR đầu ca</button>' : ''}
+        ${(state.canLog && pend.length) ? `<button type="button" id="eqShiftCheckAllBtn" class="btn btn-green" style="background:#c2410c; padding:4px 9px; font-size:.72rem;">✅ Check-in đầu ca (${pend.length} máy)</button>` : ''}
+      </div>`;
+  }
+
   function renderList() {
     const shownFields = (state.customFields || []).filter((f) => f.show);
     const rows = getFilteredList();
     const openScMap = openRepairsByDev();
     const actDcMap = activeTransferByDev();
+    renderShiftBanner(openScMap);
     const gBtn = $('eqToggleGroupMgr');
     if (gBtn) {
       gBtn.textContent = state.groupByMgr ? '👥 Nhóm theo người QL: Bật' : '👥 Nhóm theo người QL: Tắt';
@@ -581,8 +769,15 @@
         if (!groups.has(k)) groups.set(k, { key: k, name: m || 'Chưa phân người quản lý', unassigned: !m, items: [] });
         groups.get(k).items.push(d);
       });
-      const ordered = [...groups.values()].sort((a, b) => (a.unassigned !== b.unassigned ? (a.unassigned ? 1 : -1) : a.name.localeCompare(b.name, 'vi')));
+      const ordered = [...groups.values()].sort((a, b) => {
+        const aTua = a.items.some(isTuaTrucDev), bTua = b.items.some(isTuaTrucDev);
+        if (aTua !== bTua) return aTua ? -1 : 1;
+        if (a.unassigned !== b.unassigned) return a.unassigned ? 1 : -1;
+        return a.name.localeCompare(b.name, 'vi');
+      });
       ordered.forEach((g) => {
+        const isTuaGrp = g.items.some(isTuaTrucDev);
+        const grpLeave = (!isTuaGrp && !g.unassigned) ? (state.weekLeaveByNorm || {})[norm(g.name)] : null;
         const nOk = g.items.filter((d) => d.tinh_trang === 'Hoạt động').length;
         const nBad = g.items.filter((d) => d.tinh_trang === 'Hư hỏng' || d.tinh_trang === 'Đang bảo trì').length;
         const nDc = g.items.filter((d) => d.tinh_trang === 'Điều chuyển').length;
@@ -591,7 +786,7 @@
         tbody += `<tr class="eq-mgr-hdr${g.unassigned ? ' unassigned' : ''}">
           <td colspan="${colSpan}">
             <div class="eq-mgr-bar">
-              <span class="eq-mgr-title">${g.unassigned ? '⚠️' : '👤'} ${esc(g.name)} <span style="font-weight:700; font-size:.74rem; color:#475569;">(${g.items.length} thiết bị)</span></span>
+              <span class="eq-mgr-title">${isTuaGrp ? '🔥' : (g.unassigned ? '⚠️' : '👤')} ${esc(g.name)} <span style="font-weight:700; font-size:.74rem; color:#475569;">(${g.items.length} thiết bị${isTuaGrp ? ' · Check-in đầu ca' : ''})</span>${grpLeave ? ` <span style="font-size:.69rem; font-weight:800; color:#0369a1; background:#e0f2fe; border:1px solid #7dd3fc; border-radius:999px; padding:1px 7px; margin-left:4px;">🏖️ Nghỉ phép (${esc(grpLeave.detail || grpLeave.ma)}) — Cho qua tuần này</span>` : ''}</span>
               <span class="eq-mgr-stats">
                 <span class="eq-mgr-pill ok">✅ ${nOk} hoạt động</span>
                 ${nDc ? `<span class="eq-mgr-pill purp">🚚 ${nDc} điều chuyển</span>` : ''}
@@ -937,7 +1132,8 @@
     $('eqAssignInfo').innerHTML = `Đang chọn <b>${devs.length} thiết bị</b>: ${devs.slice(0, 4).map((d) => esc(d.ten)).join(', ')}${devs.length > 4 ? ` và ${devs.length - 4} máy khác` : ''}`;
     $('eqAssignInput').value = devs.length === 1 ? (devs[0].nguoi_phu_trach || '') : '';
     const { list: mgrs } = getManagerStats();
-    $('eqAssignQuick').innerHTML = (mgrs.length ? '<span style="font-size:.7rem; font-weight:800; color:#475569; align-self:center;">Chọn nhanh:</span>' + mgrs.slice(0, 12).map((m) => `<button type="button" data-q-mgr="${escAttr(m.name)}">👤 ${esc(m.name)} (${m.count})</button>`).join('') : '')
+    $('eqAssignQuick').innerHTML = '<span style="font-size:.7rem; font-weight:800; color:#475569; align-self:center;">Chọn nhanh:</span><button type="button" data-q-mgr="Tua trực" style="background:#fff7ed; border-color:#fdba74; color:#c2410c; font-weight:800;">🔥 Tua trực (Đầu ca)</button>'
+      + mgrs.filter((m) => !isTuaTrucName(m.name)).slice(0, 12).map((m) => `<button type="button" data-q-mgr="${escAttr(m.name)}">👤 ${esc(m.name)} (${m.count})</button>`).join('')
       + '<button type="button" data-q-mgr="" style="background:#fef2f2; border-color:#fecaca; color:#b91c1c;">✖ Bỏ gán người QL</button>';
     say('', false, 'eqAssignMsg');
     $('eqAssignModal').style.display = 'flex';
@@ -1023,19 +1219,93 @@
         <span>🔒 Máy này được phân cho <b>${esc(mgrLabel)}</b> phụ trách — ${whoMe} chỉ xem được, không thao tác được máy của người khác.</span>
       </div>`;
     }
+    const exInfo = getDevCheckExempt(d);
+    const ownerLeave = getDevOwnerLeave(d);
+    const isTua = isTuaTrucDev(d);
     const dChk = (state.dailyChecks || {})[d.id] || null;
+    const wChk = (state.weeklyChecks || {})[d.id] || null;
+    const wkLbl = (state.weekRange && state.weekRange.mon && state.weekRange.sun) ? `${dmy(state.weekRange.mon).slice(0, 5)} – ${dmy(state.weekRange.sun).slice(0, 5)}` : 'tuần này';
     const canUncheckDaily = !!(dChk && state.canLog && (state.canManage || (dChk.by && dChk.by === state.actorName)));
-    const dailyBannerHtml = dChk
-      ? `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#f0fdf4; border:1.5px solid #86efac; color:#166534; border-radius:8px; padding:7px 10px; margin-bottom:8px; font-size:.76rem;">
-          <div><b>✅ Đã check máy còn hiện diện hôm nay (${dmy(state.dailyCheckDate || state.today)})</b><div style="font-size:.71rem; color:#15803d; margin-top:2px;">⏰ ${esc(dChk.at)}${dChk.first_at && dChk.first_at !== dChk.at ? ` (lần đầu: ${esc(fmtDailyTime(dChk.first_at))})` : ''} · 👤 ${esc(dChk.by || '—')} · ${dChk.via === 'qr' ? '📷 Quét QR' : '✍️ Thủ công'}${dChk.count > 1 ? ` · Quét ${dChk.count} lần` : ''}</div></div>
-          ${canUncheckDaily ? `<button type="button" class="btn-ghost-light" data-vw-dcheck-rm="${escAttr(d.id)}" style="padding:3px 8px; font-size:.7rem; border:1px solid #fca5a5; color:#b91c1c; background:#fff;">↺ Bỏ check</button>` : ''}
-        </div>`
-      : (isActiveForDailyCheck(d)
-        ? `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#fff7ed; border:1.5px solid #fed7aa; color:#9a3412; border-radius:8px; padding:7px 10px; margin-bottom:8px; font-size:.76rem;">
-            <div><b>⬜ Hôm nay (${dmy(state.dailyCheckDate || state.today)}) chưa check máy còn hiện diện</b><div style="font-size:.7rem; color:#b45309; margin-top:1px;">Quét mã QR dán trên máy 1 lần trong ngày sẽ tự động xác nhận máy còn &amp; đồng bộ vào đợt kiểm kê đang mở.</div></div>
-            ${state.canLog ? `<button type="button" class="btn btn-green" data-vw-dcheck="${escAttr(d.id)}" style="background:#0f766e; padding:4px 10px; font-size:.73rem;">✅ Check máy còn hôm nay</button>` : ''}
-          </div>`
-        : '');
+    const mkWeeklyFormHtml = (phaseMode, defMach, defBatt, defNote) => `
+      <div style="width:100%; margin-top:6px; padding-top:6px; border-top:1px dashed rgba(15,23,42,.18); display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:6px;">
+        <label style="display:flex; flex-direction:column; gap:2px; font-size:.7rem; font-weight:700; color:#334155;">🩺 Tình trạng máy
+          <input type="text" id="eqVwMachSt" value="${escAttr(defMach)}" placeholder="VD: Hoạt động tốt, dây/phụ kiện đủ..." style="padding:4px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:.75rem; background:#fff;">
+        </label>
+        <label style="display:flex; flex-direction:column; gap:2px; font-size:.7rem; font-weight:700; color:#334155;">🔋 Tình trạng pin / sạc
+          <input type="text" id="eqVwBattSt" value="${escAttr(defBatt)}" placeholder="${phaseMode === 'start' ? 'VD: Pin 35%, đang cắm sạc...' : 'VD: Sạc đầy 100%, nguồn ổn định...'}" style="padding:4px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:.75rem; background:#fff;">
+        </label>
+        <label style="grid-column:1 / -1; display:flex; flex-direction:column; gap:2px; font-size:.7rem; font-weight:700; color:#334155;">📝 Ghi chú chi tiết (nếu có)
+          <input type="text" id="eqVwChkNote" value="${escAttr(defNote)}" placeholder="Ghi chú vệ sinh, test chức năng, phụ kiện..." style="padding:4px 7px; border:1px solid #cbd5e1; border-radius:6px; font-size:.75rem; background:#fff;">
+        </label>
+        <div style="grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:2px;">
+          <span style="display:inline-flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <label style="font-size:.72rem; font-weight:700; display:inline-flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" id="eqVwPinOk" ${phaseMode === 'finish' ? 'checked' : ''}> 🔋 Đã sạc pin</label>
+            ${phaseMode === 'finish' ? '<label style="font-size:.72rem; font-weight:700; display:inline-flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" id="eqVwLogVs" checked> 📜 Tự ghi vào Nhật ký thiết bị</label>' : ''}
+          </span>
+          <span style="display:inline-flex; gap:6px; flex-wrap:wrap;">
+            ${phaseMode === 'start'
+              ? `<button type="button" class="btn btn-green" data-vw-dcheck="${escAttr(d.id)}" data-vw-ctype="weekly_check" data-vw-phase="start" style="background:#0284c7; padding:5px 11px; font-size:.74rem;">▶️ Check-in Bắt đầu KT / Sạc</button>
+                 <button type="button" class="btn btn-green" data-vw-dcheck="${escAttr(d.id)}" data-vw-ctype="weekly_check" data-vw-phase="finish" style="background:#0f766e; padding:5px 11px; font-size:.74rem;">✅ Check-in Làm xong luôn</button>`
+              : `<button type="button" class="btn btn-green" data-vw-dcheck="${escAttr(d.id)}" data-vw-ctype="weekly_check" data-vw-phase="finish" style="background:#15803d; padding:5px 12px; font-size:.75rem;">✅ Check-in LÀM XONG (Hoàn tất KT &amp; Sạc pin)</button>`}
+          </span>
+        </div>
+      </div>`;
+
+    let dailyBannerHtml = '';
+    if (exInfo.reason === 'broken') {
+      dailyBannerHtml = `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#f1f5f9; border:1.5px solid #cbd5e1; color:#475569; border-radius:8px; padding:7px 10px; margin-bottom:8px; font-size:.76rem;">
+        <div><b>🛠️ Thiết bị đang ${esc(exInfo.label)} — được miễn check-in đầu ca &amp; kiểm tra sạc pin tuần</b><div style="font-size:.7rem; color:#64748b; margin-top:1px;">Khi máy sửa xong và chuyển về trạng thái "Hoạt động", hệ thống tự bật lại chế độ kiểm tra.</div></div>
+      </div>`;
+    } else if (!exInfo.exempt) {
+      if (isTua) {
+        dailyBannerHtml = dChk
+          ? `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#f0fdf4; border:1.5px solid #86efac; color:#166534; border-radius:8px; padding:7px 10px; margin-bottom:8px; font-size:.76rem;">
+              <div><b>🔥 Tua trực đã check-in đầu ca hôm nay (${dmy(state.dailyCheckDate || state.today)})</b><div style="font-size:.71rem; color:#15803d; margin-top:2px;">⏰ ${esc(dChk.at)} · 👤 ${esc(dChk.by || '—')} · ${dChk.via === 'qr' ? '📷 Quét QR' : '✍️ Thủ công'}${dChk.count > 1 ? ` · Quét ${dChk.count} lần` : ''}${dChk.machine_status ? ` · Máy: ${esc(dChk.machine_status)}` : ''}${dChk.battery_status ? ` · Pin: ${esc(dChk.battery_status)}` : ''}</div></div>
+              ${canUncheckDaily ? `<button type="button" class="btn-ghost-light" data-vw-dcheck-rm="${escAttr(d.id)}" style="padding:3px 8px; font-size:.7rem; border:1px solid #fca5a5; color:#b91c1c; background:#fff;">↺ Bỏ check-in</button>` : ''}
+            </div>`
+          : `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#fff7ed; border:1.5px solid #fdba74; color:#9a3412; border-radius:8px; padding:7px 10px; margin-bottom:8px; font-size:.76rem;">
+              <div><b>🔥 Máy phân công Tua trực — chưa check-in đầu ca hôm nay (${dmy(state.dailyCheckDate || state.today)})</b><div style="font-size:.7rem; color:#b45309; margin-top:1px;">Tua trực quét QR 1 lần hoặc bấm nút bên cạnh lúc đầu ca để xác nhận máy sẵn sàng.</div></div>
+              ${state.canLog ? `<button type="button" class="btn btn-green" data-vw-dcheck="${escAttr(d.id)}" data-vw-ctype="shift_checkin" data-vw-phase="finish" style="background:#c2410c; padding:4px 10px; font-size:.73rem;">🔥 Check-in đầu ca</button>` : ''}
+            </div>`;
+      } else if (ownerLeave) {
+        dailyBannerHtml = `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#f0f9ff; border:1.5px solid #7dd3fc; color:#0369a1; border-radius:8px; padding:7px 10px; margin-bottom:8px; font-size:.76rem;">
+          <div><b>🏖️ Người phụ trách (${esc(d.nguoi_phu_trach)}) có lịch nghỉ phép tuần này (${esc(ownerLeave.detail || ownerLeave.ma)}) — Cho qua</b><div style="font-size:.7rem; color:#0284c7; margin-top:1px;">Hệ thống tự động miễn nhắc kiểm tra / sạc pin tuần ${esc(wkLbl)} cho máy này.${wChk && wChk.work_status === 'done' ? ` (Đã có người check hộ lúc ${esc(wChk.finish_at || wChk.at)})` : ''}</div></div>
+          ${state.canLog && !(wChk && wChk.work_status === 'done') ? `<button type="button" class="btn-ghost-light" data-vw-dcheck="${escAttr(d.id)}" data-vw-ctype="weekly_check" data-vw-phase="finish" style="padding:3px 9px; font-size:.71rem; border:1px solid #38bdf8; color:#0369a1; background:#fff;">🔋 Check hộ tuần này</button>` : ''}
+        </div>`;
+      } else if (wChk && wChk.work_status === 'in_progress') {
+        dailyBannerHtml = `<div style="background:#f0f9ff; border:1.5px solid #38bdf8; color:#0c4a6e; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:.76rem;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <div>
+              <b>⚡ ĐANG KIỂM TRA / SẠC PIN TUẦN NÀY (${esc(wkLbl)}) — Chưa check-in làm xong</b>
+              <div style="font-size:.71rem; color:#0369a1; margin-top:2px;">▶️ Bắt đầu lúc: <b>${esc(wChk.start_at || wChk.at)}</b> · 👤 ${esc(wChk.by || '—')}${wChk.machine_status ? ` · 🩺 Máy: <b>${esc(wChk.machine_status)}</b>` : ''}${wChk.battery_status ? ` · 🔋 Pin: <b>${esc(wChk.battery_status)}</b>` : ''}</div>
+            </div>
+            ${canUncheckDaily ? `<button type="button" class="btn-ghost-light" data-vw-dcheck-rm="${escAttr(d.id)}" style="padding:3px 8px; font-size:.7rem; border:1px solid #fca5a5; color:#b91c1c; background:#fff;">↺ Hủy phiên</button>` : ''}
+          </div>
+          ${state.canLog ? mkWeeklyFormHtml('finish', wChk.machine_status || 'Hoạt động tốt', wChk.battery_status || 'Pin đầy 100%', wChk.note || '') : ''}
+        </div>`;
+      } else if (wChk && wChk.work_status === 'done') {
+        const dur = fmtDurationBetween(wChk.start_at, wChk.finish_at);
+        dailyBannerHtml = `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#f0fdf4; border:1.5px solid #86efac; color:#166534; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:.76rem;">
+          <div style="flex:1; min-width:220px;">
+            <b>${wChk.pin_ok ? '🔋 Đã hoàn tất kiểm tra &amp; sạc pin tuần này' : '✅ Đã hoàn tất kiểm tra máy tuần này'} (${esc(wkLbl)})</b>
+            <div style="font-size:.71rem; color:#15803d; margin-top:2px;">
+              ${wChk.start_at && wChk.finish_at && wChk.start_at !== wChk.finish_at ? `▶️ Bắt đầu: <b>${esc(wChk.start_at)}</b> → ✅ Xong: <b>${esc(wChk.finish_at)}</b>${dur ? ` (${esc(dur)})` : ''}` : `⏰ ${esc(wChk.finish_at || wChk.at || dmy(wChk.ngay))}`}
+              · 👤 ${esc(wChk.finish_by || wChk.by || '—')}
+            </div>
+            ${(wChk.machine_status || wChk.battery_status || wChk.note) ? `<div style="font-size:.72rem; color:#0f172a; margin-top:3px; background:#fff; border:1px solid #bbf7d0; border-radius:6px; padding:4px 7px;">${wChk.machine_status ? `🩺 <b>Máy:</b> ${esc(wChk.machine_status)}` : ''}${wChk.machine_status && wChk.battery_status ? ' · ' : ''}${wChk.battery_status ? `🔋 <b>Pin:</b> ${esc(wChk.battery_status)}` : ''}${wChk.note ? `<div style="color:#475569; margin-top:2px;">📝 ${esc(wChk.note)}</div>` : ''}</div>` : ''}
+          </div>
+          ${canUncheckDaily ? `<button type="button" class="btn-ghost-light" data-vw-dcheck-rm="${escAttr(d.id)}" style="padding:3px 8px; font-size:.7rem; border:1px solid #fca5a5; color:#b91c1c; background:#fff;">↺ Bỏ check hôm nay</button>` : ''}
+        </div>`;
+      } else {
+        dailyBannerHtml = `<div style="background:#fefce8; border:1.5px solid #fde047; color:#854d0e; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:.76rem;">
+          <div>
+            <b>🔋 Chưa check-in kiểm tra &amp; sạc pin tuần này (${esc(wkLbl)})</b>
+            <div style="font-size:.7rem; color:#a16207; margin-top:1px;">Bấm <b>▶️ Bắt đầu</b> khi bắt đầu kiểm tra/cắm sạc, sau khi xong nhập tình trạng máy &amp; pin rồi bấm <b>✅ Làm xong</b>.</div>
+          </div>
+          ${state.canLog ? mkWeeklyFormHtml('start', 'Hoạt động tốt', '', '') : ''}
+        </div>`;
+      }
+    }
     let html = dailyBannerHtml + quickHtml + `<div style="display:flex; align-items:center; gap:10px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:7px 10px; margin-bottom:8px;">
       ${devQrSrc ? `<img src="${devQrSrc}" alt="QR" style="width:68px; height:68px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; flex-shrink:0;">` : ''}
       <div style="flex:1; min-width:0; font-size:.76rem; line-height:1.4;">
@@ -1166,7 +1436,7 @@
   }
 
   function syncUiAuth() {
-    ['eqBtnAdd', 'eqBtnImport', 'eqBtnSample', 'eqBtnFields', 'eqBtnAssignMgr', 'eqBtnAutoAssign'].forEach((id) => { const el = $(id); if (el) el.style.display = state.canManage ? '' : 'none'; });
+    ['eqBtnAdd', 'eqBtnImport', 'eqBtnSample', 'eqBtnFields', 'eqBtnAssignMgr', 'eqBtnAssignTua', 'eqBtnAutoAssign'].forEach((id) => { const el = $(id); if (el) el.style.display = state.canManage ? '' : 'none'; });
     $('eqMaintCfgBox').style.display = state.canManage ? '' : 'none';
     ['eqBulkClean', 'eqSelDue', 'eqScBtnAdd', 'eqDcBtnAdd', 'eqLogBtnNew', 'eqBtnBatchDc', 'eqBtnBatchFix', 'eqKkBtnNew', 'eqKkBtnCam', 'eqKkQuickGo'].forEach((id) => { const el = $(id); if (el) el.style.display = state.canLog ? '' : 'none'; });
   }
@@ -1177,7 +1447,7 @@
     if (thangLog) params.thang = thangLog;
     const r = await apiFetch('POST', 'tb_list', params);
     if (!r || !r.success) { say('⚠️ ' + ((r && r.message) || 'Không tải được dữ liệu máy móc.'), true); return; }
-    state.list = r.list || []; state.logs = r.logs || []; state.repairs = r.repairs || []; state.transfers = r.transfers || []; state.inventories = r.inventories || []; state.dailyChecks = (r.dailyChecks && typeof r.dailyChecks === 'object') ? r.dailyChecks : {}; state.dailyCheckDate = r.dailyCheckDate || r.today || todayStr();
+    state.list = r.list || []; state.logs = r.logs || []; state.repairs = r.repairs || []; state.transfers = r.transfers || []; state.inventories = r.inventories || []; state.dailyChecks = (r.dailyChecks && typeof r.dailyChecks === 'object') ? r.dailyChecks : {}; state.dailyCheckDate = r.dailyCheckDate || r.today || todayStr(); state.weeklyChecks = (r.weeklyChecks && typeof r.weeklyChecks === 'object') ? r.weeklyChecks : {}; state.weekRange = r.weekRange || null; state.todayDutyStaff = Array.isArray(r.todayDutyStaff) ? r.todayDutyStaff : []; state.amIOnDutyToday = !!r.amIOnDutyToday; state.weekLeaveByNorm = (r.weekLeaveByNorm && typeof r.weekLeaveByNorm === 'object') ? r.weekLeaveByNorm : {}; state.checkSummary = r.checkSummary || null;
     state.customFields = Array.isArray(r.customFields) ? r.customFields : DEF_FIELDS.slice();
     state.maintTitle = r.maintTitle || ''; state.maintNote = r.maintNote || '';
     if (r.lastAutoAssign) { state.lastAutoAssign = r.lastAutoAssign; try { localStorage.setItem('tb_auto_assign_last_v1', JSON.stringify(r.lastAutoAssign)); } catch (e) {} } else if (!state.lastAutoAssign) { try { state.lastAutoAssign = JSON.parse(localStorage.getItem('tb_auto_assign_last_v1') || 'null'); } catch (e) {} }
@@ -1211,6 +1481,11 @@
       $('eqDcSearch').value = ''; $('eqDcFilterKhoa').value = ''; $('eqDcFilterLoai').value = '';
       $('eqDcFilterTT').value = 'overdue';
       renderTransfers();
+    } else if (kind === 'tua_pending' || kind === 'week_pending') {
+      showTab('list');
+      $('eqSearch').value = ''; $('eqFilterTT').value = ''; $('eqFilterMgr').value = ''; $('eqFilterDue').value = '';
+      if ($('eqFilterDaily')) $('eqFilterDaily').value = kind;
+      renderList();
     } else {
       showTab('list');
     }
@@ -1241,6 +1516,7 @@
     $('eqFCuoi').value = dev ? dev.ngay_vs_cuoi : '';
     $('eqFTiep').value = dev ? dev.ngay_vs_tiep : '';
     $('eqFPhuTrach').value = dev ? dev.nguoi_phu_trach : '';
+    if ($('eqFAssignMode')) $('eqFAssignMode').value = (dev && isTuaTrucDev(dev)) ? 'tua_truc' : 'person';
     $('eqFGhiChu').value = dev ? dev.ghi_chu : '';
     const cf = state.customFields || [], ex = (dev && dev.extra) || {};
     $('eqFExtraSec').style.display = cf.length ? '' : 'none';
@@ -1480,6 +1756,10 @@
     else if (f === 'due') $('eqFilterDue').value = 'due';
     else if (f === 'soon') $('eqFilterDue').value = 'soon';
     else if (f === 'kd_warn') $('eqFilterDue').value = 'kd_warn';
+    else if (f === 'tua_pending' && $('eqFilterDaily')) $('eqFilterDaily').value = 'tua_pending';
+    else if (f === 'week_inprog' && $('eqFilterDaily')) $('eqFilterDaily').value = 'week_inprog';
+    else if (f === 'week_pending' && $('eqFilterDaily')) $('eqFilterDaily').value = 'week_pending';
+    else if (f === 'exempt' && $('eqFilterDaily')) $('eqFilterDaily').value = 'exempt';
     else if (f === 'daily_checked' && $('eqFilterDaily')) $('eqFilterDaily').value = 'checked';
     else if (f === 'daily_unchecked' && $('eqFilterDaily')) $('eqFilterDaily').value = 'unchecked';
     renderList();
@@ -1502,6 +1782,38 @@
   // Batch actions from Tab 1
   const getCheckedListIds = () => [...document.querySelectorAll('#eqListWrap .eq-list-chk:checked')].map((c) => c.value);
   $('eqBtnAssignMgr')?.addEventListener('click', () => { const ids = getCheckedListIds(); if (ids.length) openAssignModal(ids); });
+  $('eqBtnAssignTua')?.addEventListener('click', async function () {
+    const ids = getCheckedListIds();
+    if (!ids.length) return;
+    if (!confirm(`Phân công ${ids.length} thiết bị đã chọn cho "Tua trực" (check-in đầu ca hàng ngày)?`)) return;
+    this.disabled = true;
+    const r = await apiFetch('POST', 'tb_assign_manager', { tb_ids: JSON.stringify(ids), nguoi_phu_trach: 'Tua trực', assign_mode: 'tua_truc', user: loggedUser, token: loggedToken });
+    this.disabled = false;
+    if (r && r.success) { say('✅ ' + r.message); loadAll(); }
+    else say('⚠️ ' + ((r && r.message) || 'Lưu phân công Tua trực thất bại.'), true);
+  });
+  $('eqShiftBanner')?.addEventListener('click', async (e) => {
+    if (e.target.closest('#eqShiftFilterPend')) {
+      if ($('eqFilterDaily')) $('eqFilterDaily').value = 'tua_pending';
+      renderList();
+      return;
+    }
+    if (e.target.closest('#eqShiftScanQrBtn')) {
+      if (typeof openDevQrScanner === 'function') openDevQrScanner();
+      return;
+    }
+    const bAll = e.target.closest('#eqShiftCheckAllBtn');
+    if (bAll) {
+      const openScMap = openRepairsByDev();
+      const dChecks = state.dailyChecks || {};
+      const pendDevs = state.list.filter((d) => isTuaTrucDev(d) && !getDevCheckExempt(d, openScMap).exempt && !dChecks[d.id]);
+      if (!pendDevs.length) return;
+      if (!confirm(`Xác nhận Tua trực đã check-in đầu ca đủ ${pendDevs.length} thiết bị hiện diện hôm nay?`)) return;
+      bAll.disabled = true;
+      await triggerDailyCheck(pendDevs, { via: 'manual', checkType: 'shift_checkin', phase: 'finish' });
+      bAll.disabled = false;
+    }
+  });
   $('eqBtnBatchDc')?.addEventListener('click', () => { const ids = getCheckedListIds(); if (ids.length) openTransferModal(null, ids); });
   $('eqBtnBatchFix')?.addEventListener('click', () => { const ids = getCheckedListIds(); if (ids.length) openRepairModal(null, ids, false); });
 
@@ -1510,7 +1822,7 @@
   $('eqAssignSave')?.addEventListener('click', async function () {
     if (!pickedAssignIds.length) return;
     this.disabled = true; say('⏳ Đang lưu phân công...', false, 'eqAssignMsg');
-    const r = await apiFetch('POST', 'tb_assign_manager', { tb_ids: JSON.stringify(pickedAssignIds), nguoi_phu_trach: $('eqAssignInput').value.trim(), user: loggedUser, token: loggedToken });
+    const mgrVal = $('eqAssignInput').value.trim(); const r = await apiFetch('POST', 'tb_assign_manager', { tb_ids: JSON.stringify(pickedAssignIds), nguoi_phu_trach: mgrVal, assign_mode: isTuaTrucName(mgrVal) ? 'tua_truc' : 'person', user: loggedUser, token: loggedToken });
     this.disabled = false;
     if (r && r.success) { $('eqAssignModal').style.display = 'none'; say('✅ ' + r.message); loadAll(); }
     else say('⚠️ ' + ((r && r.message) || 'Lưu phân công thất bại.'), true, 'eqAssignMsg');
@@ -2498,7 +2810,22 @@
     const bDchk = e.target.closest('[data-vw-dcheck]');
     if (bDchk) {
       const d = state.list.find((x) => x.id === bDchk.dataset.vwDcheck);
-      if (d) { bDchk.disabled = true; triggerDailyCheck(d, { via: 'manual', refreshModal: true }).finally(() => { bDchk.disabled = false; }); }
+      if (d) {
+        const ctype = bDchk.dataset.vwCtype || (isTuaTrucDev(d) ? 'shift_checkin' : 'weekly_check');
+        const phase = bDchk.dataset.vwPhase || (ctype === 'shift_checkin' ? 'finish' : 'start');
+        const machSt = ($('eqVwMachSt')?.value || '').trim();
+        const battSt = ($('eqVwBattSt')?.value || '').trim();
+        const chkNote = ($('eqVwChkNote')?.value || '').trim();
+        const pinEl = $('eqVwPinOk'), logEl = $('eqVwLogVs');
+        const pinOk = ctype === 'weekly_check' ? (pinEl ? !!pinEl.checked : (phase === 'finish')) : false;
+        const logVs = ctype === 'weekly_check' && phase === 'finish' ? (logEl ? !!logEl.checked : true) : false;
+        bDchk.disabled = true;
+        triggerDailyCheck(d, {
+          via: 'manual', checkType: ctype, phase,
+          machineStatus: machSt, batteryStatus: battSt, note: chkNote,
+          pinOk, logVs, refreshModal: true,
+        }).finally(() => { bDchk.disabled = false; });
+      }
       return;
     }
     const bDchkRm = e.target.closest('[data-vw-dcheck-rm]');
@@ -2714,6 +3041,12 @@
 
   // Device form save
   $('eqFCancel')?.addEventListener('click', () => { $('eqFormModal').style.display = 'none'; });
+  $('eqFAssignMode')?.addEventListener('change', function () {
+    const inp = $('eqFPhuTrach');
+    if (!inp) return;
+    if (this.value === 'tua_truc' && !isTuaTrucName(inp.value)) inp.value = 'Tua trực';
+    else if (this.value === 'person' && isTuaTrucName(inp.value)) inp.value = '';
+  });
   $('eqFSave')?.addEventListener('click', async function () {
     const ten = $('eqFTen').value.trim(); if (!ten) return say('⚠️ Vui lòng nhập tên thiết bị.', true, 'eqFMsg');
     const extra = {}; document.querySelectorAll('#eqFExtraGrid .eq-ex-in').forEach((el) => { const v = String(el.value || '').trim(); if (v !== '') extra[el.dataset.k] = v; });
@@ -2722,7 +3055,7 @@
       id: $('eqFId').value, ma: $('eqFMa').value.trim(), ten, model: $('eqFModel').value.trim(),
       serial: $('eqFSerial').value.trim(), vi_tri: $('eqFViTri').value.trim(), tinh_trang: $('eqFTinhTrang').value,
       chu_ky: $('eqFChuKy').value, lich_text: $('eqFLichText').value.trim(), ngay_vs_cuoi: $('eqFCuoi').value,
-      ngay_vs_tiep: $('eqFTiep').value, nguoi_phu_trach: $('eqFPhuTrach').value.trim(), ghi_chu: $('eqFGhiChu').value.trim(),
+      ngay_vs_tiep: $('eqFTiep').value, nguoi_phu_trach: $('eqFPhuTrach').value.trim(), assign_mode: $('eqFAssignMode') ? $('eqFAssignMode').value : 'person', ghi_chu: $('eqFGhiChu').value.trim(),
       extra: JSON.stringify(extra), user: loggedUser, token: loggedToken,
     });
     this.disabled = false;
