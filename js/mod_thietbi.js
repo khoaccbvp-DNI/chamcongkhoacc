@@ -20,7 +20,7 @@
   let state = {
     list: [], logs: [], repairs: [], transfers: [], inventories: [], dailyChecks: {}, dailyCheckDate: todayStr(), weeklyChecks: {}, weekRange: null, todayDutyStaff: [], amIOnDutyToday: false, weekLeaveByNorm: {}, checkSummary: null, photoStorage: 'd1_temp', customFields: DEF_FIELDS.slice(),
     maintTitle: '', maintNote: '', today: todayStr(),
-    canManage: false, canLog: false, tab: 'list',
+    isAdmin: false, canManage: false, canLog: false, tab: 'list',
     repairView: 'tickets',
     activeKkId: '',
     groupByMgr: true,
@@ -35,6 +35,15 @@
 
   const eqBaseUrl = () => location.href.split('#')[0].split('?')[0];
   const eqDevUrl = (id) => eqBaseUrl() + '#tb-dev-' + encodeURIComponent(id);
+  const canPrintOfficialQr = () => !!state.isAdmin;
+  function eqViewQrTag() {
+    const seed = String(state.myUser || loggedUser || 'nv') + '|tb-view-only-v1';
+    let h = 2166136261;
+    for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return 'v' + (h >>> 0).toString(36).slice(0, 6);
+  }
+  const eqDevViewUrl = (id) => eqBaseUrl() + '#tb-view-' + encodeURIComponent(id) + '~' + eqViewQrTag();
+  const eqDevQrUrl = (id) => (canPrintOfficialQr() ? eqDevUrl(id) : eqDevViewUrl(id));
   const eqDcUrl = (id) => eqBaseUrl() + '#tb-dc-' + encodeURIComponent(id);
   const eqScUrl = (ids) => eqBaseUrl() + '#tb-sc-' + (Array.isArray(ids) ? ids : [ids]).map((x) => encodeURIComponent(x)).join(',');
 
@@ -1530,7 +1539,7 @@ function canActOnDev(d) {
     $('eqAssignInput').focus();
   }
 
-  let viewingDevId = '', pendingTbLink = null, pendingViewDevId = '', pendingQrAutoCheckId = '', reopenScanAfterLogin = false;
+  let viewingDevId = '', viewingDevViewOnlyQr = false, pendingTbLink = null, pendingViewDevId = '', pendingViewOnlyQr = false, pendingQrAutoCheckId = '', reopenScanAfterLogin = false;
 
   function openQrLoginPrompt(reasonText) {
     const t = $('loginModalTitle');
@@ -1546,8 +1555,10 @@ function canActOnDev(d) {
     setTimeout(() => { try { $('lgUser')?.focus(); } catch (e) {} }, 60);
   }
 
-  function openViewModal(d) {
+  function openViewModal(d, opts) {
+    const o = opts || {};
     viewingDevId = d.id;
+    viewingDevViewOnlyQr = !!o.viewOnlyQr;
     $('eqViewTitle').textContent = '📋 ' + d.ten + (d.ma ? ' (' + d.ma + ')' : '');
     const core = [
       ['Mã máy', d.ma], ['Tên thiết bị', d.ten], ['👤 Người quản lý', d.nguoi_phu_trach || '⚠️ Chưa phân người quản lý'],
@@ -1566,7 +1577,7 @@ function canActOnDev(d) {
       if (!shownKeys.has(k) && String(extraObj[k] || '').trim() !== '') extraRows.push([k, String(extraObj[k])]);
     });
     const mkTbl = (arr) => '<table class="eq-tbl"><tbody>' + arr.filter((x) => x[1]).map(([k, v]) => `<tr><td style="width:36%; font-weight:700; color:#475569; background:#f8fafc;">${esc(k)}</td><td>${esc(v)}</td></tr>`).join('') + '</tbody></table>';
-    const devQrSrc = window.makeQrImgSrc(eqDevUrl(d.id), 180);
+    const devQrSrc = window.makeQrImgSrc(eqDevQrUrl(d.id), 180);
     const canAct = canActOnDev(d);
     const mgrLabel = String(d.nguoi_phu_trach || '').trim();
     const ttChoices = ['Hoạt động', 'Đang bảo trì', 'Hư hỏng', 'Dự phòng', 'Ngưng sử dụng'];
@@ -1664,7 +1675,11 @@ function canActOnDev(d) {
     };
 
     let dailyBannerHtml = '';
-    if (exInfo.reason === 'broken') {
+    if (viewingDevViewOnlyQr) {
+      dailyBannerHtml = `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#fef2f2; border:1.5px solid #fca5a5; color:#991b1b; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:.76rem;">
+        <div><b>🔒 Mã QR bản sao (chỉ xem thông tin) — KHÔNG dùng để Check-in / Check-out</b><div style="font-size:.71rem; color:#b91c1c; margin-top:2px;">Bạn vẫn xem được đầy đủ hồ sơ thiết bị này. Để Check-in / Check-out, vui lòng quét trực tiếp <b>tem QR chính (do Admin in)</b> dán trên thân máy.</div></div>
+      </div>`;
+    } else if (exInfo.reason === 'broken') {
       dailyBannerHtml = `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#f1f5f9; border:1.5px solid #cbd5e1; color:#475569; border-radius:8px; padding:7px 10px; margin-bottom:8px; font-size:.76rem;">
         <div><b>🛠️ Thiết bị đang ${esc(exInfo.label)} — được miễn check-in đầu ca &amp; kiểm tra sạc pin tuần</b><div style="font-size:.7rem; color:#64748b; margin-top:1px;">Khi máy sửa xong và chuyển về trạng thái "Hoạt động", hệ thống tự bật lại chế độ kiểm tra.</div></div>
       </div>`;
@@ -1726,10 +1741,10 @@ function canActOnDev(d) {
     let html = dailyBannerHtml + quickHtml + `<div style="display:flex; align-items:center; gap:10px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:7px 10px; margin-bottom:8px;">
       ${devQrSrc ? `<img src="${devQrSrc}" alt="QR" style="width:68px; height:68px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; flex-shrink:0;">` : ''}
       <div style="flex:1; min-width:0; font-size:.76rem; line-height:1.4;">
-        <b style="color:#0369a1;">📱 Mã QR định danh thiết bị</b>
-        <div style="color:#475569;">Quét bằng điện thoại để mở nhanh hồ sơ, ký vệ sinh, báo hỏng hoặc điều chuyển máy này.</div>
+        <b style="color:${canPrintOfficialQr() ? '#0369a1' : '#b45309'};">${canPrintOfficialQr() ? '📱 Mã QR CHÍNH thức của thiết bị (Admin)' : '🔒 Mã QR bản sao (chỉ xem thông tin)'}</b>
+        <div style="color:#475569;">${canPrintOfficialQr() ? 'Mã chính ổn định — dùng dán lên máy để nhân viên quét Check-in / Check-out, xem hồ sơ và kiểm kê.' : 'Tài khoản nhân viên chỉ in được mã QR bản sao (xem thông tin thiết bị, KHÔNG dùng Check-in/Check-out). Liên hệ Admin để in tem QR chính.'}</div>
         <div style="margin-top:4px; display:flex; gap:5px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-green" data-vw-qr="${escAttr(d.id)}" style="background:#0369a1; padding:3px 9px; font-size:.72rem;">🖨️ In tem QR dán máy</button>
+          <button type="button" class="btn btn-green" data-vw-qr="${escAttr(d.id)}" style="background:${canPrintOfficialQr() ? '#0369a1' : '#b45309'}; padding:3px 9px; font-size:.72rem;">${canPrintOfficialQr() ? '🖨️ In tem QR chính dán máy' : '🖨️ In tem QR bản sao (chỉ xem)'}</button>
         </div>
       </div>
     </div>` + mkTbl(core);
@@ -1876,7 +1891,7 @@ function canActOnDev(d) {
     state.maintTitle = r.maintTitle || ''; state.maintNote = r.maintNote || '';
     if (r.lastAutoAssign) { state.lastAutoAssign = r.lastAutoAssign; try { localStorage.setItem('tb_auto_assign_last_v1', JSON.stringify(r.lastAutoAssign)); } catch (e) {} } else if (!state.lastAutoAssign) { try { state.lastAutoAssign = JSON.parse(localStorage.getItem('tb_auto_assign_last_v1') || 'null'); } catch (e) {} }
     state.today = r.today || todayStr();
-    state.canManage = !!r.canManage; state.canLog = !!r.canLog; state.actorName = r.actorName || ''; state.myStaffName = r.myStaffName || ''; state.myUser = r.myUser || '';
+    state.isAdmin = !!r.isAdmin; state.canManage = !!r.canManage; state.canLog = !!r.canLog; state.actorName = r.actorName || ''; state.myStaffName = r.myStaffName || ''; state.myUser = r.myUser || '';
     $('eqMaintTitle').value = state.maintTitle;
     loadGroupInfo();
     $('eqMaintNote').value = state.maintNote;
@@ -3292,7 +3307,7 @@ $('eqAutoSave')?.addEventListener('click', async function () {
         allRows.push([
           stt, g.person, d.ma || '', d.ten || '', d.model || '', d.serial || '',
           d.vi_tri || '', d.tinh_trang || '', d.lich_text || (d.chu_ky ? d.chu_ky + ' ngày' : ''),
-          d.ghi_chu || '', eqDevUrl(d.id),
+          d.ghi_chu || '', eqDevQrUrl(d.id),
         ]);
       });
     });
@@ -3313,7 +3328,7 @@ $('eqAutoSave')?.addEventListener('click', async function () {
         pRows.push([
           i + 1, d.ma || '', d.ten || '', [d.model, d.serial].filter(Boolean).join(' / '),
           d.vi_tri || '', d.tinh_trang || '', d.lich_text || (d.chu_ky ? d.chu_ky + ' ngày' : ''),
-          d.ghi_chu || '', eqDevUrl(d.id),
+          d.ghi_chu || '', eqDevQrUrl(d.id),
         ]);
       });
       const wsP = XLSX.utils.aoa_to_sheet(pRows);
@@ -3470,6 +3485,10 @@ $('eqAutoSave')?.addEventListener('click', async function () {
     }
     const bDchk = e.target.closest('[data-vw-dcheck]');
     if (bDchk) {
+      if (viewingDevViewOnlyQr) {
+        showToast('🔒 Mã QR bản sao chỉ dùng xem thông tin — không thể Check-in/Check-out! Vui lòng quét tem QR chính dán trên máy.', 'warn', 4000);
+        return;
+      }
       const d = state.list.find((x) => x.id === bDchk.dataset.vwDcheck);
       if (d) {
         const ctype = bDchk.dataset.vwCtype || (isTuaTrucDev(d) ? 'shift_checkin' : 'weekly_check');
@@ -3509,7 +3528,7 @@ $('eqAutoSave')?.addEventListener('click', async function () {
       return;
     }
     const bLg = e.target.closest('[data-vw-login]');
-    if (bLg) { pendingViewDevId = bLg.dataset.vwLogin; openQrLoginPrompt('📱 Đăng nhập tài khoản để Check vệ sinh, Báo hư hỏng hoặc Điều chuyển thiết bị này.'); return; }
+    if (bLg) { pendingViewDevId = bLg.dataset.vwLogin; pendingViewOnlyQr = !!viewingDevViewOnlyQr; openQrLoginPrompt('📱 Đăng nhập tài khoản để xem/thao tác thiết bị này.'); return; }
     const bCl = e.target.closest('[data-vw-clean]'); if (bCl) { $('eqViewModal').style.display = 'none'; openLogForm([bCl.dataset.vwClean], 'Vệ sinh'); return; }
     const bStOpen = e.target.closest('[data-vw-st-open]');
     if (bStOpen) {
@@ -3983,23 +4002,26 @@ function openQrModalItems(items, modalTitle) {
     $('eqQrDownloadPng').style.display = isSingle ? '' : 'none';
     $('eqQrLinkBox').style.display = isSingle ? '' : 'none';
     if (isSingle) $('eqQrLinkBox').innerHTML = `<b>🔗 Liên kết trong mã QR:</b> ${esc(qrSingleLink)}`;
-    say('', false, 'eqQrMsg');
+    const hasViewOnly = qrBatchDevs.some((x) => x && x.isViewOnlyQr);
+    say(hasViewOnly ? '🔒 Chế độ nhân viên: mã QR bản sao chỉ dùng xem thông tin, KHÔNG dùng để Check-in/Check-out (chỉ Admin mới in được mã QR chính).' : '', hasViewOnly, 'eqQrMsg');
     renderQrModalCards();
     $('eqQrModal').style.display = 'flex';
   }
 
   function devToQrItem(d) {
+    const isOfficial = canPrintOfficialQr();
     return {
-      url: eqDevUrl(d.id),
+      url: eqDevQrUrl(d.id),
       isDevice: true,
+      isViewOnlyQr: !isOfficial,
       title: d.ten,
-    loai: qrNameKey(d.ten),
+      loai: qrNameKey(d.ten),
       ma: d.ma || '',
       sub1: [d.model, d.serial ? 'S/N: ' + d.serial : ''].filter(Boolean).join(' · '),
       loc: d.vi_tri || '',
       mgr: d.nguoi_phu_trach || '',
-      foot: 'Quét QR xem hồ sơ · Ký VS · Báo hỏng',
-      fileSlug: 'QR_' + (d.ma || d.ten || 'May').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 32),
+      foot: isOfficial ? 'Quét QR xem hồ sơ · Ký VS · Báo hỏng' : '⚠️ QR bản sao (chỉ xem · không Check-in/out)',
+      fileSlug: (isOfficial ? 'QR_' : 'QR_Xem_') + (d.ma || d.ten || 'May').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 32),
     };
   }
 
@@ -4118,8 +4140,9 @@ function openQrModalItems(items, modalTitle) {
       kind = overrideTarget.kind; val = overrideTarget.val;
     } else {
       const h = String(location.hash || ''), sp = new URLSearchParams(location.search || '');
-      const mh = h.match(/^#tb-(dev|dc|sc|tab)-(.+)$/i);
+      const mh = h.match(/^#tb-(dev|view|dc|sc|tab)-(.+)$/i);
       if (mh) { kind = mh[1].toLowerCase(); val = decodeURIComponent(mh[2]); }
+      else if (sp.get('tb_view')) { kind = 'view'; val = sp.get('tb_view'); }
       else if (sp.get('tb')) { kind = 'dev'; val = sp.get('tb'); }
       else if (sp.get('tb_dc')) { kind = 'dc'; val = sp.get('tb_dc'); }
       else if (sp.get('tb_sc')) { kind = 'sc'; val = sp.get('tb_sc'); }
@@ -4143,17 +4166,24 @@ function openQrModalItems(items, modalTitle) {
     }
     if (kind === 'tab') {
       if (['list', 'repair', 'transfer', 'sched', 'inv', 'log'].includes(val)) showTab(val);
-    } else if (kind === 'dev') {
+    } else if (kind === 'dev' || kind === 'view') {
       showTab('list');
-      const dev = state.list.find((x) => x.id === val || (x.ma && x.ma.toLowerCase() === val.toLowerCase()));
+      const isViewOnly = kind === 'view';
+      const cleanVal = isViewOnly ? String(val || '').split('~')[0] : val;
+      const dev = state.list.find((x) => x.id === cleanVal || (x.ma && x.ma.toLowerCase() === cleanVal.toLowerCase()));
       if (dev) {
-        openViewModal(dev);
-        if (isLoggedIn() && state.canLog) {
+        openViewModal(dev, { viewOnlyQr: isViewOnly });
+        if (isViewOnly) {
+          pendingQrAutoCheckId = '';
+          pendingViewOnlyQr = true;
+          showToast('🔒 Mã QR bản sao (chỉ xem thông tin) — không thể Check-in/Check-out bằng mã này!', 'warn', 4200);
+        } else if (isLoggedIn() && state.canLog) {
           afterQrScan(dev);
         } else if (!isLoggedIn()) {
           pendingQrAutoCheckId = dev.id;
+          pendingViewOnlyQr = false;
         }
-      } else say('⚠️ Không tìm thấy thiết bị có mã "' + val + '".', true);
+      } else say('⚠️ Không tìm thấy thiết bị có mã "' + cleanVal + '".', true);
     } else if (kind === 'dc') {
       showTab('transfer');
       const rec = (state.transfers || []).find((x) => x.id === val);
@@ -4200,23 +4230,26 @@ function openQrModalItems(items, modalTitle) {
     }
     if (isLoggedIn() && pendingViewDevId) {
       const devId = pendingViewDevId;
-      const shouldAutoQr = pendingQrAutoCheckId === devId;
+      const shouldAutoQr = pendingQrAutoCheckId === devId && !pendingViewOnlyQr;
+      const wasViewOnly = !!pendingViewOnlyQr;
       pendingViewDevId = '';
       pendingQrAutoCheckId = '';
+      pendingViewOnlyQr = false;
       $('eqModal').style.display = 'flex';
       await loadAll();
       const dv = state.list.find((x) => x.id === devId);
       if (dv) {
-        openViewModal(dv);
+        openViewModal(dv, { viewOnlyQr: wasViewOnly });
         if (shouldAutoQr) afterQrScan(dv);
       }
       return;
     }
     if ($('eqModal')?.style.display === 'flex') {
+      const keepViewOnly = viewingDevViewOnlyQr;
       await loadAll();
       if ($('eqViewModal')?.style.display === 'flex' && viewingDevId) {
         const dv = state.list.find((x) => x.id === viewingDevId);
-        if (dv) openViewModal(dv);
+        if (dv) openViewModal(dv, { viewOnlyQr: keepViewOnly });
       }
     }
   };
@@ -4871,28 +4904,33 @@ function openQrModalItems(items, modalTitle) {
     }).join('') + '</tbody></table>';
   }
 
-  function findDeviceByQrText(rawText) {
+  function parseDeviceQrText(rawText) {
     const raw = String(rawText || '').trim();
-    if (!raw) return null;
+    if (!raw) return { dev: null, viewOnly: false };
     let idCandidate = '';
+    let viewOnly = false;
+    const mViewHash = raw.match(/#tb-view-([^&#?\s]+)/i);
+    const mViewQ = raw.match(/[?&]tb_view=([^&#\s]+)/i);
     const mHash = raw.match(/#tb-dev-([^&#?\s]+)/i);
-    if (mHash) idCandidate = decodeURIComponent(mHash[1]);
-    else {
-      const mQ = raw.match(/[?&]tb=([^&#\s]+)/i);
-      if (mQ) idCandidate = decodeURIComponent(mQ[1]);
-    }
+    const mQ = raw.match(/[?&]tb=([^&#\s]+)/i);
+    if (mViewHash) { idCandidate = decodeURIComponent(mViewHash[1]).split('~')[0]; viewOnly = true; }
+    else if (mViewQ) { idCandidate = decodeURIComponent(mViewQ[1]).split('~')[0]; viewOnly = true; }
+    else if (mHash) idCandidate = decodeURIComponent(mHash[1]);
+    else if (mQ) idCandidate = decodeURIComponent(mQ[1]);
     const list = state.list || [];
     if (idCandidate) {
       const f = list.find((d) => d.id === idCandidate || (d.ma && d.ma.toLowerCase() === idCandidate.toLowerCase()));
-      if (f) return f;
+      if (f) return { dev: f, viewOnly };
     }
+    if (viewOnly) return { dev: null, viewOnly: true };
     const low = raw.toLowerCase(), nRaw = norm(raw);
-    return list.find((d) =>
+    const dev = list.find((d) =>
       d.id === raw
       || (d.ma && d.ma.toLowerCase() === low)
       || (d.serial && d.serial.toLowerCase() === low)
       || (nRaw.length >= 3 && ((d.ma && norm(d.ma) === nRaw) || (d.serial && norm(d.serial) === nRaw)))
     ) || null;
+    return { dev, viewOnly: false };
   }
 
   function setKkToast(msg, kind) {
@@ -4944,7 +4982,16 @@ function openQrModalItems(items, modalTitle) {
 
   async function handleQrDecoded(rawText) {
     const now = Date.now();
-    const dev = findDeviceByQrText(rawText);
+    const parsedKk = parseDeviceQrText(rawText);
+    if (parsedKk.viewOnly) {
+      if (!kkLastScanMap['__view__'] || now - kkLastScanMap['__view__'] > 2500) {
+        kkLastScanMap['__view__'] = now;
+        beepKk(false);
+        setKkToast('🔒 Mã QR bản sao (chỉ xem) — vui lòng quét tem QR chính dán trên máy!', 'warn');
+      }
+      return;
+    }
+    const dev = parsedKk.dev;
     if (!dev) {
       if (!kkLastScanMap['__miss__'] || now - kkLastScanMap['__miss__'] > 2500) {
         kkLastScanMap['__miss__'] = now;
@@ -5180,7 +5227,9 @@ function openQrModalItems(items, modalTitle) {
   async function doQuickCodeMark() {
     const inp = $('eqKkQuickCode'); if (!inp) return;
     const raw = inp.value.trim(); if (!raw) return;
-    const dev = findDeviceByQrText(raw);
+    const parsedQ = parseDeviceQrText(raw);
+    if (parsedQ.viewOnly) { say('🔒 Mã QR bản sao (chỉ xem) — không dùng để đánh dấu kiểm kê!', true); beepKk(false); return; }
+    const dev = parsedQ.dev;
     if (!dev) { say(`⚠️ Không tìm thấy thiết bị khớp "${raw}".`, true); beepKk(false); return; }
     const ok = await markDeviceInKk(dev, 'qr');
     if (ok) { inp.value = ''; inp.focus(); say(`✅ Đã đánh dấu kiểm kê: ${dev.ten}${dev.ma ? ' (' + dev.ma + ')' : ''}`); }
@@ -5274,17 +5323,23 @@ function openQrModalItems(items, modalTitle) {
       await loadAll();
     }
 
-    const dev = findDeviceByQrText(raw);
+    const parsed = parseDeviceQrText(raw);
+    const dev = parsed.dev;
     if (dev) {
       closeDevQrScanner();
-      if (typeof beepKk === 'function') beepKk(true);
+      if (typeof beepKk === 'function') beepKk(!parsed.viewOnly);
       $('eqModal').style.display = 'flex';
       showTab('list');
-      openViewModal(dev);
-      if (isLoggedIn() && state.canLog) {
+      openViewModal(dev, { viewOnlyQr: parsed.viewOnly });
+      if (parsed.viewOnly) {
+        pendingQrAutoCheckId = '';
+        pendingViewOnlyQr = true;
+        showToast('🔒 Mã QR bản sao (chỉ xem thông tin) — không thể Check-in/Check-out bằng mã này!', 'warn', 4200);
+      } else if (isLoggedIn() && state.canLog) {
         afterQrScan(dev);
       } else if (!isLoggedIn()) {
         pendingQrAutoCheckId = dev.id;
+        pendingViewOnlyQr = false;
       }
       return true;
     }

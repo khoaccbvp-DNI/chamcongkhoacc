@@ -1064,7 +1064,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
         <div class="limit-icon">🔒</div>
         <div class="limit-title" id="limitTitle">Đã khóa bảng công</div>
         <div class="limit-desc" id="limitDesc">Ngày này đã quá hạn 24 tiếng nên hệ thống tự động khóa.<br><br>Vui lòng <b>liên hệ Admin</b> để mở lại!</div>
-        <button class="btn-ghost-light" style="width:100%; background:#f1f5f9;" onclick="document.getElementById('limitModal').style.display='none'">Đã hiểu</button>
+        <button type="button" id="btnLimitClose" class="btn-ghost-light" style="width:100%; background:#f1f5f9;" onclick="document.getElementById('limitModal').style.display='none'">Đã hiểu</button>
     </div>
 </div>
 
@@ -1073,7 +1073,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
         <div class="limit-icon">✅</div>
         <div class="limit-title" style="color:#16a34a;">Lưu Thành Công!</div>
         <div class="limit-desc">Đã gửi bảng chấm công. Hệ thống cũng đã <b>Tự Động Chia Giường</b> cho các nhân sự đi làm hôm nay.</div>
-        <button class="btn btn-green" style="width:100%; font-size:1rem; padding:10px;" onclick="document.getElementById('successPopup').style.display='none'">Tuyệt vời</button>
+        <button type="button" id="btnSuccessClose" class="btn btn-green" style="width:100%; font-size:1rem; padding:10px;" onclick="document.getElementById('successPopup').style.display='none'">Tuyệt vời</button>
     </div>
 </div>
 
@@ -1110,7 +1110,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
         <div style="margin-bottom:15px;"><input type="password" id="kyPass" placeholder="Mật khẩu (tối thiểu 6 ký tự)" autocomplete="new-password" style="width:100%; border:1px solid var(--border); outline:none; color:#000;"></div>
         <div id="kyMsg" style="color:#dc2626; font-size:0.8rem; text-align:center; margin-bottom:10px;"></div>
         <div class="print-modal-actions">
-            <button class="btn-ghost-light" onclick="document.getElementById('keyModal').style.display='none'">Đóng</button>
+            <button type="button" id="btnKeyClose" class="btn-ghost-light" onclick="document.getElementById('keyModal').style.display='none'">Đóng</button>
             <button id="btnDoKey" class="btn btn-green" style="background:#7c3aed;">Kích hoạt</button>
         </div>
     </div>
@@ -8874,20 +8874,28 @@ function maybeShowTbCheckPopup(tb) {
     if (btnWeek) btnWeek.style.display = showMyWeek.length ? '' : 'none';
     modal.style.display = 'flex';
 }
-document.getElementById('tbCheckWarnCloseX')?.addEventListener('click', () => closeTbCheckWarnPopup(true));
-document.getElementById('tbCheckWarnBtnLater')?.addEventListener('click', () => closeTbCheckWarnPopup(true));
-document.getElementById('tbCheckWarnModal')?.addEventListener('click', (e) => { if (e.target.id === 'tbCheckWarnModal') closeTbCheckWarnPopup(true); });
-document.getElementById('tbCheckWarnBtnQr')?.addEventListener('click', () => {
-    closeTbCheckWarnPopup(true);
-    if (typeof window.openDevQrScanner === 'function') window.openDevQrScanner();
-});
-document.getElementById('tbCheckWarnBtnTua')?.addEventListener('click', () => {
-    closeTbCheckWarnPopup(true);
-    if (typeof window.eqOpenAlert === 'function') window.eqOpenAlert('tua_pending');
-});
-document.getElementById('tbCheckWarnBtnWeek')?.addEventListener('click', () => {
-    closeTbCheckWarnPopup(true);
-    if (typeof window.eqOpenAlert === 'function') window.eqOpenAlert('my_week_pending');
+window.closeTbCheckWarnPopup = closeTbCheckWarnPopup;
+document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!t) return;
+    if (t.id === 'tbCheckWarnModal' || t.closest('#tbCheckWarnCloseX, #tbCheckWarnBtnLater')) {
+        closeTbCheckWarnPopup(true);
+        return;
+    }
+    if (t.closest('#tbCheckWarnBtnQr')) {
+        closeTbCheckWarnPopup(true);
+        if (typeof window.openDevQrScanner === 'function') window.openDevQrScanner();
+        return;
+    }
+    if (t.closest('#tbCheckWarnBtnTua')) {
+        closeTbCheckWarnPopup(true);
+        if (typeof window.eqOpenAlert === 'function') window.eqOpenAlert('tua_pending');
+        return;
+    }
+    if (t.closest('#tbCheckWarnBtnWeek')) {
+        closeTbCheckWarnPopup(true);
+        if (typeof window.eqOpenAlert === 'function') window.eqOpenAlert('my_week_pending');
+    }
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - remindLastRun > 5 * 60 * 1000) checkReminders(); });
 setInterval(() => { if (!document.hidden) checkReminders(); }, 30 * 60 * 1000);
@@ -12487,7 +12495,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         <h3 id="tbCheckWarnTitle" style="margin:0; font-size:.98rem; color:#fff; text-align:left;">🔔 Nhắc nhở check-in &amp; kiểm tra thiết bị</h3>
         <div id="tbCheckWarnSub" style="font-size:.73rem; opacity:.94; font-weight:600; margin-top:2px;">—</div>
       </div>
-      <button type="button" id="tbCheckWarnCloseX" style="background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.45); color:#fff; border-radius:8px; padding:4px 9px; font-weight:800; cursor:pointer; font-size:.76rem;">✖</button>
+      <button type="button" id="tbCheckWarnCloseX" title="Đóng cảnh báo (Esc)" aria-label="Đóng" style="flex-shrink:0; background:rgba(255,255,255,.22); border:1px solid rgba(255,255,255,.5); color:#fff; border-radius:8px; padding:5px 10px; font-weight:800; cursor:pointer; font-size:.82rem; line-height:1;">✕</button>
     </div>
     <div id="tbCheckWarnBody" style="padding:12px 14px; overflow-y:auto; flex:1 1 auto; display:flex; flex-direction:column; gap:10px;"></div>
     <div style="padding:9px 14px; border-top:1px solid #e2e8f0; background:#f8fafc; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; flex-shrink:0;">
@@ -13407,8 +13415,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
   </div>
 </div>
 
-<div id="eqGroupModal" style="display:none; position:fixed; inset:0; z-index:100000; background:rgba(15,23,42,.55); align-items:center; justify-content:center; padding:14px;">
-  <div style="background:#fff; color:#0f172a; width:100%; max-width:380px; border-radius:12px; padding:16px;">
+<div id="eqGroupModal" class="print-modal-overlay" style="display:none; z-index:100000;" role="dialog" aria-modal="true">
+  <div class="print-modal print-modal-small" style="width:100%; max-width:380px; border-radius:12px; padding:16px;">
     <h3 style="margin:0 0 6px;">🗂️ Nhóm thiết bị</h3>
     <div id="eqGroupInfo" style="font-size:.8rem; margin-bottom:8px;"></div>
     <input type="text" id="eqGroupName" list="eqGroupList" maxlength="60" class="eq-ctrl" placeholder="Chọn nhóm có sẵn hoặc gõ tên nhóm mới" style="width:100%;">
@@ -13421,8 +13429,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     </div>
   </div>
 </div>
-<div id="eqCfgModal" style="display:none; position:fixed; inset:0; z-index:100000; background:rgba(15,23,42,.55); align-items:center; justify-content:center; padding:14px;">
-  <div style="background:#fff; color:#0f172a; width:100%; max-width:480px; max-height:92vh; overflow:auto; border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:8px; font-size:.82rem;">
+<div id="eqCfgModal" class="print-modal-overlay" style="display:none; z-index:100000;" role="dialog" aria-modal="true">
+  <div class="print-modal print-modal-small" style="width:100%; max-width:480px; max-height:92vh; overflow:auto; border-radius:12px; padding:16px; display:flex; flex-direction:column; gap:8px; font-size:.82rem;">
     <h3 style="margin:0;">⚙️ Cấu hình nhóm thiết bị</h3>
     <label>Nhóm<select id="eqCfgName" class="eq-ctrl" style="width:100%;"></select></label>
     <label>Cơ số tối thiểu máy sẵn sàng (0 = không cảnh báo)<input type="number" id="eqCfgMin" min="0" max="999" class="eq-ctrl" style="width:100%;"></label>
@@ -13438,7 +13446,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     </div>
   </div>
 </div>
-<script src="./js/mod_thietbi.js?v=97.81"></script>
+<script src="./js/mod_thietbi.js?v=97.82"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
@@ -20912,10 +20920,14 @@ html.night-mode .modal-x-btn:active {
       'tcModal', 'ccddModal', 'bbHopModal', 'bbhYearTdModal', 'qrBcModal',
       'inboxModal', 'dashboardModal', 'cloudBackupModal', 'lanScriptModal',
       'vanBanModal', 'vbViewerModal',
+      'tbCheckWarnModal', 'eqLiveCamModal', 'eqPhotoModal',
     ]);
 
     // Ánh xạ chính xác ID nút đóng gốc của từng modal để giữ nguyên mọi logic dọn dẹp (camera, cảnh báo chưa lưu, v.v.)
     const CLOSE_BTN_MAP = {
+      limitModal: 'btnLimitClose',
+      successPopup: 'btnSuccessClose',
+      keyModal: 'btnKeyClose',
       loginModal: 'btnCloseLoginModal',
       bulkPermModal: 'btnCloseBulkPerm',
       bulkAccModal: 'btnCloseBulkAcc',
@@ -20945,6 +20957,10 @@ html.night-mode .modal-x-btn:active {
       eqLogModal: 'eqLCancel',
       eqImportModal: 'eqImpCancel',
       eqQrModal: 'eqQrClose',
+      eqGroupModal: 'eqGroupCancel',
+      eqCfgModal: 'eqCfgClose',
+      phepModal: 'phepClose',
+      ntfOverlay: 'ntfCloseX',
       ndPrintModal: 'ndCancel',
       pwaHelpModal: 'btnPwaHelpClose',
       // Các modal đã có nút X riêng (dùng cho phím Esc)
@@ -20962,7 +20978,7 @@ html.night-mode .modal-x-btn:active {
       bbhYearTdModal: 'ytdBtnClose',
       qrBcModal: 'qbcBtnClose',
         ccPreSubmitModal: 'btnCcPreSubCancel',
-    tbCheckWarnModal: 'tbCheckWarnBtnLater',
+    tbCheckWarnModal: 'tbCheckWarnCloseX',
     eqPhotoModal: 'eqPhotoClose',
     eqLiveCamModal: 'eqLiveCamClose',
       inboxModal: 'ibxBtnClose',
@@ -21014,8 +21030,9 @@ html.night-mode .modal-x-btn:active {
       buDetailModal: ['btnBuDetClose'],
       cloudBackupModal: ['cbBtnCancel'],
       lanScriptModal: ['lsBtnClose'],
+      tbCheckWarnModal: ['tbCheckWarnBtnLater'],
     };
-    const KEEP_BOTTOM_CTA_MODALS = new Set(['limitModal', 'successPopup', 'pwaHelpModal']);
+    const KEEP_BOTTOM_CTA_MODALS = new Set(['limitModal', 'successPopup', 'pwaHelpModal', 'ccPreSubmitModal']);
 
     function hideRedundantBottomClose(overlay, mid) {
       if (KEEP_BOTTOM_CTA_MODALS.has(mid)) return;
@@ -21092,6 +21109,12 @@ html.night-mode .modal-x-btn:active {
         box.classList.add('has-kcc-x');
         box.prepend(btn);
       }
+    });
+
+    // Bấm ra vùng tối bên ngoài để đóng nhanh các popup cấu hình nhóm & phép năm
+    ['eqGroupModal', 'eqCfgModal', 'phepModal'].forEach((id) => {
+      const ov = document.getElementById(id);
+      ov?.addEventListener('click', (e) => { if (e.target === ov) closeOverlayCleanly(ov); });
     });
 
     // ---- 12. v96.2: THU GỌN THÔNG MINH XẾP LỊCH TRỰC TRÊN ĐIỆN THOẠI (NHÌN TỔNG QUAN BẢNG) ----
@@ -21258,7 +21281,7 @@ html.night-mode .modal-x-btn:active {
         if (cls) cls.click(); else zaloView.remove();
         return;
       }
-      const openOverlays = [...document.querySelectorAll('.print-modal-overlay')].filter((ov) => {
+      const openOverlays = [...document.querySelectorAll('.print-modal-overlay, #phepModal, #ntfOverlay')].filter((ov) => {
         const st = getComputedStyle(ov);
         if (st.display === 'none' || st.visibility === 'hidden') return false;
         if (ov.id === 'lichTrucModal' && standaloneView === 'lichtruc') return false;
