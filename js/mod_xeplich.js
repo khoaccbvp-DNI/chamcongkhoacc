@@ -107,16 +107,37 @@
         }
         return found;
     }
-    function dnMonthItems(ten) {
-        const nk = trucNorm(ten), mFrom = xl.thang + '-01', mTo = xl.thang + '-' + p2(xl.days);
-        return xl.daiNgay.filter(x => trucNorm(x.ten) === nk && x.tu <= mTo && x.den >= mFrom);
+    function collectDnPoolForExt(ext) {
+        const pool = (xl.daiNgay || []).slice();
+        const seen = new Set(pool.map(x => x.id || `${trucNorm(x.ten)}|${x.ma}|${x.tu}|${x.den}`));
+        if (ext && Array.isArray(ext.all) && ext.all.length) {
+            const adjMonths = [...new Set(ext.all.map(o => o && o.thang).filter(Boolean))];
+            adjMonths.forEach(th => {
+                const ad = xlAdjData(th);
+                if (!ad || !Array.isArray(ad.daiNgay)) return;
+                ad.daiNgay.forEach(x => {
+                    const k = x.id || `${trucNorm(x.ten)}|${x.ma}|${x.tu}|${x.den}`;
+                    if (seen.has(k)) return;
+                    seen.add(k);
+                    pool.push(x);
+                });
+            });
+        }
+        return pool;
     }
-    function dnNoteHtml(ten) {
-        const arr = dnMonthItems(ten);
+    function dnItemsInRange(ten, rFrom, rTo, ext) {
+        const nk = trucNorm(ten);
+        const f = rFrom || (xl.thang + '-01'), t = rTo || (xl.thang + '-' + p2(xl.days));
+        return collectDnPoolForExt(ext).filter(x => trucNorm(x.ten) === nk && x.tu <= t && x.den >= f);
+    }
+    function dnNoteHtml(ten, rFrom, rTo, ext) {
+        const arr = dnItemsInRange(ten, rFrom, rTo, ext);
         if (!arr.length) return '';
         return arr.map(x => {
             const sp = xlSpecInfo(x.ma);
-            return `${sp.icon} ${esc(x.ma)}: ${xlDm(x.tu)}–${xlDm(x.den)}${x.ghichu ? ' (' + esc(x.ghichu) + ')' : ''}`;
+            const dTxt = x.tu === x.den ? xlDm(x.tu) : `${xlDm(x.tu)}–${xlDm(x.den)}`;
+            const noteTxt = (sp.kind !== 'P' && x.ghichu) ? ` (${esc(x.ghichu)})` : '';
+            return `${sp.icon} ${esc(x.ma)}: ${dTxt}${noteTxt}`;
         }).join(' · ');
     }
     function syncDnBadge() {
@@ -785,7 +806,7 @@
             const warnHtml = wi ? `<span class="xl-day-warn${wi.level === 'near' ? ' near' : ''}">${wi.level === 'high' ? '🔴' : '🟠'} ${esc(wi.msg)}</span>` : '';
             const st = empStatsOf(s.ten);
             const wlInline = (st.we > 0 || st.le > 0) ? `<span class="xl-wl-pill xl-wl-we">T7CN:${fmtXlNum(st.we)}${st.le ? ' · 🌟Lễ:' + fmtXlNum(st.le) : ''}</span>` : '';
-            h += `<div class="xl-day-card${cardCls}"><div class="xl-day-left"><div class="xl-day-name">${esc(s.ten)}${s.hl ? ' <span style="color:#9d174d; font-size:.7rem;">(HL)</span>' : ''}${s.ddhc ? '<span class="xl-ddhc-tag">ĐDHC</span>' : ''}</div><div class="xl-day-sub"><span>${totalOf(s.ten)}</span>${wlInline}${warnHtml}${!isAdj && (s.ck || []).length ? `<span style="color:#b45309;">${ckNote(s)}</span>` : ''}${dn ? `<span style="color:#0e7490;">${spDn.icon} ${esc(spDn.label)} (${xlDm(dn.tu)}→${xlDm(dn.den)})${dn.ghichu ? ' · ' + esc(dn.ghichu) : ''}</span>` : ''}</div></div><div class="xl-day-btns">`;
+            h += `<div class="xl-day-card${cardCls}"><div class="xl-day-left"><div class="xl-day-name">${esc(s.ten)}${s.hl ? ' <span style="color:#9d174d; font-size:.7rem;">(HL)</span>' : ''}${s.ddhc ? '<span class="xl-ddhc-tag">ĐDHC</span>' : ''}</div><div class="xl-day-sub"><span>${totalOf(s.ten)}</span>${wlInline}${warnHtml}${!isAdj && (s.ck || []).length ? `<span style="color:#b45309;">${ckNote(s)}</span>` : ''}${dn ? `<span style="color:#0e7490;">${spDn.icon} ${esc(spDn.label)} (${dn.tu === dn.den ? xlDm(dn.tu) : (xlDm(dn.tu) + '→' + xlDm(dn.den))})${spDn.kind !== 'P' && dn.ghichu ? ' · ' + esc(dn.ghichu) : ''}</span>` : ''}</div></div><div class="xl-day-btns">`;
             if (cs) {
                 h += `<span class="xl-ck-badge">${cs.st === 'den' ? 'Chưa tới khoa' : 'Đã chuyển đi'}</span>`;
             } else if (dn) {
@@ -960,7 +981,9 @@
         xl.staff.forEach((s, i) => {
             if (s.hl && !(xl.staff[i - 1] && xl.staff[i - 1].hl)) h += `<tr><td colspan="${totCols}" style="background:#fce7f3; color:#9d174d; font-weight:800; text-align:left; padding:4px 8px;">🧹 Hộ lý — mỗi ngày 1 người, trực 24h</td></tr>`;
             const st = bal.byTen[s.ten] || empStatsOf(s.ten);
-            const totStr = totalOf(s.ten), dnStr = dnNoteHtml(s.ten);
+            const viewFromIso = (ext.pre && ext.pre.length) ? ext.pre[0].iso : xlIso(from);
+            const viewToIso = (ext.post && ext.post.length) ? ext.post[ext.post.length - 1].iso : xlIso(to);
+            const totStr = totalOf(s.ten), dnStr = dnNoteHtml(s.ten, viewFromIso, viewToIso, ext);
             const isCore = !s.hl && !s.ddhc && bal.core.some(x => x.s.ten === s.ten);
             let weCls = 'xl-wl-we', weTip = `Cuối tuần (T7/CN/nghỉ bù): ${fmtXlNum(st.we)} tua`;
             if (isCore && canCompareWe) {
@@ -980,7 +1003,7 @@
                 const dn = dnAt(s.ten, d);
                 if (dn) {
                     const sp = xlSpecInfo(dn.ma);
-                    const tip = `${sp.label} (${dn.ma}) · ${xlDmy(dn.tu)} → ${xlDmy(dn.den)}${dn.ghichu ? ' · ' + dn.ghichu : ''}`;
+                    const tip = `${sp.label} (${dn.ma}) · ${dn.tu === dn.den ? xlDmy(dn.tu) : (xlDmy(dn.tu) + ' → ' + xlDmy(dn.den))}${sp.kind !== 'P' && dn.ghichu ? ' · ' + dn.ghichu : ''}`;
                     h += `<td class="day-cell dn-cell dn-${sp.kind}" data-dn-id="${esc(dn.id)}" title="${esc(tip)}">${esc(dn.ma)}</td>`;
                     continue;
                 }
@@ -3156,12 +3179,12 @@ h1 { font-size: 14pt; font-weight: bold; text-transform: uppercase; text-align: 
     }
     // ----- Hiển thị lịch nghỉ phép cho người xếp lịch (Xếp lịch + Lịch trực) -----
     const gpHalfTxt = x => x.ma === gpCode('PS') ? ' (sáng)' : x.ma === gpCode('PC') ? ' (chiều)' : '';
-    const gpLeaveLine = (x, fmtD) => `<div>🏖️ <b>${esc(x.ten)}</b> · ${fmtD(x.tu)} → ${fmtD(x.den)}${gpHalfTxt(x)} · ${gpNum(gpCountRec(x))} ngày${x.ghichu ? ' · <span style="opacity:.85">' + esc(x.ghichu) + '</span>' : ''}</div>`;
+    const gpLeaveLine = (x, fmtD) => `<div>🏖️ <b>${esc(x.ten)}</b> · ${x.tu === x.den ? fmtD(x.tu) : (fmtD(x.tu) + ' → ' + fmtD(x.den))}${gpHalfTxt(x)} · ${gpNum(gpCountRec(x))} ngày</div>`;
     function renderPhepBox(from, to, ext) {
         const el = $('xlPhepBox'); if (!el) return;
         const a = (ext && ext.pre && ext.pre.length) ? ext.pre[0].iso : (xl.thang + '-' + p2(from));
         const b = (ext && ext.post && ext.post.length) ? ext.post[ext.post.length - 1].iso : (xl.thang + '-' + p2(to));
-        const list = (xl.daiNgay || []).filter(x => x.tu <= b && x.den >= a && xlSpecInfo(x.ma).kind === 'P').sort((p, q) => p.tu.localeCompare(q.tu));
+        const list = collectDnPoolForExt(ext).filter(x => x.tu <= b && x.den >= a && xlSpecInfo(x.ma).kind === 'P').sort((p, q) => p.tu.localeCompare(q.tu));
         const fmt = iso => xlDm(iso), per = (from === 1 && to === xl.days) ? 'trong tháng' : 'trong tuần';
         el.innerHTML = list.length ? `<div class="xl-phep-box"><b class="t">🏖️ Lịch nghỉ phép ${per} (${list.length}) — người xếp lịch lưu ý, các ngày này đã được ghi P trong lưới</b>${list.map(x => gpLeaveLine(x, fmt)).join('')}</div>` : '';
     }
@@ -3492,7 +3515,9 @@ h1 { font-size: 14pt; font-weight: bold; text-transform: uppercase; text-align: 
         const sub = month ? `Tháng ${m} năm ${y}` : `Tuần từ ngày ${p2(p0 ? p0.d : seg[0])}/${p2(p0 ? p0.m : +m)}/${p0 ? p0.y : y} đến ngày ${p2(p1 ? p1.d : seg[1])}/${p2(p1 ? p1.m : +m)}/${p1 ? p1.y : y}`;
         let extra = '<div class="nd-note"><b>Ghi chú ký hiệu:</b> 24 = Trực 24 giờ; N = Trực ngày 12 giờ; Đ = Trực đêm 12 giờ; P = Nghỉ phép.</div>';
         const ym = xl.thang;
-        const dnM = (xl.daiNgay || []).filter(x => x.tu <= ym + '-31' && x.den >= ym + '-01');
+        const pFromIso = month ? (ym + '-01') : (p0 ? p0.iso : xlIso(seg[0]));
+        const pToIso = month ? (ym + '-' + p2(xl.days)) : (p1 ? p1.iso : xlIso(seg[1]));
+        const dnM = collectDnPoolForExt(wxP).filter(x => x.tu <= pToIso && x.den >= pFromIso);
         if (!xl.dp && (xl.swaps || []).length) {
             const fSw = (s) => (s && s.length === 10 ? s.slice(8, 10) + '/' + s.slice(5, 7) : s);
             const caNd = (c) => c === '24' ? '24h' : (c === 'N' ? 'Ngày' : (c === 'D' ? 'Đêm' : (c || '24h')));
@@ -3502,9 +3527,13 @@ h1 { font-size: 14pt; font-weight: bold; text-transform: uppercase; text-align: 
                     : `${esc(trucShort(sw.nguoi_doi_ten))} trực thay ${esc(trucShort(sw.nguoi_gui_ten))} (${fSw(sw.ngay_gui)} · ${caNd(sw.ca_gui)})`
                 ).join('; ') + '</div>';
         }
-                if (dnM.length) {
-            extra += '<div class="nd-note" style="margin-top:4pt;"><b>Lịch dài ngày trong tháng:</b> ' +
-                dnM.map(x => `${esc(x.ten)} (${esc(x.ma)}: ${x.tu.split('-').reverse().join('/')} – ${x.den.split('-').reverse().join('/')}${x.ghichu ? ' – ' + esc(x.ghichu) : ''})`).join('; ') + '.</div>';
+        if (dnM.length) {
+            extra += `<div class="nd-note" style="margin-top:4pt;"><b>Lịch dài ngày ${month ? 'trong tháng' : 'trong tuần'}:</b> ` +
+                dnM.map(x => {
+                    const isP = xlSpecInfo(x.ma).kind === 'P';
+                    const dTxt = x.tu === x.den ? x.tu.split('-').reverse().join('/') : `${x.tu.split('-').reverse().join('/')} – ${x.den.split('-').reverse().join('/')}`;
+                    return `${esc(x.ten)} (${esc(x.ma)}: ${dTxt}${!isP && x.ghichu ? ' – ' + esc(x.ghichu) : ''})`;
+                }).join('; ') + '.</div>';
         }
         table.className = 'nd-tbl' + (month ? ' nd-compact' : '');
         window.ndOpenPrint({

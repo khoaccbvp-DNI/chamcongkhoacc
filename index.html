@@ -9007,7 +9007,7 @@ async function loadLichTrucData() {
                     const clsCa = isBase ? it.ca : sp.kind;
                     const txtCa = isBase ? (CA_TXT[it.ca] || '') : sp.short;
                     const swDesc = ltWeekIsos[c] ? ltSwapCellMap[ltWeekIsos[c] + '|' + trucNorm(it.ten)] : '';
-                    const fullTip = [it.note ? `${it.ten} · ${txtCa} — ${it.note}` : '', swDesc ? `🔄 ${swDesc}` : ''].filter(Boolean).join('\n');
+                    const fullTip = [(it.note && clsCa !== 'P') ? `${it.ten} · ${txtCa} — ${it.note}` : '', swDesc ? `🔄 ${swDesc}` : ''].filter(Boolean).join('\n');
                     const tip = fullTip ? ` title="${escAttr(fullTip)}"` : '';
                     const swBadge = swDesc ? '<span class="xl-sw-mk" title="Đã đổi trực">🔄</span>' : '';
                     h += `<td class="${wk}${cls} cell-has-val"><span class="xl-lt xl-lt-${clsCa}"${tip}>${esc(trucShort(it.ten))}${it.ca === '24' ? '' : `<small>${esc(txtCa)}</small>`}${swBadge}</span></td>`;   // ca 24h: chỉ hiện tên
@@ -11801,7 +11801,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
 });
 
 </script>
-<script src="./js/mod_xeplich.js?v=97.47"></script>
+<script src="./js/mod_xeplich.js?v=97.49"></script>
 <style>
 .phep-tag{margin-top:1px;font-size:.63rem;line-height:1.2;font-weight:700;color:#0e7490;padding-left:4px}.phep-tag.over{color:#dc2626}
 #phepModal{display:none;position:fixed;inset:0;z-index:8000;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:8px}
