@@ -3555,6 +3555,12 @@ tr:last-child td {
 
 
 <script>
+function cmeLsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function cmeLsSet(k,v){try{localStorage.setItem(k,String(v))}catch(e){}}
+function cmeLsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+function cmeSsGet(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
+function cmeSsSet(k,v){try{sessionStorage.setItem(k,String(v))}catch(e){}}
+function cmeSsDel(k){try{sessionStorage.removeItem(k)}catch(e){}}
 /* =========================================================
    GOOGLE APPS SCRIPT API
    ========================================================= */
@@ -3568,22 +3574,22 @@ const API_URL = (function(){
 })();
 (function syncFromD1Storage(){
   try{
-    const u = (localStorage.getItem('admin_user') || '').trim();
-    const t = (localStorage.getItem('admin_token') || '').trim();
-    const r = (localStorage.getItem('admin_role') || '').trim();
+    const u = (cmeLsGet('admin_user') || '').trim();
+    const t = (cmeLsGet('admin_token') || '').trim();
+    const r = (cmeLsGet('admin_role') || '').trim();
     if(u && t){
       const expectedTok = u + '::' + t;
       let curTok = '';
-      try { const cs = JSON.parse(sessionStorage.getItem('cme_session') || 'null'); curTok = (cs && cs.token) || ''; } catch(e){}
+      try { const cs = JSON.parse(cmeSsGet('cme_session') || 'null'); curTok = (cs && cs.token) || ''; } catch(e){}
       if(curTok !== expectedTok){
         const isAdm = String(r).toLowerCase() === 'admin';
-        const isRoAll = localStorage.getItem('admin_relay') === '1';
-        sessionStorage.setItem('cme_user', JSON.stringify({ id: u, username: u, fullName: u, role: isAdm ? 'admin' : 'user', canViewAllCME: isAdm || isRoAll, canEditCME: !isRoAll, cmeReadOnly: isRoAll, departmentId: 'dep_kcc', departmentName: 'Khoa Cấp cứu - HSTC - CĐ' }));
-        sessionStorage.setItem('cme_session', JSON.stringify({ token: expectedTok, expiresAt: Date.now() + 30 * 86400000 }));
+        const isRoAll = cmeLsGet('admin_relay') === '1';
+        cmeSsSet('cme_user', JSON.stringify({ id: u, username: u, fullName: u, role: isAdm ? 'admin' : 'user', canViewAllCME: isAdm || isRoAll, canEditCME: !isRoAll, cmeReadOnly: isRoAll, departmentId: 'dep_kcc', departmentName: 'Khoa Cấp cứu - HSTC - CĐ' }));
+        cmeSsSet('cme_session', JSON.stringify({ token: expectedTok, expiresAt: Date.now() + 30 * 86400000 }));
       }
     } else if (window.parent && window.parent !== window) {
-      sessionStorage.removeItem('cme_user');
-      sessionStorage.removeItem('cme_session');
+      cmeSsDel('cme_user');
+      cmeSsDel('cme_session');
     }
   }catch(e){}
 })();
@@ -3770,14 +3776,14 @@ document
 
                 };
 
-                sessionStorage.setItem(
+                cmeSsSet(
                     'cme_user',
                     JSON.stringify(
                         currentUser
                     )
                 );
 
-                sessionStorage.setItem(
+                cmeSsSet(
                     'cme_session',
                     JSON.stringify(
                         currentSession
@@ -3801,14 +3807,14 @@ document
                 currentSession =
                     result.session;
 
-                sessionStorage.setItem(
+                cmeSsSet(
                     'cme_user',
                     JSON.stringify(
                         currentUser
                     )
                 );
 
-                sessionStorage.setItem(
+                cmeSsSet(
                     'cme_session',
                     JSON.stringify(
                         currentSession
@@ -3816,11 +3822,11 @@ document
                 );
                 if (result && result.chamcongAuth) {
                     try {
-                        localStorage.setItem('admin_user', result.chamcongAuth.user);
-                        localStorage.setItem('admin_token', result.chamcongAuth.token);
-                        localStorage.setItem('admin_role', result.chamcongAuth.role);
-                        if (result.user && result.user.cmeReadOnly) localStorage.setItem('admin_relay', '1');
-                        else localStorage.removeItem('admin_relay');
+                        cmeLsSet('admin_user', result.chamcongAuth.user);
+                        cmeLsSet('admin_token', result.chamcongAuth.token);
+                        cmeLsSet('admin_role', result.chamcongAuth.role);
+                        if (result.user && result.user.cmeReadOnly) cmeLsSet('admin_relay', '1');
+                        else cmeLsDel('admin_relay');
                     } catch (e) {}
                 }
             }
@@ -3833,14 +3839,14 @@ document
 
             if (remember) {
 
-                localStorage.setItem(
+                cmeLsSet(
                     'cme_remembered_username',
                     username
                 );
 
             } else {
 
-                localStorage.removeItem(
+                cmeLsDel(
                     'cme_remembered_username'
                 );
 
@@ -3879,7 +3885,7 @@ function restoreRememberedUsername() {
 
     try {
         remembered =
-            localStorage.getItem(
+            cmeLsGet(
                 'cme_remembered_username'
             ) || '';
     } catch (e) {}
@@ -3947,7 +3953,7 @@ function getSession() {
     try {
 
         const value =
-            sessionStorage.getItem(
+            cmeSsGet(
                 'cme_session'
             );
 
@@ -3968,12 +3974,12 @@ function restoreSession() {
     try {
 
         const user =
-            sessionStorage.getItem(
+            cmeSsGet(
                 'cme_user'
             );
 
         const session =
-            sessionStorage.getItem(
+            cmeSsGet(
                 'cme_session'
             );
 
@@ -4219,16 +4225,16 @@ async function loadAllData() {
                 const meRes = await apiRequest('me');
                 if (meRes && meRes.user) {
                     currentUser = meRes.user;
-                    sessionStorage.setItem('cme_user', JSON.stringify(currentUser));
+                    cmeSsSet('cme_user', JSON.stringify(currentUser));
                     if (meRes.session) {
                         currentSession = meRes.session;
-                        sessionStorage.setItem('cme_session', JSON.stringify(currentSession));
+                        cmeSsSet('cme_session', JSON.stringify(currentSession));
                     }
                     updateUserUI();
                 }
             } catch (meErr) {
-                sessionStorage.removeItem('cme_user');
-                sessionStorage.removeItem('cme_session');
+                cmeSsDel('cme_user');
+                cmeSsDel('cme_session');
                 currentUser = null;
                 currentSession = null;
                 document.getElementById('app').style.display = 'none';
@@ -8009,7 +8015,7 @@ function toggleSidebarCollapse() {
     }
 
     try {
-        localStorage.setItem(
+        cmeLsSet(
             'cme_sidebar_collapsed',
             collapsed ? '1' : '0'
         );
@@ -8024,7 +8030,7 @@ function restoreSidebarCollapse() {
 
     try {
         collapsed =
-            localStorage.getItem(
+            cmeLsGet(
                 'cme_sidebar_collapsed'
             ) === '1';
     } catch (e) {}
@@ -8203,10 +8209,10 @@ async function saveChangePassword() {
         );
         if (cpRes && cpRes.session) {
             currentSession = cpRes.session;
-            try { sessionStorage.setItem('cme_session', JSON.stringify(cpRes.session)); } catch (e) {}
+            try { cmeSsSet('cme_session', JSON.stringify(cpRes.session)); } catch (e) {}
         }
         if (cpRes && cpRes.chamcongToken) {
-            try { localStorage.setItem('admin_token', cpRes.chamcongToken); } catch (e) {}
+            try { cmeLsSet('admin_token', cpRes.chamcongToken); } catch (e) {}
         }
 
         closeModal('changePasswordModal');
@@ -8269,14 +8275,14 @@ async function logout() {
     }
 
 
-    sessionStorage.removeItem(
+    cmeSsDel(
         'cme_user'
     );
 
-    sessionStorage.removeItem(
+    cmeSsDel(
         'cme_session'
     );
-    try { localStorage.removeItem('admin_relay'); } catch (e) {}
+    try { cmeLsDel('admin_relay'); } catch (e) {}
 try { if (window.parent && window.parent !== window) window.parent.postMessage({ cme: 'logout' }, '*'); } catch (e) {}
 
 

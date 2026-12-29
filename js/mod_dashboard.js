@@ -729,7 +729,11 @@
         return;
       }
       syncShareBarUi(r.cfg, !!r.isAdmin);
-      if (!r.cfg.enabled || !r.cfg.token) {
+      if (!r.cfg.token) {
+        flashShareBtnLabel('⚠️ Admin chưa tạo link chia sẻ', 2600);
+        return;
+      }
+      if (!r.cfg.enabled) {
         flashShareBtnLabel('⚠️ Admin đang tắt link', 2400);
         return;
       }

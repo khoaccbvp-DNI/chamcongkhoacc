@@ -599,10 +599,12 @@ $('btnLogin').onclick=async()=>{
     const r=await fetch(getApiUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',user:u,pass:p})});
     const j=await r.json();
     if(!j||!j.success){$('lMsg').textContent=(j&&j.message)||'Sai tên đăng nhập hoặc mật khẩu.';return}
-    localStorage.setItem('admin_user',j.user||u);
-    localStorage.setItem('admin_token',j.token);
-    localStorage.setItem('admin_role',j.role||'nhanvien');
-    if(j.nhanVien) localStorage.setItem('admin_nv',j.nhanVien); else localStorage.removeItem('admin_nv');
+    try{
+      localStorage.setItem('admin_user',j.user||u);
+      localStorage.setItem('admin_token',j.token);
+      localStorage.setItem('admin_role',j.role||'nhanvien');
+      if(j.nhanVien) localStorage.setItem('admin_nv',j.nhanVien); else localStorage.removeItem('admin_nv');
+    }catch(e){}
     $('lPass').value='';
     await loadAll();
   }catch(e){$('lMsg').textContent='Không kết nối được Cloudflare D1.'}
@@ -611,10 +613,12 @@ $('btnLogin').onclick=async()=>{
 $('lPass').onkeydown=e=>{if(e.key==='Enter')$('btnLogin').click()};
 $('btnOut').onclick=()=>{
   if(IS_EMBED) return;
-  localStorage.removeItem('admin_user');
-  localStorage.removeItem('admin_token');
-  localStorage.removeItem('admin_role');
-  localStorage.removeItem('admin_nv');
+  try{
+    localStorage.removeItem('admin_user');
+    localStorage.removeItem('admin_token');
+    localStorage.removeItem('admin_role');
+    localStorage.removeItem('admin_nv');
+  }catch(e){}
   handleAuthNeeded(false);
 };
 
