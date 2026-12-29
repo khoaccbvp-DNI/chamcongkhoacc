@@ -8756,7 +8756,7 @@ async function checkReminders(force) {
         const now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1, today = now.getDate();
         const [res, tbRes] = await Promise.all([
             apiFetch('GET', 'month', { thang: `${y}-${pad(m)}` }),
-            isLoggedIn() ? apiFetch('GET', 'tb_alerts').catch(() => null) : Promise.resolve(null),
+            (isLoggedIn() && (hasPerm('xem_may_moc') || hasPerm('may_moc'))) ? apiFetch('GET', 'tb_alerts').catch(() => null) : Promise.resolve(null),
         ]);
         remindLastRun = Date.now();
         const emps = (res && res.success) ? (res.employees || res.data || []) : null;
@@ -16846,7 +16846,7 @@ html.night-mode .vb-step-sec-head h4, html.night-mode .vb-step-prog { color: #5e
   </div>
 </div>
 
-<script src="./js/mod_vanban.js?v=97.56"></script>
+<script src="./js/mod_vanban.js?v=97.58"></script>
 
 
 <style id="aiAssistantStyle">

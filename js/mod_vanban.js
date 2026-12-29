@@ -3852,9 +3852,43 @@
   }
 
   function sanitizePreviewHtml(rawHtml) {
-    return String(rawHtml || '')
-      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
-      .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    const src = String(rawHtml || '');
+    if (!src) return '';
+    if (typeof DOMParser !== 'undefined') {
+      try {
+        const doc = new DOMParser().parseFromString(src, 'text/html');
+        const badTags = doc.querySelectorAll('script, iframe, frame, frameset, object, embed, applet, base, meta, link, form, input, button, textarea, select, noscript, template');
+        badTags.forEach((el) => el.remove());
+        const urlAttrs = new Set(['href', 'src', 'xlink:href', 'action', 'poster', 'background']);
+        const allEls = doc.body ? doc.body.querySelectorAll('*') : [];
+        allEls.forEach((el) => {
+          [...el.attributes].forEach((attr) => {
+            const name = String(attr.name || '').toLowerCase();
+            const val = String(attr.value || '');
+            if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction' || name === 'ping') {
+              el.removeAttribute(attr.name);
+              return;
+            }
+            if (urlAttrs.has(name)) {
+              const norm = val.replace(/[\u0000-\u0020]+/g, '').toLowerCase();
+              if (/^(?:javascript|vbscript):/i.test(norm) || /^data:(?:text\/html|application\/|image\/svg\+xml)/i.test(norm)) {
+                el.removeAttribute(attr.name);
+                return;
+              }
+            }
+            if (name === 'style' && /(?:expression\s*\(|javascript:|vbscript:|@import|-moz-binding|behavior\s*:)/i.test(val)) {
+              el.removeAttribute(attr.name);
+            }
+          });
+        });
+        return doc.body ? doc.body.innerHTML : '';
+      } catch (e) {}
+    }
+    return src
+      .replace(/<(?:script|iframe|frame|object|embed|applet|base|meta|link|form)\b[^>]*>[\s\S]*?<\/(?:script|iframe|frame|object|embed|applet|form)>/gi, '')
+      .replace(/<(?:script|iframe|frame|object|embed|applet|base|meta|link)\b[^>]*\/?>/gi, '')
+      .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/\b(?:javascript|vbscript)\s*:/gi, '');
   }
 
   async function buildOriginalFileBundle(file) {
@@ -4439,14 +4473,14 @@
     if (f.kind === 'html' && f.preview_html) {
       const iframe = document.createElement('iframe');
       iframe.className = 'vbv-frame';
-      iframe.setAttribute('sandbox', 'allow-same-origin allow-modals');
-      iframe.srcdoc = f.preview_html;
+      iframe.setAttribute('sandbox', '');
+      iframe.srcdoc = sanitizePreviewHtml(f.preview_html);
       body.innerHTML = '';
       body.appendChild(iframe);
       return;
     }
     if (f.kind === 'docx' && f.preview_html) {
-      const htmlStr = String(f.preview_html);
+      const htmlStr = sanitizePreviewHtml(f.preview_html);
       const isV3 = htmlStr.includes('data-docx-v="3"');
       const isV2 = isV3 || htmlStr.includes('data-docx-v="2"');
       body.innerHTML = `<div class="vbv-docx-page${isV3 ? ' is-v3' : ''}">${isV2 ? htmlStr : ('<div class="vbv-docx-legacy">' + htmlStr + '</div>')}</div>`;
@@ -4691,8 +4725,9 @@
       return;
     }
     if ((f.kind === 'docx' || f.kind === 'html') && f.preview_html) {
-      const isV2Pr = String(f.preview_html).includes('data-docx-v="2"') || String(f.preview_html).includes('data-docx-v="3"');
-      const prHtml = f.kind === 'html' ? f.preview_html : `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(f.name || '')}</title><style>@page{size:A4;margin:20mm 15mm 20mm 30mm;}body{font-family:'Times New Roman',serif;font-size:13.5pt;line-height:1.45;color:#000;}table{width:100%;border-collapse:collapse;margin:6pt 0;}td,th{border:${isV2Pr ? 'none' : '1px solid #000'};padding:4pt 6pt;vertical-align:top;}</style></head><body>${f.preview_html}</body></html>`;
+      const safePreview = sanitizePreviewHtml(f.preview_html);
+      const isV2Pr = safePreview.includes('data-docx-v="2"') || safePreview.includes('data-docx-v="3"');
+      const prHtml = f.kind === 'html' ? `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(f.name || '')}</title></head><body>${safePreview}</body></html>` : `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(f.name || '')}</title><style>@page{size:A4;margin:20mm 15mm 20mm 30mm;}body{font-family:'Times New Roman',serif;font-size:13.5pt;line-height:1.45;color:#000;}table{width:100%;border-collapse:collapse;margin:6pt 0;}td,th{border:${isV2Pr ? 'none' : '1px solid #000'};padding:4pt 6pt;vertical-align:top;}</style></head><body>${safePreview}</body></html>`;
       const fr = document.createElement('iframe');
       fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
       document.body.appendChild(fr);
