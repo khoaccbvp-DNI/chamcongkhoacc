@@ -2676,6 +2676,10 @@ function canActOnDev(d) {
       if (x.prevMgr && norm(x.prevMgr) !== norm(x.newMgr)) byP[x.newMgr].changed++;
     });
 
+    const optList = ['Tua trực', ...people];
+  autoPool.forEach((p) => { if (!optList.includes(p.name)) optList.push(p.name); });
+    autoPlan.forEach((x) => { if (x.newMgr && !optList.includes(x.newMgr)) optList.push(x.newMgr); });
+    const optsHtml = (cur) => optList.map((nm) => `<option value="${escAttr(nm)}"${nm === cur ? ' selected' : ''}>${esc(nm)}</option>`).join('');
     sumEl.innerHTML = Object.entries(byP).map(([nm, info]) => {
       const topNames = [...new Set(info.list.map((d) => d.ten))].slice(0, 3).join(', ');
       return `<div class="eq-auto-scard">
@@ -2686,10 +2690,6 @@ function canActOnDev(d) {
       </div>`;
     }).join('');
 
-    const optList = ['Tua trực', ...people];
-  autoPool.forEach((p) => { if (!optList.includes(p.name)) optList.push(p.name); });
-    autoPlan.forEach((x) => { if (x.newMgr && !optList.includes(x.newMgr)) optList.push(x.newMgr); });
-    const optsHtml = (cur) => optList.map((nm) => `<option value="${escAttr(nm)}"${nm === cur ? ' selected' : ''}>${esc(nm)}</option>`).join('');
 
     tbody.innerHTML = autoPlan.map((x, idx) => {
       const d = x.dev;
