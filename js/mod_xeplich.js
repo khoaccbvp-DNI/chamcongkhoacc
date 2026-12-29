@@ -2478,7 +2478,7 @@
         dnUpdateDaysCount();
         dnSyncPresetHighlight();
     }
-    const dnLocked = x => !!(x && x.duyet) && !gpIsAdm();   // đã duyệt: chỉ Admin sửa / xóa
+    const dnLocked = x => !!(x && x.duyet) && !gpDirect(x.nhom || xl.nhom);   // đã duyệt: BS theo quyền phép, ĐD/HL chỉ Admin/TK/PTĐD
     const DN_LOCK_MSG = '🔒 Phép này đã được duyệt — chỉ Admin hoặc người có quyền Duyệt phép mới sửa / xóa được.';
     function dnLoadToForm(rec) {
         if (!rec || !xl.canEdit) return;

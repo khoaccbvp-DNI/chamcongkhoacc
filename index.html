@@ -4489,8 +4489,9 @@ async function applyQuyen() {
     ALL_QUYEN_KEYS.forEach(k => b.classList.remove('nq-' + k));
     b.classList.toggle('nonadmin', isLoggedIn() && !isAdminActive());
     if (!isLoggedIn()) { window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false; localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay'); window.myUiOrder = loadLocalUiOrder(''); syncPermButtons(); applyUiFeatures(uiFeaturesKhoa); applyToolsBarOrder(); renderPinnedToolsBar(); return; }
-    let r = null; try { r = await apiFetch('POST', 'my_perms', { user: loggedUser, token: loggedToken }); } catch (e) {}
-    if (seq !== quyenSeq || !r || !r.success) return;
+    const sentTok = loggedToken;
+    let r = null; try { r = await apiFetch('POST', 'my_perms', { user: loggedUser, token: sentTok }); } catch (e) {}
+    if (seq !== quyenSeq || sentTok !== loggedToken || !r || !r.success) return;
     // Phiên đã hết hạn / đổi SECRET / tài khoản bị đổi mật khẩu -> tự đăng xuất gọn, tránh hiện nhầm Admin rồi báo lỗi quyền
     if (r.valid === false || !r.role) {
         loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false;
@@ -4579,6 +4580,7 @@ document.getElementById('btnDoLogin')?.addEventListener('click', async function(
     try {
         let res = await apiFetch('POST', 'login', { user: u, pass: p });
         if(res.success) {
+            quyenSeq++;
             loggedUser = res.user; loggedToken = res.token; loggedRole = (String(res.role || '').toLowerCase() === 'admin') ? 'admin' : 'nhanvien'; window.myQuyen = res.quyen || null; window.duyetPhepDD = !!res.duyetPhepDD; window.myNhanVien = String(res.nhanVien || '').trim();
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); window.isRelayAcc = !!res.isRelay; if (window.isRelayAcc) localStorage.setItem('admin_relay', '1'); else localStorage.removeItem('admin_relay'); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
             checkLoginUI(); document.getElementById('loginModal').style.display = 'none';
@@ -4610,6 +4612,7 @@ document.getElementById('btnDoKey')?.addEventListener('click', async function() 
     try {
         const res = await apiFetch('POST', 'redeem_key', { key: key, user: u, pass: p });
         if (res.success) {
+            quyenSeq++;
             loggedUser = res.user; loggedToken = res.token; loggedRole = (String(res.role || '').toLowerCase() === 'admin') ? 'admin' : 'nhanvien'; window.myQuyen = res.quyen || null; window.duyetPhepDD = !!res.duyetPhepDD; window.myNhanVien = String(res.nhanVien || '').trim();
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); window.isRelayAcc = !!res.isRelay; if (window.isRelayAcc) localStorage.setItem('admin_relay', '1'); else localStorage.removeItem('admin_relay'); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
             checkLoginUI(); document.getElementById('keyModal').style.display = 'none';
@@ -4662,6 +4665,7 @@ document.getElementById('btnCopyKey')?.addEventListener('click', async function(
 });
 
 document.getElementById('btnLogout')?.addEventListener('click', () => {
+    quyenSeq++;
     if (typeof clearBulkUndo === 'function') clearBulkUndo();
     loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay');
     window.myUiOrder = loadLocalUiOrder(''); applyToolsBarOrder(); renderPinnedToolsBar();
@@ -4697,7 +4701,7 @@ function setupAdminTabs() {
     let firstTab = 'pw';
     document.querySelectorAll('#admTabs .adm-tab').forEach(b => {
         const k = tabPerm[b.dataset.tab];
-        const ok = k === '__all__' || (k === '__admin__' ? isAdm : hasPerm(k));
+        const ok = k === '__all__' || (k === '__admin__' ? isAdm : (hasPerm(k) || (b.dataset.tab === 'leave' && !!window.duyetPhepDD)));
         b.style.display = ok ? '' : 'none';
         if (ok && firstTab === 'pw' && b.dataset.tab !== 'pw' && b.dataset.tab !== 'myzalo') firstTab = b.dataset.tab;
     });
@@ -5510,6 +5514,7 @@ function dnNormList(list) {
 async function apiFetch(method, action, params={}) {
     try {
         let res;
+        const reqTok = String((params && params.token) || loggedToken || '').trim();
         const authHdrs = (loggedUser && loggedToken) ? { 'X-Auth-User': loggedUser, 'X-Auth-Token': loggedToken } : {};
         if (method === 'GET') {
             const q = new URLSearchParams();
@@ -5546,7 +5551,7 @@ async function apiFetch(method, action, params={}) {
         try {
             const out = JSON.parse(text);
             if (out && Array.isArray(out.daiNgay)) dnNormList(out.daiNgay);   // tách dấu duyệt khỏi ghi chú
-            if (out && out.authError && isLoggedIn() && action !== 'login' && action !== 'my_perms') {
+            if (out && out.authError && !out.needLogin && reqTok && reqTok === loggedToken && isLoggedIn() && action !== 'login' && action !== 'my_perms') {
                 loggedUser = ''; loggedToken = ''; loggedRole = 'admin'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = '';
                 window.myNhanVien = ''; localStorage.removeItem('admin_user'); localStorage.removeItem('admin_token'); localStorage.removeItem('admin_role'); localStorage.removeItem('admin_nv'); localStorage.removeItem('admin_relay');
                 window.myUiOrder = loadLocalUiOrder(''); applyToolsBarOrder(); renderPinnedToolsBar();
@@ -5815,7 +5820,7 @@ const GB_FIELDS = ['benh_cu','nhap_vien','chuyen_toi','xuat_vien','chuyen_khoa',
 // "Xuất viện ngoại viện" chỉ để báo cáo: KHÔNG tham gia tính số hiện diện. (Tử vong ngoại viện thì CÓ trừ vào hiện diện)
 const GB_NGOAI_VIEN = ['xuat_vien_ngoai_vien'];
 const gbEl = n => document.getElementById('gb_' + n);
-let gbBaseline = '', gbLoadSeq = 0, gbPushFailed = false, gbPendingDay = '';
+let gbBaseline = '', gbLoadSeq = 0, gbPushFailed = false, gbPendingDay = '', gbLastOkDay = '', gbLastOkAt = 0;
 // Danh sách khoa để chọn ở ô "Khoa chuyển tới" – sửa/thêm tên khoa ở đây
 const GB_KHOA_LIST = ['Khoa B', 'Khoa Phổi', 'Khoa A'];
 // ----- Khoa chuyển tới: nhiều dòng (khoa + số BN), bấm + để thêm khoa khác -----
@@ -5946,8 +5951,17 @@ function gbAccOpen(show) {
 const INDEX_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz34P-r1SJFqoGPR-O85MYgJ601iT2VUWeVz1Inn7JKiBB3ArCA4VPfNxbvc0o9VNVy/exec';
 const INDEX_TAO_MOI_NEU_CHUA_CO = true; // true: khoa chưa gửi báo cáo bên P. Điều dưỡng thì TẠO MỚI luôn (nhân sự tự tính từ bảng chấm công); false: chỉ cập nhật báo cáo đã có
 const INDEX_FIELDS = ['nguoi_bao_cao','tong_nhan_su','truc_dd_nhs','ten_truc_dd','truc_ktv','ten_truc_ktv','nghi_bu','nghi_sang','nghi_chieu','nghi_phep','nghi_phep_sang','nghi_phep_chieu','nghi_benh','nghi_benh_sang','nghi_benh_chieu','cong_tac','cong_tac_sang','cong_tac_chieu','di_hoc','di_hoc_sang','di_hoc_chieu','hau_san','hien_dien_sang','hien_dien_chieu','thuc_te_csbn','tong_benh_nhan','cs_cap_1','cs_cap_2','cs_cap_3','bn_noi','bn_lao','bn_lao_khang','bn_nhap_vien','ghi_chu'];
+async function gbFetchWithTimeout(url, opts, ms) {
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const tmr = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, ms || 20000) : null;
+    try {
+        return await fetch(url, ctrl ? Object.assign({}, opts || {}, { signal: ctrl.signal }) : opts);
+    } finally {
+        if (tmr) clearTimeout(tmr);
+    }
+}
 async function gbFetchOld(ngay, khoa) {
-    const g = await fetch(INDEX_SCRIPT_URL + '?action=get_report&ngay=' + encodeURIComponent(ngay) + '&khoa=' + encodeURIComponent(khoa));
+    const g = await gbFetchWithTimeout(INDEX_SCRIPT_URL + '?action=get_report&ngay=' + encodeURIComponent(ngay) + '&khoa=' + encodeURIComponent(khoa), null, 18000);
     return JSON.parse(await g.text());
 }
 async function gbPushIndex(ngay, d, reporter, info, oldP) {   // d = số liệu giao ban (null nếu hôm nay chưa nhập giao ban)
@@ -5955,7 +5969,8 @@ async function gbPushIndex(ngay, d, reporter, info, oldP) {   // d = số liệu
     const INDEX_KHOA = gbAcc.khoa;
     try {
         let old = null;
-        const j = await (oldP || gbFetchOld(ngay, INDEX_KHOA));
+        let j = null;
+        try { j = await (oldP || gbFetchOld(ngay, INDEX_KHOA)); } catch (eOld) { if (!INDEX_TAO_MOI_NEU_CHUA_CO) throw eOld; }
         if (j && j.status === 'success' && j.data) old = j.data;
         const created = !old;
         if (!old && !INDEX_TAO_MOI_NEU_CHUA_CO) return { ok: false, message: `Báo cáo P. Điều dưỡng chưa có báo cáo ngày ${gbFmtDay(ngay)} của khoa ${INDEX_KHOA}. Khoa gửi báo cáo bên P. Điều dưỡng trước, rồi bấm "Gửi lại giao ban".` };
@@ -5978,12 +5993,16 @@ async function gbPushIndex(ngay, d, reporter, info, oldP) {   // d = số liệu
             GB_NL_ROWS.forEach(x => x[1].forEach((f, i) => fd.set(f, nl.cat[x[0]][i])));
             fd.set('hau_san', nl.hausan); fd.set('hien_dien_sang', nl.hienSang); fd.set('hien_dien_chieu', nl.hienChieu); fd.set('thuc_te_csbn', nl.hienSang);
         }
-        if (d) { fd.set('tong_benh_nhan', d.hien_dien); fd.set('cs_cap_1', d.cs1); fd.set('cs_cap_2', d.cs2); fd.set('cs_cap_3', d.cs3); }   // chưa nhập giao ban: giữ nguyên số bệnh nhân đang có
+        if (d) { fd.set('tong_benh_nhan', d.hien_dien); fd.set('cs_cap_1', d.cs1); fd.set('cs_cap_2', d.cs2); fd.set('cs_cap_3', d.cs3); fd.set('bn_nhap_vien', d.nhap_vien || 0); }   // chưa nhập giao ban: giữ nguyên số bệnh nhân đang có
         const oldNote = String(old.ghi_chu || '').replace(/\s*\[GIAO BAN\][^\n]*/g, '').trim();
         fd.set('ghi_chu', oldNote);   // không ghi dòng [GIAO BAN] vào ghi chú nữa; chỉ giữ ghi chú của khoa và xóa dòng cũ nếu có
-        const r = await fetch(INDEX_SCRIPT_URL, { method: 'POST', body: fd });
+        const r = await gbFetchWithTimeout(INDEX_SCRIPT_URL, { method: 'POST', body: fd }, 22000);
         const t = (await r.text()).trim();
-        return t === 'Thành công' ? { ok: true, created, nl } : { ok: false, message: 'Báo cáo P. Điều dưỡng trả về phản hồi lạ: ' + t.slice(0, 80) };
+        let okResp = t === 'Thành công' || /^thành công[.!]?$/i.test(t);
+        if (!okResp && t.startsWith('{')) {
+            try { const jr = JSON.parse(t); okResp = !!(jr && (jr.status === 'success' || jr.ok === true || jr.success === true)); } catch (eJ) {}
+        }
+        return okResp ? { ok: true, created, nl } : { ok: false, message: 'Báo cáo P. Điều dưỡng trả về phản hồi lạ: ' + t.slice(0, 80) };
     } catch (e) { return { ok: false, message: 'Không kết nối được báo cáo P. Điều dưỡng: ' + e.message }; }
 }
 // ----- NGƯỜI BÁO CÁO GIAO BAN -----
@@ -6046,7 +6065,8 @@ function gbNlCompute(rows) {
         res.tong++;
         const sym = String(r.kyhieu == null ? '' : r.kyhieu).trim();
         if (!sym) { res.chuaCham.push(r.ten); return; }
-        const p = sym.split('/'), h = p.length >= 2 ? [p[0].trim(), p[1].trim()] : [sym, sym];
+        const symU = sym.toUpperCase();
+        const p = sym.split('/'), h = p.length >= 2 ? [p[0].trim(), p[1].trim()] : (symU === 'PS' ? ['P', '+'] : (symU === 'PC' ? ['+', 'P'] : [sym, sym]));
         const a = gbNlCat(h[0]), b = gbNlCat(h[1]);
         if (!a.known) res.unknown[h[0].toUpperCase()] = 1;
         if (!b.known) res.unknown[h[1].toUpperCase()] = 1;
@@ -6067,7 +6087,7 @@ async function gbDayInfo(ngay) {
         const rows = all.filter(r => !gbIsTangCuong(r));   // chỉ xét người trong cơ số
         out.nl = gbNlCompute(rows);                          // số liệu nhân sự tính từ bảng chấm công
         const dow = parseNgay(ngay).getDay(), h = holidaysData[ngay];
-        const nghi = h === 'le' || h === 'nghi_bu' || dow === 0 || dow === 6;
+        const nghi = h === 'le' || h === 'nghi_bu' || (h !== 'lam_bu' && (dow === 0 || dow === 6));
         const hcRoles = String(rolesDdHcKhoa || '').split(',').map(gbNorm).filter(Boolean);
         const isHC = r => { const cd = gbNorm(r.chucdanh); return !!cd && hcRoles.some(x => cd === x || cd.includes(x)); };
         const isDD = r => !isHC(r) && (roleGroupOf(r.chucdanh) === 'DD' || /NHS|NU HO SINH/.test(gbNorm(r.chucdanh)));
@@ -6182,6 +6202,7 @@ let gbMonthSeq = 0;
 }));
 async function gbLoadMonth(ngay) {
     const el = document.getElementById('gbMonth'); if (!el) return;
+    if (!isLoggedIn()) { el.textContent = ''; return; }
     const seq = ++gbMonthSeq, thang = String(ngay).slice(0, 7), nhan = thang.slice(5, 7) + '/' + thang.slice(0, 4);
     el.textContent = '⏳ Đang tính tổng tháng ' + nhan + '…';
     try {
@@ -6196,6 +6217,7 @@ async function gbLoadMonth(ngay) {
 async function loadGiaoBan(ngay) {
     gbLoadMonth(ngay);
     const seq = ++gbLoadSeq; gbPushFailed = false; document.getElementById('btnGbRetry').style.display = 'none';
+    if (!isLoggedIn()) { gbFill(null); gbBaseline = JSON.stringify(gbRaw()); gbRecalc(); gbApplyLock(); gbSay('🔒 Đăng nhập để xem / nhập báo cáo giao ban.', 'msg-loading'); return; }
     gbSay('⏳ Đang tải giao ban...', 'msg-loading');
     const res = await apiFetch('GET', 'get_giao_ban', { ngay });
     const stale = () => seq !== gbLoadSeq || ngay !== (ngayInput.value || todayStr());   // đã đổi ngày: bỏ kết quả cũ
@@ -6216,7 +6238,7 @@ async function loadGiaoBan(ngay) {
 function gbOnDayLoaded() {
     const day = ngayInput.value || todayStr();
     gbShowTruc(day);
-    if (gbPushing || (gbPushFailed && gbPendingDay === day)) { gbApplyLock(); return; }   // đang đẩy giao ban nền: không tải đè lên các ô   // giữ số liệu chưa gửi được, không ghi đè
+    if (gbPushing || (gbPushFailed && gbPendingDay === day) || (gbLastOkDay === day && Date.now() - gbLastOkAt < 8000)) { gbApplyLock(); return; }   // giữ trạng thái vừa đẩy xong / đang đẩy nền, không xóa mất dòng kết quả
     loadGiaoBan(day);
 }
 // Trả về {ok, skipped, message}. Không ném lỗi.
@@ -6266,7 +6288,7 @@ async function gbPushInner(ngay) {
     if (own && own.success) gbLoadMonth(ngayInput.value || ngay);
     const oldGs = !!(own && own.success && d && d.nang_xin_ve > 0 && own.data && own.data.nang_xin_ve === undefined);
     if (idx.ok) {
-        gbPushFailed = false; btn.style.display = 'none'; if (ngayInput.value === ngay) gbBaseline = JSON.stringify(gbRaw());
+        gbPushFailed = false; gbLastOkDay = ngay; gbLastOkAt = Date.now(); btn.style.display = 'none'; if (ngayInput.value === ngay) gbBaseline = JSON.stringify(gbRaw());
         const nl = idx.nl, fmt = x => String(Math.round(x * 100) / 100), warn = [];
         let m = `✅ Đã gửi báo cáo sang P. Điều dưỡng (${idx.created ? 'tạo mới, khoa chưa gửi trước đó' : 'cập nhật'})`;
         if (nl && nl.tong > 0) {
@@ -6452,7 +6474,8 @@ function updateWorkCount() {
         if (depSet.has(sel.dataset.ten)) return;
         const g = role[sel.dataset.ten]; if (!g) return;
         const sym = String(sel.value || '').trim(); if (!sym) { chuaCham++; return; }
-        const p = sym.split('/'), h = p.length >= 2 ? [p[0].trim(), p[1].trim()] : [sym, sym];
+        const symU = sym.toUpperCase();
+        const p = sym.split('/'), h = p.length >= 2 ? [p[0].trim(), p[1].trim()] : (symU === 'PS' ? ['P', '+'] : (symU === 'PC' ? ['+', 'P'] : [sym, sym]));
         const sang = gbNlCat(h[0]).cat === 'lam', chieu = gbNlCat(h[1]).cat === 'lam';
         if (sang || chieu) w[g]++; if (sang) ws[g]++; if (chieu) wc[g]++;
     });
@@ -8479,7 +8502,7 @@ async function checkReminders(force) {
         const now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1, today = now.getDate();
         const [res, tbRes] = await Promise.all([
             apiFetch('GET', 'month', { thang: `${y}-${pad(m)}` }),
-            apiFetch('GET', 'tb_alerts').catch(() => null),
+            isLoggedIn() ? apiFetch('GET', 'tb_alerts').catch(() => null) : Promise.resolve(null),
         ]);
         remindLastRun = Date.now();
         const emps = (res && res.success) ? (res.employees || res.data || []) : null;
@@ -9481,6 +9504,7 @@ document.getElementById('ltDpBar')?.addEventListener('click', async (e) => {
     window.tbNowLocal = now;
     async function refresh() {
         const n = ++seq; lastFetch = Date.now(); who = loggedUser + loggedToken;
+        if (!isLoggedIn()) { data = { active: [], items: [] }; $('btnThongBao').style.display = 'none'; renderBar(); publishPriv(); return false; }
         const res = await call('list');
         if (n !== seq) return false;
         if (res && res.success) {
@@ -10285,7 +10309,7 @@ document.getElementById('btnPrintConfirm')?.addEventListener('click', async func
 });
 
 async function getDataForNgay(ngay) { 
-    if (ngay === ngayInput.value) return [...gridCC.querySelectorAll('select')].map(s => ({ ten: s.dataset.ten, chucdanh: s.dataset.cd, kyhieu: s.value })); 
+    if (ngay === ngayInput.value) { const sels = [...gridCC.querySelectorAll('select')]; if (sels.length) return sels.map(s => ({ ten: s.dataset.ten, chucdanh: s.dataset.cd, kyhieu: s.value })); if (Array.isArray(currentData) && currentData.length) return currentData.filter(r => r && !r.ck); } 
     const res = await apiFetch('GET', 'day', { ngay }); 
     return res.success ? (res.data || []).filter(r => r && !r.ck) : []; 
 }
@@ -11776,7 +11800,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
 });
 
 </script>
-<script src="./js/mod_xeplich.js?v=97.41"></script>
+<script src="./js/mod_xeplich.js?v=97.47"></script>
 <style>
 .phep-tag{margin-top:1px;font-size:.63rem;line-height:1.2;font-weight:700;color:#0e7490;padding-left:4px}.phep-tag.over{color:#dc2626}
 #phepModal{display:none;position:fixed;inset:0;z-index:8000;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:8px}
