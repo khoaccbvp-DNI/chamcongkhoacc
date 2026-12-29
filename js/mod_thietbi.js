@@ -157,7 +157,9 @@
     const cls = md === 'Khẩn cấp' ? 'eq-md-khan' : (md === 'Cao' ? 'eq-md-cao' : (md === 'Thấp' ? 'eq-md-thap' : 'eq-md-tb'));
     return `<span class="eq-badge ${cls}">${esc(md)}</span>`;
   }
+  const isNoVs = (d) => String((d && d.extra && d.extra._no_vs) || '') === '1';
   function dueInfo(dev) {
+    if (isNoVs(dev)) return { kind: 'none', html: '<span style="color:#94a3b8;">Không cần kiểm tra VS</span>' };
     if (dev.tinh_trang === 'Ngưng sử dụng') return { kind: 'none', html: '<span style="color:#94a3b8;">Ngưng SD</span>' };
     if (dev.tinh_trang === 'Điều chuyển') return { kind: 'none', html: '<span style="color:#7c3aed; font-weight:700;">Đang ở khoa khác</span>' };
     const due = dev.ngay_vs_tiep;
@@ -235,6 +237,7 @@
     if (openScMap[d.id] && openScMap[d.id].length) {
       return { exempt: true, reason: 'broken', label: 'Đã báo hỏng (đang sửa)' };
     }
+    if (isNoVs(d)) return { exempt: true, reason: 'novs', label: 'Không cần kiểm tra vệ sinh' };
     if (norm(String((d.extra || {})._nhom || '').trim()) === 'khac') {
       return { exempt: true, reason: 'nocheck', label: 'Nhóm Khác: không cần sạc, kiểm tra' };
     }
@@ -911,9 +914,9 @@
 
   function syncListSelBtn() {
     const n = document.querySelectorAll('#eqListWrap .eq-list-chk:checked').length;
-    ['eqListSelCnt', 'eqListSelCnt2', 'eqListSelCnt3', 'eqListSelCnt5', 'eqListSelCnt6', 'eqListSelCnt7'].forEach((id) => { const el = $(id); if (el) el.textContent = String(n); });
+    ['eqListSelCnt', 'eqListSelCnt2', 'eqListSelCnt3', 'eqListSelCnt5', 'eqListSelCnt6', 'eqListSelCnt7', 'eqListSelCnt8'].forEach((id) => { const el = $(id); if (el) el.textContent = String(n); });
     const c4 = $('eqListSelCnt4'); if (c4) c4.textContent = n > 0 ? String(n) : 'Tất cả';
-    ['eqBtnAssignMgr', 'eqBtnAssignTua', 'eqBtnNoCheckin', 'eqBtnNeedCheckin', 'eqBtnGroup', 'eqBtnBatchDc', 'eqBtnBatchFix'].forEach((id) => { const b = $(id); if (b) b.disabled = n === 0; });
+    ['eqBtnAssignMgr', 'eqBtnAssignTua', 'eqBtnNoCheckin', 'eqBtnNeedCheckin', 'eqBtnGroup', 'eqBtnNoVs', 'eqBtnNeedVs', 'eqBtnBatchDc', 'eqBtnBatchFix'].forEach((id) => { const b = $(id); if (b) b.disabled = n === 0; });
   }
 
   function renderDevRow(d, shownFields, openScMap, actDcMap) {
@@ -923,7 +926,7 @@
     const sub = [
       groupOf(d) ? '🗂️ ' + esc(groupOf(d)) : '',
       d.vi_tri ? '📍 ' + esc(d.vi_tri) : '',
-      !state.groupByMgr ? (d.nguoi_phu_trach ? '👤 ' + esc(d.nguoi_phu_trach) : '<span style="color:#b45309;">⚠️ Chưa phân người QL</span>') : '',
+      !state.groupByMgr ? (d.nguoi_phu_trach ? '👤 ' + esc(d.nguoi_phu_trach) : isNoVs(d) ? '' : '<span style="color:#b45309;">⚠️ Chưa phân người QL</span>') : '',
       d.ghi_chu ? '📝 ' + esc(d.ghi_chu) : '',
     ].filter(Boolean).join(' · ');
     const exTags = shownFields.map((f) => {
@@ -955,7 +958,7 @@
         if (ex.reason === 'broken') {
           return `<div style="margin-top:2px;"><span style="display:inline-block; font-size:.65rem; font-weight:700; color:#64748b; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:999px; padding:1px 6px;" title="Máy đang báo hỏng / bảo trì — không phải check-in">🛠️ Miễn (${esc(ex.label)})</span></div>`;
         }
-        if (ex.reason === 'nocheck') return '<div style="margin-top:2px;"><span style="font-size:.7rem; font-weight:700; color:#475569; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:1px 6px;">🚫 ' + esc(ex.label) + '</span></div>';
+        if (ex.reason === 'nocheck' || ex.reason === 'novs') return '<div style="margin-top:2px;"><span style="font-size:.7rem; font-weight:700; color:#475569; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:1px 6px;">🚫 ' + esc(ex.label) + '</span></div>';
     if (ex.exempt) return '';
         const chk = (state.dailyChecks || {})[d.id];
         if (isTuaTrucDev(d)) {
@@ -1078,7 +1081,7 @@
         const nOk = g.items.filter((d) => d.tinh_trang === 'Hoạt động').length;
         const nBad = g.items.filter((d) => d.tinh_trang === 'Hư hỏng' || d.tinh_trang === 'Đang bảo trì').length;
         const nDc = g.items.filter((d) => d.tinh_trang === 'Điều chuyển').length;
-        const nDue = g.items.filter((d) => d.tinh_trang !== 'Ngưng sử dụng' && d.tinh_trang !== 'Điều chuyển' && d.ngay_vs_tiep && d.ngay_vs_tiep <= state.today).length;
+        const nDue = g.items.filter((d) => d.tinh_trang !== 'Ngưng sử dụng' && d.tinh_trang !== 'Điều chuyển' && !isNoVs(d) && d.ngay_vs_tiep && d.ngay_vs_tiep <= state.today).length;
         const nSc = g.items.reduce((acc, d) => acc + (openScMap[d.id] ? openScMap[d.id].length : 0), 0);
         tbody += `<tr class="eq-mgr-hdr${g.unassigned ? ' unassigned' : ''}">
           <td colspan="${colSpan}">
@@ -1692,7 +1695,7 @@
   // ==================== TAB 4: LỊCH VỆ SINH ====================
   function renderSched() {
     const fmgr = $('eqSchedFilterMgr').value;
-    const active = state.list.filter((d) => d.tinh_trang !== 'Ngưng sử dụng' && d.tinh_trang !== 'Điều chuyển' && matchMgrFilter(d.nguoi_phu_trach, fmgr)).slice().sort((a, b) => {
+    const active = state.list.filter((d) => !isNoVs(d) && d.tinh_trang !== 'Ngưng sử dụng' && d.tinh_trang !== 'Điều chuyển' && matchMgrFilter(d.nguoi_phu_trach, fmgr)).slice().sort((a, b) => {
       const ka = a.ngay_vs_tiep || '9999-99-99', kb = b.ngay_vs_tiep || '9999-99-99';
       return ka < kb ? -1 : (ka > kb ? 1 : a.ten.localeCompare(b.ten, 'vi'));
     });
@@ -1762,7 +1765,7 @@
   }
 
   function syncUiAuth() {
-    ['eqBtnAdd', 'eqBtnImport', 'eqBtnSample', 'eqBtnFields', 'eqBtnAssignMgr', 'eqBtnAssignTua', 'eqBtnNoCheckin', 'eqBtnNeedCheckin', 'eqBtnGroup', 'eqBtnGroupCfg', 'eqBtnAutoAssign'].forEach((id) => { const el = $(id); if (el) el.style.display = state.canManage ? '' : 'none'; });
+    ['eqBtnAdd', 'eqBtnImport', 'eqBtnSample', 'eqBtnFields', 'eqBtnAssignMgr', 'eqBtnAssignTua', 'eqBtnNoCheckin', 'eqBtnNeedCheckin', 'eqBtnGroup', 'eqBtnGroupCfg', 'eqBtnNoVs', 'eqBtnNeedVs', 'eqBtnAutoAssign'].forEach((id) => { const el = $(id); if (el) el.style.display = state.canManage ? '' : 'none'; });
     $('eqMaintCfgBox').style.display = state.canManage ? '' : 'none';
     ['eqBulkClean', 'eqSelDue', 'eqScBtnAdd', 'eqDcBtnAdd', 'eqLogBtnNew', 'eqBtnBatchDc', 'eqBtnBatchFix', 'eqKkBtnNew', 'eqKkBtnCam', 'eqKkQuickGo'].forEach((id) => { const el = $(id); if (el) el.style.display = state.canLog ? '' : 'none'; });
   }
@@ -1853,6 +1856,7 @@
     if ($('eqFNhom')) $('eqFNhom').value = groupOf(dev);
     if ($('eqFPhuKien')) $('eqFPhuKien').value = (dev && dev.extra && dev.extra._phu_kien) || '';
     fillGroupList();
+    if ($('eqFNoVs')) $('eqFNoVs').checked = isNoVs(dev);
     if ($('eqFNoCheckin')) $('eqFNoCheckin').checked = !!(dev && dev.extra && dev.extra._no_checkin === '1');
     const cf = state.customFields || [], ex = (dev && dev.extra) || {};
     $('eqFExtraSec').style.display = cf.length ? '' : 'none';
@@ -2135,6 +2139,18 @@
       if (!confirm(`${ask} ${ids.length} thiết bị đã chọn?`)) return;
       this.disabled = true;
       const r = await apiFetch('POST', 'tb_assign_manager', { tb_ids: JSON.stringify(ids), no_checkin: val, user: loggedUser, token: loggedToken });
+      this.disabled = false;
+      if (r && r.success) { say('✅ ' + r.message); loadAll(); }
+      else say('⚠️ ' + ((r && r.message) || 'Lưu thất bại.'), true);
+    });
+  });
+  [['eqBtnNoVs', '1', 'Đánh dấu KHÔNG cần phân công kiểm tra vệ sinh cho'], ['eqBtnNeedVs', '0', 'Yêu cầu kiểm tra vệ sinh lại cho']].forEach(([btn, val, ask]) => {
+    $(btn)?.addEventListener('click', async function () {
+      const ids = getCheckedListIds();
+      if (!ids.length) return say('⚠️ Hãy tích chọn máy trước.', true);
+      if (!confirm(`${ask} ${ids.length} thiết bị đã chọn?`)) return;
+      this.disabled = true;
+      const r = await apiFetch('POST', 'tb_assign_manager', { tb_ids: JSON.stringify(ids), no_vs: val, user: loggedUser, token: loggedToken });
       this.disabled = false;
       if (r && r.success) { say('✅ ' + r.message); loadAll(); }
       else say('⚠️ ' + ((r && r.message) || 'Lưu thất bại.'), true);
@@ -2428,6 +2444,7 @@
     if ($('eqAutoSkipAssigned')?.checked) {
       devs = devs.filter((d) => !String(d.nguoi_phu_trach || '').trim() && !isTuaTrucDev(d));
     }
+    devs = devs.filter((d) => !isNoVs(d)); // không cần phân công kiểm tra vệ sinh
     if (mode === 'fill_empty') {
       devs = devs.filter((d) => !String(d.nguoi_phu_trach || '').trim());
     }
@@ -3611,6 +3628,7 @@
       ngay_vs_tiep: $('eqFTiep').value, nguoi_phu_trach: $('eqFPhuTrach').value.trim(), assign_mode: $('eqFAssignMode') ? $('eqFAssignMode').value : 'person', ghi_chu: $('eqFGhiChu').value.trim(),
       ...($('eqFPhuKien') ? { phu_kien: $('eqFPhuKien').value.trim() } : {}),
       ...($('eqFNhom') ? { nhom: $('eqFNhom').value.trim() } : {}),
+      no_vs: $('eqFNoVs')?.checked ? '1' : '0',
       no_checkin: $('eqFNoCheckin')?.checked ? '1' : '0',
       extra: JSON.stringify(extra), user: loggedUser, token: loggedToken,
     });
