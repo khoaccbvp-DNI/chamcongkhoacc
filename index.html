@@ -12558,9 +12558,12 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
           <option value="exempt">🛠️ Miễn check (báo hỏng / nghỉ phép)</option>
           <option value="checked">📷 Đã quét QR hôm nay (tất cả)</option>
           <option value="unchecked">⬜ Chưa check hôm nay</option>
+        <option value="nocheck">🚫 Không cần check-in</option>
         </select>
         <button type="button" id="eqBtnAssignMgr" class="btn btn-green" style="display:none; background:#0f766e;" disabled>👤 Phân người QL (<span id="eqListSelCnt">0</span>)</button>
         <button type="button" id="eqBtnAssignTua" class="btn btn-green" style="display:none; background:#c2410c;" disabled title="Phân nhanh các máy đã chọn cho Tua trực check-in đầu ca hàng ngày">🔥 Giao Tua trực (<span id="eqListSelCnt5">0</span>)</button>
+        <button type="button" id="eqBtnNoCheckin" class="btn btn-green" style="display:none; background:#475569;" disabled title="Máy đã chọn không phải check-in đầu ca trong tua trực">🚫 Không cần check-in (<span id="eqListSelCnt6">0</span>)</button>
+        <button type="button" id="eqBtnNeedCheckin" class="btn btn-green" style="display:none; background:#0f766e;" disabled title="Bỏ đánh dấu, máy đã chọn phải check-in đầu ca lại">↩ Check-in lại</button>
         <button type="button" id="eqBtnAutoAssign" class="btn btn-green" style="display:none; background:#4f46e5;" title="Chia trang thiết bị tự động cho các nhân sự được chọn, có chọn cách chia &amp; ghi nhớ lần chia gần nhất">🤖 Chia máy tự động</button>
         <button type="button" id="eqBtnPrintByMgr" class="btn btn-green" style="background:#0f766e;" title="In A4 hoặc xuất file danh sách máy theo từng người quản lý (kèm mã QR từng máy)">🖨️ In A4+QR theo người</button>
         <button type="button" id="eqBtnBatchDc" class="btn btn-green" style="display:none; background:#7c3aed;" disabled title="Gộp các máy đã tích vào 1 phiếu điều chuyển">🚚 Điều chuyển (<span id="eqListSelCnt2">0</span>)</button>
@@ -12914,7 +12917,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         </select>
       </label>
       <label class="full">👤 Người quản lý / Nhãn Tua trực<input type="text" id="eqFPhuTrach" list="eqStaffDatalist" placeholder="Chọn nhân viên trong khoa hoặc nhập tên người quản lý..."></label>
-      <label class="full">Ghi chú<textarea id="eqFGhiChu" rows="2" placeholder="Tình trạng kỹ thuật, lưu ý vệ sinh..."></textarea></label>
+      <label class="full" style="display:flex; flex-direction:row; align-items:center; gap:7px;"><input type="checkbox" id="eqFNoCheckin" style="width:auto;"> Không cần check-in đầu ca (máy giao Tua trực)</label>
+        <label class="full">Ghi chú<textarea id="eqFGhiChu" rows="2" placeholder="Tình trạng kỹ thuật, lưu ý vệ sinh..."></textarea></label>
     </div>
     <div id="eqFExtraSec" style="display:none;">
       <div class="eq-sec-hdr"><span>📌 Thông tin mở rộng (tùy chỉnh theo khoa)</span></div>
@@ -13390,7 +13394,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
   </div>
 </div>
 
-<script src="./js/mod_thietbi.js?v=97.68"></script>
+<script src="./js/mod_thietbi.js?v=97.69"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
