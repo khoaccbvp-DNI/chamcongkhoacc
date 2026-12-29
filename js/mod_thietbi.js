@@ -235,6 +235,9 @@
     if (openScMap[d.id] && openScMap[d.id].length) {
       return { exempt: true, reason: 'broken', label: 'Đã báo hỏng (đang sửa)' };
     }
+    if (norm(String((d.extra || {})._nhom || '').trim()) === 'khac') {
+      return { exempt: true, reason: 'nocheck', label: 'Nhóm Khác: không cần sạc, kiểm tra' };
+    }
     if (String((d.extra || {})._no_checkin || '') === '1' && isTuaTrucDev(d)) {
       return { exempt: true, reason: 'nocheck', label: 'Không cần check-in đầu ca' };
     }
@@ -952,7 +955,7 @@
         if (ex.reason === 'broken') {
           return `<div style="margin-top:2px;"><span style="display:inline-block; font-size:.65rem; font-weight:700; color:#64748b; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:999px; padding:1px 6px;" title="Máy đang báo hỏng / bảo trì — không phải check-in">🛠️ Miễn (${esc(ex.label)})</span></div>`;
         }
-        if (ex.reason === 'nocheck') return '<div style="margin-top:2px;"><span style="font-size:.7rem; font-weight:700; color:#475569; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:1px 6px;">🚫 Không cần check-in</span></div>';
+        if (ex.reason === 'nocheck') return '<div style="margin-top:2px;"><span style="font-size:.7rem; font-weight:700; color:#475569; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:1px 6px;">🚫 ' + esc(ex.label) + '</span></div>';
     if (ex.exempt) return '';
         const chk = (state.dailyChecks || {})[d.id];
         if (isTuaTrucDev(d)) {
@@ -2139,7 +2142,7 @@
   });
   function fillGroupList() {
     const dl = $('eqGroupList');
-    if (dl) dl.innerHTML = groupNames().map((g) => `<option value="${escAttr(g)}"></option>`).join('');
+    if (dl) dl.innerHTML = [...new Set([...groupNames(), 'Khác'])].map((g) => `<option value="${escAttr(g)}"></option>`).join('');
   }
   let pickedGroupIds = [];
   async function saveGroup(nhom) {
