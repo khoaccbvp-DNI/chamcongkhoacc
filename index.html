@@ -61,6 +61,24 @@
         .gb-hint.ok { color:#15803d; } .gb-hint.warn { color:#b45309; }
         .gb-foot { display:flex; align-items:center; gap:4px; flex-wrap:wrap; min-height:0; }
         .gb-foot button { padding:2px 7px; border:none; border-radius:7px; font-size:.68rem; font-weight:700; cursor:pointer; background:#f59e0b; color:#fff; }
+        @keyframes gbPddBlink {
+            0%, 100% { background:#dc2626; color:#fff; border-color:#991b1b; box-shadow:0 0 0 0 rgba(220,38,38,.55); }
+            50%      { background:#fee2e2; color:#991b1b; border-color:#dc2626; box-shadow:0 0 0 4px rgba(220,38,38,.22); }
+        }
+        .gb-pdd-badge { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; font-size:.68rem; font-weight:800; border:1.5px solid transparent; cursor:pointer; white-space:nowrap; line-height:1.25; transition:transform .12s; }
+        .gb-pdd-badge:hover { transform:translateY(-1px); }
+        .gb-pdd-badge.ok { background:#dcfce7; color:#15803d; border-color:#22c55e; }
+        .gb-pdd-badge.err { background:#dc2626; color:#fff; border-color:#991b1b; animation:gbPddBlink 1.05s ease-in-out infinite; }
+        .gb-pdd-badge.wait { background:#e0f2fe; color:#0369a1; border-color:#7dd3fc; cursor:default; }
+        #btnGbRetry.gb-retry-hot { background:#dc2626 !important; color:#fff !important; border:1.5px solid #991b1b !important; animation:gbPddBlink 1.15s ease-in-out infinite; }
+        .lg-saved-wrap { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:9px; align-items:center; }
+        .lg-saved-chip { display:inline-flex; align-items:center; gap:4px; background:#eff6ff; border:1px solid #93c5fd; color:#1e40af; border-radius:999px; padding:2px 8px; font-size:.74rem; font-weight:800; cursor:pointer; }
+        .lg-saved-chip:hover { background:#dbeafe; }
+        .lg-saved-chip .rm { background:none; border:none; color:#64748b; font-weight:900; padding:0 0 0 3px; cursor:pointer; font-size:.78rem; line-height:1; }
+        .lg-saved-chip .rm:hover { color:#dc2626; }
+        html.night-mode .gb-pdd-badge.ok { background:#14532d !important; color:#86efac !important; border-color:#22c55e !important; }
+        html.night-mode .gb-pdd-badge.wait { background:#0c4a6e !important; color:#bae6fd !important; border-color:#38bdf8 !important; }
+        html.night-mode .lg-saved-chip { background:#1e293b !important; border-color:#3b82f6 !important; color:#93c5fd !important; }
         @media(max-width:900px){ .gb-f label .lf { display:none; } .gb-f label .ls { display:inline; } .gb-row.r15 { grid-template-columns:repeat(7,minmax(0,1fr)); } .gb-row.r15 .gb-f.gb-tt { grid-column:span 5; } .gb-row.r15 .gb-f.sep { border-left:none; padding-left:0; } }
 
         #appLoading { position: fixed; inset: 0; background: #f8fafc; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.3s; }
@@ -128,7 +146,7 @@
         body.nq-bao_cao_benh #btnShowBaoCaoBenh, body.guest #btnShowBaoCaoBenh { display:none !important; }
         body.nq-xem_thu_chi.nq-thu_chi #btnShowThuChi, body.guest #btnShowThuChi { display:none !important; }
         body.nonadmin #btnUnlockMonth, body.nonadmin #dbRestoreCard, body.nonadmin #cmeMigrateCard { display:none !important; }
-        body.guest #bulkBar, body.guest #btnToggleBulk, body.guest #gbPanel, body.guest #btnGbLoad, body.guest #btnGbAcc, body.guest #btnGbRetry, body.guest #gbAccBox, body.guest #gbAccLine, body.guest #btnShowPhanGiuongNgay, body.guest #btnShowPhanGiuongThang, body.guest #btnShowThietBi, body.guest #btnShowGbReport, body.guest #btnShowGbReportInline, body.guest #btnLtSwap, body.guest #btnCcBieuMau { display:none !important; }
+        body.guest #bulkBar, body.guest #btnToggleBulk, body.guest #gbPanel, body.guest #btnGbLoad, body.guest #btnGbAcc, body.guest #btnGbSaveAccQuick, body.guest #gbPddBadge, body.guest #gbSumPddBadge, body.guest #btnGbRetry, body.guest #gbAccBox, body.guest #gbAccLine, body.guest #btnShowPhanGiuongNgay, body.guest #btnShowPhanGiuongThang, body.guest #btnShowThietBi, body.guest #btnShowGbReport, body.guest #btnShowGbReportInline, body.guest #btnLtSwap, body.guest #btnCcBieuMau { display:none !important; }
 body:not(.guest) #btnLichTrucGuest { display:none !important; }
         #tbModal input[type=datetime-local] { width:100%; box-sizing:border-box; border:1.5px solid var(--border); border-radius:8px; padding:6px 8px; font:inherit; font-size:.85rem; color:#0f172a; background:#fff; }
         #tbModal label.tb-l { display:block; font-size:.76rem; font-weight:700; color:#475569; margin:6px 0 2px; }
@@ -904,7 +922,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
 <div class="main-content">
 <div id="mainQuickToolsBar" class="main-quick-bar" aria-label="Công cụ nhanh trên màn hình chính"></div>
 <details class="gb-panel" id="gbPanel" open>
-    <summary>📋 Báo cáo giao ban – Bệnh nhân<span class="gb-truc" id="gbTruc"></span> <span class="gb-sum" id="gbSum"></span></summary>
+    <summary>📋 Báo cáo giao ban – Bệnh nhân<span class="gb-truc" id="gbTruc"></span> <button type="button" id="gbSumPddBadge" class="gb-pdd-badge" style="display:none;"></button> <span class="gb-sum" id="gbSum"></span></summary>
     <div class="gb-body">
         <div class="gb-row r15">
             <div class="gb-f " title="Bệnh cũ"><label for="gb_benh_cu">Bệnh cũ</label><input type="number" inputmode="numeric" min="0" step="1" id="gb_benh_cu" data-gb="benh_cu" placeholder="0"></div>
@@ -925,11 +943,11 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
             <div class="gb-f" title="Tổng hiện diện"><label for="gb_hien_dien">Hiện diện</label><input type="number" id="gb_hien_dien" class="gb-total" readonly tabindex="-1" placeholder="0"></div>
         </div>
         <div class="gb-month" id="gbMonth"></div>
-        <div class="gb-foot"><span id="gbMsg"></span><span class="gb-hint" id="gbHint" style="flex:1 1 200px;"></span><button type="button" id="btnGbRetry" style="display:none;">🔁 Gửi lại giao ban</button><span class="gb-hint" id="gbAccLine"></span><button type="button" id="btnShowGbReportInline" style="background:#1d4ed8;" title="Xem báo cáo tổng hợp giao ban theo ngày, tháng, quý, năm hoặc khoảng tự chọn">📊 Tổng hợp giao ban</button><button type="button" id="btnGbLoad" style="background:#0284c7;" title="Lấy số liệu đã gửi lên báo cáo P. Điều dưỡng của ngày đang chọn đổ vào các ô này">⬇️ Tải từ báo cáo</button><button type="button" id="btnGbAcc" style="background:#475569;">🔑 Tài khoản báo cáo P. Điều dưỡng</button></div>
+        <div class="gb-foot"><span id="gbMsg"></span><span class="gb-hint" id="gbHint" style="flex:1 1 200px;"></span><button type="button" id="gbPddBadge" class="gb-pdd-badge" style="display:none;"></button><button type="button" id="btnGbRetry" style="display:none;">🔁 Gửi lại P.ĐD</button><span class="gb-hint" id="gbAccLine"></span><button type="button" id="btnShowGbReportInline" style="background:#1d4ed8;" title="Xem báo cáo tổng hợp giao ban theo ngày, tháng, quý, năm hoặc khoảng tự chọn">📊 Tổng hợp giao ban</button><button type="button" id="btnGbLoad" style="background:#0284c7;" title="Lấy số liệu đã gửi lên báo cáo P. Điều dưỡng của ngày đang chọn đổ vào các ô này">⬇️ Tải từ báo cáo</button><button type="button" id="btnGbSaveAccQuick" style="background:#0f766e;" title="Lưu tài khoản báo cáo P. Điều dưỡng hiện tại vào máy &amp; đồng bộ lên máy chủ D1 cho cả khoa">💾 Lưu tài khoản</button><button type="button" id="btnGbAcc" style="background:#475569;">🔑 Đổi tài khoản</button></div>
         <div class="gb-foot" id="gbAccBox" style="display:none;">
             <input type="text" id="gbAccUser" placeholder="Tài khoản báo cáo P. Điều dưỡng" autocomplete="off" autocapitalize="off" style="border:1.5px solid var(--border) !important; flex:1 1 130px; min-width:0; color:#000;">
             <input type="password" id="gbAccPass" placeholder="Mật khẩu" autocomplete="new-password" style="border:1.5px solid var(--border) !important; flex:1 1 130px; min-width:0; color:#000;">
-            <button type="button" id="btnGbAccSave" style="background:#16a34a;">Lưu</button>
+            <button type="button" id="btnGbAccSave" style="background:#16a34a;">💾 Lưu tài khoản</button>
             <button type="button" id="btnGbAccCancel" style="background:#94a3b8;">Hủy</button>
             <span id="gbAccMsg" class="gb-hint" style="flex-basis:100%;"></span>
         </div>
@@ -1082,13 +1100,23 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
 <div id="loginModal" class="print-modal-overlay" style="display:none; z-index:480;">
     <div class="print-modal print-modal-small">
         <h3 id="loginModalTitle" style="margin-top:0">👤 Đăng nhập</h3>
-        <div style="margin-bottom:10px;"><input type="text" id="lgUser" placeholder="Tên đăng nhập" style="width:100%; border:1px solid var(--border); outline:none; color:#000;"></div>
-        <div style="margin-bottom:15px;"><input type="password" id="lgPass" placeholder="Mật khẩu" style="width:100%; border:1px solid var(--border); outline:none; color:#000;"></div>
-        <div id="lgMsg" style="color:#dc2626; font-size:0.8rem; text-align:center; margin-bottom:10px;"></div>
-        <div class="print-modal-actions">
-            <button id="btnCloseLoginModal" class="btn-ghost-light" onclick="document.getElementById('loginModal').style.display='none'">Đóng</button>
-            <button id="btnDoLogin" class="btn btn-green">Đăng nhập</button>
-        </div>
+        <div id="lgSavedAccs" class="lg-saved-wrap" style="display:none;"></div>
+        <form id="loginForm" autocomplete="on" onsubmit="return false;">
+            <div style="margin-bottom:10px;"><input type="text" id="lgUser" name="username" autocomplete="username" autocapitalize="off" placeholder="Tên đăng nhập" style="width:100%; border:1px solid var(--border); outline:none; color:#000;"></div>
+            <div style="margin-bottom:10px;"><input type="password" id="lgPass" name="password" autocomplete="current-password" placeholder="Mật khẩu" style="width:100%; border:1px solid var(--border); outline:none; color:#000;"></div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; font-size:0.78rem; color:#334155;">
+                <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700; cursor:pointer;">
+                    <input type="checkbox" id="lgRememberUser" checked style="width:15px; height:15px; accent-color:#0f766e; margin:0;">
+                    <span>💾 Lưu tài khoản trên máy này</span>
+                </label>
+                <button type="button" id="btnLgSaveAccNow" style="border:1px solid #99f6e4; background:#f0fdfa; color:#0f766e; border-radius:6px; padding:2px 8px; font-size:0.72rem; font-weight:800; cursor:pointer;" title="Lưu nhanh tên đăng nhập đang gõ vào danh sách chọn nhanh của máy này">💾 Lưu tên</button>
+            </div>
+            <div id="lgMsg" style="color:#dc2626; font-size:0.8rem; text-align:center; margin-bottom:10px;"></div>
+            <div class="print-modal-actions">
+                <button type="button" id="btnCloseLoginModal" class="btn-ghost-light" onclick="document.getElementById('loginModal').style.display='none'">Đóng</button>
+                <button type="submit" id="btnDoLogin" class="btn btn-green">Đăng nhập</button>
+            </div>
+        </form>
         <div style="text-align:center; margin-top:10px;"><a href="#" id="lnkOpenKey" style="font-size:0.8rem; color:#7c3aed; font-weight:700; text-decoration:none;">🎟️ Có key dùng thử? Kích hoạt</a></div>
     </div>
 </div>
@@ -4569,10 +4597,59 @@ btnOpenLogin?.addEventListener('click', () => {
     }
     else {
         const t = document.getElementById('loginModalTitle'); if (t) t.textContent = '👤 Đăng nhập';
-        document.getElementById('loginModal').style.display = 'flex'; const _lm = document.getElementById('lgMsg'); _lm.style.color = '#dc2626'; _lm.textContent = ''; document.getElementById('lgUser').value=''; document.getElementById('lgPass').value='';
+        document.getElementById('loginModal').style.display = 'flex'; const _lm = document.getElementById('lgMsg'); _lm.style.color = '#dc2626'; _lm.textContent = '';
+        if (typeof renderSavedLoginUsers === 'function') renderSavedLoginUsers(true);
+        document.getElementById('lgPass').value = '';
     }
 });
 
+const SAVED_USERS_KEY = 'kcc_saved_users_v1';
+function getSavedLoginUsers() {
+    try {
+        const arr = JSON.parse(localStorage.getItem(SAVED_USERS_KEY) || '[]');
+        return Array.isArray(arr) ? arr.map(x => String(x || '').trim()).filter(Boolean).slice(0, 8) : [];
+    } catch (e) { return []; }
+}
+function saveLoginUserLocal(u) {
+    const cleanU = String(u || '').trim();
+    if (!cleanU) return;
+    const list = [cleanU, ...getSavedLoginUsers().filter(x => x.toLowerCase() !== cleanU.toLowerCase())].slice(0, 8);
+    try { localStorage.setItem(SAVED_USERS_KEY, JSON.stringify(list)); } catch (e) {}
+}
+function removeSavedLoginUser(u) {
+    const list = getSavedLoginUsers().filter(x => x.toLowerCase() !== String(u || '').toLowerCase());
+    try { localStorage.setItem(SAVED_USERS_KEY, JSON.stringify(list)); } catch (e) {}
+}
+function renderSavedLoginUsers(prefill) {
+    const box = document.getElementById('lgSavedAccs');
+    const uInp = document.getElementById('lgUser');
+    const list = getSavedLoginUsers();
+    if (prefill && uInp) uInp.value = list[0] || '';
+    if (!box) return;
+    if (!list.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    box.style.display = 'flex';
+    box.innerHTML = '<span style="font-size:.7rem;color:#64748b;font-weight:700;">Đã lưu:</span>'
+        + list.map(u => `<span class="lg-saved-chip" data-su="${escAttr(u)}" title="Chọn nhanh tài khoản ${escAttr(u)}">👤 ${esc(u)}<button type="button" class="rm" data-rm-su="${escAttr(u)}" title="Bỏ lưu tài khoản này">×</button></span>`).join('');
+}
+document.getElementById('lgSavedAccs')?.addEventListener('click', (e) => {
+    const rm = e.target.closest('button[data-rm-su]');
+    if (rm) { e.stopPropagation(); removeSavedLoginUser(rm.dataset.rmSu); renderSavedLoginUsers(false); return; }
+    const chip = e.target.closest('.lg-saved-chip[data-su]');
+    if (chip) {
+        const uInp = document.getElementById('lgUser'), pInp = document.getElementById('lgPass');
+        if (uInp) uInp.value = chip.dataset.su || '';
+        if (pInp) pInp.focus();
+    }
+});
+document.getElementById('btnLgSaveAccNow')?.addEventListener('click', () => {
+    const u = (document.getElementById('lgUser')?.value || '').trim();
+    const lm = document.getElementById('lgMsg');
+    if (!u) { if (lm) { lm.style.color = '#dc2626'; lm.textContent = '⚠️ Hãy nhập tên đăng nhập trước khi lưu.'; } return; }
+    saveLoginUserLocal(u);
+    renderSavedLoginUsers(false);
+    if (lm) { lm.style.color = '#15803d'; lm.textContent = `✅ Đã lưu tên tài khoản "${u}" trên máy này (không lưu mật khẩu).`; }
+});
+renderSavedLoginUsers(false);
 document.getElementById('btnDoLogin')?.addEventListener('click', async function() {
     let u = document.getElementById('lgUser').value.trim(); let p = document.getElementById('lgPass').value.trim();
     if(!u || !p) return;
@@ -4583,6 +4660,7 @@ document.getElementById('btnDoLogin')?.addEventListener('click', async function(
             quyenSeq++;
             loggedUser = res.user; loggedToken = res.token; loggedRole = (String(res.role || '').toLowerCase() === 'admin') ? 'admin' : 'nhanvien'; window.myQuyen = res.quyen || null; window.duyetPhepDD = !!res.duyetPhepDD; window.myNhanVien = String(res.nhanVien || '').trim();
             localStorage.setItem('admin_user', loggedUser); localStorage.setItem('admin_token', loggedToken); localStorage.setItem('admin_role', loggedRole); window.isRelayAcc = !!res.isRelay; if (window.isRelayAcc) localStorage.setItem('admin_relay', '1'); else localStorage.removeItem('admin_relay'); if (window.myNhanVien) localStorage.setItem('admin_nv', window.myNhanVien); else localStorage.removeItem('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
+            if (document.getElementById('lgRememberUser')?.checked !== false) { saveLoginUserLocal(loggedUser); renderSavedLoginUsers(false); }
             checkLoginUI(); document.getElementById('loginModal').style.display = 'none';
             if (!loadedDay && typeof window.reloadAppInit === 'function') window.reloadAppInit(); else if (ngayInput.value) loadDay(ngayInput.value);
             if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg(); if (window.syncAiFloatVisibility) window.syncAiFloatVisibility();
@@ -5648,6 +5726,7 @@ async function apiFetch(method, action, params={}) {
                 if (res.orgParent) { orgParentKhoa = String(res.orgParent).trim(); localStorage.setItem('org_parent', orgParentKhoa); }
                 if (res.orgUnit) { orgUnitKhoa = String(res.orgUnit).trim(); localStorage.setItem('org_unit', orgUnitKhoa); }
                 if (res.orgPlace) { orgPlaceKhoa = String(res.orgPlace).trim(); localStorage.setItem('org_place', orgPlaceKhoa); }
+                if (res.gbIndexAcc && res.gbIndexAcc.tk && res.gbIndexAcc.khoa && typeof syncGbAccFromServer === 'function') syncGbAccFromServer(res.gbIndexAcc);
                 applyBrandSettings(true);
                 totalBedsKhoa = parseInt(res.totalBeds) || 20; localStorage.setItem('total_beds', totalBedsKhoa);
                 receivingBedsKhoa = (res.receivingBeds !== undefined && res.receivingBeds !== null) ? String(res.receivingBeds) : '6'; localStorage.setItem('receiving_beds', receivingBedsKhoa);
@@ -5939,10 +6018,116 @@ const GB_ACC_MAC_DINH = { tk: 'khoacc', khoa: 'Cấp cứu' };   // tài khoản
 let gbAcc = null; try { gbAcc = JSON.parse(localStorage.getItem('index_acc') || 'null'); } catch (e) {}
 if (!gbAcc || !gbAcc.tk || !gbAcc.khoa) gbAcc = null;
 if (!gbAcc) { gbAcc = { tk: GB_ACC_MAC_DINH.tk, khoa: GB_ACC_MAC_DINH.khoa }; try { localStorage.setItem('index_acc', JSON.stringify(gbAcc)); } catch (e) {} }   // máy chưa có tài khoản: dùng tài khoản mặc định
-function gbAccRender() {
-    document.getElementById('gbAccLine').textContent = gbAcc ? `Báo cáo P. Điều dưỡng: ${gbAcc.tk} · ${gbAcc.khoa}` : 'Chưa nhập tài khoản báo cáo P. Điều dưỡng.';
-    document.getElementById('btnGbAcc').textContent = gbAcc ? '🔑 Đổi tài khoản' : '🔑 Tài khoản báo cáo P. Điều dưỡng';
+function syncGbAccFromServer(srvAcc) {
+    if (!srvAcc || !srvAcc.tk || !srvAcc.khoa) return;
+    gbAcc = { tk: String(srvAcc.tk).trim(), khoa: String(srvAcc.khoa).trim() };
+    try { localStorage.setItem('index_acc', JSON.stringify(gbAcc)); } catch (e) {}
+    gbAccRender();
 }
+function gbAccRender() {
+    const line = document.getElementById('gbAccLine');
+    if (line) line.textContent = gbAcc ? `Báo cáo P. Điều dưỡng: ${gbAcc.tk} · ${gbAcc.khoa}` : 'Chưa nhập tài khoản báo cáo P. Điều dưỡng.';
+    const btnA = document.getElementById('btnGbAcc');
+    if (btnA) btnA.textContent = gbAcc ? '🔑 Đổi tài khoản' : '🔑 Tài khoản báo cáo P. Điều dưỡng';
+}
+let gbPddSeq = 0;
+let gbPddState = { day: '', status: 'idle', detail: '', data: null };
+const gbPddCache = {}; // { 'yyyy-mm-dd': { status, detail, data, at } }
+
+function gbSetPddStatus(day, status, detail, data) {
+    gbPddState = { day: day || '', status: status || 'idle', detail: detail || '', data: data || null };
+    if (day && (status === 'sent' || status === 'missing' || status === 'failed')) {
+        gbPddCache[day] = { status, detail: detail || '', data: data || null, at: Date.now() };
+    }
+    const b1 = document.getElementById('gbPddBadge');
+    const b2 = document.getElementById('gbSumPddBadge');
+    const retryBtn = document.getElementById('btnGbRetry');
+    const show = isLoggedIn() && status !== 'idle' && status !== 'future';
+    const applyBadge = (el, compact) => {
+        if (!el) return;
+        if (!show) { el.style.display = 'none'; el.className = 'gb-pdd-badge'; el.textContent = ''; return; }
+        el.style.display = 'inline-flex';
+        if (status === 'sent') {
+            el.className = 'gb-pdd-badge ok';
+            el.textContent = compact ? '✅ Đã gửi P.ĐD' : '✅ Đã gửi P. Điều dưỡng';
+            el.title = detail || 'Báo cáo ngày này đã gửi sang P. Điều dưỡng (bấm để xem chi tiết)';
+        } else if (status === 'checking' || status === 'pushing') {
+            el.className = 'gb-pdd-badge wait';
+            el.textContent = status === 'pushing' ? '⏳ Đang gửi P.ĐD…' : '⏳ Kiểm tra P.ĐD…';
+            el.title = 'Đang kết nối máy chủ báo cáo P. Điều dưỡng…';
+        } else {
+            el.className = 'gb-pdd-badge err';
+            el.textContent = status === 'failed'
+                ? (compact ? '🚨 Lỗi gửi P.ĐD' : '🚨 Lỗi gửi P.ĐD — Yêu cầu xem & gửi lại')
+                : (compact ? '🚨 Chưa gửi P.ĐD' : '🚨 Chưa gửi P.ĐD — Yêu cầu xem & gửi lại');
+            el.title = (detail ? detail + '\n' : '') + 'Bấm để kiểm tra lại số liệu và gửi lại sang P. Điều dưỡng.';
+        }
+    };
+    applyBadge(b1, false);
+    applyBadge(b2, true);
+    if (retryBtn) {
+        const needRetry = show && (status === 'missing' || status === 'failed');
+        retryBtn.style.display = needRetry ? '' : 'none';
+        retryBtn.classList.toggle('gb-retry-hot', needRetry);
+    }
+}
+
+async function gbCheckPddStatus(ngay, force) {
+    const dStr = String(ngay || '').slice(0, 10);
+    if (!isLoggedIn() || !dStr || dStr > todayStr() || !gbAcc) {
+        gbSetPddStatus(dStr, 'future', '', null);
+        return;
+    }
+    const cached = !force && gbPddCache[dStr];
+    if (cached && cached.status === 'sent' && Date.now() - cached.at < 30000) {
+        gbSetPddStatus(dStr, 'sent', cached.detail, cached.data);
+        return;
+    }
+    const seq = ++gbPddSeq;
+    gbSetPddStatus(dStr, 'checking', '', null);
+    try {
+        const j = await gbFetchOld(dStr, gbAcc.khoa);
+        if (seq !== gbPddSeq || dStr !== (ngayInput.value || todayStr())) return;
+        if (j && j.status === 'success' && j.data) {
+            const rp = j.data;
+            const infoTxt = `Ngày ${gbFmtDay(dStr)} · Người BC: ${rp.nguoi_bao_cao || '—'} · Tổng NS: ${rp.tong_nhan_su ?? '—'} (Sáng ${rp.hien_dien_sang ?? '—'} / Chiều ${rp.hien_dien_chieu ?? '—'}) · Tổng BN: ${rp.tong_benh_nhan ?? '—'} (CS I:${rp.cs_cap_1 ?? 0}, II:${rp.cs_cap_2 ?? 0}, III:${rp.cs_cap_3 ?? 0})`;
+            gbSetPddStatus(dStr, 'sent', infoTxt, rp);
+        } else {
+            gbSetPddStatus(dStr, 'missing', `Chưa thấy báo cáo ngày ${gbFmtDay(dStr)} trên P. Điều dưỡng (${gbAcc.khoa}).`, null);
+        }
+    } catch (e) {
+        if (seq !== gbPddSeq || dStr !== (ngayInput.value || todayStr())) return;
+        gbSetPddStatus(dStr, 'failed', 'Không kiểm tra được P. Điều dưỡng: ' + (e && e.message ? e.message : e), null);
+    }
+}
+
+function gbHandlePddBadgeClick(ev) {
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+    const panel = document.getElementById('gbPanel');
+    if (panel) panel.open = true;
+    const day = ngayInput.value || todayStr();
+    if (gbPddState.status === 'sent') {
+        const rp = gbPddState.data;
+        const msg = gbPddState.detail || `✅ Báo cáo ngày ${gbFmtDay(day)} đã gửi thành công sang P. Điều dưỡng (${gbAcc ? gbAcc.khoa : ''}).`;
+        showToast('✅ ĐÃ GỬI BÁO CÁO P. ĐIỀU DƯỠNG\n\n' + msg, 'ok', 5200);
+        return;
+    }
+    if (gbPddState.status === 'missing' || gbPddState.status === 'failed') {
+        gbPushFailed = true;
+        gbPendingDay = day;
+        gbApplyLock();
+        const reason = gbPddState.detail || `Chưa gửi được báo cáo ngày ${gbFmtDay(day)} sang P. Điều dưỡng.`;
+        gbSay(`🚨 ${reason} — Vui lòng kiểm tra lại số liệu rồi bấm "🔁 Gửi lại P.ĐD".`, 'msg-error');
+        panel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const retryBtn = document.getElementById('btnGbRetry');
+        if (retryBtn) { retryBtn.style.display = ''; retryBtn.focus(); }
+        if (!monthLockedNow && confirm(`🚨 BÁO CÁO P. ĐIỀU DƯỠNG NGÀY ${gbFmtDay(day)} CHƯA ĐƯỢC GỬI!\n\n${reason}\n\n• Bấm [OK] để gửi lại sang P. Điều dưỡng ngay.\n• Bấm [Hủy] để xem và sửa lại số liệu giao ban trước.`)) {
+            document.getElementById('btnGbRetry')?.click();
+        }
+    }
+}
+document.getElementById('gbPddBadge')?.addEventListener('click', gbHandlePddBadgeClick);
+document.getElementById('gbSumPddBadge')?.addEventListener('click', gbHandlePddBadgeClick);
 function gbAccOpen(show) {
     document.getElementById('gbAccBox').style.display = show ? 'flex' : 'none';
     if (show) { document.getElementById('gbAccUser').value = gbAcc ? gbAcc.tk : GB_ACC_MAC_DINH.tk; document.getElementById('gbAccPass').value = ''; document.getElementById('gbAccMsg').textContent = ''; document.getElementById('gbAccUser').focus(); }
@@ -6217,7 +6402,8 @@ async function gbLoadMonth(ngay) {
 async function loadGiaoBan(ngay) {
     gbLoadMonth(ngay);
     const seq = ++gbLoadSeq; gbPushFailed = false; document.getElementById('btnGbRetry').style.display = 'none';
-    if (!isLoggedIn()) { gbFill(null); gbBaseline = JSON.stringify(gbRaw()); gbRecalc(); gbApplyLock(); gbSay('🔒 Đăng nhập để xem / nhập báo cáo giao ban.', 'msg-loading'); return; }
+    if (!isLoggedIn()) { gbSetPddStatus(ngay, 'idle', '', null); gbFill(null); gbBaseline = JSON.stringify(gbRaw()); gbRecalc(); gbApplyLock(); gbSay('🔒 Đăng nhập để xem / nhập báo cáo giao ban.', 'msg-loading'); return; }
+    gbCheckPddStatus(ngay, false);
     gbSay('⏳ Đang tải giao ban...', 'msg-loading');
     const res = await apiFetch('GET', 'get_giao_ban', { ngay });
     const stale = () => seq !== gbLoadSeq || ngay !== (ngayInput.value || todayStr());   // đã đổi ngày: bỏ kết quả cũ
@@ -6248,6 +6434,7 @@ async function gbPush(ngay) {
     // Hôm nay và các ngày trước đó vẫn gửi bình thường. Chặn ở đây để mọi đường gửi (lưu công, "Gửi lại giao ban", lưu tài khoản báo cáo) thống nhất.
     if (String(ngay || '').slice(0, 10) > todayStr()) {
         gbPushFailed = false; const rb = document.getElementById('btnGbRetry'); if (rb) { rb.disabled = false; rb.style.display = 'none'; }
+        gbSetPddStatus(ngay, 'future', '', null);
         gbSay('', '');
         return { ok: true, skipped: true };
     }
@@ -6264,17 +6451,20 @@ async function gbPushInner(ngay) {
             const b = document.getElementById('btnGbRetry'); b.disabled = false; b.style.display = '';
             gbPushFailed = true; gbApplyLock(); ttBad.forEach(r => r.querySelector('select').classList.add('gb-err'));
             const m = 'Có số bệnh nhân khoa chuyển tới nhưng chưa chọn khoa.'; gbSay('❌ ' + m, 'msg-error');
+            gbSetPddStatus(ngay, 'failed', m, null);
             return { ok: false, message: m };
         }
         const overMsg = gbOverCS();
         if (overMsg) {   // CS vượt hiện diện: không gửi, giữ số liệu để sửa rồi bấm "Gửi lại giao ban"
             const b = document.getElementById('btnGbRetry'); b.disabled = false; b.style.display = '';
             gbPushFailed = true; gbApplyLock(); gbSay('❌ ' + overMsg, 'msg-error');
+            gbSetPddStatus(ngay, 'failed', overMsg, null);
             return { ok: false, message: overMsg };
         }
     }
     const btn = document.getElementById('btnGbRetry'); btn.disabled = true;
     gbSay(hasGb ? '⏳ Đang đẩy báo cáo + giao ban sang P. Điều dưỡng...' : '⏳ Đang đẩy báo cáo nhân sự sang P. Điều dưỡng...', 'msg-loading');
+    gbSetPddStatus(ngay, 'pushing', '', null);
     const d = hasGb ? gbCollect() : null;
     const oldP = gbAcc ? gbFetchOld(ngay, gbAcc.khoa) : null; if (oldP) oldP.catch(() => {});   // tải báo cáo cũ của P. Điều dưỡng song song
     const info = await gbDayInfo(ngay), reporter = info.reporter;
@@ -6298,9 +6488,11 @@ async function gbPushInner(ngay) {
         } else warn.push('không thấy ĐD/NHS/KTV nào trong bảng chấm công nên số nhân sự chưa được cập nhật');
         if (hasCensus) m += ` · giao ban: hiện diện ${d.hien_dien}` + ((own && own.success) ? '' : ' (chưa lưu được lịch sử nội bộ)');
         if (oldGs) warn.push('CHƯA lưu được "bệnh nặng xin về" (kiểm tra lại bản Worker)');
+        gbSetPddStatus(ngay, 'sent', m + (warn.length ? ' ⚠️ ' + warn.join('; ') : ''), null);
         gbSay(m + (warn.length ? ' ⚠️ ' + warn.join('; ') : '') + '.', 'msg-success'); return { ok: true };
     }
     gbPushFailed = true; btn.style.display = ''; gbApplyLock();
+    gbSetPddStatus(ngay, 'failed', idx.message || 'Không đẩy được sang P. Điều dưỡng.', null);
     gbSay('⚠️ Chưa đẩy được sang báo cáo P. Điều dưỡng: ' + idx.message, 'msg-error'); if (idx.needAccount) gbAccOpen(true);
     return { ok: false, message: idx.message };
 }
@@ -6356,10 +6548,42 @@ document.getElementById('btnGbAccSave')?.addEventListener('click', async functio
         localStorage.setItem('index_acc', JSON.stringify(gbAcc));
         document.getElementById('gbAccPass').value = '';
         gbAccRender(); gbAccOpen(false);
-        gbSay(`✅ Đã lưu tài khoản báo cáo P. Điều dưỡng (${u} · ${khoa}).`, 'msg-success');
+        let d1Note = '';
+        if (isLoggedIn()) {
+            const sv = await apiFetch('POST', 'save_settings', { gbIndexAccOnly: '1', gbAccTk: u, gbAccKhoa: khoa, user: loggedUser, token: loggedToken }).catch(() => null);
+            if (sv && sv.success) d1Note = ' (đã đồng bộ D1 cho toàn khoa)';
+        }
+        gbSay(`✅ Đã lưu tài khoản báo cáo P. Điều dưỡng (${u} · ${khoa})${d1Note}.`, 'msg-success');
+        gbCheckPddStatus(ngayInput.value || todayStr(), true);
         if (gbPushFailed) document.getElementById('btnGbRetry').click();   // có báo cáo đang chờ đẩy -> gửi luôn
     } catch (e) { msg.textContent = '⚠️ Không kết nối được báo cáo P. Điều dưỡng: ' + e.message; msg.className = 'gb-hint warn'; }
     finally { this.disabled = false; }
+});
+document.getElementById('btnGbSaveAccQuick')?.addEventListener('click', async function () {
+    if (!gbAcc || !gbAcc.tk || !gbAcc.khoa) { gbAccOpen(true); return; }
+    try { localStorage.setItem('index_acc', JSON.stringify(gbAcc)); } catch (e) {}
+    const oldTxt = this.textContent;
+    this.disabled = true; this.textContent = '⏳ Đang lưu...';
+    try {
+        if (isLoggedIn()) {
+            const sv = await apiFetch('POST', 'save_settings', {
+                gbIndexAccOnly: '1',
+                gbAccTk: gbAcc.tk,
+                gbAccKhoa: gbAcc.khoa,
+                user: loggedUser,
+                token: loggedToken,
+            }).catch(() => null);
+            if (sv && sv.success) {
+                gbSay(`✅ ${sv.message}`, 'msg-success');
+                showToast(`✅ Đã lưu tài khoản P. Điều dưỡng (${gbAcc.tk} · ${gbAcc.khoa}) lên D1 cho cả khoa!`, 'ok', 3200);
+                return;
+            }
+        }
+        gbSay(`✅ Đã lưu tài khoản P. Điều dưỡng (${gbAcc.tk} · ${gbAcc.khoa}) trên máy này.`, 'msg-success');
+        showToast(`✅ Đã lưu tài khoản P. Điều dưỡng (${gbAcc.tk} · ${gbAcc.khoa}) trên máy này!`, 'ok', 2800);
+    } finally {
+        this.disabled = false; this.textContent = oldTxt;
+    }
 });
 document.getElementById('btnGbRetry')?.addEventListener('click', async () => {
     if (monthLockedNow) return gbSay(lockedMessage(), 'msg-error');
