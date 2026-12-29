@@ -18,7 +18,7 @@
   const UNASSIGNED_KEY = '__unassigned__';
 
   let state = {
-    list: [], logs: [], repairs: [], transfers: [], inventories: [], customFields: DEF_FIELDS.slice(),
+    list: [], logs: [], repairs: [], transfers: [], inventories: [], dailyChecks: {}, dailyCheckDate: todayStr(), customFields: DEF_FIELDS.slice(),
     maintTitle: '', maintNote: '', today: todayStr(),
     canManage: false, canLog: false, tab: 'list',
     repairView: 'tickets',
@@ -200,8 +200,66 @@
     return m;
   }
 
+  const isActiveForDailyCheck = (d) => !!(d && d.tinh_trang !== 'Ngưng sử dụng' && d.tinh_trang !== 'Điều chuyển');
+  const fmtDailyTime = (at) => {
+    const m = String(at || '').match(/(\d{2}:\d{2})/);
+    return m ? m[1] : String(at || '');
+  };
+
+  async function triggerDailyCheck(dev, opts) {
+    if (!dev || !dev.id) return null;
+    if (!isLoggedIn() || !state.canLog) return null;
+    const o = opts || {};
+    try {
+      const r = await apiFetch('POST', 'tb_daily_check', {
+        tb_id: dev.id,
+        via: o.via || 'qr',
+        remove: o.remove ? '1' : '0',
+        sync_kk: o.syncKk === false ? '0' : '1',
+        user: loggedUser || '',
+        token: loggedToken || '',
+      });
+      if (!r || !r.success) {
+        if (!o.silent && r && r.message) showToast('⚠️ ' + r.message, 'warn', 3200);
+        return r;
+      }
+      if (!state.dailyChecks || typeof state.dailyChecks !== 'object') state.dailyChecks = {};
+      if (r.removed) {
+        delete state.dailyChecks[dev.id];
+      } else if (r.check) {
+        state.dailyChecks[dev.id] = r.check;
+      }
+      if (r.ngay) state.dailyCheckDate = r.ngay;
+      if (r.syncedKk && r.syncedKk.id) {
+        const kk = (state.inventories || []).find((x) => x.id === r.syncedKk.id);
+        if (kk && r.syncedKk.items) kk.items = r.syncedKk.items;
+        renderInventory();
+      }
+      renderChips();
+      renderList();
+      if (o.refreshModal && $('eqViewModal')?.style.display === 'flex' && viewingDevId === dev.id) {
+        openViewModal(dev);
+      }
+      if (!o.silent) {
+        const tm = r.check ? fmtDailyTime(r.check.at) : '';
+        if (r.removed) showToast(`↺ Đã bỏ dấu check hôm nay của "${dev.ten}".`, 'info', 2500);
+        else {
+          const kkNote = r.syncedKk ? (r.syncedKk.newlyMarked ? ` · Đồng bộ KK "${r.syncedKk.ten_dot}"` : ` · Có trong KK "${r.syncedKk.ten_dot}"`) : '';
+          showToast(`✅ Đã check máy còn hiện diện hôm nay (${tm || 'vừa xong'}): ${dev.ten}${kkNote}`, 'ok', 3600);
+        }
+      }
+      return r;
+    } catch (e) {
+      if (!o.silent) showToast('⚠️ Không lưu được check máy hôm nay: ' + (e && e.message ? e.message : e), 'warn', 3000);
+      return null;
+    }
+  }
+
   function renderChips() {
-    const active = state.list.filter((d) => d.tinh_trang !== 'Ngưng sử dụng' && d.tinh_trang !== 'Điều chuyển');
+    const active = state.list.filter(isActiveForDailyCheck);
+    const dChecks = state.dailyChecks || {};
+    const dailyCheckedCnt = active.filter((d) => !!dChecks[d.id]).length;
+    const dailyUncheckedCnt = Math.max(0, active.length - dailyCheckedCnt);
     const ok = state.list.filter((d) => d.tinh_trang === 'Hoạt động').length;
     const bad = state.list.filter((d) => d.tinh_trang === 'Hư hỏng' || d.tinh_trang === 'Đang bảo trì').length;
     const dcDevCnt = state.list.filter((d) => d.tinh_trang === 'Điều chuyển').length;
@@ -225,7 +283,9 @@
       `<span class="eq-chip ${openSc ? 'bad' : 'ok'}" data-f="repair">🛠️ Sửa chữa mở: ${openSc}</span>` +
       `<span class="eq-chip ${due ? 'bad' : 'ok'}" data-f="due">🧼 Cần VS: ${due}</span>` +
       (soon ? `<span class="eq-chip warn" data-f="soon">⏳ Sắp hạn VS: ${soon}</span>` : '') +
-      (kdWarn ? `<span class="eq-chip ${kdExp ? 'bad' : 'warn'}" data-f="kd_warn">🧪 Kiểm định ≤30n: ${kdWarn}</span>` : '');
+      (kdWarn ? `<span class="eq-chip ${kdExp ? 'bad' : 'warn'}" data-f="kd_warn">🧪 Kiểm định ≤30n: ${kdWarn}</span>` : '') +
+      `<span class="eq-chip ${dailyUncheckedCnt === 0 && active.length ? 'ok' : 'info'}" data-f="daily_checked" title="Bấm để lọc các thiết bị đã được quét QR / check hiện diện hôm nay">📷 Đã check hôm nay: ${dailyCheckedCnt}/${active.length}</span>` +
+      (dailyUncheckedCnt ? `<span class="eq-chip warn" data-f="daily_unchecked" title="Bấm để lọc các thiết bị đang hoạt động nhưng chưa quét QR check hôm nay">⬜ Chưa check: ${dailyUncheckedCnt}</span>` : '');
   }
 
   // ==================== IN BIÊN BẢN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP ====================
@@ -403,10 +463,13 @@
 
   // ==================== TAB 1: DANH SÁCH THIẾT BỊ ====================
   function getFilteredList() {
-    const q = norm($('eqSearch').value), ftt = $('eqFilterTT').value, fdue = $('eqFilterDue').value, fmgr = $('eqFilterMgr').value;
+    const q = norm($('eqSearch').value), ftt = $('eqFilterTT').value, fdue = $('eqFilterDue').value, fmgr = $('eqFilterMgr').value, fdaily = $('eqFilterDaily')?.value || '';
+    const dChecks = state.dailyChecks || {};
     return state.list.filter((d) => {
       if (!matchMgrFilter(d.nguoi_phu_trach, fmgr)) return false;
       if (ftt && d.tinh_trang !== ftt) return false;
+      if (fdaily === 'checked' && !dChecks[d.id]) return false;
+      if (fdaily === 'unchecked' && (!isActiveForDailyCheck(d) || !!dChecks[d.id])) return false;
       if (fdue) {
         const di = dueInfo(d);
         if (fdue === 'due' && !(di.kind === 'over' || di.kind === 'now')) return false;
@@ -463,7 +526,18 @@
       <td><b>${esc(d.ten)}</b>${sub ? `<div style="font-size:.7rem; color:#64748b; margin-top:2px;">${sub}</div>` : ''}${exTags ? `<div style="margin-top:2px;">${exTags}</div>` : ''}</td>
       <td class="eq-hide-m">${esc(d.model || '—')}${d.serial ? `<div style="font-size:.7rem; color:#64748b;">S/N: ${esc(d.serial)}</div>` : ''}</td>
       ${!state.groupByMgr ? `<td class="eq-hide-m">${d.nguoi_phu_trach ? `<b>${esc(d.nguoi_phu_trach)}</b>` : '<span style="color:#b45309; font-size:.72rem;">Chưa phân</span>'}</td>` : ''}
-      <td>${ttBadge(d.tinh_trang)}${dcTag}${scTag}</td>
+      <td>${ttBadge(d.tinh_trang)}${(() => {
+        const chk = (state.dailyChecks || {})[d.id];
+        if (chk) {
+          const hm = fmtDailyTime(chk.at);
+          const tip = `Đã check còn hiện diện hôm nay (${dmy(state.dailyCheckDate || state.today)}) lúc ${chk.at}${chk.by ? ' bởi ' + chk.by : ''}${chk.count > 1 ? ' · Quét ' + chk.count + ' lần' : ''}`;
+          return `<div style="margin-top:2px;"><span class="eq-badge eq-tt-ok" style="font-size:.66rem;" title="${escAttr(tip)}">✅ Check ${esc(hm)} (${chk.via === 'qr' ? 'QR' : 'tay'}${chk.count > 1 ? ' ×' + chk.count : ''})</span></div>`;
+        }
+        if (isActiveForDailyCheck(d)) {
+          return '<div style="margin-top:2px;"><span style="display:inline-block; font-size:.65rem; font-weight:700; color:#9a3412; background:#fff7ed; border:1px solid #fed7aa; border-radius:999px; padding:1px 6px;">⬜ Chưa check hôm nay</span></div>';
+        }
+        return '';
+      })()}${dcTag}${scTag}</td>
       <td>${di.html}${lsub ? `<div style="font-size:.69rem; color:#64748b; margin-top:2px;">${lsub}</div>` : ''}</td>
       <td style="text-align:center;"><div class="eq-acts">
         <button type="button" data-view="${escAttr(d.id)}" title="Xem hồ sơ, điều chuyển, sửa chữa & nhật ký">👁️</button>
@@ -870,7 +944,7 @@
     $('eqAssignInput').focus();
   }
 
-  let viewingDevId = '', pendingTbLink = null, pendingViewDevId = '';
+  let viewingDevId = '', pendingTbLink = null, pendingViewDevId = '', pendingQrAutoCheckId = '';
 
   function openQrLoginPrompt(reasonText) {
     const t = $('loginModalTitle');
@@ -949,7 +1023,20 @@
         <span>🔒 Máy này được phân cho <b>${esc(mgrLabel)}</b> phụ trách — ${whoMe} chỉ xem được, không thao tác được máy của người khác.</span>
       </div>`;
     }
-    let html = quickHtml + `<div style="display:flex; align-items:center; gap:10px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:7px 10px; margin-bottom:8px;">
+    const dChk = (state.dailyChecks || {})[d.id] || null;
+    const canUncheckDaily = !!(dChk && state.canLog && (state.canManage || (dChk.by && dChk.by === state.actorName)));
+    const dailyBannerHtml = dChk
+      ? `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#f0fdf4; border:1.5px solid #86efac; color:#166534; border-radius:8px; padding:7px 10px; margin-bottom:8px; font-size:.76rem;">
+          <div><b>✅ Đã check máy còn hiện diện hôm nay (${dmy(state.dailyCheckDate || state.today)})</b><div style="font-size:.71rem; color:#15803d; margin-top:2px;">⏰ ${esc(dChk.at)}${dChk.first_at && dChk.first_at !== dChk.at ? ` (lần đầu: ${esc(fmtDailyTime(dChk.first_at))})` : ''} · 👤 ${esc(dChk.by || '—')} · ${dChk.via === 'qr' ? '📷 Quét QR' : '✍️ Thủ công'}${dChk.count > 1 ? ` · Quét ${dChk.count} lần` : ''}</div></div>
+          ${canUncheckDaily ? `<button type="button" class="btn-ghost-light" data-vw-dcheck-rm="${escAttr(d.id)}" style="padding:3px 8px; font-size:.7rem; border:1px solid #fca5a5; color:#b91c1c; background:#fff;">↺ Bỏ check</button>` : ''}
+        </div>`
+      : (isActiveForDailyCheck(d)
+        ? `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#fff7ed; border:1.5px solid #fed7aa; color:#9a3412; border-radius:8px; padding:7px 10px; margin-bottom:8px; font-size:.76rem;">
+            <div><b>⬜ Hôm nay (${dmy(state.dailyCheckDate || state.today)}) chưa check máy còn hiện diện</b><div style="font-size:.7rem; color:#b45309; margin-top:1px;">Quét mã QR dán trên máy 1 lần trong ngày sẽ tự động xác nhận máy còn &amp; đồng bộ vào đợt kiểm kê đang mở.</div></div>
+            ${state.canLog ? `<button type="button" class="btn btn-green" data-vw-dcheck="${escAttr(d.id)}" style="background:#0f766e; padding:4px 10px; font-size:.73rem;">✅ Check máy còn hôm nay</button>` : ''}
+          </div>`
+        : '');
+    let html = dailyBannerHtml + quickHtml + `<div style="display:flex; align-items:center; gap:10px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:7px 10px; margin-bottom:8px;">
       ${devQrSrc ? `<img src="${devQrSrc}" alt="QR" style="width:68px; height:68px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; flex-shrink:0;">` : ''}
       <div style="flex:1; min-width:0; font-size:.76rem; line-height:1.4;">
         <b style="color:#0369a1;">📱 Mã QR định danh thiết bị</b>
@@ -1090,7 +1177,7 @@
     if (thangLog) params.thang = thangLog;
     const r = await apiFetch('POST', 'tb_list', params);
     if (!r || !r.success) { say('⚠️ ' + ((r && r.message) || 'Không tải được dữ liệu máy móc.'), true); return; }
-    state.list = r.list || []; state.logs = r.logs || []; state.repairs = r.repairs || []; state.transfers = r.transfers || []; state.inventories = r.inventories || [];
+    state.list = r.list || []; state.logs = r.logs || []; state.repairs = r.repairs || []; state.transfers = r.transfers || []; state.inventories = r.inventories || []; state.dailyChecks = (r.dailyChecks && typeof r.dailyChecks === 'object') ? r.dailyChecks : {}; state.dailyCheckDate = r.dailyCheckDate || r.today || todayStr();
     state.customFields = Array.isArray(r.customFields) ? r.customFields : DEF_FIELDS.slice();
     state.maintTitle = r.maintTitle || ''; state.maintNote = r.maintNote || '';
     if (r.lastAutoAssign) { state.lastAutoAssign = r.lastAutoAssign; try { localStorage.setItem('tb_auto_assign_last_v1', JSON.stringify(r.lastAutoAssign)); } catch (e) {} } else if (!state.lastAutoAssign) { try { state.lastAutoAssign = JSON.parse(localStorage.getItem('tb_auto_assign_last_v1') || 'null'); } catch (e) {} }
@@ -1373,7 +1460,7 @@
   $('eqViewClose')?.addEventListener('click', () => { viewingDevId = ''; $('eqViewModal').style.display = 'none'; });
   $('eqBtnReload')?.addEventListener('click', () => loadAll());
   document.querySelectorAll('#eqTabs .eq-tab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.t)));
-  ['eqSearch', 'eqFilterMgr', 'eqFilterTT', 'eqFilterDue'].forEach((id) => $(id)?.addEventListener(id === 'eqSearch' ? 'input' : 'change', renderList));
+  ['eqSearch', 'eqFilterMgr', 'eqFilterTT', 'eqFilterDue', 'eqFilterDaily'].forEach((id) => $(id)?.addEventListener(id === 'eqSearch' ? 'input' : 'change', renderList));
   $('eqToggleGroupMgr')?.addEventListener('click', () => { state.groupByMgr = !state.groupByMgr; renderList(); });
   ['eqScSearch', 'eqScFilterMgr', 'eqScFilterTT', 'eqScFilterMD'].forEach((id) => $(id)?.addEventListener(id === 'eqScSearch' ? 'input' : 'change', renderRepairs));
   ['eqDcSearch', 'eqDcFilterKhoa', 'eqDcFilterTT', 'eqDcFilterLoai'].forEach((id) => $(id)?.addEventListener(id === 'eqDcSearch' ? 'input' : 'change', renderTransfers));
@@ -1386,13 +1473,15 @@
     if (f === 'repair') { showTab('repair'); $('eqScFilterTT').value = 'open'; renderRepairs(); return; }
     if (f === 'transfer') { showTab('transfer'); $('eqDcFilterTT').value = ''; renderTransfers(); return; }
     if (f === 'dc_over') { showTab('transfer'); $('eqDcFilterTT').value = 'overdue'; renderTransfers(); return; }
-    showTab('list'); $('eqSearch').value = ''; $('eqFilterTT').value = ''; $('eqFilterDue').value = ''; $('eqFilterMgr').value = '';
+    showTab('list'); $('eqSearch').value = ''; $('eqFilterTT').value = ''; $('eqFilterDue').value = ''; $('eqFilterMgr').value = ''; if ($('eqFilterDaily')) $('eqFilterDaily').value = '';
     if (f === 'mgrs') state.groupByMgr = true;
     else if (f === 'ok') $('eqFilterTT').value = 'Hoạt động';
     else if (f === 'bad') $('eqFilterTT').value = 'Hư hỏng';
     else if (f === 'due') $('eqFilterDue').value = 'due';
     else if (f === 'soon') $('eqFilterDue').value = 'soon';
     else if (f === 'kd_warn') $('eqFilterDue').value = 'kd_warn';
+    else if (f === 'daily_checked' && $('eqFilterDaily')) $('eqFilterDaily').value = 'checked';
+    else if (f === 'daily_unchecked' && $('eqFilterDaily')) $('eqFilterDaily').value = 'unchecked';
     renderList();
   });
 
@@ -2406,6 +2495,21 @@
   // Quick actions inside Hồ sơ thiết bị
   $('eqViewBody')?.addEventListener('click', (e) => {
     const bQr = e.target.closest('[data-vw-qr]'); if (bQr) { const d = state.list.find((x) => x.id === bQr.dataset.vwQr); if (d) openQrForDevices([d]); return; }
+    const bDchk = e.target.closest('[data-vw-dcheck]');
+    if (bDchk) {
+      const d = state.list.find((x) => x.id === bDchk.dataset.vwDcheck);
+      if (d) { bDchk.disabled = true; triggerDailyCheck(d, { via: 'manual', refreshModal: true }).finally(() => { bDchk.disabled = false; }); }
+      return;
+    }
+    const bDchkRm = e.target.closest('[data-vw-dcheck-rm]');
+    if (bDchkRm) {
+      const d = state.list.find((x) => x.id === bDchkRm.dataset.vwDcheckRm);
+      if (d && confirm(`Bỏ đánh dấu đã check hôm nay của "${d.ten}"?`)) {
+        bDchkRm.disabled = true;
+        triggerDailyCheck(d, { remove: true, refreshModal: true }).finally(() => { bDchkRm.disabled = false; });
+      }
+      return;
+    }
     const bLg = e.target.closest('[data-vw-login]');
     if (bLg) { pendingViewDevId = bLg.dataset.vwLogin; openQrLoginPrompt('📱 Đăng nhập tài khoản để Check vệ sinh, Báo hư hỏng hoặc Điều chuyển thiết bị này.'); return; }
     const bCl = e.target.closest('[data-vw-clean]'); if (bCl) { $('eqViewModal').style.display = 'none'; openLogForm([bCl.dataset.vwClean], 'Vệ sinh'); return; }
@@ -2968,8 +3072,14 @@
     } else if (kind === 'dev') {
       showTab('list');
       const dev = state.list.find((x) => x.id === val || (x.ma && x.ma.toLowerCase() === val.toLowerCase()));
-      if (dev) openViewModal(dev);
-      else say('⚠️ Không tìm thấy thiết bị có mã "' + val + '".', true);
+      if (dev) {
+        openViewModal(dev);
+        if (isLoggedIn() && state.canLog) {
+          triggerDailyCheck(dev, { via: 'qr', refreshModal: true });
+        } else if (!isLoggedIn()) {
+          pendingQrAutoCheckId = dev.id;
+        }
+      } else say('⚠️ Không tìm thấy thiết bị có mã "' + val + '".', true);
     } else if (kind === 'dc') {
       showTab('transfer');
       const rec = (state.transfers || []).find((x) => x.id === val);
@@ -3010,11 +3120,16 @@
     }
     if (isLoggedIn() && pendingViewDevId) {
       const devId = pendingViewDevId;
+      const shouldAutoQr = pendingQrAutoCheckId === devId;
       pendingViewDevId = '';
+      pendingQrAutoCheckId = '';
       $('eqModal').style.display = 'flex';
       await loadAll();
       const dv = state.list.find((x) => x.id === devId);
-      if (dv) openViewModal(dv);
+      if (dv) {
+        openViewModal(dv);
+        if (shouldAutoQr && state.canLog) triggerDailyCheck(dv, { via: 'qr', refreshModal: true });
+      }
       return;
     }
     if ($('eqModal')?.style.display === 'flex') {
@@ -3726,6 +3841,12 @@
     });
     if (r && r.success) {
       kk.items = r.items || kk.items;
+      if (r.syncedDaily && typeof r.syncedDaily === 'object') {
+        state.dailyChecks = Object.assign(state.dailyChecks || {}, r.syncedDaily);
+        if (r.dailyCheckDate) state.dailyCheckDate = r.dailyCheckDate;
+        renderChips();
+        renderList();
+      }
       beepKk(true);
       const ret = $('eqKkReticle');
       if (ret) { ret.classList.add('hit'); setTimeout(() => ret.classList.remove('hit'), 450); }
@@ -4079,6 +4200,11 @@
       $('eqModal').style.display = 'flex';
       showTab('list');
       openViewModal(dev);
+      if (isLoggedIn() && state.canLog) {
+        triggerDailyCheck(dev, { via: 'qr', refreshModal: true });
+      } else if (!isLoggedIn()) {
+        pendingQrAutoCheckId = dev.id;
+      }
       return true;
     }
 
