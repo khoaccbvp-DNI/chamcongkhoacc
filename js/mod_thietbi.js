@@ -2698,26 +2698,8 @@
     const totalDevsAll = groups.reduce((s, g) => s + g.devices.length, 0);
 
     const pagesHtml = groups.map((g, gIdx) => {
-      const rowsHtml = g.devices.map((d, i) => {
-        const url = eqDevUrl(d.id);
-        const qrSrc = window.makeQrImgSrc(url, 180);
-        const specParts = [d.ma ? `Mã: ${d.ma}` : '', d.model ? `Model: ${d.model}` : '', d.serial ? `S/N: ${d.serial}` : ''].filter(Boolean).join(' · ');
-        const vsTxt = d.lich_text || (d.chu_ky ? `Định kỳ ${d.chu_ky} ngày` : '');
-        return `<tr>
-          <td class="c">${i + 1}</td>
-          <td class="c qr-cell">${qrSrc ? `<img src="${qrSrc}" alt="QR">` : ''}</td>
-          <td>
-            <div class="d-name">${esc(d.ten || '')}</div>
-            ${specParts ? `<div class="d-sub">${esc(specParts)}</div>` : ''}
-          </td>
-          <td>${esc(d.vi_tri || '—')}</td>
-          <td class="c">
-            <div>${esc(d.tinh_trang || 'Hoạt động')}</div>
-            ${vsTxt ? `<div class="d-sub">${esc(vsTxt)}</div>` : ''}
-          </td>
-          <td class="note-col">${d.ghi_chu ? esc(d.ghi_chu) : ''}</td>
-        </tr>`;
-      }).join('');
+      const cardsHtml = g.devices.map((d) => window.buildStdQrCardHtml(
+        { ...devToQrItem(d), mgr: g.person }, { orgParent, orgUnit, qrPx: 300 })).join('');
 
       const isLast = gIdx === groups.length - 1;
       return `<section class="a4-sheet${pageBreak && !isLast ? ' brk' : ''}">
@@ -2749,21 +2731,9 @@
           ${modeLabel ? `<div><b>Hình thức:</b> ${esc(modeLabel)}</div>` : ''}
         </div>
 
-        <table class="dev-tbl">
-          <thead>
-            <tr>
-              <th style="width:28px;">STT</th>
-              <th style="width:68px;">Mã QR</th>
-              <th>Tên thiết bị / Thông số</th>
-              <th style="width:92px;">Vị trí</th>
-              <th style="width:105px;">Tình trạng / VS</th>
-              <th style="width:105px;">Kiểm tra / Ghi chú</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
+        <div class="qr-grid">${cardsHtml}</div>
 
-        <div class="qr-tip">* Quét mã QR bên cạnh từng máy bằng điện thoại để mở thẳng hồ sơ, ký nhật ký vệ sinh, kiểm kê hoặc báo hỏng thiết bị.</div>
+        <div class="qr-tip">* Quét mã QR trên từng thẻ bằng điện thoại để mở thẳng hồ sơ, ký nhật ký vệ sinh, kiểm kê hoặc báo hỏng thiết bị.</div>
 
         <table class="sign-tbl">
           <tr>
@@ -2805,16 +2775,14 @@
       .doc-sub { text-align: center; font-size: 11pt; font-style: italic; margin-bottom: 6px; }
       .meta-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; border: 0.75pt solid #333; background: #f8fafc; padding: 5px 8px; margin: 6px 0 8px; font-size: 10.5pt; }
       .mgr-name { font-size: 11.5pt; font-weight: bold; text-transform: uppercase; }
-      .dev-tbl { width: 100%; border-collapse: collapse; font-size: 10pt; }
-      .dev-tbl th, .dev-tbl td { border: 0.65pt solid #000; padding: 4px 5px; vertical-align: middle; }
-      .dev-tbl th { background: #f1f5f9; font-weight: bold; text-align: center; }
-      .dev-tbl tr { page-break-inside: avoid; break-inside: avoid; }
-      .c { text-align: center; }
-      .qr-cell { padding: 3px !important; width: 68px; }
-      .qr-cell img { width: 58px; height: 58px; display: block; margin: 0 auto; }
-      .d-name { font-weight: bold; font-size: 10.5pt; }
-      .d-sub { font-size: 8.8pt; color: #333; margin-top: 1px; }
-      .note-col { font-size: 9pt; }
+      .qr-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3mm; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+      .std-qr-card { background: #fff; border: 1.5pt solid #0284c7; border-radius: 3mm; padding: 2.5mm; display: flex; flex-direction: column; justify-content: space-between; gap: 1.5mm; page-break-inside: avoid; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .std-qr-hdr { font-size: 7.4pt; font-weight: 900; text-align: center; color: #1e3a8a; border-bottom: 0.75pt solid #bae6fd; padding-bottom: 1mm; text-transform: uppercase; line-height: 1.25; }
+      .std-qr-body { display: flex; align-items: center; gap: 2.5mm; flex: 1; }
+      .std-qr-body img { width: 24mm; height: 24mm; flex-shrink: 0; border: 0.75pt solid #cbd5e1; border-radius: 2mm; padding: 1mm; }
+      .std-qr-info { min-width: 0; flex: 1; font-size: 8.2pt; line-height: 1.3; word-break: break-word; }
+      .std-qr-title { font-size: 9.2pt !important; }
+      .std-qr-foot { font-size: 6.8pt; font-style: italic; text-align: center; color: #475569; border-top: 0.6pt dashed #cbd5e1; padding-top: 1mm; }
       .qr-tip { font-size: 9pt; font-style: italic; margin-top: 6px; color: #222; }
       .sign-tbl { width: 100%; border-collapse: collapse; margin-top: 12px; page-break-inside: avoid; break-inside: avoid; }
       .sign-tbl td { width: 50%; text-align: center; vertical-align: top; }
@@ -3555,6 +3523,7 @@
   function devToQrItem(d) {
     return {
       url: eqDevUrl(d.id),
+      isDevice: true,
       title: d.ten,
       ma: d.ma || '',
       sub1: [d.model, d.serial ? 'S/N: ' + d.serial : ''].filter(Boolean).join(' · '),

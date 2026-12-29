@@ -13386,7 +13386,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
   </div>
 </div>
 
-<script src="./js/mod_thietbi.js?v=97.65"></script>
+<script src="./js/mod_thietbi.js?v=97.66"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
@@ -13588,13 +13588,20 @@ window.openStdQrPrintWindow = function (items, opts) {
     body[data-sz="a4"] .std-qr-info { font-size: 13pt; line-height: 1.5; max-width: 155mm; }
     body[data-sz="a4"] .std-qr-title { font-size: 20pt !important; margin-bottom: 3mm; }
     body[data-sz="a4"] .std-qr-foot { font-size: 12pt; padding-top: 4mm; border-top-width: 1pt; }
+    body[data-sz="a4"][data-may="1"] .std-qr-card { min-height: 0; padding: 7mm 8mm; border-width: 2.5pt; border-radius: 5mm; gap: 5mm; }
+    body[data-sz="a4"][data-may="1"] .std-qr-hdr { font-size: 15pt; padding-bottom: 4mm; border-bottom-width: 1.5pt; }
+    body[data-sz="a4"][data-may="1"] .std-qr-body { flex-direction: row; text-align: left; gap: 7mm; }
+    body[data-sz="a4"][data-may="1"] .std-qr-body img { width: 70mm; height: 70mm; padding: 2mm; border-width: 1.5pt; border-radius: 4mm; }
+    body[data-sz="a4"][data-may="1"] .std-qr-info { font-size: 13pt; line-height: 1.45; }
+    body[data-sz="a4"][data-may="1"] .std-qr-title { font-size: 19pt !important; margin-bottom: 3mm; }
+    body[data-sz="a4"][data-may="1"] .std-qr-foot { font-size: 12pt; padding-top: 4mm; border-top-width: 1pt; }
 
     @media print {
       body { background: #fff; padding: 0; }
       .no-print { display: none !important; }
       .sheet { width: auto; padding: 0; box-shadow: none; border-radius: 0; }
     }
-  </style></head><body data-sz="${e(initSz)}">
+  </style></head><body data-sz="${e(initSz)}" data-may="${list.every((it) => it.isDevice) ? '1' : '0'}">
     <div class="no-print">
       <span>📱 ${e(docTitle)} (${list.length} tem QR chuẩn chung)</span>
       <div class="np-acts">
