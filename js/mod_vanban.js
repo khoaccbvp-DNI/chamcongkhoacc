@@ -3405,8 +3405,84 @@
       }
       return '';
     };
+
+    // Đọc word/styles.xml để biết chính xác viền mặc định của từng Table Style (vd: TableGrid có viền, TableNormal không viền)
+    const parseBorderNode = (node) => {
+      if (!node) return null;
+      const val = String(getAttr(node, 'val') || '').trim().toLowerCase();
+      if (!val) return null;
+      if (val === 'none' || val === 'nil') return { none: true };
+      const szRaw = parseInt(getAttr(node, 'sz'), 10);
+      const pt = Number.isFinite(szRaw) && szRaw > 0 ? Math.max(0.5, Math.min(3, szRaw / 8)) : 0.75;
+      const colRaw = String(getAttr(node, 'color') || '').trim();
+      const color = /^[0-9a-f]{6}$/i.test(colRaw) ? ('#' + colRaw) : '#000000';
+      let cssStyle = 'solid';
+      if (val === 'double') cssStyle = 'double';
+      else if (val.includes('dot')) cssStyle = 'dotted';
+      else if (val.includes('dash')) cssStyle = 'dashed';
+      return { none: false, css: `${pt.toFixed(2).replace(/\.00$/, '')}pt ${cssStyle} ${color}` };
+    };
+    const parseBordersBox = (boxNode) => {
+      if (!boxNode) return {};
+      const res = {};
+      for (const ch of boxNode.childNodes) {
+        if (ch.nodeType !== 1) continue;
+        const ln = lnOf(ch);
+        const side = ln === 'start' ? 'left' : (ln === 'end' ? 'right' : ln);
+        if (['top', 'bottom', 'left', 'right', 'insideH', 'insideV'].includes(side)) {
+          const parsed = parseBorderNode(ch);
+          if (parsed) res[side] = parsed;
+        }
+      }
+      return res;
+    };
+
+    const rawTblStyles = {};
+    try {
+      const stylesStr = await extractZipEntryUtf8(arrayBuf, 'word/styles.xml');
+      const sXml = new DOMParser().parseFromString(stylesStr, 'application/xml');
+      if (!sXml.querySelector('parsererror')) {
+        const sNodes = sXml.getElementsByTagNameNS('*', 'style');
+        for (const sn of sNodes) {
+          if (getAttr(sn, 'type') !== 'table') continue;
+          const sid = getAttr(sn, 'styleId');
+          if (!sid) continue;
+          let basedOn = '', borders = {};
+          for (const ch of sn.childNodes) {
+            if (ch.nodeType !== 1) continue;
+            const ln = lnOf(ch);
+            if (ln === 'basedOn') basedOn = getAttr(ch, 'val');
+            else if (ln === 'tblPr') {
+              for (const tp of ch.childNodes) {
+                if (tp.nodeType === 1 && lnOf(tp) === 'tblBorders') borders = Object.assign(borders, parseBordersBox(tp));
+              }
+            }
+          }
+          rawTblStyles[sid] = { basedOn, borders };
+        }
+      }
+    } catch (eSt) {}
+
+    const resolveTblStyleBorders = (styleId) => {
+      if (!styleId) return {};
+      const chain = [];
+      let cur = styleId;
+      const seen = new Set();
+      while (cur && rawTblStyles[cur] && !seen.has(cur)) {
+        seen.add(cur);
+        chain.unshift(rawTblStyles[cur].borders);
+        cur = rawTblStyles[cur].basedOn;
+      }
+      const merged = Object.assign({}, ...chain);
+      if (!Object.keys(merged).length && /tablegrid|gridtable/i.test(styleId)) {
+        const defB = { none: false, css: '0.75pt solid #000000' };
+        return { top: defB, bottom: defB, left: defB, right: defB, insideH: defB, insideV: defB };
+      }
+      return merged;
+    };
+
     const renderRun = (rNode) => {
-      let b = false, it = false, u = false, sz = 0, txt = '';
+      let b = false, it = false, u = false, sz = 0, color = '', txt = '';
       for (const ch of rNode.childNodes) {
         if (ch.nodeType !== 1) continue;
         const ln = lnOf(ch);
@@ -3418,6 +3494,7 @@
             if (pl === 'i' && getAttr(pr, 'val') !== '0' && getAttr(pr, 'val') !== 'false') it = true;
             if (pl === 'u' && getAttr(pr, 'val') !== 'none') u = true;
             if (pl === 'sz') { const v = parseInt(getAttr(pr, 'val'), 10); if (v > 0) sz = v / 2; }
+            if (pl === 'color') { const cv = getAttr(pr, 'val'); if (/^[0-9a-f]{6}$/i.test(cv) && cv.toLowerCase() !== '000000') color = '#' + cv; }
           }
         } else if (ln === 't' || ln === 'delText') txt += esc(ch.textContent || '');
         else if (ln === 'tab') txt += '&nbsp;&nbsp;&nbsp;&nbsp;';
@@ -3429,6 +3506,7 @@
       if (it) st += 'font-style:italic;';
       if (u) st += 'text-decoration:underline;';
       if (sz && sz >= 8 && sz <= 36) st += `font-size:${sz}pt;`;
+      if (color) st += `color:${color};`;
       return st ? `<span style="${st}">${txt}</span>` : txt;
     };
     const renderPara = (pNode) => {
@@ -3456,36 +3534,132 @@
           for (const hr of ch.childNodes) if (hr.nodeType === 1 && lnOf(hr) === 'r') inner += renderRun(hr);
         }
       }
-      if (!inner.trim()) return '<p style="margin:4px 0;">&nbsp;</p>';
-      return `<p style="margin:4px 0;${align ? 'text-align:' + align + ';' : ''}${indent}">${inner}</p>`;
+      if (!inner.trim()) return '<p style="margin:3px 0;">&nbsp;</p>';
+      return `<p style="margin:3px 0;${align ? 'text-align:' + align + ';' : ''}${indent}">${inner}</p>`;
     };
+
     const renderTbl = (tblNode) => {
-      const trs = [...tblNode.childNodes].filter((n) => n.nodeType === 1 && lnOf(n) === 'tr');
-      let h = '<table><tbody>';
-      trs.forEach((tr) => {
-        h += '<tr>';
-        const tcs = [...tr.childNodes].filter((n) => n.nodeType === 1 && lnOf(n) === 'tc');
-        tcs.forEach((tc) => {
+      let styleId = '';
+      let ownTblBorders = {};
+      const gridCols = [];
+      for (const ch of tblNode.childNodes) {
+        if (ch.nodeType !== 1) continue;
+        const ln = lnOf(ch);
+        if (ln === 'tblPr') {
+          for (const tp of ch.childNodes) {
+            if (tp.nodeType !== 1) continue;
+            const tpl = lnOf(tp);
+            if (tpl === 'tblStyle') styleId = getAttr(tp, 'val');
+            else if (tpl === 'tblBorders') ownTblBorders = Object.assign(ownTblBorders, parseBordersBox(tp));
+          }
+        } else if (ln === 'tblGrid') {
+          for (const gc of ch.childNodes) {
+            if (gc.nodeType === 1 && lnOf(gc) === 'gridCol') {
+              const w = parseInt(getAttr(gc, 'w'), 10);
+              if (w > 0) gridCols.push(w);
+            }
+          }
+        }
+      }
+      const tblBorders = Object.assign({}, resolveTblStyleBorders(styleId), ownTblBorders);
+
+      const trNodes = [...tblNode.childNodes].filter((n) => n.nodeType === 1 && lnOf(n) === 'tr');
+      const parsedRows = [];
+      let maxGridCols = gridCols.length;
+      const vMergeTracker = {}; // gridCol -> { cellObj }
+
+      trNodes.forEach((tr, rIdx) => {
+        const tcNodes = [...tr.childNodes].filter((n) => n.nodeType === 1 && lnOf(n) === 'tc');
+        const rowCells = [];
+        let colCursor = 0;
+        tcNodes.forEach((tc) => {
           let colspan = 1;
+          let vMerge = ''; // '' | 'restart' | 'continue'
+          let tcBorders = {};
+          let vAlign = '';
+          let bgHex = '';
+          let tcW = 0;
           let cellInner = '';
           for (const ch of tc.childNodes) {
             if (ch.nodeType !== 1) continue;
             const ln = lnOf(ch);
             if (ln === 'tcPr') {
               for (const pr of ch.childNodes) {
-                if (pr.nodeType === 1 && lnOf(pr) === 'gridSpan') {
-                  const v = parseInt(getAttr(pr, 'val'), 10);
-                  if (v > 1) colspan = v;
-                }
+                if (pr.nodeType !== 1) continue;
+                const pl = lnOf(pr);
+                if (pl === 'gridSpan') { const v = parseInt(getAttr(pr, 'val'), 10); if (v > 1) colspan = v; }
+                else if (pl === 'vMerge') { vMerge = getAttr(pr, 'val') === 'restart' ? 'restart' : 'continue'; }
+                else if (pl === 'tcBorders') { tcBorders = Object.assign(tcBorders, parseBordersBox(pr)); }
+                else if (pl === 'vAlign') { const vv = getAttr(pr, 'val'); if (vv === 'center') vAlign = 'middle'; else if (vv === 'bottom') vAlign = 'bottom'; }
+                else if (pl === 'shd') { const fill = getAttr(pr, 'fill'); if (/^[0-9a-f]{6}$/i.test(fill) && fill.toLowerCase() !== 'ffffff') bgHex = '#' + fill; }
+                else if (pl === 'tcW') { const wv = parseInt(getAttr(pr, 'w'), 10); if (wv > 0 && getAttr(pr, 'type') !== 'pct') tcW = wv; }
               }
-            } else if (ln === 'p') cellInner += renderPara(ch);
+            } else if (ln === 'p') {
+              cellInner += renderPara(ch);
+            } else if (ln === 'tbl') {
+              cellInner += renderTbl(ch);
+            }
           }
-          h += `<td${colspan > 1 ? ' colspan="' + colspan + '"' : ''}>${cellInner || '&nbsp;'}</td>`;
+          const colStart = colCursor;
+          const colEnd = colCursor + colspan;
+          colCursor = colEnd;
+          if (colEnd > maxGridCols) maxGridCols = colEnd;
+
+          if (vMerge === 'continue' && vMergeTracker[colStart]) {
+            const origin = vMergeTracker[colStart];
+            origin.rowspan++;
+            origin.endRow = rIdx;
+            if (tcBorders.bottom) origin.tcBorders.bottom = tcBorders.bottom;
+            return;
+          }
+          const cellObj = {
+            rIdx, endRow: rIdx, colStart, colEnd, colspan, rowspan: 1,
+            tcBorders, vAlign, bgHex, tcW, html: cellInner || '&nbsp;',
+          };
+          if (vMerge === 'restart') vMergeTracker[colStart] = cellObj;
+          else delete vMergeTracker[colStart];
+          rowCells.push(cellObj);
+        });
+        parsedRows.push(rowCells);
+      });
+
+      const numRows = parsedRows.length;
+      const totalGridW = gridCols.reduce((a, b) => a + b, 0);
+      let colgroupHtml = '';
+      if (gridCols.length && totalGridW > 0) {
+        colgroupHtml = '<colgroup>' + gridCols.map((w) => `<col style="width:${((w * 100) / totalGridW).toFixed(2)}%;">`).join('') + '</colgroup>';
+      }
+
+      const sideCss = (cell, side) => {
+        const tcB = cell.tcBorders[side];
+        if (tcB) return tcB.none ? 'none' : tcB.css;
+        let tb = null;
+        if (side === 'top') tb = cell.rIdx === 0 ? tblBorders.top : tblBorders.insideH;
+        else if (side === 'bottom') tb = cell.endRow >= numRows - 1 ? tblBorders.bottom : tblBorders.insideH;
+        else if (side === 'left') tb = cell.colStart === 0 ? tblBorders.left : tblBorders.insideV;
+        else if (side === 'right') tb = cell.colEnd >= maxGridCols ? tblBorders.right : tblBorders.insideV;
+        if (!tb || tb.none) return 'none';
+        return tb.css;
+      };
+
+      let h = `<table style="width:100%;border-collapse:collapse;margin:6px 0;${colgroupHtml ? 'table-layout:fixed;' : ''}">${colgroupHtml}<tbody>`;
+      parsedRows.forEach((rowCells) => {
+        h += '<tr>';
+        rowCells.forEach((cell) => {
+          const bTop = sideCss(cell, 'top');
+          const bRight = sideCss(cell, 'right');
+          const bBottom = sideCss(cell, 'bottom');
+          const bLeft = sideCss(cell, 'left');
+          let st = `border-top:${bTop};border-right:${bRight};border-bottom:${bBottom};border-left:${bLeft};padding:4px 6px;vertical-align:${cell.vAlign || 'top'};`;
+          if (cell.bgHex) st += `background:${cell.bgHex};`;
+          const attrs = (cell.colspan > 1 ? ` colspan="${cell.colspan}"` : '') + (cell.rowspan > 1 ? ` rowspan="${cell.rowspan}"` : '');
+          h += `<td${attrs} style="${st}">${cell.html}</td>`;
         });
         h += '</tr>';
       });
       return h + '</tbody></table>';
     };
+
     let out = '';
     for (const ch of body.childNodes) {
       if (ch.nodeType !== 1) continue;
@@ -3493,7 +3667,7 @@
       if (ln === 'p') out += renderPara(ch);
       else if (ln === 'tbl') out += renderTbl(ch);
     }
-    return out;
+    return `<div class="vbv-docx-v2" data-docx-v="2">${out}</div>`;
   }
 
   function sanitizePreviewHtml(rawHtml) {
@@ -4088,7 +4262,8 @@
       return;
     }
     if (f.kind === 'docx' && f.preview_html) {
-      body.innerHTML = `<div class="vbv-docx-page">${f.preview_html}</div>`;
+      const isV2 = String(f.preview_html).includes('data-docx-v="2"');
+      body.innerHTML = `<div class="vbv-docx-page">${isV2 ? f.preview_html : ('<div class="vbv-docx-legacy">' + f.preview_html + '</div>')}</div>`;
       return;
     }
     if (f.kind === 'text' && f.raw_text) {
@@ -4214,8 +4389,8 @@
             if (richX.length) viewerState.file.sheets = richX;
           } catch (e) {}
         }
-        // Dựng lại HTML xem trước cho file Word .docx lớn (> 1 MB lưu trên Drive bị lược preview_html)
-        if (r.file.kind === 'docx' && r.file.b64 && !r.file.preview_html) {
+        // Dựng lại HTML xem trước chuẩn viền bảng gốc (v2) cho file .docx lưu từ bản cũ hoặc lưu trên Drive
+        if (r.file.kind === 'docx' && r.file.b64 && (!r.file.preview_html || !String(r.file.preview_html).includes('data-docx-v="2"'))) {
           try {
             const bufD = await base64ToBlob(r.file.b64, r.file.mime).arrayBuffer();
             const htmlD = await extractDocxRichHtml(bufD);
@@ -4304,7 +4479,8 @@
       return;
     }
     if ((f.kind === 'docx' || f.kind === 'html') && f.preview_html) {
-      const prHtml = f.kind === 'html' ? f.preview_html : `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(f.name || '')}</title><style>@page{size:A4;margin:20mm 15mm 20mm 30mm;}body{font-family:'Times New Roman',serif;font-size:13.5pt;line-height:1.45;color:#000;}table{width:100%;border-collapse:collapse;margin:6pt 0;}td,th{border:1px solid #000;padding:4pt 6pt;}</style></head><body>${f.preview_html}</body></html>`;
+      const isV2Pr = String(f.preview_html).includes('data-docx-v="2"');
+      const prHtml = f.kind === 'html' ? f.preview_html : `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(f.name || '')}</title><style>@page{size:A4;margin:20mm 15mm 20mm 30mm;}body{font-family:'Times New Roman',serif;font-size:13.5pt;line-height:1.45;color:#000;}table{width:100%;border-collapse:collapse;margin:6pt 0;}td,th{border:${isV2Pr ? 'none' : '1px solid #000'};padding:4pt 6pt;vertical-align:top;}</style></head><body>${f.preview_html}</body></html>`;
       const fr = document.createElement('iframe');
       fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
       document.body.appendChild(fr);
