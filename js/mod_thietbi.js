@@ -316,6 +316,7 @@ function canActOnDev(d) {
     stopLiveCheckCamera();
     liveCamShot = null;
     if ($('eqLiveCamModal')) $('eqLiveCamModal').style.display = 'none';
+    if (typeof syncQrShortcutHome === 'function') setTimeout(syncQrShortcutHome, 25);
   }
 
   async function startLiveCheckCameraStream() {
@@ -552,26 +553,104 @@ function canActOnDev(d) {
     });
   }
 
-  // Sau khi quét QR: máy chỉ cần điểm danh -> tự báo thành công; cần vệ sinh / sạc pin -> mở camera chụp ảnh
+  function isTuaPkPending(dev) {
+    if (!dev || !isTuaTrucDev(dev)) return false;
+    const accs = typeof devAccessoriesList === 'function' ? devAccessoriesList(dev) : [];
+    if (!accs.length) return false;
+    const pkDone = (grp && Array.isArray(grp.checks)) ? grp.checks.find((x) => x.tb_id === dev.id) : null;
+    return !pkDone;
+  }
+
+  // Sau khi quét QR: tự phân luồng theo từng loại thiết bị
+  // - Máy miễn (hỏng/điều chuyển/ngưng/không cần VS): báo rõ lý do miễn
+  // - Nhóm Khác / không cần check-in: bỏ qua check-in, chỉ mở chụp ảnh vệ sinh nếu đến hạn
+  // - Máy Tua trực: nếu cần kiểm phụ kiện -> mở thẻ kiểm phụ kiện + check-in; nếu đã check hôm nay -> kiểm tra hạn vệ sinh; chưa check -> tự check-in ngay
+  // - Máy cá nhân: kiểm tra người phụ trách & lịch nghỉ phép -> tự mở Camera Check-in (Bắt đầu) / Check-out (Làm xong) / Vệ sinh
   async function afterQrScan(dev) {
-    if (!state.canLog || warnTooSoon(dev)) return;
-    if (isTuaTrucDev(dev) || !String(dev.nguoi_phu_trach || '').trim()) {
+    if (!dev || !state.canLog) return;
+    const ex = getDevCheckExempt(dev);
+    if (ex.exempt && ex.reason !== 'nocheck') {
+      showToast(`🛠️ "${dev.ten}" đang ở trạng thái ${ex.label} — được miễn check-in.`, 'info', 3600);
+      return;
+    }
+    if (ex.exempt && ex.reason === 'nocheck') {
+      if (isVsDue(dev)) {
+        openCleanPhoto(dev);
+      } else {
+        showToast(`🚫 "${dev.ten}" (${ex.label}) — chưa đến hạn vệ sinh.`, 'info', 3400);
+      }
+      return;
+    }
+
+    const isTua = isTuaTrucDev(dev);
+    const hasOwner = !isTua && !!String(dev.nguoi_phu_trach || '').trim();
+
+    if (isTua || !hasOwner) {
+      const dChk = (state.dailyChecks || {})[dev.id];
+      if (dChk) {
+        if (isVsDue(dev)) {
+          openCleanPhoto(dev);
+        } else {
+          const tm = fmtDailyTime(dChk.at);
+          showCheckSuccess(isTua ? 'Tua trực đã check-in hôm nay' : 'Máy đã check hôm nay', `${dev.ten}${tm ? ' · ' + tm : ''}`);
+        }
+        return;
+      }
+      if (isTua && isTuaPkPending(dev)) {
+        if ($('eqViewModal')) $('eqViewModal').style.display = 'none';
+        if ($('eqQrScanModal')) $('eqQrScanModal').style.display = 'flex';
+        syncQrLoginUI();
+        renderQrShortcutTip();
+        showTuaLoopConfirmCard(dev, { singleMode: true });
+        return;
+      }
       const r = await triggerDailyCheck(dev, { via: 'qr', refreshModal: true });
+      if (r && r.needPk && isTua) {
+        await loadGroupInfo().catch(() => {});
+        if ($('eqViewModal')) $('eqViewModal').style.display = 'none';
+        if ($('eqQrScanModal')) $('eqQrScanModal').style.display = 'flex';
+        syncQrLoginUI();
+        renderQrShortcutTip();
+        showTuaLoopConfirmCard(dev, { singleMode: true });
+        return;
+      }
       if (r && r.success && !r.exempt && !(r.check && r.check.work_status === 'in_progress') && isVsDue(dev)) {
         await successDone;
         openCleanPhoto(dev);
       }
       return;
     }
-    if (getDevCheckExempt(dev).exempt) return;
-    const w = (state.weeklyChecks || {})[dev.id];
-    if (!getDevOwnerLeave(dev) && !(w && w.work_status === 'done')) {
-      openLiveCheckCamera(dev, w && w.work_status === 'in_progress' ? 'finish' : 'start', { via: 'qr' });
-    } else if (isVsDue(dev)) {
-      openCleanPhoto(dev);
-    } else if (w && w.work_status === 'done') {
-      showCheckSuccess('Máy đã check đủ tuần này', dev.ten);
+
+    // Máy phân công theo cá nhân
+    if (!canActOnDev(dev)) {
+      if (isVsDue(dev)) {
+        openCleanPhoto(dev);
+      } else {
+        showToast(`🔒 "${dev.ten}" do ${dev.nguoi_phu_trach} phụ trách — chỉ xem hồ sơ (hoặc bấm Check vệ sinh nếu làm hộ).`, 'info', 4000);
+      }
+      return;
     }
+    const lv = getDevOwnerLeave(dev);
+    if (lv) {
+      if (isVsDue(dev)) {
+        openCleanPhoto(dev);
+      } else {
+        showToast(`🏖️ ${dev.nguoi_phu_trach} đang nghỉ phép tuần này — miễn check-in tuần.`, 'info', 3800);
+      }
+      return;
+    }
+    const w = (state.weeklyChecks || {})[dev.id];
+    if (w && w.work_status === 'done') {
+      if (isVsDue(dev)) {
+        openCleanPhoto(dev);
+      } else {
+        showCheckSuccess('Máy đã check đủ tuần này', dev.ten);
+      }
+      return;
+    }
+    const nextPhase = (w && w.work_status === 'in_progress') ? 'finish' : 'start';
+    if (nextPhase === 'finish' && warnTooSoon(dev)) return;
+    openLiveCheckCamera(dev, nextPhase, { via: 'qr' });
   }
 
   let successDone = Promise.resolve();
@@ -4323,8 +4402,8 @@ function openQrModalItems(items, modalTitle) {
       pendingViewDevId = '';
       pendingQrAutoCheckId = '';
       pendingViewOnlyQr = false;
-      $('eqModal').style.display = 'flex';
-      await loadAll();
+      if (!isQrShortcutMode()) $('eqModal').style.display = 'flex';
+      await Promise.all([loadAll(), loadGroupInfo().catch(() => {})]);
       const dv = state.list.find((x) => x.id === devId);
       if (dv) {
         openViewModal(dv, { viewOnlyQr: wasViewOnly });
@@ -5416,11 +5495,14 @@ function openQrModalItems(items, modalTitle) {
     );
   }
 
-  function showTuaLoopConfirmCard(dev) {
+  function showTuaLoopConfirmCard(dev, opts) {
+    const o = opts || {};
+    const isSingle = !!o.singleMode && !qrTuaLoopMode;
     const card = $('eqQrTuaCard');
     if (!card || !dev) return;
     qrTuaPaused = true;
     qrTuaActiveDev = dev;
+    if (isSingle) setQrScanStatus(`🧩 "${dev.ten}" cần tích kiểm phụ kiện trước khi check-in đầu ca.`, 'ok');
     if ($('eqQrScanStage')) $('eqQrScanStage').style.display = 'none';
     const accs = devAccessoriesList(dev);
     const pkDone = (grp && Array.isArray(grp.checks)) ? grp.checks.find((x) => x.tb_id === dev.id) : null;
@@ -5446,12 +5528,21 @@ function openQrModalItems(items, modalTitle) {
       ${pkHtml}
       <input type="text" id="eqTuaCardNote" class="eq-ctrl" maxlength="200" placeholder="Ghi chú nhanh nếu có (VD: pin 90%, mới thay giấy...)" style="width:100%; margin-top:7px;">
       <div style="display:flex; gap:7px; flex-wrap:wrap; margin-top:8px;">
-        <button type="button" id="eqTuaCardOk" class="btn btn-green" style="flex:1 1 180px; background:#15803d; padding:8px 10px; font-size:.8rem; font-weight:800;">✅ Đạt (Đủ·Đầy·Đèn) — Tiếp máy sau</button>
+        <button type="button" id="eqTuaCardOk" class="btn btn-green" style="flex:1 1 180px; background:#15803d; padding:8px 10px; font-size:.8rem; font-weight:800;">${isSingle ? '✅ Lưu phụ kiện &amp; Check-in' : '✅ Đạt (Đủ·Đầy·Đèn) — Tiếp máy sau'}</button>
         <button type="button" id="eqTuaCardBad" class="btn btn-green" style="background:#dc2626; padding:8px 10px; font-size:.78rem; font-weight:800;">⚠️ Báo thiếu / hỏng</button>
       </div>`;
 
     card.querySelector('#eqTuaCardSkip')?.addEventListener('click', () => {
       qrTuaCooldown[dev.id] = Date.now();
+      if (isSingle) {
+        qrTuaPaused = false;
+        qrTuaActiveDev = null;
+        if ($('eqQrTuaCard')) { $('eqQrTuaCard').style.display = 'none'; $('eqQrTuaCard').innerHTML = ''; }
+        if ($('eqQrScanStage')) $('eqQrScanStage').style.display = 'flex';
+        setQrScanStatus('📷 Đưa khung vuông vào tem mã QR dán trên thiết bị để check-in hoặc kiểm tra ngay.', 'ok');
+        if (!qrScanning) startDevQrCamera();
+        return;
+      }
       resumeTuaLoopScan();
     });
     card.querySelector('#eqTuaCardBad')?.addEventListener('click', () => {
@@ -5491,6 +5582,19 @@ function openQrModalItems(items, modalTitle) {
         qrTuaCooldown[dev.id] = Date.now();
         if (typeof beepKk === 'function') beepKk(true);
         if (navigator.vibrate) navigator.vibrate(100);
+        if (isSingle) {
+          closeDevQrScanner();
+          if (!isQrShortcutMode()) {
+            $('eqModal').style.display = 'flex';
+            showTab('list');
+          }
+          openViewModal(dev, { viewOnlyQr: false });
+          if (isVsDue(dev)) {
+            await successDone;
+            openCleanPhoto(dev);
+          }
+          return;
+        }
         const stAfter = getTuaLoopStats();
         renderTuaLoopBar();
         if (stAfter.total > 0 && stAfter.pend.length === 0) {
@@ -5501,7 +5605,7 @@ function openQrModalItems(items, modalTitle) {
         resumeTuaLoopScan();
         setQrScanStatus(`✅ Đã check-in "${dev.ten}" (${stAfter.done}/${stAfter.total}) — tiếp tục quét máy kế tiếp!`, 'ok');
       } else {
-        this.textContent = '✅ Đạt (Đủ·Đầy·Đèn) — Tiếp máy sau';
+        this.textContent = isSingle ? '✅ Lưu phụ kiện & Check-in' : '✅ Đạt (Đủ·Đầy·Đèn) — Tiếp máy sau';
         setQrScanStatus('⚠️ ' + ((r && r.message) || 'Check-in thất bại.'), 'err');
       }
     });
@@ -5574,10 +5678,14 @@ function openQrModalItems(items, modalTitle) {
       return true;
     }
 
-    // 2) Đảm bảo đã tải danh sách thiết bị từ D1
+    // 2) Đảm bảo đã tải danh sách thiết bị & nhóm phụ kiện từ D1 (dùng chung promise đang tải nếu có)
+    if (qrPreloadPromise) {
+      setQrScanStatus('⏳ Đang đồng bộ danh sách thiết bị...');
+      try { await qrPreloadPromise; } catch (e) {}
+    }
     if (!state.list || !state.list.length) {
       setQrScanStatus('⏳ Đang tải danh sách thiết bị từ Cloudflare D1...');
-      await loadAll();
+      await Promise.all([loadAll(), loadGroupInfo().catch(() => {})]);
     }
 
     const parsed = parseDeviceQrText(raw);
@@ -5619,6 +5727,12 @@ function openQrModalItems(items, modalTitle) {
         showTuaLoopConfirmCard(dev);
         return false;
       }
+      // Nếu là máy Tua trực chưa check-in hôm nay và cần tích phụ kiện -> hiện ngay thẻ kiểm phụ kiện trên màn hình quét
+      if (!parsed.viewOnly && isLoggedIn() && state.canLog && isTuaTrucDev(dev) && !getDevCheckExempt(dev).exempt && !(state.dailyChecks || {})[dev.id] && isTuaPkPending(dev)) {
+        if (typeof beepKk === 'function') beepKk(true);
+        showTuaLoopConfirmCard(dev, { singleMode: true });
+        return false;
+      }
       closeDevQrScanner();
       if (typeof beepKk === 'function') beepKk(!parsed.viewOnly);
       if (!isQrShortcutMode()) {
@@ -5648,8 +5762,10 @@ function openQrModalItems(items, modalTitle) {
     return false;
   }
 
+  let qrPreloadPromise = null;
   async function startDevQrCamera() {
     stopDevQrCamera();
+    if ($('eqQrBtnRetryCam')) $('eqQrBtnRetryCam').style.display = 'none';
     if ($('eqQrScanStage')) $('eqQrScanStage').style.display = 'flex';
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       if ($('eqQrScanStage')) $('eqQrScanStage').style.display = 'none';
@@ -5679,7 +5795,7 @@ function openQrModalItems(items, modalTitle) {
         try { qrDetector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { qrDetector = null; }
       }
       qrScanning = true;
-      setQrScanStatus('📷 Đưa khung vuông vào tem mã QR dán trên thiết bị để mở hồ sơ ngay.', 'ok');
+      setQrScanStatus('📷 Đưa khung vuông vào tem mã QR dán trên thiết bị để check-in / kiểm tra ngay.', 'ok');
 
       let lastTick = 0;
       const tick = async (ts) => {
@@ -5712,7 +5828,8 @@ function openQrModalItems(items, modalTitle) {
       qrRaf = requestAnimationFrame(tick);
     } catch (e) {
       stopDevQrCamera();
-      setQrScanStatus('⚠️ Không mở được Camera: ' + ((e && e.message) || 'Vui lòng cấp quyền Camera cho trình duyệt') + '. Bắt buộc quét trực tiếp bằng Camera tại máy!', 'err');
+      if ($('eqQrBtnRetryCam')) $('eqQrBtnRetryCam').style.display = '';
+      setQrScanStatus('⚠️ Chưa mở được Camera tự động: ' + ((e && e.message) || 'Vui lòng bấm nút bên dưới và cấp quyền Camera') + '.', 'err');
     }
   }
 
@@ -5734,9 +5851,14 @@ function openQrModalItems(items, modalTitle) {
     // Mở Camera ngay lập tức (không chờ tải danh sách mạng mới bật camera)
     startDevQrCamera();
     if (!state.list || !state.list.length) {
-      loadAll().then(() => { if (qrTuaLoopMode) renderTuaLoopBar(); }).catch(() => {});
-    } else if (qrTuaLoopMode && (!grp.groups || !grp.groups.length)) {
-      loadGroupInfo().catch(() => {});
+      const pLoad = Promise.all([loadAll(), loadGroupInfo().catch(() => {})])
+        .then(() => { if (qrTuaLoopMode) renderTuaLoopBar(); })
+        .catch(() => {})
+        .finally(() => { if (qrPreloadPromise === pLoad) qrPreloadPromise = null; });
+      qrPreloadPromise = pLoad;
+    } else if (!grp || !Array.isArray(grp.groups) || !grp.groups.length) {
+      const pGrp = loadGroupInfo().catch(() => {}).finally(() => { if (qrPreloadPromise === pGrp) qrPreloadPromise = null; });
+      qrPreloadPromise = pGrp;
     }
   }
 
@@ -5850,7 +5972,14 @@ function openQrModalItems(items, modalTitle) {
   $('qrShortcutHomeOpen')?.addEventListener('click', () => openDevQrScanner());
   $('qrShortcutHomeTua')?.addEventListener('click', () => openDevQrScanner({ tuaLoop: true }));
   $('qrShortcutHomeMain')?.addEventListener('click', () => { window.location.href = './'; });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && qrScanning) stopDevQrCamera(); });
+  $('eqQrBtnRetryCam')?.addEventListener('click', () => startDevQrCamera());
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (qrScanning) stopDevQrCamera();
+    } else if ($('eqQrScanModal')?.style.display === 'flex' && !qrScanning && !qrTuaPaused) {
+      startDevQrCamera();
+    }
+  });
 
   function checkScanHash() {
     let viewParam = '', modeParam = '';
