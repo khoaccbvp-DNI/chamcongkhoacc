@@ -351,7 +351,8 @@ body:not(.guest) #btnLichTrucGuest { display:none !important; }
         .save-bar { padding:5px 8px; border-bottom:1px solid var(--border); display:none; align-items:center; justify-content:space-between; gap:5px; background:var(--surface); }
         .save-bar.visible { display:flex; }
         .save-count { font-size:.73rem; color:var(--muted); font-weight:700; white-space:nowrap; flex-shrink:0; }
-        #saveMessage { font-size:.78rem; padding:4px 9px; border-radius:6px; flex:0 1 auto; max-width:340px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        #saveMessage { font-size:.78rem; padding:4px 9px; border-radius:6px; flex:0 1 auto; max-width:340px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; transition:opacity .25s ease; }
+        #saveMessage.msg-fading { opacity:0; pointer-events:none; }
         #saveMessage:empty { display:none; padding:0; }
         .save-actions { display:inline-flex; align-items:center; gap:5px; flex-shrink:0; margin-left:auto; }
         .pinned-tools-bar { flex:1 1 auto; display:flex; align-items:center; gap:4px; flex-wrap:nowrap; min-width:0; overflow-x:auto; scrollbar-width:none; }
@@ -4490,8 +4491,43 @@ function canSendLichBot() {
     return isLoggedIn() && (isAdminActive() || hasPerm('gui_lich_bot'));
 }
 
-function setMsg(el, t, cls) { if(el) { el.textContent = t; el.className = cls || ''; } }
-function clearMsg(el) { if(el) { el.textContent = ''; el.className = ''; } }
+function clearMsg(el) {
+    if (!el) return;
+    if (el._msgTimer) { clearTimeout(el._msgTimer); el._msgTimer = 0; }
+    if (el._msgFadeTimer) { clearTimeout(el._msgFadeTimer); el._msgFadeTimer = 0; }
+    el.textContent = '';
+    el.className = '';
+    if (el.id === 'saveMessage') el.title = '';
+}
+function setMsg(el, t, cls, autoHideMs) {
+    if (!el) return;
+    if (el._msgTimer) { clearTimeout(el._msgTimer); el._msgTimer = 0; }
+    if (el._msgFadeTimer) { clearTimeout(el._msgFadeTimer); el._msgFadeTimer = 0; }
+    const text = String(t == null ? '' : t);
+    el.textContent = text;
+    el.className = cls || '';
+    if (el.id === 'saveMessage') {
+        el.title = text ? (text + ' (bấm để ẩn)') : '';
+        if (text) {
+            const isPending = text.includes('⏳');
+            let ms = (typeof autoHideMs === 'number') ? autoHideMs : 0;
+            if (!ms) {
+                if (isPending) ms = 20000;
+                else if (cls === 'msg-error') ms = 8000;
+                else if (cls === 'msg-success') ms = 4500;
+                else ms = 4000;
+            }
+            if (ms > 0) {
+                el._msgTimer = setTimeout(() => {
+                    el._msgTimer = 0;
+                    if (!el.textContent) return;
+                    el.classList.add('msg-fading');
+                    el._msgFadeTimer = setTimeout(() => clearMsg(el), 260);
+                }, ms);
+            }
+        }
+    }
+}
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function escAttr(s) { return esc(s); }
 
@@ -5493,6 +5529,7 @@ const dateDisplay = document.getElementById('dateDisplay');
 const sheetInfo = document.getElementById('sheetInfo');
 const loadMessage = document.getElementById('loadMessage');
 const saveMessage = document.getElementById('saveMessage');
+saveMessage?.addEventListener('click', () => clearMsg(saveMessage));
 const saveCount = document.getElementById('saveCount');
 const gridCC = document.getElementById('gridChamCong');
 const btnSaveBottom = document.getElementById('btnSaveBottom');
@@ -5937,7 +5974,7 @@ async function loadDay(ngay) {
     if (typeof clearBulkUndo === 'function') clearBulkUndo();
     loadedDay = ngay;
     gridCC.innerHTML = ''; document.getElementById('saveFooter').classList.remove('visible'); document.getElementById('bulkBar').classList.remove('visible');
-    sheetInfo.innerHTML = ''; setMsg(loadMessage, '⏳ Đang tải...', 'msg-loading'); autoFilled = {}; trucSched = { day: '', map: null, list: [], swaps: [], xlSo: null, adjDuty: null }; trucBar('', ''); dutyWarnBar('');
+    sheetInfo.innerHTML = ''; clearMsg(saveMessage); setMsg(loadMessage, '⏳ Đang tải...', 'msg-loading'); autoFilled = {}; trucSched = { day: '', map: null, list: [], swaps: [], xlSo: null, adjDuty: null }; trucBar('', ''); dutyWarnBar('');
     const [res] = await Promise.all([apiFetch('GET', 'day', { ngay }), refreshKyHieu()]);   // đọc lại sheet KyHieu để thấy ký hiệu mới thêm
     if (!res.success) { setMsg(loadMessage, '⚠️ ' + res.message, 'msg-error'); return; }
     processDayData(res.data, res.sheetName, res.sheetGid, res.isLocked24h, lockInfoOf(res));
@@ -8623,6 +8660,8 @@ btnSaveBottom?.addEventListener('click', async () => {
                 if (gbRes && gbRes.skipped) { setMsg(saveMessage, '✅ ' + cleanResMsg + dtTxt, 'msg-success'); return; }
                 const warn = (gbRes && !gbRes.ok) ? ' — ⚠️ nhưng báo cáo P. Điều dưỡng chưa đẩy được, bấm "Gửi lại giao ban".' : '';
                 setMsg(saveMessage, '✅ ' + cleanResMsg + dtTxt + warn, warn ? 'msg-error' : 'msg-success');
+            }).catch(() => {
+                setMsg(saveMessage, '✅ ' + cleanResMsg + dtTxt + ' — ⚠️ chưa đẩy được báo cáo P. Điều dưỡng, bấm "Gửi lại giao ban".', 'msg-error');
             });
             return;
         }
