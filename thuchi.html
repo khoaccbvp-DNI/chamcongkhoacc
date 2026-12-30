@@ -199,6 +199,7 @@ body.embed #btnOut{display:none!important}
 .tc-u-flt select{flex:1 1 200px;margin:0}
 @media(max-width:640px){.tc-leg-row{grid-template-columns:1fr}}
 </style>
+<script src="./js/mod_docx.js?v=97.127" defer></script>
 </head>
 <body>
 <div class="app">
@@ -1088,7 +1089,7 @@ function renderHo(){
     const acts=(inc?`<button data-a="recv" data-id="${id}" style="background:#16a34a;color:#fff;border-color:#16a34a">✅ Xác nhận đã nhận</button><button data-a="rej" data-id="${id}">Từ chối</button>`:'')
       +(hoIsOut(x)?`<button data-a="cancel" data-id="${id}">Hủy bàn giao</button>`:'')
       +`<button data-a="print_bb" data-id="${id}" title="In Biên bản bàn giao quỹ chuẩn NĐ 30">🖨️ In BB</button>`
-      +`<button data-a="word_bb" data-id="${id}" style="color:#7dd3fc;border-color:#0284c7" title="Xuất file Word (.doc) chuẩn Nghị định 30">📝 Word NĐ 30</button>`;
+      +`<button data-a="word_bb" data-id="${id}" style="color:#7dd3fc;border-color:#0284c7" title="Xuất file Word (.docx) chuẩn Nghị định 30">📝 Word NĐ 30</button>`;
     return `<div class="cr sv"><div class="nm"><b>${esc(x.fromName)}</b> <span class="tc-u-tag ok">@${esc(x.from)}</span> → <b>${esc(x.toName)}</b> <span class="tc-u-tag ok">@${esc(x.to)}</span><small>Ngày bàn giao ${dmy(d10(x.date))}</small>
       <span class="tag ${s[0]}">${inc?'Chờ bạn xác nhận':s[1]}</span>
       ${book!==null&&book!==amt?`<small>Tồn quỹ theo sổ lúc giao ${money(book)} · chênh lệch ${money(amt-book)}</small>`:''}
@@ -1346,9 +1347,11 @@ function wrapNd30DocHtml(title,bodyHtml,forWord){
 }
 
 function downloadWordDoc(html,filename){
+  const fnDocx=String(filename||'VanBan_ND30').replace(/\.docx?$/i,'')+'.docx';
+  if(typeof window.downloadHtmlAsDocx==='function'){window.downloadHtmlAsDocx(html,fnDocx,{landscape:false});return;}
   const blob=new Blob(['\ufeff'+html],{type:'application/msword;charset=utf-8'});
   const u=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  a.href=u;a.download=fnDocx.replace(/\.docx$/,'.doc');document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
 
@@ -1394,8 +1397,8 @@ $('btnWord').onclick=()=>{
   const i=sumOf(f,'Thu'),o=sumOf(f,'Chi');
   const html=wrapNd30DocHtml('Báo cáo thu chi nội bộ khoa',buildTcReportBodyHtml(f,a,b,op,i,o),true);
   const k=x=>x?x.replace(/-/g,''):'';
-  downloadWordDoc(html,'BaoCao_ThuChi'+(a||b?'_'+(k(a)||'dau')+'_'+(k(b)||'nay'):'')+'_ChuanND30.doc');
-  $('rMsg').className='msg ok';$('rMsg').textContent='✅ Đã xuất file Word (.doc) chuẩn Nghị định 30!';
+  downloadWordDoc(html,'BaoCao_ThuChi'+(a||b?'_'+(k(a)||'dau')+'_'+(k(b)||'nay'):'')+'_ChuanND30.docx');
+  $('rMsg').className='msg ok';$('rMsg').textContent='✅ Đã xuất file Word (.docx) chuẩn Nghị định 30!';
 };
 
 function buildHandoverBodyHtml(x){
@@ -1440,7 +1443,7 @@ function printHandoverNd30(x){
   openPrintDoc(wrapNd30DocHtml('Biên bản bàn giao quỹ nội bộ khoa',buildHandoverBodyHtml(x),false));
 }
 function exportHandoverWordNd30(x){
-  downloadWordDoc(wrapNd30DocHtml('Biên bản bàn giao quỹ nội bộ khoa',buildHandoverBodyHtml(x),true),`BienBan_BanGiaoQuy_${d10(x.date)||'quy'}_ChuanND30.doc`);
+  downloadWordDoc(wrapNd30DocHtml('Biên bản bàn giao quỹ nội bộ khoa',buildHandoverBodyHtml(x),true),`BienBan_BanGiaoQuy_${d10(x.date)||'quy'}_ChuanND30.docx`);
   $('hMsg').className='msg ok';$('hMsg').textContent='✅ Đã xuất Word Biên bản bàn giao quỹ chuẩn NĐ 30!';
 }
 

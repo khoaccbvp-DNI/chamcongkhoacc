@@ -1156,14 +1156,16 @@
   function exportWordCurrentMinute() {
     const d = collectFormPayload();
     const docHtml = buildNd30DocumentHtml(d, true);
-    const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `BienBan_HopKhoa_${d.thang || todayStr().slice(0, 7)}_${d.ngayHop || todayStr()}.doc`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-    say('✅ Đã xuất file Word (.doc) đúng chuẩn Nghị định 30!', false);
+    const fname = `BienBan_HopKhoa_${d.thang || todayStr().slice(0, 7)}_${d.ngayHop || todayStr()}.docx`;
+    if (typeof window.downloadHtmlAsDocx === 'function') {
+      window.downloadHtmlAsDocx(docHtml, fname, { landscape: false });
+    } else {
+      const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = fname.replace(/\.docx$/, '.doc');
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    say('✅ Đã xuất file Word (.docx) đúng chuẩn Nghị định 30!', false);
   }
 
   async function openBienBanHopModal() {
@@ -3962,26 +3964,20 @@
       const pMeta = getPeriodMeta(st.period);
       const docHtml = buildYearEndBbNd30Html(true);
       if (!docHtml) return say('⚠️ Chưa có dữ liệu biên bản kỳ này.', true);
-      const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = `BienBan_BinhXet_${pMeta.fileTag}_${st.year}_ChuanND30.doc`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      say(`✅ Đã xuất Word Biên bản họp bình xét ${pMeta.shortName} năm ${st.year}!`, false);
+      const fname = `BienBan_BinhXet_${pMeta.fileTag}_${st.year}_ChuanND30.docx`;
+      if (typeof window.downloadHtmlAsDocx === 'function') window.downloadHtmlAsDocx(docHtml, fname, { landscape: true });
+      else { const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword;charset=utf-8' }); const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = fname.replace(/\.docx$/, '.doc'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+      say(`✅ Đã xuất Word (.docx) Biên bản họp bình xét ${pMeta.shortName} năm ${st.year}!`, false);
       return;
     }
     if (e.target.closest('#yeBtnAwardWord')) {
       const pMeta = getPeriodMeta(st.period);
       const docHtml = buildYearEndAwardListNd30Html(true);
       if (!docHtml) return say('⚠️ Chưa có dữ liệu danh sách khen thưởng.', true);
-      const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = `DS_DeNghi_KhenThuong_${pMeta.fileTag}_${st.year}_ChuanND30.doc`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      say(`✅ Đã xuất Word Danh sách đề nghị khen thưởng ${pMeta.shortName} năm ${st.year}!`, false);
+      const fname = `DS_DeNghi_KhenThuong_${pMeta.fileTag}_${st.year}_ChuanND30.docx`;
+      if (typeof window.downloadHtmlAsDocx === 'function') window.downloadHtmlAsDocx(docHtml, fname, { landscape: true });
+      else { const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword;charset=utf-8' }); const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = fname.replace(/\.docx$/, '.doc'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+      say(`✅ Đã xuất Word (.docx) Danh sách đề nghị khen thưởng ${pMeta.shortName} năm ${st.year}!`, false);
       return;
     }
     if (e.target.closest('#yeBtnAwardPrint')) {
@@ -4582,14 +4578,10 @@
   $('ytdBtnWord')?.addEventListener('click', () => {
     const docHtml = buildYearTdNd30Html(true);
     if (!docHtml) return say('⚠️ Chưa có dữ liệu thi đua năm để xuất Word.', true);
-    const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `TongHop_DiemThiDua_${st.year}_ChuanND30.doc`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-    say(`✅ Đã xuất Word chuẩn NĐ 30 năm ${st.year}!`, false);
+    const fname = `TongHop_DiemThiDua_${st.year}_ChuanND30.docx`;
+    if (typeof window.downloadHtmlAsDocx === 'function') window.downloadHtmlAsDocx(docHtml, fname, { landscape: true });
+    else { const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword;charset=utf-8' }); const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = fname.replace(/\.docx$/, '.doc'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+    say(`✅ Đã xuất Word (.docx) chuẩn NĐ 30 năm ${st.year}!`, false);
   });
   $('ytdBtnPrint')?.addEventListener('click', () => {
     const docHtml = buildYearTdNd30Html(false);

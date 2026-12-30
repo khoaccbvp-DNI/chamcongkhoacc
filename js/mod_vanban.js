@@ -1368,13 +1368,9 @@
     if (!doc || !doc.bbh_data || typeof window.buildBbhNd30Html !== 'function') return false;
     const htmlStr = window.buildBbhNd30Html(doc.bbh_data, true);
     const ym = String(doc.bbh_data.thang || doc.ngay_vb || '').slice(0, 7).replace('-', '_');
-    const blob = new Blob(['\ufeff' + htmlStr], { type: 'application/msword;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `BienBan_HopKhoa_${ym || 'ND30'}.doc`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    const fname = `BienBan_HopKhoa_${ym || 'ND30'}.docx`;
+    if (typeof window.downloadHtmlAsDocx === 'function') window.downloadHtmlAsDocx(htmlStr, fname, { landscape: false });
+    else { const blob = new Blob(['\ufeff' + htmlStr], { type: 'application/msword;charset=utf-8' }); const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = fname.replace(/\.docx$/, '.doc'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
     return true;
   }
 
@@ -1397,14 +1393,10 @@
     if (doc && doc.bbh_data && exportBbhSyncedWord(doc)) return;
     const htmlStr = buildFullExportHtml(doc, true);
     const slug = String(doc.tieu_de || 'VanBan').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'VanBan';
-    const blob = new Blob(['\ufeff' + htmlStr], { type: 'application/msword;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${slug}_${doc.ngay_vb || todayStr()}.doc`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    say('✅ Đã xuất tệp Word (.doc) chuẩn Nghị định 30!', false);
+    const fname = `${slug}_${doc.ngay_vb || todayStr()}.docx`;
+    if (typeof window.downloadHtmlAsDocx === 'function') window.downloadHtmlAsDocx(htmlStr, fname, { landscape: false });
+    else { const blob = new Blob(['\ufeff' + htmlStr], { type: 'application/msword;charset=utf-8' }); const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = fname.replace(/\.docx$/, '.doc'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+    say('✅ Đã xuất tệp Word (.docx) chuẩn Nghị định 30!', false);
   }
 
   function exportExcelDoc(doc) {

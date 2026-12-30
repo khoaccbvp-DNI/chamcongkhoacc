@@ -2039,6 +2039,11 @@ function canActOnDev(d) {
       }
       if ($('eqFilterDaily')) $('eqFilterDaily').value = kind === 'my_week_pending' ? 'week_pending' : kind;
       renderList();
+    } else if (kind === 'drug_exp' || kind === 'drug_urgent' || kind === 'tutruc') {
+      showTab('tutruc');
+      if (typeof ttSetSubTab === 'function') ttSetSubTab('drugs');
+      if ($('eqTtFilterExp')) $('eqTtFilterExp').value = kind === 'drug_exp' ? 'expired' : (kind === 'drug_urgent' ? 'urgent' : 'warn_all');
+      if (typeof loadTuTrucData === 'function') await loadTuTrucData();
     } else {
       showTab('list');
     }
@@ -2048,14 +2053,15 @@ function canActOnDev(d) {
     if (state.tab === 'inv' && t !== 'inv' && typeof stopKkCamera === 'function') stopKkCamera();
     state.tab = t;
     document.querySelectorAll('#eqTabs .eq-tab').forEach((b) => b.classList.toggle('active', b.dataset.t === t));
-    ['list', 'repair', 'transfer', 'sched', 'inv', 'chkrep', 'log'].forEach((k) => { const p = $('eqPane_' + k); if (p) p.style.display = k === t ? 'flex' : 'none'; });
+    ['list', 'repair', 'transfer', 'sched', 'inv', 'tutruc', 'chkrep', 'log'].forEach((k) => { const p = $('eqPane_' + k); if (p) p.style.display = k === t ? 'flex' : 'none'; });
     if (t === 'repair' && state.repairView === 'stats') renderRepairStats();
     if (t === 'inv') renderInventory();
+    if (t === 'tutruc' && typeof ensureTuTrucLoaded === 'function') ensureTuTrucLoaded();
     if (t === 'chkrep' && typeof ensureCheckReportLoaded === 'function') ensureCheckReportLoaded();
   }
-  function openModal() { $('eqModal').style.display = 'flex'; loadAll(); }
+  function openModal() { $('eqModal').style.display = 'flex'; loadAll(); if (typeof loadTuTrucBadgeQuiet === 'function') loadTuTrucBadgeQuiet(); }
   window.openEqTab = async function (tab, opts) {
-    const t = ['list', 'repair', 'transfer', 'sched', 'inv', 'chkrep', 'log'].includes(tab) ? tab : 'list';
+    const t = ['list', 'repair', 'transfer', 'sched', 'inv', 'tutruc', 'chkrep', 'log'].includes(tab) ? tab : 'list';
     $('eqModal').style.display = 'flex';
     if (t === 'repair' && opts && (opts.repairView === 'stats' || opts.repairView === 'tickets')) {
       state.repairView = opts.repairView;
@@ -2066,6 +2072,7 @@ function canActOnDev(d) {
     showTab(t);
     await loadAll();
     showTab(t);
+    if (t === 'tutruc' && typeof loadTuTrucData === 'function') loadTuTrucData();
     if (t === 'chkrep' && typeof loadCheckReport === 'function') loadCheckReport();
   };
 
@@ -4082,6 +4089,8 @@ $('eqAutoSave')?.addEventListener('click', async function () {
       window.ndOpenPrint({ title: 'SỔ THEO DÕI ĐIỀU CHUYỂN VÀ BÀN GIAO TRANG THIẾT BỊ Y TẾ', subtitle: `Tính đến ngày ${dmy(state.today)} (${list.length} phiếu)`, soPrefix: 'DCTB', orient: 'landscape', fileName: `SoDieuChuyenThietBi_${todayStr()}`, bodyHtml, qrText: eqBaseUrl() + '#tb-tab-transfer', qrLabel: 'Quét QR để mở Sổ điều chuyển thiết bị trực tuyến.' });
     } else if (state.tab === 'inv') {
       openPrintInventoryMinutes(getActiveKk());
+    } else if (state.tab === 'tutruc') {
+      if (typeof openPrintTuTruc === 'function') openPrintTuTruc();
     } else if (state.tab === 'chkrep') {
       if (typeof openPrintCheckReport === 'function') openPrintCheckReport();
     } else if (state.tab === 'sched') {
@@ -6616,6 +6625,636 @@ function openQrModalItems(items, modalTitle) {
       const dv = (state.list || []).find((x) => x.id === op.dataset.id);
       if (dv) openViewModal(dv);
     }
+  });
+
+
+  // =========================================================================
+  // VỆ SINH TỦ TRỰC, XE TIÊM & CẢNH BÁO THUỐC SẮP HẾT HẠN (v97.127)
+  // =========================================================================
+  const ttState = {
+    sub: 'drugs',
+    loading: false,
+    data: null,
+    canEdit: false,
+  };
+
+  function ttSetSubTab(sub) {
+    ttState.sub = sub === 'logs' ? 'logs' : 'drugs';
+    document.querySelectorAll('#eqTtSubTabs .eq-rtab').forEach((b) => {
+      const on = b.dataset.ttv === ttState.sub;
+      b.classList.toggle('active', on);
+      b.style.background = on ? '#0284c7' : '#fff';
+      b.style.color = on ? '#fff' : '#334155';
+      b.style.borderColor = on ? '#0284c7' : '#cbd5e1';
+    });
+    if ($('eqTtDrugsBox')) $('eqTtDrugsBox').style.display = ttState.sub === 'drugs' ? 'flex' : 'none';
+    if ($('eqTtLogsBox')) $('eqTtLogsBox').style.display = ttState.sub === 'logs' ? 'flex' : 'none';
+    renderTuTruc();
+  }
+
+  function ttExpBadgeHtml(d) {
+    if (d.trang_thai !== 'Đang dùng') return `<span class="eq-cr-st exempt">${esc(d.trang_thai)}</span>`;
+    if (d.expStatus === 'expired') return `<span class="eq-cr-st pending">🔴 Hết hạn (${Math.abs(d.daysLeft)}n)</span>`;
+    if (d.expStatus === 'urgent') return `<span class="eq-cr-st" style="background:#ffedd5;color:#c2410c;border:1px solid #fb923c;">🟠 Còn ${d.daysLeft} ngày</span>`;
+    if (d.expStatus === 'soon') return `<span class="eq-cr-st in_progress">🟡 Còn ${d.daysLeft} ngày</span>`;
+    if (d.expStatus === 'ok') return `<span class="eq-cr-st done">✅ Còn ${d.daysLeft} ngày</span>`;
+    return '<span class="eq-cr-st exempt">Chưa ghi HD</span>';
+  }
+
+  function ttExpText(d) {
+    if (d.trang_thai !== 'Đang dùng') return d.trang_thai;
+    if (d.expStatus === 'expired') return `Đã hết hạn (${Math.abs(d.daysLeft)} ngày)`;
+    if (d.expStatus === 'urgent') return `Sắp hết hạn khẩn (còn ${d.daysLeft} ngày)`;
+    if (d.expStatus === 'soon') return `Cảnh báo sớm (còn ${d.daysLeft} ngày)`;
+    if (d.expStatus === 'ok') return `Còn hạn (${d.daysLeft} ngày)`;
+    return 'Chưa ghi hạn dùng';
+  }
+
+  function ttGetFilteredDrugs() {
+    const list = (ttState.data && Array.isArray(ttState.data.drugs)) ? ttState.data.drugs : [];
+    const q = norm($('eqTtSearch')?.value || '');
+    const pos = $('eqTtFilterPos')?.value || '';
+    const exp = $('eqTtFilterExp')?.value || '';
+    return list.filter((d) => {
+      if (pos && norm(d.vi_tri) !== pos) return false;
+      if (exp === 'warn_all' && !['expired', 'urgent', 'soon'].includes(d.expStatus)) return false;
+      else if (exp === 'low' && !d.thieu_co_so) return false;
+      else if (exp && exp !== 'warn_all' && exp !== 'low' && d.expStatus !== exp) return false;
+      if (q) {
+        const hay = norm([d.ten, d.hoat_chat, d.vi_tri, d.nhom, d.so_lo, d.ghi_chu].join(' '));
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function ttGetFilteredLogs() {
+    const list = (ttState.data && Array.isArray(ttState.data.logs)) ? ttState.data.logs : [];
+    const ym = $('eqTtLogMonth')?.value || '';
+    const hm = $('eqTtLogHm')?.value || '';
+    const q = norm($('eqTtLogSearch')?.value || '');
+    return list.filter((l) => {
+      if (ym && !String(l.ngay || '').startsWith(ym)) return false;
+      if (hm && l.hang_muc !== hm) return false;
+      if (q && !norm([l.doi_tuong, l.ten_khu_vuc, l.hang_muc, l.ket_qua, l.nguoi_thuc_hien, l.ghi_chu].join(' ')).includes(q)) return false;
+      return true;
+    });
+  }
+
+  function ttSyncBadge() {
+    const bdg = $('eqTtBadge');
+    const s = ttState.data && ttState.data.summary;
+    if (!bdg || !s) return;
+    const warnN = (s.expired || 0) + (s.urgent || 0);
+    bdg.textContent = String(warnN);
+    bdg.style.display = warnN > 0 ? '' : 'none';
+  }
+
+  function renderTuTruc() {
+    const kpi = $('eqTtKpi');
+    const dWrap = $('eqTtDrugsWrap');
+    const lWrap = $('eqTtLogsWrap');
+    if (ttState.loading) {
+      if (dWrap && ttState.sub === 'drugs') dWrap.innerHTML = '<div style="padding:26px;text-align:center;color:#64748b;font-weight:700;">⏳ Đang tải dữ liệu Tủ trực, Xe tiêm &amp; Thuốc từ D1...</div>';
+      if (lWrap && ttState.sub === 'logs') lWrap.innerHTML = '<div style="padding:26px;text-align:center;color:#64748b;font-weight:700;">⏳ Đang tải sổ vệ sinh Tủ trực &amp; Xe tiêm...</div>';
+      return;
+    }
+    if (!ttState.data) return;
+    const s = ttState.data.summary || {};
+    const curExp = $('eqTtFilterExp')?.value || '';
+    ttSyncBadge();
+
+    document.querySelectorAll('#eqPane_tutruc .eq-edit-only').forEach((el) => {
+      el.style.display = ttState.canEdit ? '' : 'none';
+    });
+
+    if (kpi) {
+      kpi.innerHTML = `
+        <button type="button" class="eq-cr-chip${!curExp ? ' on' : ''}" data-ttexp="">💊 Đang dùng: <b>${s.totalDrugs || 0}</b> thuốc</button>
+        <button type="button" class="eq-cr-chip pend${curExp === 'expired' ? ' on' : ''}" data-ttexp="expired">🔴 Hết hạn: <b>${s.expired || 0}</b></button>
+        <button type="button" class="eq-cr-chip prog${curExp === 'urgent' ? ' on' : ''}" data-ttexp="urgent">🟠 ≤30 ngày: <b>${s.urgent || 0}</b></button>
+        <button type="button" class="eq-cr-chip${curExp === 'soon' ? ' on' : ''}" data-ttexp="soon" style="background:#fefce8;border-color:#fde047;color:#a16207;">🟡 ≤90 ngày: <b>${s.soon || 0}</b></button>
+        <button type="button" class="eq-cr-chip lv${curExp === 'low' ? ' on' : ''}" data-ttexp="low">⚠️ Thiếu cơ số: <b>${s.lowStock || 0}</b></button>
+        <span class="eq-cr-chip ok" data-ttgo="logs" title="Bấm xem Sổ vệ sinh Tủ trực">🧼 VS Tủ trực: <b>${s.lastTuTrucVs ? dmy(s.lastTuTrucVs) : 'Chưa ghi'}</b></span>
+        <span class="eq-cr-chip" data-ttgo="logs" style="background:#e0f2fe;border-color:#7dd3fc;color:#0369a1;" title="Bấm xem Sổ vệ sinh Xe tiêm">🛒 VS Xe tiêm: <b>${s.lastXeTiemVs ? dmy(s.lastXeTiemVs) : 'Chưa ghi'}</b></span>`;
+    }
+
+    if (ttState.sub === 'drugs' && dWrap) {
+      const list = ttGetFilteredDrugs();
+      if (!list.length) {
+        dWrap.innerHTML = '<div style="padding:26px;text-align:center;color:#64748b;">Chưa có thuốc nào khớp bộ lọc. Bấm <b>➕ Thêm thuốc</b> hoặc <b>📤 Nhập Excel</b> để khởi tạo danh mục Tủ trực &amp; Xe tiêm.</div>';
+        return;
+      }
+      dWrap.innerHTML = `<table class="eq-tbl">
+        <thead><tr>
+          <th style="width:38px;text-align:center;">STT</th>
+          <th>Tên thuốc / Vật tư</th>
+          <th style="width:110px;">Vị trí</th>
+          <th style="width:82px;text-align:center;">Số lô</th>
+          <th style="width:90px;text-align:center;">Hạn dùng</th>
+          <th style="width:128px;text-align:center;">Cảnh báo hạn</th>
+          <th style="width:86px;text-align:center;">Thực / Cơ số</th>
+          <th>Ghi chú</th>
+          ${ttState.canEdit ? '<th style="width:118px;text-align:center;">Thao tác</th>' : ''}
+        </tr></thead>
+        <tbody>${list.map((d, i) => {
+          const rowBg = d.expStatus === 'expired' ? 'background:#fef2f2;' : (d.expStatus === 'urgent' ? 'background:#fff7ed;' : (d.expStatus === 'soon' ? 'background:#fefce8;' : ''));
+          return `<tr style="${rowBg}">
+            <td style="text-align:center;font-weight:700;">${i + 1}</td>
+            <td><b>${esc(d.ten)}</b>${d.hoat_chat ? `<div style="font-size:.7rem;color:#64748b;">${esc(d.hoat_chat)} · ${esc(d.nhom)}</div>` : `<div style="font-size:.7rem;color:#64748b;">${esc(d.nhom)}</div>`}</td>
+            <td><b>${esc(d.vi_tri)}</b></td>
+            <td style="text-align:center;font-family:monospace;font-size:.74rem;">${esc(d.so_lo || '—')}</td>
+            <td style="text-align:center;white-space:nowrap;font-weight:800;">${d.han_dung ? dmy(d.han_dung) : '—'}</td>
+            <td style="text-align:center;">${ttExpBadgeHtml(d)}</td>
+            <td style="text-align:center;font-weight:800;color:${d.thieu_co_so ? '#dc2626' : '#0f172a'};">${d.so_luong}/${d.co_so} <span style="font-weight:600;color:#64748b;font-size:.7rem;">${esc(d.don_vi)}</span></td>
+            <td style="font-size:.73rem;color:#334155;">${esc(d.ghi_chu || '—')}</td>
+            ${ttState.canEdit ? `<td style="text-align:center;white-space:nowrap;">
+              <button type="button" class="btn-ghost-light eq-tt-relot" data-id="${escAttr(d.id)}" style="padding:2px 6px;font-size:.7rem;border:1px solid #86efac;color:#15803d;" title="Đổi lô &amp; hạn dùng mới">🔄</button>
+              <button type="button" class="btn-ghost-light eq-tt-edit" data-id="${escAttr(d.id)}" style="padding:2px 6px;font-size:.7rem;border:1px solid #93c5fd;color:#1d4ed8;" title="Sửa">✏️</button>
+              <button type="button" class="btn-ghost-light eq-tt-del" data-id="${escAttr(d.id)}" style="padding:2px 6px;font-size:.7rem;border:1px solid #fca5a5;color:#dc2626;" title="Xóa">🗑️</button>
+            </td>` : ''}
+          </tr>`;
+        }).join('')}</tbody>
+      </table>`;
+      return;
+    }
+
+    if (ttState.sub === 'logs' && lWrap) {
+      const list = ttGetFilteredLogs();
+      if (!list.length) {
+        lWrap.innerHTML = '<div style="padding:26px;text-align:center;color:#64748b;">Chưa có nhật ký vệ sinh tủ trực / xe tiêm nào. Bấm <b>🧼 Ghi VS Tủ trực</b> hoặc <b>🛒 Ghi VS Xe tiêm</b> ở phía trên.</div>';
+        return;
+      }
+      lWrap.innerHTML = `<table class="eq-tbl">
+        <thead><tr>
+          <th style="width:38px;text-align:center;">STT</th>
+          <th style="width:86px;text-align:center;">Ngày</th>
+          <th style="width:125px;">Đối tượng / Vị trí</th>
+          <th style="width:155px;">Hạng mục</th>
+          <th style="width:76px;text-align:center;">Vệ sinh</th>
+          <th style="width:86px;text-align:center;">KT Thuốc</th>
+          <th style="width:104px;text-align:center;">Hết / Sắp hết</th>
+          <th style="width:118px;text-align:center;">Kết quả</th>
+          <th style="width:128px;">Người thực hiện</th>
+          <th>Ghi chú</th>
+          ${ttState.canEdit ? '<th style="width:52px;text-align:center;">Xóa</th>' : ''}
+        </tr></thead>
+        <tbody>${list.map((l, i) => {
+          const kqCls = l.ket_qua === 'Đạt' ? 'done' : (l.ket_qua === 'Có thuốc hết hạn' ? 'pending' : 'in_progress');
+          return `<tr>
+            <td style="text-align:center;font-weight:700;">${i + 1}</td>
+            <td style="text-align:center;white-space:nowrap;font-weight:700;">${dmy(l.ngay)}</td>
+            <td><b>${esc(l.ten_khu_vuc || l.doi_tuong)}</b><div style="font-size:.69rem;color:#64748b;">${esc(l.doi_tuong)}</div></td>
+            <td>${esc(l.hang_muc)}</td>
+            <td style="text-align:center;">${l.ve_sinh_ok ? '✅ Đạt' : '⚠️ Chưa'}</td>
+            <td style="text-align:center;">${l.kiem_tra_thuoc_ok ? '✅ Đủ' : '⚠️ Có lỗi'}</td>
+            <td style="text-align:center;font-weight:800;"><span style="color:${l.so_het_han ? '#dc2626' : '#64748b'};">${l.so_het_han}</span> / <span style="color:${l.so_sap_het ? '#d97706' : '#64748b'};">${l.so_sap_het}</span></td>
+            <td style="text-align:center;"><span class="eq-cr-st ${kqCls}">${esc(l.ket_qua)}</span></td>
+            <td><b>${esc(l.nguoi_thuc_hien)}</b></td>
+            <td style="font-size:.73rem;color:#334155;">${esc(l.ghi_chu || '—')}</td>
+            ${ttState.canEdit ? `<td style="text-align:center;"><button type="button" class="btn-ghost-light eq-tt-vs-del" data-id="${escAttr(l.id)}" style="padding:2px 6px;font-size:.7rem;border:1px solid #fca5a5;color:#dc2626;">🗑️</button></td>` : ''}
+          </tr>`;
+        }).join('')}</tbody>
+      </table>`;
+    }
+  }
+
+  function ttFillPosSelect() {
+    const sel = $('eqTtFilterPos');
+    if (!sel || !ttState.data) return;
+    const prev = sel.value;
+    const posMap = new Map();
+    (ttState.data.drugs || []).forEach((d) => {
+      const k = norm(d.vi_tri);
+      if (k && !posMap.has(k)) posMap.set(k, d.vi_tri);
+    });
+    sel.innerHTML = '<option value="">📍 Tất cả vị trí</option>'
+      + [...posMap.entries()].sort((a, b) => a[1].localeCompare(b[1], 'vi')).map(([k, v]) => `<option value="${escAttr(k)}">${esc(v)}</option>`).join('');
+    if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
+  }
+
+  async function loadTuTrucData() {
+    ttState.loading = true;
+    renderTuTruc();
+    try {
+      const r = await apiFetch('POST', 'tt_list', { user: loggedUser || '', token: loggedToken || '' });
+      ttState.loading = false;
+      if (!r || !r.success) {
+        say('⚠️ ' + ((r && r.message) || 'Không tải được dữ liệu Tủ trực & Xe tiêm.'), true);
+        return;
+      }
+      ttState.data = r;
+      ttState.canEdit = !!r.canEdit;
+      ttFillPosSelect();
+      renderTuTruc();
+    } catch (e) {
+      ttState.loading = false;
+      say('⚠️ Lỗi tải dữ liệu Tủ trực: ' + (e && e.message ? e.message : e), true);
+    }
+  }
+
+  async function loadTuTrucBadgeQuiet() {
+    if (ttState.data) { ttSyncBadge(); return; }
+    try {
+      const r = await apiFetch('POST', 'tt_list', { user: loggedUser || '', token: loggedToken || '' });
+      if (r && r.success) {
+        ttState.data = r;
+        ttState.canEdit = !!r.canEdit;
+        ttSyncBadge();
+      }
+    } catch (e) {}
+  }
+
+  function ensureTuTrucLoaded() {
+    if (!ttState.data && !ttState.loading) loadTuTrucData();
+    else { ttFillPosSelect(); renderTuTruc(); }
+  }
+
+  function openTtDrugModal(drug, relotMode) {
+    if (!ttState.canEdit) return;
+    $('eqTtDrugTitle').textContent = relotMode ? `🔄 Đổi lô & hạn dùng mới — ${drug.ten}` : (drug ? '✏️ Sửa thuốc Tủ trực / Xe tiêm' : '💊 Thêm thuốc Tủ trực / Xe tiêm');
+    $('eqTtDId').value = drug ? drug.id : '';
+    $('eqTtDTen').value = drug ? drug.ten : '';
+    $('eqTtDHoatChat').value = drug ? (drug.hoat_chat || '') : '';
+    $('eqTtDDonVi').value = drug ? (drug.don_vi || 'Ống') : 'Ống';
+    $('eqTtDViTri').value = drug ? (drug.vi_tri || 'Tủ trực') : 'Tủ trực';
+    $('eqTtDNhom').value = drug ? (drug.nhom || 'Thuốc cấp cứu') : 'Thuốc cấp cứu';
+    $('eqTtDSoLo').value = relotMode ? '' : (drug ? (drug.so_lo || '') : '');
+    $('eqTtDHanDung').value = relotMode ? '' : (drug ? (drug.han_dung || '') : '');
+    $('eqTtDCoSo').value = drug ? String(drug.co_so || 0) : '10';
+    $('eqTtDSoLuong').value = drug ? String(relotMode ? (drug.co_so || drug.so_luong || 0) : (drug.so_luong || 0)) : '10';
+    $('eqTtDWarn').value = drug ? String(drug.canh_bao_ngay || 90) : '90';
+    $('eqTtDTrangThai').value = relotMode ? 'Đang dùng' : (drug ? (drug.trang_thai || 'Đang dùng') : 'Đang dùng');
+    $('eqTtDGhiChu').value = relotMode ? (`Đổi từ lô cũ ${drug.so_lo || '—'} (HD ${dmy(drug.han_dung)})`) : (drug ? (drug.ghi_chu || '') : '');
+    if ($('eqTtDrugMsg')) $('eqTtDrugMsg').textContent = '';
+    $('eqTtDrugModal').style.display = 'flex';
+    setTimeout(() => (relotMode ? $('eqTtDSoLo') : $('eqTtDTen'))?.focus(), 40);
+  }
+
+  function openTtVsModal(presetKind) {
+    if (!ttState.canEdit) return;
+    $('eqTtVId').value = '';
+    $('eqTtVNgay').value = (ttState.data && ttState.data.today) || todayStr();
+    if (presetKind === 'xe') {
+      $('eqTtVsTitle').textContent = '🛒 Ghi Vệ sinh Xe tiêm';
+      $('eqTtVDoiTuong').value = 'Xe tiêm';
+      $('eqTtVKhuVuc').value = 'Xe tiêm số 1';
+      $('eqTtVHangMuc').value = 'Vệ sinh xe tiêm';
+    } else if (presetKind === 'thuoc') {
+      $('eqTtVsTitle').textContent = '🔍 Ghi Kiểm tra Thuốc & Hạn dùng';
+      $('eqTtVDoiTuong').value = 'Tủ trực & Xe tiêm';
+      $('eqTtVKhuVuc').value = 'Tủ trực cấp cứu & Xe tiêm';
+      $('eqTtVHangMuc').value = 'Kiểm tra thuốc & hạn dùng';
+    } else {
+      $('eqTtVsTitle').textContent = '🧼 Ghi Vệ sinh Tủ trực';
+      $('eqTtVDoiTuong').value = 'Tủ trực';
+      $('eqTtVKhuVuc').value = 'Tủ trực cấp cứu';
+      $('eqTtVHangMuc').value = 'Vệ sinh tủ trực';
+    }
+    const s = (ttState.data && ttState.data.summary) || {};
+    $('eqTtVVsOk').checked = true;
+    $('eqTtVKtOk').checked = !(s.expired > 0);
+    $('eqTtVKetQua').value = s.expired > 0 ? 'Có thuốc hết hạn' : (s.urgent > 0 ? 'Cần bổ sung / Xử lý' : 'Đạt');
+    $('eqTtVNguoi').value = state.myStaffName || loggedUser || '';
+    $('eqTtVGhiChu').value = '';
+    if ($('eqTtVsMsg')) $('eqTtVsMsg').textContent = '';
+    $('eqTtVsModal').style.display = 'flex';
+  }
+
+  function downloadTuTrucTemplateExcel() {
+    if (typeof XLSX === 'undefined') return showToast('Thư viện Excel đang tải, thử lại sau vài giây.');
+    const hdr = ['Tên thuốc / Vật tư', 'Hoạt chất / Hàm lượng', 'Đơn vị', 'Vị trí (Tủ trực / Xe tiêm)', 'Nhóm thuốc', 'Số lô', 'Hạn dùng (dd/mm/yyyy)', 'Cơ số', 'Thực tế', 'Cảnh báo trước (ngày)', 'Ghi chú'];
+    const sample = [
+      ['(VÍ DỤ) Adrenalin 1mg/1ml', 'Epinephrine 1mg/ml', 'Ống', 'Hộp chống sốc', 'Hộp chống sốc phản vệ', '250101', '31/12/2027', 10, 10, 90, 'Bảo quản tránh ánh sáng'],
+      ['(VÍ DỤ) Atropin 0.25mg/1ml', 'Atropin sulfat', 'Ống', 'Tủ trực cấp cứu', 'Thuốc cấp cứu', '250215', '30/06/2027', 10, 10, 90, ''],
+      ['(VÍ DỤ) NaCl 0,9% 500ml', 'Natri clorid 0,9%', 'Chai', 'Xe tiêm số 1', 'Dịch truyền', '250310', '31/03/2027', 5, 5, 60, ''],
+    ];
+    const ws = XLSX.utils.aoa_to_sheet([hdr, ...sample]);
+    ws['!cols'] = [28, 22, 10, 20, 22, 13, 18, 9, 9, 16, 26].map((w) => ({ wch: w }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Thuoc_TuTruc');
+    XLSX.writeFile(wb, 'Mau_Danh_Muc_Thuoc_Tu_Truc_Xe_Tiem.xlsx');
+    showToast('📋 Đã tải file Excel mẫu (.xlsx) danh mục thuốc Tủ trực & Xe tiêm!', 'ok', 3000);
+  }
+
+  function exportTuTrucExcel() {
+    if (typeof XLSX === 'undefined') return showToast('Thư viện Excel đang tải, thử lại sau vài giây.');
+    if (!ttState.data) return showToast('Chưa có dữ liệu Tủ trực để xuất Excel.');
+    const drugs = ttGetFilteredDrugs();
+    const logs = ttGetFilteredLogs();
+    const thin = { style: 'thin', color: { rgb: 'CBD5E1' } };
+    const bdr = { top: thin, bottom: thin, left: thin, right: thin };
+    const stT = { font: { name: 'Times New Roman', sz: 14, bold: true, color: { rgb: '0F172A' } }, alignment: { horizontal: 'center', vertical: 'center' } };
+    const stSub = { font: { name: 'Times New Roman', sz: 10, italic: true, color: { rgb: '475569' } }, alignment: { horizontal: 'center', vertical: 'center' } };
+    const stH = { font: { name: 'Times New Roman', sz: 11, bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '1E3A5F' } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: bdr };
+    const stC = (al, b, fg, bg) => ({ font: { name: 'Times New Roman', sz: 10.5, bold: !!b, color: { rgb: fg || '0F172A' } }, fill: bg ? { fgColor: { rgb: bg } } : undefined, alignment: { horizontal: al || 'left', vertical: 'center', wrapText: true }, border: bdr });
+    const expClr = { expired: ['991B1B', 'FEE2E2'], urgent: ['C2410C', 'FFEDD5'], soon: ['92400E', 'FEF3C7'], ok: ['166534', 'DCFCE7'] };
+
+    const applySty = (ws, aoa, widths, cSet, stCol, stMap) => {
+      const nc = widths.length;
+      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: nc - 1 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: nc - 1 } }];
+      ws['!cols'] = widths.map((w) => ({ wch: w }));
+      ws['!rows'] = [{ hpt: 24 }, { hpt: 18 }, { hpt: 25 }];
+      for (let r = 0; r < aoa.length; r++) {
+        for (let c = 0; c < nc; c++) {
+          const ref = XLSX.utils.encode_cell({ r, c });
+          if (!ws[ref]) ws[ref] = { v: '', t: 's' };
+          if (r === 0) ws[ref].s = stT;
+          else if (r === 1) ws[ref].s = stSub;
+          else if (r === 2) ws[ref].s = stH;
+          else if (c === stCol && stMap && stMap[r] && expClr[stMap[r]]) {
+            ws[ref].s = stC('center', true, expClr[stMap[r]][0], expClr[stMap[r]][1]);
+          } else {
+            ws[ref].s = stC(cSet.has(c) ? 'center' : 'left', false, '0F172A', r % 2 === 1 ? 'F8FAFC' : '');
+          }
+        }
+      }
+    };
+
+    const wb = XLSX.utils.book_new();
+    const s1H = ['STT', 'Tên thuốc / Vật tư', 'Hoạt chất', 'Đơn vị', 'Vị trí', 'Nhóm', 'Số lô', 'Hạn dùng', 'Còn lại (ngày)', 'Cảnh báo hạn', 'Cơ số', 'Thực tế', 'Trạng thái', 'Ghi chú'];
+    const s1A = [['DANH MỤC THUỐC TỦ TRỰC, XE TIÊM & CẢNH BÁO SẮP HẾT HẠN'], [`Ngày xuất: ${dmy(todayStr())} · Tổng: ${drugs.length} mục`], s1H];
+    const s1Map = {};
+    drugs.forEach((d, i) => {
+      s1Map[s1A.length] = d.expStatus;
+      s1A.push([i + 1, d.ten, d.hoat_chat, d.don_vi, d.vi_tri, d.nhom, d.so_lo, d.han_dung ? dmy(d.han_dung) : '', d.daysLeft !== null ? d.daysLeft : '', ttExpText(d), d.co_so, d.so_luong, d.trang_thai, d.ghi_chu]);
+    });
+    const ws1 = XLSX.utils.aoa_to_sheet(s1A);
+    applySty(ws1, s1A, [6, 26, 20, 9, 16, 18, 13, 13, 13, 24, 9, 9, 14, 24], new Set([0, 3, 6, 7, 8, 9, 10, 11, 12]), 9, s1Map);
+    XLSX.utils.book_append_sheet(wb, ws1, 'Thuoc_CanhBaoHan');
+
+    const s2H = ['STT', 'Ngày', 'Đối tượng', 'Tủ / Xe / Khu vực', 'Hạng mục', 'Vệ sinh', 'KT Thuốc', 'Hết hạn', 'Sắp hết', 'Kết quả', 'Người thực hiện', 'Ghi chú'];
+    const s2A = [['SỔ THEO DÕI VỆ SINH TỦ TRỰC, XE TIÊM & KIỂM TRA THUỐC'], [`Ngày xuất: ${dmy(todayStr())} · Tổng: ${logs.length} lượt`], s2H];
+    logs.forEach((l, i) => {
+      s2A.push([i + 1, dmy(l.ngay), l.doi_tuong, l.ten_khu_vuc, l.hang_muc, l.ve_sinh_ok ? 'Đạt' : 'Chưa đạt', l.kiem_tra_thuoc_ok ? 'Đủ & còn hạn' : 'Có phát hiện', l.so_het_han, l.so_sap_het, l.ket_qua, l.nguoi_thuc_hien, l.ghi_chu]);
+    });
+    const ws2 = XLSX.utils.aoa_to_sheet(s2A);
+    applySty(ws2, s2A, [6, 12, 16, 20, 22, 11, 14, 9, 9, 18, 20, 26], new Set([0, 1, 5, 6, 7, 8, 9]), -1, null);
+    XLSX.utils.book_append_sheet(wb, ws2, 'SoVeSinh_TuTruc');
+
+    const fname = `TuTruc_XeTiem_Thuoc_${todayStr()}.xlsx`;
+    XLSX.writeFile(wb, fname);
+    showToast(`📊 Đã xuất file Excel "${fname}" (2 sheet .xlsx)!`, 'ok', 3200);
+  }
+
+  function buildTuTrucNd30Body() {
+    if (ttState.sub === 'logs') {
+      const logs = ttGetFilteredLogs();
+      const rows = logs.map((l, i) => `<tr>
+        <td class="c">${i + 1}</td>
+        <td class="c">${dmy(l.ngay)}</td>
+        <td><b>${esc(l.ten_khu_vuc || l.doi_tuong)}</b></td>
+        <td>${esc(l.hang_muc)}</td>
+        <td class="c">${l.ve_sinh_ok ? 'Đạt' : 'Chưa đạt'}</td>
+        <td class="c">${l.kiem_tra_thuoc_ok ? 'Đủ & còn hạn' : 'Có phát hiện'}</td>
+        <td class="c">${l.so_het_han} / ${l.so_sap_het}</td>
+        <td class="c"><b>${esc(l.ket_qua)}</b></td>
+        <td>${esc(l.nguoi_thuc_hien)}</td>
+        <td>${esc(l.ghi_chu || '')}</td>
+      </tr>`).join('');
+      return {
+        title: 'SỔ THEO DÕI VỆ SINH TỦ TRỰC, XE TIÊM VÀ KIỂM TRA THUỐC',
+        subtitle: `Cập nhật đến ngày ${dmy(todayStr())} (${logs.length} lượt kiểm tra)`,
+        fileName: `SoVeSinh_TuTruc_XeTiem_${todayStr()}`,
+        bodyHtml: `<table class="nd-tbl"><thead><tr><th>STT</th><th>Ngày</th><th>Tủ / Xe</th><th>Hạng mục</th><th>Vệ sinh</th><th>KT Thuốc</th><th>Hết/Cận date</th><th>Kết quả</th><th>Người TH</th><th>Ghi chú</th></tr></thead><tbody>${rows}</tbody></table>`,
+      };
+    }
+    const drugs = ttGetFilteredDrugs();
+    const rows = drugs.map((d, i) => `<tr>
+      <td class="c">${i + 1}</td>
+      <td><b>${esc(d.ten)}</b>${d.hoat_chat ? `<br><span style="font-size:9pt;">${esc(d.hoat_chat)}</span>` : ''}</td>
+      <td class="c">${esc(d.don_vi)}</td>
+      <td>${esc(d.vi_tri)}</td>
+      <td class="c">${esc(d.so_lo || '—')}</td>
+      <td class="c"><b>${d.han_dung ? dmy(d.han_dung) : '—'}</b></td>
+      <td class="c"><b>${esc(ttExpText(d))}</b></td>
+      <td class="c">${d.so_luong}/${d.co_so}</td>
+      <td>${esc(d.ghi_chu || '')}</td>
+    </tr>`).join('');
+    return {
+      title: 'DANH MỤC KIỂM TRA THUỐC TỦ TRỰC, XE TIÊM VÀ CẢNH BÁO HẠN DÙNG',
+      subtitle: `Tính đến ngày ${dmy(todayStr())} (${drugs.length} danh mục thuốc / vật tư)`,
+      fileName: `KiemTra_Thuoc_TuTruc_XeTiem_${todayStr()}`,
+      bodyHtml: `<table class="nd-tbl"><thead><tr><th>STT</th><th>Tên thuốc / Vật tư</th><th>ĐVT</th><th>Vị trí</th><th>Số lô</th><th>Hạn dùng</th><th>Cảnh báo hạn</th><th>Thực/CS</th><th>Ghi chú</th></tr></thead><tbody>${rows}</tbody></table>`,
+    };
+  }
+
+  function openPrintTuTruc() {
+    if (!window.ndOpenPrint || !ttState.data) return showToast('Chưa có dữ liệu Tủ trực để in.');
+    const spec = buildTuTrucNd30Body();
+    window.ndOpenPrint({ title: spec.title, subtitle: spec.subtitle, orient: 'landscape', bodyHtml: spec.bodyHtml, fileName: spec.fileName });
+  }
+
+  function exportTuTrucDocx() {
+    if (!ttState.data) return showToast('Chưa có dữ liệu Tủ trực để xuất Word.');
+    if (typeof window.downloadHtmlAsDocx !== 'function') return openPrintTuTruc();
+    const spec = buildTuTrucNd30Body();
+    let orgParent = 'BỆNH VIỆN PHỔI ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ', place = 'Đồng Nai';
+    try {
+      const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
+      if (c.orgParent) orgParent = c.orgParent;
+      if (c.orgUnit) orgUnit = c.orgUnit;
+      if (c.place) place = c.place;
+    } catch (e) {}
+    const tParts = todayStr().split('-');
+    const html = `<html><head><meta charset="UTF-8"><style>
+      @page WordSection1 { size: 29.7cm 21cm; mso-page-orientation: landscape; margin: 2cm 1.5cm 2cm 3cm; }
+      body { font-family: "Times New Roman", Times, serif; font-size: 13pt; color: #000; }
+      table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
+      table.hdr td { border: none; text-align: center; vertical-align: top; }
+      table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
+      table.nd-ctr td { border: none; text-align: center; padding: 0; }
+      .org-p { font-size: 12pt; text-transform: uppercase; text-align: center; }
+      table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; }
+      table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; height: 1pt; }
+      .qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; text-align: center; }
+      table.nd-ctr td.dl { font-size: 13pt; font-weight: bold; border-bottom: 1pt solid #000; }
+      .title-main { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 10pt 0 2pt; }
+      .title-sub { text-align: center; font-size: 12.5pt; font-style: italic; margin: 0 0 8pt; }
+      table.nd-tbl { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
+      table.nd-tbl th, table.nd-tbl td { border: 0.75pt solid #000; padding: 3.5pt 4pt; vertical-align: middle; }
+      table.nd-tbl th { background: #edf2f7; font-weight: bold; text-align: center; }
+      .c { text-align: center; }
+      table.sign { width: 100%; border-collapse: collapse; margin-top: 14pt; }
+      table.sign td { border: none; text-align: center; vertical-align: top; width: 50%; }
+      .sign-t { font-weight: bold; font-size: 13pt; text-transform: uppercase; }
+      .sign-n { font-style: italic; font-size: 13pt; }
+    </style></head><body><div class="WordSection1">
+      <table class="hdr"><tr>
+        <td style="width:42%;"><div class="org-p">${esc(orgParent)}</div><table class="nd-ctr" align="center"><tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr><tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr></table></td>
+        <td style="width:58%;"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="nd-ctr" align="center"><tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr></table><div style="font-style:italic;font-size:12.5pt;margin-top:3pt;text-align:center;">${esc(place)}, ngày ${tParts[2]} tháng ${tParts[1]} năm ${tParts[0]}</div></td>
+      </tr></table>
+      <div class="title-main">${esc(spec.title)}</div>
+      <div class="title-sub">${esc(spec.subtitle)}</div>
+      ${spec.bodyHtml}
+      <table class="sign"><tr>
+        <td><div class="sign-t">NGƯỜI KIỂM TRA / LẬP BIỂU</div><div class="sign-n">(Ký, ghi rõ họ tên)</div></td>
+        <td><div class="sign-t">PHỤ TRÁCH KHOA</div><div class="sign-n">(Ký, ghi rõ họ tên)</div></td>
+      </tr></table>
+    </div></body></html>`;
+    window.downloadHtmlAsDocx(html, spec.fileName + '.docx', { landscape: true });
+    showToast(`📝 Đã xuất file Word "${spec.fileName}.docx" chuẩn NĐ 30!`, 'ok', 3200);
+  }
+
+  $('eqTtSubTabs')?.addEventListener('click', (e) => {
+    const b = e.target.closest('.eq-rtab[data-ttv]');
+    if (b) ttSetSubTab(b.dataset.ttv);
+  });
+  $('eqTtKpi')?.addEventListener('click', (e) => {
+    const goL = e.target.closest('[data-ttgo="logs"]');
+    if (goL) { ttSetSubTab('logs'); return; }
+    const ch = e.target.closest('.eq-cr-chip[data-ttexp]');
+    if (!ch) return;
+    ttSetSubTab('drugs');
+    if ($('eqTtFilterExp')) $('eqTtFilterExp').value = ch.dataset.ttexp || '';
+    renderTuTruc();
+  });
+  ['eqTtFilterPos', 'eqTtFilterExp', 'eqTtLogMonth', 'eqTtLogHm'].forEach((id) => $(id)?.addEventListener('change', renderTuTruc));
+  ['eqTtSearch', 'eqTtLogSearch'].forEach((id) => $(id)?.addEventListener('input', renderTuTruc));
+
+  $('eqTtBtnAddDrug')?.addEventListener('click', () => openTtDrugModal(null, false));
+  $('eqTtBtnVsTu')?.addEventListener('click', () => openTtVsModal('tu'));
+  $('eqTtBtnVsXe')?.addEventListener('click', () => openTtVsModal('xe'));
+  $('eqTtBtnKtThuoc')?.addEventListener('click', () => openTtVsModal('thuoc'));
+  $('eqTtBtnTplXlsx')?.addEventListener('click', downloadTuTrucTemplateExcel);
+  $('eqTtBtnExpXlsx')?.addEventListener('click', exportTuTrucExcel);
+  $('eqTtLogExpXlsx')?.addEventListener('click', exportTuTrucExcel);
+  $('eqTtBtnExpDocx')?.addEventListener('click', exportTuTrucDocx);
+  $('eqTtLogExpDocx')?.addEventListener('click', exportTuTrucDocx);
+
+  $('eqTtBtnImpXlsx')?.addEventListener('click', () => {
+    if (!ttState.canEdit) return;
+    if (typeof XLSX === 'undefined') return showToast('Thư viện Excel đang tải, vui lòng thử lại.');
+    const inp = $('eqTtImpFile');
+    if (inp) { inp.value = ''; inp.click(); }
+  });
+  $('eqTtImpFile')?.addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f || typeof XLSX === 'undefined') return;
+    try {
+      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: false });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+      if (!aoa || aoa.length < 2) return showToast('File Excel không có dòng dữ liệu.');
+      const rows = [];
+      for (let i = 1; i < aoa.length; i++) {
+        const r = aoa[i] || [];
+        const ten = String(r[0] || '').trim();
+        if (!ten || /^\(VÍ DỤ\)/i.test(ten)) continue;
+        let hd = r[6];
+        if (typeof hd === 'number' && XLSX.SSF && XLSX.SSF.parse_date_code) {
+          const p = XLSX.SSF.parse_date_code(hd);
+          if (p) hd = `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
+        }
+        rows.push({
+          ten, hoat_chat: String(r[1] || '').trim(), don_vi: String(r[2] || '').trim() || 'Ống',
+          vi_tri: String(r[3] || '').trim() || 'Tủ trực', nhom: String(r[4] || '').trim() || 'Thuốc cấp cứu',
+          so_lo: String(r[5] || '').trim(), han_dung: String(hd || '').trim(),
+          co_so: Number(r[7]) || 0, so_luong: r[8] === '' ? (Number(r[7]) || 0) : (Number(r[8]) || 0),
+          canh_bao_ngay: Number(r[9]) || 90, ghi_chu: String(r[10] || '').trim(),
+        });
+      }
+      if (!rows.length) return showToast('Không đọc được dòng thuốc hợp lệ nào.');
+      const res = await apiFetch('POST', 'tt_drug_import', { user: loggedUser || '', token: loggedToken || '', rows: JSON.stringify(rows) });
+      if (res && res.success) {
+        showToast('✅ ' + res.message, 'ok', 3200);
+        await loadTuTrucData();
+        if (typeof checkReminders === 'function') checkReminders(false);
+      } else showToast('⚠️ ' + ((res && res.message) || 'Nhập Excel thất bại.'), 'err', 3500);
+    } catch (err) {
+      showToast('❌ Lỗi đọc file Excel: ' + (err && err.message ? err.message : err), 'err', 3500);
+    }
+  });
+
+  $('eqTtDrugCancel')?.addEventListener('click', () => { $('eqTtDrugModal').style.display = 'none'; });
+  $('eqTtDrugSave')?.addEventListener('click', async function () {
+    const ten = ($('eqTtDTen')?.value || '').trim();
+    const msgEl = $('eqTtDrugMsg');
+    if (!ten) { if (msgEl) { msgEl.style.color = '#dc2626'; msgEl.textContent = '⚠️ Vui lòng nhập tên thuốc / vật tư.'; } return; }
+    this.disabled = true;
+    try {
+      const r = await apiFetch('POST', 'tt_drug_save', {
+        user: loggedUser || '', token: loggedToken || '',
+        id: $('eqTtDId')?.value || '',
+        ten,
+        hoat_chat: ($('eqTtDHoatChat')?.value || '').trim(),
+        don_vi: ($('eqTtDDonVi')?.value || '').trim() || 'Ống',
+        vi_tri: ($('eqTtDViTri')?.value || '').trim() || 'Tủ trực',
+        nhom: $('eqTtDNhom')?.value || 'Thuốc cấp cứu',
+        so_lo: ($('eqTtDSoLo')?.value || '').trim(),
+        han_dung: ($('eqTtDHanDung')?.value || '').trim(),
+        co_so: $('eqTtDCoSo')?.value || '0',
+        so_luong: $('eqTtDSoLuong')?.value || '0',
+        canh_bao_ngay: $('eqTtDWarn')?.value || '90',
+        trang_thai: $('eqTtDTrangThai')?.value || 'Đang dùng',
+        ghi_chu: ($('eqTtDGhiChu')?.value || '').trim(),
+      });
+      if (r && r.success) {
+        $('eqTtDrugModal').style.display = 'none';
+        showToast('✅ ' + r.message, 'ok', 2800);
+        await loadTuTrucData();
+        if (typeof checkReminders === 'function') checkReminders(false);
+      } else if (msgEl) {
+        msgEl.style.color = '#dc2626'; msgEl.textContent = '⚠️ ' + ((r && r.message) || 'Lưu thất bại.');
+      }
+    } finally { this.disabled = false; }
+  });
+
+  $('eqTtVsCancel')?.addEventListener('click', () => { $('eqTtVsModal').style.display = 'none'; });
+  $('eqTtVsSave')?.addEventListener('click', async function () {
+    const msgEl = $('eqTtVsMsg');
+    this.disabled = true;
+    try {
+      const r = await apiFetch('POST', 'tt_vs_save', {
+        user: loggedUser || '', token: loggedToken || '',
+        id: $('eqTtVId')?.value || '',
+        ngay: $('eqTtVNgay')?.value || todayStr(),
+        doi_tuong: $('eqTtVDoiTuong')?.value || 'Tủ trực',
+        ten_khu_vuc: ($('eqTtVKhuVuc')?.value || '').trim(),
+        hang_muc: $('eqTtVHangMuc')?.value || 'Vệ sinh tủ trực',
+        ve_sinh_ok: $('eqTtVVsOk')?.checked ? '1' : '0',
+        kiem_tra_thuoc_ok: $('eqTtVKtOk')?.checked ? '1' : '0',
+        ket_qua: $('eqTtVKetQua')?.value || 'Đạt',
+        nguoi_thuc_hien: ($('eqTtVNguoi')?.value || '').trim(),
+        ghi_chu: ($('eqTtVGhiChu')?.value || '').trim(),
+      });
+      if (r && r.success) {
+        $('eqTtVsModal').style.display = 'none';
+        showToast('✅ ' + r.message, 'ok', 2800);
+        ttSetSubTab('logs');
+        await loadTuTrucData();
+      } else if (msgEl) {
+        msgEl.style.color = '#dc2626'; msgEl.textContent = '⚠️ ' + ((r && r.message) || 'Lưu sổ thất bại.');
+      }
+    } finally { this.disabled = false; }
+  });
+
+  $('eqTtDrugsWrap')?.addEventListener('click', async (e) => {
+    const ed = e.target.closest('.eq-tt-edit[data-id], .eq-tt-relot[data-id]');
+    if (ed) {
+      const d = ((ttState.data && ttState.data.drugs) || []).find((x) => x.id === ed.dataset.id);
+      if (d) openTtDrugModal(d, ed.classList.contains('eq-tt-relot'));
+      return;
+    }
+    const del = e.target.closest('.eq-tt-del[data-id]');
+    if (del) {
+      const d = ((ttState.data && ttState.data.drugs) || []).find((x) => x.id === del.dataset.id);
+      if (!d || !confirm(`Xóa "${d.ten}" khỏi danh mục Tủ trực / Xe tiêm?`)) return;
+      const r = await apiFetch('POST', 'tt_drug_del', { user: loggedUser || '', token: loggedToken || '', id: d.id });
+      if (r && r.success) {
+        showToast('✅ ' + r.message, 'ok', 2400);
+        await loadTuTrucData();
+        if (typeof checkReminders === 'function') checkReminders(false);
+      }
+    }
+  });
+  $('eqTtLogsWrap')?.addEventListener('click', async (e) => {
+    const del = e.target.closest('.eq-tt-vs-del[data-id]');
+    if (!del) return;
+    if (!confirm('Xóa dòng nhật ký vệ sinh / kiểm tra này?')) return;
+    const r = await apiFetch('POST', 'tt_vs_del', { user: loggedUser || '', token: loggedToken || '', id: del.dataset.id });
+    if (r && r.success) { showToast('✅ ' + r.message, 'ok', 2400); await loadTuTrucData(); }
   });
 
 })();

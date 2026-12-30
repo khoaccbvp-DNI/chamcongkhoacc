@@ -3105,7 +3105,7 @@ table { page-break-inside: avoid; }`;
     async function gpOutput(mode, st, cv, pl, lyDo, daNghi, win, noiOpt) {
         const kho = $('gpKho').value;
         if (mode === 'print') return gpPrint(gpBuildHtml('print', st, cv, pl, lyDo, daNghi, kho, noiOpt), win);
-        if (mode === 'doc') return gpDownload(new Blob(['\ufeff' + gpBuildHtml('doc', st, cv, pl, lyDo, daNghi, kho, noiOpt)], { type: 'application/msword' }), gpFile(st, 'doc'));
+        if (mode === 'doc') { const h = gpBuildHtml('doc', st, cv, pl, lyDo, daNghi, kho, noiOpt); if (typeof window.downloadHtmlAsDocx === 'function') return window.downloadHtmlAsDocx(h, gpFile(st, 'docx'), { landscape: true, paper: kho === 'A4' ? 'A4' : 'A5', pageNumbers: false }); return gpDownload(new Blob(['\ufeff' + h], { type: 'application/msword' }), gpFile(st, 'doc')); }
         return gpMakePdf(gpBuildHtml('pdf', st, cv, pl, lyDo, daNghi, kho, noiOpt), kho, gpFile(st, 'pdf'));
     }
     const gpOutTxt = { print: 'đang mở bản in…', pdf: 'đã tải file PDF.', doc: 'đã tải file Word.' };
