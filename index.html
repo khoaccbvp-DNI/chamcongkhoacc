@@ -1518,6 +1518,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
                                 <option value="fri_lock_dd">👩‍⚕️ Mẫu Nhắc chốt lịch ĐD &amp; HL</option>
                                 <option value="fri_lock">⏳ Mẫu Nhắc chốt lịch (Cả BS &amp; ĐD/HL)</option>
                                 <option value="sun_week">🖼️ Mẫu Ảnh Lịch trực cả tuần (0 byte D1)</option>
+                                <option value="img_lich_truc_next">🖼️ Mẫu Ảnh Lịch trực tuần sau (tiếp theo · 0 byte D1)</option>
                             </select>
                             <select id="admZaloTestTarget" style="border:1px solid #7dd3fc; border-radius:6px; padding:5px 7px; font-size:12.5px !important; font-weight:700; background:#fff;">
                                 <option value="admin">→ Lãnh đạo/ĐDHC</option>
@@ -1538,6 +1539,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
                             <label style="display:flex; flex-direction:column; gap:2px; font-weight:700;">Nguồn ảnh gửi
                                 <select id="admZaloPhotoSrc" style="border:1px solid #5eead4; border-radius:6px; padding:4px 6px; font-size:12.5px !important; font-weight:700; background:#fff;">
                                     <option value="img_lich_truc">🖼️ Ảnh Lịch trực tuần (tự tạo · 0 byte D1)</option>
+                                    <option value="img_lich_truc_next">🖼️ Ảnh Lịch trực tuần sau / tiếp theo (tự tạo · 0 byte D1)</option>
                                     <option value="img_phan_giuong">🛏️ Ảnh Phân giường ngày (tự tạo · 0 byte D1)</option>
                                     <option value="img_giao_ban">📊 Ảnh Tóm tắt Giao ban (tự tạo · 0 byte D1)</option>
                                     <option value="img_custom_card">📢 Ảnh Thẻ thông báo tự soạn (tự tạo · 0 byte D1)</option>
@@ -1600,6 +1602,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
                             <button type="button" class="zsc-preset-btn" data-zpreset="fri_lock_bs">+ Chốt lịch BS</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="fri_lock_dd">+ Chốt lịch ĐD &amp; HL</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="img_lich_truc" style="border-color:#5eead4; background:#f0fdfa; color:#0f766e;">🖼️ Ảnh Lịch trực tuần</button>
+                            <button type="button" class="zsc-preset-btn" data-zpreset="img_lich_truc_next" style="border-color:#0d9488; background:#ccfbf1; color:#0f766e; font-weight:800;">🖼️ Ảnh Lịch trực tuần sau</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="img_phan_giuong" style="border-color:#5eead4; background:#f0fdfa; color:#0f766e;">🖼️ Ảnh Phân giường</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="ev_bc_sot" style="border-color:#fca5a5; background:#fef2f2; color:#b91c1c;">⚡ Báo công sót (tức thì)</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="ev_gb_err" style="border-color:#fcd34d; background:#fffbeb; color:#b45309;">⚡ Giao ban sai/thiếu (tức thì)</button>
@@ -20906,8 +20909,10 @@ html.night-mode .modal-x-btn:active {
       my_duty_today: '👤 Nhắc ca trực hôm nay (cá nhân)',
       my_duty_tomorrow: '🔔 Nhắc trước ca trực ngày mai (cá nhân)',
       my_duty_week: '📆 Lịch trực cá nhân trong tuần',
+      my_duty_week_next: '📆 Lịch trực cá nhân tuần sau (tiếp theo)',
       event_auto: '⚡ Tự động gửi ngay khi có sự kiện',
-      img_lich_truc: '🖼️ Ảnh Lịch trực tuần (tự tạo · 0 byte D1)',
+      img_lich_truc: '🖼️ Ảnh Lịch trực tuần hiện tại (tự tạo · 0 byte D1)',
+      img_lich_truc_next: '🖼️ Ảnh Lịch trực tuần sau / tiếp theo (tự tạo · 0 byte D1)',
       img_phan_giuong: '🛏️ Ảnh Phân giường ngày (tự tạo · 0 byte D1)',
       img_giao_ban: '📊 Ảnh Tóm tắt Giao ban (tự tạo · 0 byte D1)',
       img_custom_card: '📢 Ảnh Thẻ thông báo tự soạn (tự tạo · 0 byte D1)',
@@ -21023,8 +21028,8 @@ html.night-mode .modal-x-btn:active {
       };
 
       const tplKeys = isPersonal
-        ? ['my_duty_today', 'my_duty_tomorrow', 'my_duty_week', 'fri_lock_bs', 'fri_lock_dd', 'img_lich_truc', 'img_custom_card', 'img_url', 'custom', 'morning', 'sun_week']
-        : ['img_lich_truc', 'img_phan_giuong', 'img_giao_ban', 'img_custom_card', 'img_url', 'custom', 'morning', 'giaoban', 'remind', 'equip', 'fri_lock_bs', 'fri_lock_dd', 'fri_lock', 'sun_week', 'my_duty_today', 'my_duty_tomorrow', 'my_duty_week'];
+        ? ['my_duty_today', 'my_duty_tomorrow', 'my_duty_week', 'my_duty_week_next', 'fri_lock_bs', 'fri_lock_dd', 'img_lich_truc', 'img_lich_truc_next', 'img_custom_card', 'img_url', 'custom', 'morning', 'sun_week']
+        : ['img_lich_truc', 'img_lich_truc_next', 'img_phan_giuong', 'img_giao_ban', 'img_custom_card', 'img_url', 'custom', 'morning', 'giaoban', 'remind', 'equip', 'fri_lock_bs', 'fri_lock_dd', 'fri_lock', 'sun_week', 'my_duty_today', 'my_duty_tomorrow', 'my_duty_week', 'my_duty_week_next'];
       const evKeys = isPersonal
         ? ['ev_swap_my', 'ev_xl_saved']
         : ['ev_bc_sot', 'ev_qr_bc', 'ev_gb_err', 'ev_doi_truc', 'ev_chot_bs', 'ev_chot_dd', 'ev_bc_any', 'ev_gb_any', 'ev_pg_saved', 'ev_xl_saved', 'ev_swap_new', 'ev_leave_new', 'ev_equip_broken', 'ev_equip_low', 'ev_equip_pk'];
@@ -21332,6 +21337,7 @@ html.night-mode .modal-x-btn:active {
       fri_lock_bs: { title: 'Nhắc chốt lịch trực Bác sĩ tuần sau', template: 'fri_lock_bs', targetType: 'sched_bs', repeat: 'weekly', daysOfWeek: [5], times: ['10:00'] },
       fri_lock_dd: { title: 'Nhắc chốt lịch trực ĐD & HL tuần sau', template: 'fri_lock_dd', targetType: 'sched_dd', repeat: 'weekly', daysOfWeek: [5], times: ['10:00'] },
       img_lich_truc: { title: 'Gửi ảnh Lịch trực tuần (tự tạo)', template: 'img_lich_truc', targetType: 'group', repeat: 'weekly', daysOfWeek: [0], times: ['19:00'] },
+      img_lich_truc_next: { title: 'Lịch trực tuần sau (tiếp theo)', template: 'img_lich_truc_next', targetType: 'group', repeat: 'weekly', daysOfWeek: [5], times: ['16:00'] },
       img_phan_giuong: { title: 'Gửi ảnh Phân giường ngày (tự tạo)', template: 'img_phan_giuong', targetType: 'group', repeat: 'daily', times: ['07:00'] },
       ev_bc_sot: { title: 'Cảnh báo Báo công sót / âm nghỉ bù (tức thì)', template: 'event_auto', targetType: 'admin', repeat: 'event', eventTriggers: ['ev_bc_sot'], times: [] },
       ev_gb_err: { title: 'Cảnh báo Giao ban sai / thiếu / quá tải (tức thì)', template: 'event_auto', targetType: 'admin', repeat: 'event', eventTriggers: ['ev_gb_err'], times: [] },
