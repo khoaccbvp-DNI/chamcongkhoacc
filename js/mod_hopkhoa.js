@@ -2815,6 +2815,172 @@
       </div>`;
   }
 
+  function parseScoreAndGradeClient(rawVal, rawXl) {
+    let diem = String(rawVal == null ? '' : rawVal).trim();
+    let xl = String(rawXl == null ? '' : rawXl).trim();
+    const tryExt = (str) => {
+      const s = String(str || '').trim();
+      if (!s) return null;
+      const m = s.match(/^(-?\d+(?:[.,]\d+)?)\s*(?:[-–—\/(\s]*([ABCD])\)?)?$/i);
+      if (!m) return null;
+      const n = parseFloat(m[1].replace(',', '.'));
+      if (!Number.isFinite(n) || n < 0 || n > 100) return null;
+      return { score: Math.round(n * 100) / 100, grade: m[2] ? m[2].toUpperCase() : '' };
+    };
+    let ext = tryExt(diem);
+    if (!ext && !diem && xl) {
+      const fromXl = tryExt(xl);
+      if (fromXl) { ext = fromXl; xl = fromXl.grade || ''; }
+    }
+    if (ext) {
+      const outXl = ext.grade || (/^[ABCD]$/i.test(xl) ? xl.toUpperCase() : '') || (ext.score >= 91 ? 'A' : (ext.score >= 81 ? 'B' : (ext.score >= 70 ? 'C' : 'D')));
+      return { score: ext.score, diem: String(ext.score), xl: outXl };
+    }
+    const comb = diem || xl;
+    const u = norm(comb);
+    if (!u) return { score: null, diem: '', xl: '' };
+    if (/khong\s*xet|k\.?\s*xet|^kx$/.test(u)) return { score: null, diem: '', xl: 'Không xét' };
+    if (/xin\s*hd|hoi\s*dong|^hd$/.test(u)) return { score: null, diem: '', xl: 'Xin HĐ xét' };
+    if (/^[abcd]$/.test(u)) return { score: null, diem: '', xl: u.toUpperCase() };
+    return { score: null, diem: '', xl: xl || diem };
+  }
+
+  function canonNameKeyClient(ten) {
+    const w = norm(String(ten || '').replace(/[.·_-]+/g, ' ')).split(/\s+/).filter(Boolean);
+    if (!w.length) return '';
+    if (w.length >= 2) {
+      if (w[0] === 'ng') w[0] = 'nguyen';
+      else if (w[0] === 'tr') w[0] = 'tran';
+      else if (w[0] === 'ph') w[0] = 'pham';
+    }
+    for (let i = 1; i < w.length - 1; i++) {
+      if (w[i] === 't') w[i] = 'thi';
+      else if (w[i] === 'v') w[i] = 'van';
+    }
+    return w.join(' ');
+  }
+
+  let ytdEditMode = false;
+  let ytdEditDraft = [];
+  let ytdEditAliases = {};
+  let ytdEditHiddenNks = [];
+  let ytdMergeSrcIdx = -1;
+
+  function cellInputDisplay(cell) {
+    if (!cell) return '';
+    if (cell.score !== null && cell.score !== undefined) return String(cell.score);
+    if (cell.xepLoai && !['A', 'B', 'C', 'D'].includes(String(cell.xepLoai).toUpperCase())) return cell.xepLoai;
+    return cell.diemRaw || cell.xepLoai || '';
+  }
+
+  function enterYtdEditMode() {
+    if (!st.canEdit || !st.data) return;
+    st.tab = 'scores';
+    document.querySelectorAll('#ytdTabs .ytd-tab').forEach((x) => x.classList.toggle('on', x.dataset.ytdTab === 'scores'));
+    const rows = (st.data && Array.isArray(st.data.rows)) ? st.data.rows : [];
+    const meta = (st.data && st.data.excelImportMeta) || {};
+    ytdEditAliases = Object.assign({}, (meta.aliases && typeof meta.aliases === 'object') ? meta.aliases : {});
+    ytdEditHiddenNks = Array.isArray(meta.hiddenNks) ? meta.hiddenNks.slice() : [];
+    ytdMergeSrcIdx = -1;
+    ytdEditDraft = rows.map((r) => {
+      const mVals = {}, hadM = {};
+      for (let m = 1; m <= 12; m++) {
+        const c = r.months && r.months[m];
+        mVals[m] = cellInputDisplay(c);
+        hadM[m] = !!c;
+      }
+      return {
+        origTen: r.ten,
+        origNk: norm(r.ten).replace(/\s+/g, ''),
+        ten: r.ten,
+        chucdanh: r.chucdanh || '',
+        months: mVals,
+        hadMonth: hadM,
+      };
+    });
+    ytdEditMode = true;
+    renderCurrentTab();
+    say('✏️ Đang ở chế độ chỉnh sửa bảng điểm — chỉnh xong bấm "💾 Lưu chỉnh sửa lên D1".', false);
+  }
+
+  function exitYtdEditMode() {
+    ytdEditMode = false;
+    ytdEditDraft = [];
+    ytdMergeSrcIdx = -1;
+    renderCurrentTab();
+  }
+
+  function calcDraftRowStats(dr) {
+    let cnt = 0, sum = 0;
+    for (let m = 1; m <= 12; m++) {
+      const p = parseScoreAndGradeClient(dr.months[m], '');
+      if (p.score !== null) { cnt++; sum += p.score; }
+    }
+    return { cnt, avg: cnt > 0 ? Math.round((sum / cnt) * 100) / 100 : null };
+  }
+
+  async function saveYtdEditDraft() {
+    if (!st.canEdit || !ytdEditMode) return;
+    const outRows = [];
+    const aliases = Object.assign({}, ytdEditAliases);
+    const hiddenSet = new Set(ytdEditHiddenNks);
+
+    ytdEditDraft.forEach((dr) => {
+      const ten = String(dr.ten || '').trim();
+      if (!ten) return;
+      const newNk = norm(ten).replace(/\s+/g, '');
+      if (dr.origNk && newNk && dr.origNk !== newNk) {
+        aliases[dr.origNk] = newNk;
+      }
+      hiddenSet.delete(newNk);
+      const months = {};
+      for (let m = 1; m <= 12; m++) {
+        const raw = String(dr.months[m] || '').trim();
+        if (!raw) {
+          if (dr.hadMonth && dr.hadMonth[m]) months[m] = { clear: true };
+        } else {
+          const parsed = parseScoreAndGradeClient(raw, '');
+          if (parsed.diem || parsed.xl) {
+            months[m] = { diem: parsed.diem, xl: parsed.xl, ghiChu: '' };
+          } else if (dr.hadMonth && dr.hadMonth[m]) {
+            months[m] = { clear: true };
+          }
+        }
+      }
+      outRows.push({ ten, chucdanh: String(dr.chucdanh || '').trim(), months });
+    });
+
+    const saveBtn = $('ytdBtnSaveEdit');
+    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ Đang lưu...'; }
+    say(`⏳ Đang lưu chỉnh sửa (${outRows.length} nhân sự) năm ${st.year} lên Cloudflare D1...`, false);
+    try {
+      const r = await apiFetch('POST', 'bb_hop_year_import', {
+        user: loggedUser || '',
+        token: loggedToken || '',
+        nam: st.year,
+        mode: 'replace',
+        is_edit: '1',
+        sync_nckh: '0',
+        aliases: JSON.stringify(aliases),
+        hidden_nks: JSON.stringify([...hiddenSet]),
+        rows: JSON.stringify(outRows),
+      });
+      if (r && r.success) {
+        ytdEditMode = false;
+        ytdEditDraft = [];
+        ytdMergeSrcIdx = -1;
+        await loadYearTd(st.year);
+        say('✅ ' + r.message, false);
+      } else {
+        say('⚠️ ' + ((r && r.message) || 'Lưu chỉnh sửa thất bại.'), true);
+      }
+    } catch (err) {
+      say('❌ Lỗi mạng khi lưu chỉnh sửa: ' + ((err && err.message) || err), true);
+    } finally {
+      if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Lưu chỉnh sửa lên D1'; }
+    }
+  }
+
   function renderCurrentTab() {
     const wrap = $('ytdContent'), info = $('ytdInfoBar'), detBar = $('ytdDetFilterBar');
     if (!wrap) return;
@@ -2826,7 +2992,7 @@
     const rows = d.rows || [];
     if (info) {
       info.innerHTML = rows.length
-        ? `<span>✅ Năm <b>${d.year}</b>: đã tổng hợp tự động từ <b>${ms.length}</b> biên bản họp khoa (${esc(monthsRangeLabel(ms))}) · Tổng <b>${rows.length}</b> viên chức, người lao động${(() => { const nc = Object.keys(st.nckhMap || {}).filter((k) => st.nckhMap[k]).length; if (!nc) return ''; const tip = (st.nckhMeta && st.nckhMeta.updatedAt) ? ('Cập nhật ' + st.nckhMeta.updatedAt + (st.nckhMeta.updatedBy ? ' bởi ' + st.nckhMeta.updatedBy : '')) : 'Đồng bộ Cloudflare D1'; return ` · <span style="color:#0f766e; font-weight:800;" title="${escAttr(tip)}">☁️ +5đ NCKH: ${nc} người (D1)</span>`; })()}${d.excelImportMeta ? ` · <span style="color:#6d28d9; font-weight:800;" title="${escAttr('File: ' + (d.excelImportMeta.fileName || 'Excel mẫu') + ' · Lưu ' + (d.excelImportMeta.updatedAt || '') + (d.excelImportMeta.updatedBy ? ' bởi ' + d.excelImportMeta.updatedBy : ''))}">📤 Excel mẫu: ${d.excelImportMeta.count} người (${d.excelImportMeta.mode === 'replace' ? 'Ưu tiên Excel' : 'Gộp bổ sung'})</span>${st.canEdit ? ' <button type="button" id="ytdBtnDelExcel" style="border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;border-radius:5px;padding:1px 6px;font-size:.69rem;font-weight:800;cursor:pointer;">🗑️ Xóa Excel</button>' : ''}` : ''}${st.canEdit ? '' : ' · <span style="color:#64748b;">👁️ Chỉ xem</span>'}.</span>
+        ? `<span>✅ Năm <b>${d.year}</b>: đã tổng hợp tự động từ <b>${ms.length}</b> biên bản họp khoa (${esc(monthsRangeLabel(ms))}) · Tổng <b>${rows.length}</b> viên chức, người lao động${(() => { const nc = Object.keys(st.nckhMap || {}).filter((k) => st.nckhMap[k]).length; if (!nc) return ''; const tip = (st.nckhMeta && st.nckhMeta.updatedAt) ? ('Cập nhật ' + st.nckhMeta.updatedAt + (st.nckhMeta.updatedBy ? ' bởi ' + st.nckhMeta.updatedBy : '')) : 'Đồng bộ Cloudflare D1'; return ` · <span style="color:#0f766e; font-weight:800;" title="${escAttr(tip)}">☁️ +5đ NCKH: ${nc} người (D1)</span>`; })()}${d.excelImportMeta ? ` · <span style="color:#6d28d9; font-weight:800;" title="${escAttr('File: ' + (d.excelImportMeta.fileName || 'Excel mẫu') + ' · Lưu ' + (d.excelImportMeta.updatedAt || '') + (d.excelImportMeta.updatedBy ? ' bởi ' + d.excelImportMeta.updatedBy : ''))}">📤 Excel mẫu: ${d.excelImportMeta.count} người (${d.excelImportMeta.mode === 'replace' ? 'Ưu tiên Excel' : 'Gộp bổ sung'})</span>${st.canEdit ? ' <button type="button" id="ytdBtnEditExcelInline" style="border:1px solid #93c5fd;background:#eff6ff;color:#1d4ed8;border-radius:5px;padding:1px 7px;font-size:.69rem;font-weight:800;cursor:pointer;">✏️ Chỉnh sửa</button> <button type="button" id="ytdBtnDelExcel" style="border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;border-radius:5px;padding:1px 6px;font-size:.69rem;font-weight:800;cursor:pointer;">🗑️ Xóa Excel</button>' : ''}` : ''}${st.canEdit ? '' : ' · <span style="color:#64748b;">👁️ Chỉ xem</span>'}.</span>
            <span style="font-size:.73rem; color:#475569;">Chủ trì: <b>${esc(d.chairName || '—')}</b> · Thư ký: <b>${esc(d.secName || '—')}</b></span>`
         : `<span>⚠️ Năm <b>${d.year}</b> chưa có biên bản họp khoa nào có bảng bình xét thi đua được lưu trên Cloudflare D1. Hãy lưu biên bản họp khoa từng tháng (Bước 5 có nhập điểm/xếp loại) rồi bấm 🔄 Tải lại.</span>`;
     }
@@ -2837,6 +3003,55 @@
     }
 
     const mCols = Array.from({ length: 12 }, (_, i) => i + 1);
+
+    if ($('ytdBtnEditTable')) {
+      $('ytdBtnEditTable').style.display = (st.canEdit && rows.length) ? '' : 'none';
+      $('ytdBtnEditTable').textContent = ytdEditMode ? '✖ Thoát sửa' : '✏️ Sửa bảng điểm';
+    }
+    if (st.tab === 'scores' && ytdEditMode && st.canEdit) {
+      const mergeBar = (ytdMergeSrcIdx >= 0 && ytdEditDraft[ytdMergeSrcIdx])
+        ? `<div class="ytd-merge-bar">
+            <span>🔗 Gộp dòng <b>${esc(ytdEditDraft[ytdMergeSrcIdx].ten)}</b> vào:</span>
+            <select id="ytdMergeTargetSel" style="border:1px solid #d97706;border-radius:6px;padding:3px 7px;font-size:12.5px !important;font-weight:800;background:#fff;color:#0f172a;">
+              ${ytdEditDraft.map((x, idx) => idx === ytdMergeSrcIdx ? '' : `<option value="${idx}">#${idx + 1} · ${esc(x.ten)} (${esc(x.chucdanh || '')})</option>`).join('')}
+            </select>
+            <button type="button" id="ytdMergeConfirmBtn" class="btn btn-green" style="padding:3px 10px;font-size:.73rem;background:#d97706;">✅ Xác nhận gộp</button>
+            <button type="button" id="ytdMergeCancelBtn" class="btn-ghost-light" style="padding:3px 8px;font-size:.73rem;">Hủy</button>
+          </div>`
+        : '';
+      const theadEd = `<thead><tr>
+        <th class="stt-col" style="width:36px; left:0; z-index:4;">STT</th>
+        <th class="nm-col" style="min-width:190px; left:36px; z-index:4;">Họ và tên</th>
+        <th style="width:72px;">Chức vụ</th>
+        ${mCols.map((m) => `<th style="min-width:64px;">T${m}</th>`).join('')}
+        <th style="min-width:52px;">Tháng</th>
+        <th style="min-width:56px;">Đ.TB</th>
+        <th style="min-width:74px;">Thao tác</th>
+      </tr></thead>`;
+      const bodyEd = ytdEditDraft.map((dr, idx) => {
+        const stRow = calcDraftRowStats(dr);
+        return `<tr data-ed-row="${idx}">
+          <td class="stt-c"><b>${idx + 1}</b></td>
+          <td class="nm"><input type="text" class="ytd-ed-in ytd-ed-name" data-ed-i="${idx}" value="${escAttr(dr.ten)}" placeholder="Họ và tên..."></td>
+          <td><input type="text" class="ytd-ed-in ytd-ed-cd" data-ed-i="${idx}" value="${escAttr(dr.chucdanh || '')}" placeholder="BS/ĐD/HL"></td>
+          ${mCols.map((m) => `<td><input type="text" class="ytd-ed-in ytd-ed-cell" data-ed-i="${idx}" data-ed-m="${m}" value="${escAttr(dr.months[m] || '')}" placeholder="—"></td>`).join('')}
+          <td><b class="ytd-ed-cnt" data-ed-cnt="${idx}">${stRow.cnt}</b></td>
+          <td><b class="ytd-ed-avg" data-ed-avg="${idx}">${fmtAvg(stRow.avg)}</b></td>
+          <td><span class="ytd-ed-act"><button type="button" class="ytd-ed-merge" data-ed-i="${idx}" title="Gộp dòng này vào một nhân sự khác (xử lý trùng tên)">🔗</button><button type="button" class="ytd-ed-del" data-ed-i="${idx}" title="Xóa dòng này khỏi bảng tổng hợp năm">🗑️</button></span></td>
+        </tr>`;
+      }).join('');
+      wrap.innerHTML = `<div class="ytd-edit-bar">
+          <div><b>✏️ Chế độ chỉnh sửa bảng điểm năm ${d.year}</b> (${ytdEditDraft.length} nhân sự) — Nhập số điểm (<code>95</code>, <code>90 B</code>), <code>K.xét</code>, <code>Xin HĐ xét</code> hoặc để trống. Bấm <b>🔗</b> để gộp người bị trùng tên, <b>🗑️</b> để xóa dòng thừa.</div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" id="ytdBtnAddRow" class="btn-ghost-light" style="padding:5px 10px; font-size:.75rem; border:1px solid #3b82f6; color:#1d4ed8; background:#fff; font-weight:800;">➕ Thêm nhân sự</button>
+            <button type="button" id="ytdBtnCancelEdit" class="btn-ghost-light" style="padding:5px 10px; font-size:.75rem; border:1px solid #cbd5e1;">✖ Hủy sửa</button>
+            <button type="button" id="ytdBtnSaveEdit" class="btn btn-green" style="padding:5px 13px; font-size:.76rem; background:#15803d;">💾 Lưu chỉnh sửa lên D1</button>
+          </div>
+        </div>
+        ${mergeBar}
+        <div class="ytd-tbl-wrap"><table class="ytd-tbl">${theadEd}<tbody>${bodyEd}</tbody></table></div>`;
+      return;
+    }
 
     if (st.tab === 'scores') {
       const thead = `<thead><tr>
@@ -3403,6 +3618,7 @@
 
   function openYearTdModal() {
     const prefY = parseInt(String($('bbhThang')?.value || todayStr()).slice(0, 4), 10) || new Date().getFullYear();
+    ytdEditMode = false; ytdEditDraft = []; ytdMergeSrcIdx = -1;
     st.tab = 'scores';
     document.querySelectorAll('#ytdTabs .ytd-tab').forEach((b) => b.classList.toggle('on', b.dataset.ytdTab === 'scores'));
     if ($('ytdDetSearch')) $('ytdDetSearch').value = '';
@@ -3413,6 +3629,25 @@
   window.openYearThiDuaModal = openYearTdModal;
 
   $('ytdContent')?.addEventListener('input', (e) => {
+    if (ytdEditMode && st.tab === 'scores') {
+      const idx = e.target.dataset && e.target.dataset.edI;
+      if (idx !== undefined && ytdEditDraft[Number(idx)]) {
+        const dr = ytdEditDraft[Number(idx)];
+        if (e.target.classList.contains('ytd-ed-name')) { dr.ten = e.target.value; return; }
+        if (e.target.classList.contains('ytd-ed-cd')) { dr.chucdanh = e.target.value; return; }
+        if (e.target.classList.contains('ytd-ed-cell')) {
+          const m = Number(e.target.dataset.edM);
+          dr.months[m] = e.target.value;
+          const stRow = calcDraftRowStats(dr);
+          const cEl = $('ytdContent').querySelector(`.ytd-ed-cnt[data-ed-cnt="${idx}"]`);
+          const aEl = $('ytdContent').querySelector(`.ytd-ed-avg[data-ed-avg="${idx}"]`);
+          if (cEl) cEl.textContent = String(stRow.cnt);
+          if (aEl) aEl.textContent = fmtAvg(stRow.avg);
+          return;
+        }
+      }
+      return;
+    }
     if (st.tab !== 'yearend' || !st.ye) return;
     const f = e.target.dataset && e.target.dataset.yef;
     if (f) {
@@ -3739,6 +3974,7 @@
   $('ytdBtnReload')?.addEventListener('click', () => loadYearTd($('ytdYearSel')?.value));
   $('ytdTabs')?.addEventListener('click', (e) => {
     const b = e.target.closest('.ytd-tab[data-ytd-tab]'); if (!b) return;
+    if (ytdEditMode && b.dataset.ytdTab !== 'scores') ytdEditMode = false;
     st.tab = b.dataset.ytdTab;
     document.querySelectorAll('#ytdTabs .ytd-tab').forEach((x) => x.classList.toggle('on', x.dataset.ytdTab === st.tab));
     renderCurrentTab();
@@ -3971,23 +4207,24 @@
         const s = rawV === null || rawV === undefined ? '' : String(rawV).trim();
         const xlExplicit = String(xlRow[mn] || '').trim();
         if (!s && !xlExplicit) return;
-        const num = /^-?\d+(?:[.,]\d+)?$/.test(s) ? parseFloat(s.replace(',', '.')) : null;
-        if (num !== null) {
-          months[mn] = { diem: String(Math.round(num * 100) / 100), xl: xlExplicit || (num >= 91 ? 'A' : (num >= 81 ? 'B' : (num >= 70 ? 'C' : 'D'))), ghiChu: rawNote && !/^xet (ca nam|6 thang)|^chua du 6 thang/i.test(norm(rawNote)) ? rawNote : '' };
-          monthsHit.add(Number(mn));
-        } else {
-          const u = norm(s || xlExplicit);
-          let xlTxt = xlExplicit || s;
-          if (/khong xet|k\.?\s*xet|^kx$/.test(u)) xlTxt = 'Không xét';
-          else if (/hd|hoi dong/.test(u)) xlTxt = 'Xin HĐ xét';
-          else if (/^[abcd]$/.test(u)) xlTxt = u.toUpperCase();
-          months[mn] = { diem: '', xl: xlTxt, ghiChu: '' };
-          monthsHit.add(Number(mn));
-        }
+        const parsed = parseScoreAndGradeClient(s, xlExplicit);
+        if (!parsed.diem && !parsed.xl) return;
+        const cleanNote = rawNote && !/^xet (ca nam|6 thang)|^chua du 6 thang/i.test(norm(rawNote)) ? rawNote : '';
+        months[mn] = { diem: parsed.diem, xl: parsed.xl, ghiChu: parsed.score !== null ? cleanNote : '' };
+        monthsHit.add(Number(mn));
       });
 
       if (Object.keys(months).length) {
-        parsedRows.push({ ten: nameRaw, chucdanh: cd, months, nckh: hasNckh ? 5 : 0 });
+        const ck = canonNameKeyClient(nameRaw);
+        const dupIdx = parsedRows.findIndex((pr) => canonNameKeyClient(pr.ten) === ck);
+        if (dupIdx >= 0) {
+          if (nameRaw.length > parsedRows[dupIdx].ten.length) parsedRows[dupIdx].ten = nameRaw;
+          if (cd && !parsedRows[dupIdx].chucdanh) parsedRows[dupIdx].chucdanh = cd;
+          Object.assign(parsedRows[dupIdx].months, months);
+          if (hasNckh) parsedRows[dupIdx].nckh = 5;
+        } else {
+          parsedRows.push({ ten: nameRaw, chucdanh: cd, months, nckh: hasNckh ? 5 : 0 });
+        }
       }
     }
 
@@ -4113,7 +4350,70 @@
       }
     }
   });
+  $('ytdBtnEditTable')?.addEventListener('click', () => {
+    if (!st.canEdit) return say('🔒 Tài khoản chỉ xem không được chỉnh sửa bảng điểm.', true);
+    if (ytdEditMode) exitYtdEditMode();
+    else enterYtdEditMode();
+  });
+  $('ytdContent')?.addEventListener('click', (e) => {
+    if (!ytdEditMode || st.tab !== 'scores') return;
+    if (e.target.closest('#ytdBtnSaveEdit')) { saveYtdEditDraft(); return; }
+    if (e.target.closest('#ytdBtnCancelEdit')) { exitYtdEditMode(); say(''); return; }
+    if (e.target.closest('#ytdBtnAddRow')) {
+      const mVals = {}, hadM = {};
+      for (let m = 1; m <= 12; m++) { mVals[m] = ''; hadM[m] = false; }
+      ytdEditDraft.push({ origTen: '', origNk: '', ten: '', chucdanh: '', months: mVals, hadMonth: hadM });
+      renderCurrentTab();
+      const inputs = $('ytdContent')?.querySelectorAll('.ytd-ed-name');
+      if (inputs && inputs.length) inputs[inputs.length - 1].focus();
+      return;
+    }
+    const delR = e.target.closest('.ytd-ed-del[data-ed-i]');
+    if (delR) {
+      const i = Number(delR.dataset.edI);
+      const dr = ytdEditDraft[i];
+      if (!dr) return;
+      if (!confirm(`Xóa dòng "${dr.ten || '(trống)'}" khỏi Bảng tổng hợp điểm thi đua năm ${st.year}?`)) return;
+      if (dr.origNk && !ytdEditHiddenNks.includes(dr.origNk)) ytdEditHiddenNks.push(dr.origNk);
+      ytdEditDraft.splice(i, 1);
+      if (ytdMergeSrcIdx === i) ytdMergeSrcIdx = -1;
+      else if (ytdMergeSrcIdx > i) ytdMergeSrcIdx--;
+      renderCurrentTab();
+      return;
+    }
+    const mrgBtn = e.target.closest('.ytd-ed-merge[data-ed-i]');
+    if (mrgBtn) {
+      const i = Number(mrgBtn.dataset.edI);
+      if (ytdEditDraft.length < 2) return say('⚠️ Cần ít nhất 2 nhân sự để gộp.', true);
+      ytdMergeSrcIdx = (ytdMergeSrcIdx === i) ? -1 : i;
+      renderCurrentTab();
+      return;
+    }
+    if (e.target.closest('#ytdMergeCancelBtn')) { ytdMergeSrcIdx = -1; renderCurrentTab(); return; }
+    if (e.target.closest('#ytdMergeConfirmBtn')) {
+      const tIdx = parseInt($('ytdMergeTargetSel')?.value || '-1', 10);
+      if (ytdMergeSrcIdx < 0 || tIdx < 0 || tIdx === ytdMergeSrcIdx || !ytdEditDraft[ytdMergeSrcIdx] || !ytdEditDraft[tIdx]) return;
+      const src = ytdEditDraft[ytdMergeSrcIdx];
+      const dst = ytdEditDraft[tIdx];
+      for (let m = 1; m <= 12; m++) {
+        if (!String(dst.months[m] || '').trim() && String(src.months[m] || '').trim()) {
+          dst.months[m] = src.months[m];
+        }
+        if (src.hadMonth && src.hadMonth[m]) dst.hadMonth[m] = true;
+      }
+      if (!dst.chucdanh && src.chucdanh) dst.chucdanh = src.chucdanh;
+      const srcNk = src.origNk || norm(src.ten).replace(/\s+/g, '');
+      const dstNk = norm(dst.ten).replace(/\s+/g, '');
+      if (srcNk && dstNk && srcNk !== dstNk) ytdEditAliases[srcNk] = dstNk;
+      ytdEditDraft.splice(ytdMergeSrcIdx, 1);
+      ytdMergeSrcIdx = -1;
+      renderCurrentTab();
+      say(`🔗 Đã gộp "${src.ten}" vào "${dst.ten}" — nhớ bấm "💾 Lưu chỉnh sửa lên D1" để áp dụng!`, false);
+      return;
+    }
+  });
   $('ytdInfoBar')?.addEventListener('click', async (e) => {
+    if (e.target.closest('#ytdBtnEditExcelInline')) { enterYtdEditMode(); return; }
     const delBtn = e.target.closest('#ytdBtnDelExcel');
     if (!delBtn || !st.canEdit) return;
     if (!confirm(`Xóa lớp dữ liệu điểm thi đua nhập từ file Excel của năm ${st.year}?\n(Các biên bản họp khoa từng tháng lưu trên D1 vẫn được giữ nguyên.)`)) return;
