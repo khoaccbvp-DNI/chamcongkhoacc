@@ -9,7 +9,7 @@
   const TDKT_XL_BASIS = {
     'Hoàn thành xuất sắc nhiệm vụ': {
       badge: '🏆 HTXSNV · Trần ≤ 20% HTTNV+',
-      cite: 'Đ.7.1a, Đ.13 QC TĐKT BV Phổi TP Đồng Nai 2026 · Đ.23.1a Luật 06/2026/QH16 · Đ.4.12d QĐ 127/2026/QĐ-UBND',
+      cite: 'Quy định đánh giá, xếp loại chất lượng viên chức (NĐ 90/2020/NĐ-CP sửa đổi & NĐ 233/2026/NĐ-CP) · Đ.7.1a QC TĐKT BV Phổi 2026 · Đ.23.1a Luật 06/2026/QH16 · Đ.4.12d QĐ 127/2026 (làm tròn xuống)',
       criteria: 'Điểm kỳ/năm ≥ 95đ, đủ số tháng xét (≥ 10T cả năm, tính cả nghỉ thai sản theo Đ.4.5 NĐ 368/2026), không có tháng loại B/C/D.',
       note: 'Tỷ lệ HTXSNV không vượt quá 20% tổng số cá nhân đạt từ HTTNV trở lên (làm tròn xuống). Cá nhân đạt HTXSNV đủ chuẩn xét CSTĐCS điểm a và KHÔNG tính vào trần 10% CSTĐCS diện sáng kiến/NCKH.',
     },
@@ -744,6 +744,8 @@
     if ($('bbhIncOpinions')) $('bbhIncOpinions').checked = true;
     syncOpinionsVisibilityUi();
     $('bbhIncThiDua').checked = true;
+    if ($('bbhIncCanCu')) $('bbhIncCanCu').checked = true;
+    if ($('bbhCanCuText')) { $('bbhCanCuText').value = defaultBbhCanCuText($('bbhThang')?.value || todayStr().slice(0, 7)); $('bbhCanCuText').style.display = 'block'; }
     syncThiDuaVisibilityUi();
     $('bbhKetLuan').value = defaultConclusion(thang);
     $('bbhShowNoiNhan').checked = true;
@@ -828,6 +830,11 @@
     if ($('bbhIncOpinions')) $('bbhIncOpinions').checked = d.incOpinions !== false;
     syncOpinionsVisibilityUi();
     $('bbhIncThiDua').checked = d.incThiDua !== false;
+    if ($('bbhIncCanCu')) $('bbhIncCanCu').checked = d.incCanCu !== false;
+    if ($('bbhCanCuText')) {
+      $('bbhCanCuText').value = (typeof d.canCuText === 'string' && d.canCuText.trim()) ? d.canCuText : defaultBbhCanCuText(d.thang || $('bbhThang')?.value || todayStr().slice(0, 7));
+      $('bbhCanCuText').style.display = ($('bbhIncCanCu') && $('bbhIncCanCu').checked) ? 'block' : 'none';
+    }
     syncThiDuaVisibilityUi();
     $('bbhKetLuan').value = d.ketLuan || defaultConclusion($('bbhThang').value);
     $('bbhShowNoiNhan').checked = d.showNoiNhan !== false;
@@ -848,6 +855,14 @@
     goStep(1);
     markBbhBaseline(!!d.isDraft);
     fetchAutoSnapshot({ applyAttendance: false, applyRoles: false, applyThiDua: false });
+  }
+
+  function defaultBbhCanCuText(ymStr) {
+    const ym = String(ymStr || todayStr().slice(0, 7));
+    const y = +ym.slice(0, 4) || new Date().getFullYear();
+    const m = +ym.slice(5, 7) || (new Date().getMonth() + 1);
+    const { orgParent } = getOrgCfg();
+    return `Căn cứ Quy chế công tác thi đua, khen thưởng và Bảng điểm thi đua hàng tháng của ${orgParent};\nCăn cứ kết quả chấm công, thực hiện quy chế chuyên môn và nhiệm vụ được giao tháng ${m} năm ${y}.`;
   }
 
   function collectFormPayload() {
@@ -885,6 +900,8 @@
       incOpinions: $('bbhIncOpinions') ? !!$('bbhIncOpinions').checked : true,
       opinions: st.opinions.filter((x) => x.nguoi || x.noiDung),
       incThiDua: $('bbhIncThiDua').checked,
+      incCanCu: $('bbhIncCanCu') ? !!$('bbhIncCanCu').checked : true,
+      canCuText: ($('bbhCanCuText') ? $('bbhCanCuText').value.trim() : '') || defaultBbhCanCuText($('bbhThang')?.value || todayStr().slice(0, 7)),
       thiDua: st.thiDua.slice(),
       tdLyDo: ($('bbhTdLyDo')?.value || '').trim(),
       incXinHd: !!$('bbhIncXinHd')?.checked,
@@ -1106,6 +1123,13 @@
       }
       sec4Html = `
         <p class="sec-h">${secTdNum}. Bình xét thi đua, đánh giá xếp loại tháng ${m} năm ${y}</p>
+        ${d.incCanCu !== false ? (() => {
+          const rawCc = String(d.canCuText || defaultBbhCanCuText(ym)).split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+          return rawCc.map((ln, idxL) => {
+            const t = /[;.,:]$/.test(ln) ? ln : (ln + (idxL === rawCc.length - 1 ? '.' : ';'));
+            return `<p class="body-p" style="font-style:italic; margin:0 0 3pt 0;">${esc(t)}</p>`;
+          }).join('');
+        })() : ''}
         <table class="td-tbl">
           <thead>
             <tr>
@@ -1299,21 +1323,21 @@
       }).join('');
       if (selectId) sel.value = selectId;
     }
-    ['bbhBtnSave', 'bbhBtnSave2', 'bbhBtnSaveDraft', 'bbhBtnSaveDraft2', 'bbhBtnNew', 'bbhBtnCopyLatest', 'bbhBtnBlank', 'bbhBtnRefreshAuto', 'bbhBtnAutoScoreTd', 'bbhBtnAllA', 'bbhBtnSyncTd', 'bbhBtnAutoTdLyDo', 'bbhBtnAutoXinHd'].forEach((id) => {
+    ['bbhBtnSave', 'bbhBtnSave2', 'bbhBtnSaveNew', 'bbhBtnSaveNew2', 'bbhBtnSaveDraft', 'bbhBtnSaveDraft2', 'bbhBtnNew', 'bbhBtnCopyLatest', 'bbhBtnBlank', 'bbhBtnRefreshAuto', 'bbhBtnAutoScoreTd', 'bbhBtnAllA', 'bbhBtnSyncTd', 'bbhBtnAutoTdLyDo', 'bbhBtnAutoXinHd'].forEach((id) => {
       const el = $(id); if (el) el.style.display = st.canEdit ? '' : 'none';
     });
     if (!st.canEdit && $('bbhBtnDel')) $('bbhBtnDel').style.display = 'none';
     return r;
   }
 
-  async function saveCurrentMinute(triggerBtn, isDraft) {
+  async function saveCurrentMinute(triggerBtn, isDraft, asNew) {
     if (!isLoggedIn()) return say('⚠️ Cần đăng nhập để lưu biên bản lên D1.', true);
     const payload = collectFormPayload();
     payload.isDraft = !!isDraft;
     if (triggerBtn) triggerBtn.disabled = true;
-    say(isDraft ? '⏳ Đang lưu bản nháp Biên bản họp khoa lên Cloudflare D1...' : '⏳ Đang lưu Biên bản họp khoa lên Cloudflare D1...', false);
+    say(asNew ? '⏳ Đang lưu thành file Biên bản mới trên Cloudflare D1...' : (isDraft ? '⏳ Đang lưu bản nháp Biên bản họp khoa lên Cloudflare D1...' : '⏳ Đang lưu Biên bản họp khoa lên Cloudflare D1...'), false);
     const r = await apiFetch('POST', 'bb_hop_save', {
-      id: $('bbhId').value || '',
+      id: asNew ? '' : ($('bbhId').value || ''),
       thang: payload.thang,
       loai: payload.loai,
       so_bb: payload.soBb,
@@ -1334,7 +1358,7 @@
       markBbhBaseline(!!isDraft);
       await refreshHistoryList(r.id);
       if (typeof window.refreshVanBanArchiveQuietly === 'function') window.refreshVanBanArchiveQuietly();
-      say(isDraft ? '📝 Đã lưu nháp Biên bản họp khoa & đồng bộ bản nháp vào Văn bản đã soạn (chưa tính vào Tổng hợp thi đua năm cho tới khi bấm Lưu D1 chính thức).' : ('✅ ' + r.message), false);
+      say(asNew ? ('📄 Đã lưu thành file Biên bản mới trên D1 (giữ nguyên bản cũ) — ' + (r.message || '')) : (isDraft ? '📝 Đã lưu nháp Biên bản họp khoa & đồng bộ bản nháp vào Văn bản đã soạn (chưa tính vào Tổng hợp thi đua năm cho tới khi bấm Lưu chính thức).' : ('✅ ' + r.message)), false);
     } else {
       say('⚠️ ' + ((r && r.message) || 'Lưu biên bản thất bại.'), true);
     }
@@ -1703,6 +1727,16 @@
 
   $('bbhIncOpinions')?.addEventListener('change', syncOpinionsVisibilityUi);
   $('bbhIncThiDua')?.addEventListener('change', syncThiDuaVisibilityUi);
+  $('bbhIncCanCu')?.addEventListener('change', () => {
+    if ($('bbhCanCuText')) $('bbhCanCuText').style.display = $('bbhIncCanCu').checked ? 'block' : 'none';
+  });
+  $('bbhBtnAutoCanCu')?.addEventListener('click', () => {
+    if ($('bbhIncCanCu')) $('bbhIncCanCu').checked = true;
+    if ($('bbhCanCuText')) {
+      $('bbhCanCuText').value = defaultBbhCanCuText($('bbhThang')?.value || todayStr().slice(0, 7));
+      $('bbhCanCuText').style.display = 'block';
+    }
+  });
   $('bbhBtnAutoScoreTd')?.addEventListener('click', async function () {
     const oldTxt = this.textContent;
     this.disabled = true; this.textContent = '⏳ Đang tính…';
@@ -1879,8 +1913,10 @@
     }
   });
 
-  $('bbhBtnSave')?.addEventListener('click', function () { saveCurrentMinute(this, false); });
-  $('bbhBtnSave2')?.addEventListener('click', function () { saveCurrentMinute(this, false); });
+  $('bbhBtnSave')?.addEventListener('click', function () { saveCurrentMinute(this, false, false); });
+  $('bbhBtnSave2')?.addEventListener('click', function () { saveCurrentMinute(this, false, false); });
+  $('bbhBtnSaveNew')?.addEventListener('click', function () { saveCurrentMinute(this, false, true); });
+  $('bbhBtnSaveNew2')?.addEventListener('click', function () { saveCurrentMinute(this, false, true); });
   $('bbhBtnSaveDraft')?.addEventListener('click', function () { saveCurrentMinute(this, true); });
   $('bbhBtnSaveDraft2')?.addEventListener('click', function () { saveCurrentMinute(this, true); });
   $('bbhBtnPrint')?.addEventListener('click', printCurrentMinute);
@@ -2075,8 +2111,8 @@
     { key: 'year', mFrom: 1,  mTo: 12, btn: '🏆 Cả năm (T1–T12)',  shortName: 'Cuối năm (12 tháng)',     label: 'cuối năm',                upper: 'CUỐI NĂM',         soTag: 'BXCN',  fileTag: 'CuoiNam' },
   ];
 
-  function canonicalPeriodKey(rawKey, mFrom, mTo) {
-    const s = String(rawKey || '').trim().toLowerCase();
+  function canonicalPeriodBase(rawBase, mFrom, mTo) {
+    const s = String(rawBase || '').trim().toLowerCase();
     const hit = PERIOD_PRESETS.find((x) => x.key === s);
     if (hit) return hit.key;
     const cm = s.match(/^m(\d{1,2})_(\d{1,2})$/);
@@ -2090,22 +2126,37 @@
     return 'year';
   }
 
+  function canonicalPeriodKey(rawKey, mFrom, mTo) {
+    const s = String(rawKey || '').trim().toLowerCase();
+    const vm = s.match(/^([a-z0-9_]+?)__v([a-z0-9]{3,14})$/);
+    if (vm) return canonicalPeriodBase(vm[1], mFrom, mTo) + '__v' + vm[2];
+    return canonicalPeriodBase(s, mFrom, mTo);
+  }
+
   function getPeriodMeta(periodKey) {
     const pk = canonicalPeriodKey(periodKey);
-    const pre = PERIOD_PRESETS.find((x) => x.key === pk);
-    if (pre) return Object.assign({ count: pre.mTo - pre.mFrom + 1, isFullYear: pk === 'year' }, pre);
-    const cm = pk.match(/^m(\d{1,2})_(\d{1,2})$/);
+    const vm = pk.match(/^([a-z0-9_]+?)__v([a-z0-9]{3,14})$/);
+    const baseKey = vm ? vm[1] : pk;
+    const isCopy = !!vm;
+    const pre = PERIOD_PRESETS.find((x) => x.key === baseKey);
+    if (pre) {
+      return Object.assign({}, pre, {
+        key: pk, baseKey, isCopy,
+        count: pre.mTo - pre.mFrom + 1,
+        isFullYear: baseKey === 'year',
+        btn: isCopy ? `${pre.btn.replace(/^🏆\s*/, '')} (bản lưu)` : pre.btn,
+      });
+    }
+    const cm = baseKey.match(/^m(\d{1,2})_(\d{1,2})$/);
     const mFrom = cm ? parseInt(cm[1], 10) : 1;
     const mTo = cm ? parseInt(cm[2], 10) : 12;
     const count = Math.max(1, mTo - mFrom + 1);
     const rng = mFrom === mTo ? `T${mFrom}` : `T${mFrom}–T${mTo}`;
     return {
-      key: pk,
-      mFrom,
-      mTo,
-      count,
+      key: pk, baseKey, isCopy,
+      mFrom, mTo, count,
       isFullYear: false,
-      btn: `${count}T (${rng})`,
+      btn: isCopy ? `${count}T (${rng} · bản lưu)` : `${count}T (${rng})`,
       shortName: `${count} tháng (${rng})`,
       label: `${count} tháng (${rng})`,
       upper: `${count} THÁNG (${rng})`,
@@ -2178,7 +2229,7 @@
       ? r.prevDeptInfo.monthsFromPrev.filter((m) => m >= pMeta.mFrom && m <= pMeta.mTo)
       : [];
     const prevTxt = (r.prevDeptInfo && (pMeta.isFullYear || prevMonthsInRange.length > 0))
-      ? (`Chuyển từ ${r.prevDeptInfo.khoa}` + (r.prevDeptInfo.phepDaNghi && pMeta.isFullYear ? ` (phép khoa cũ: ${r.prevDeptInfo.phepDaNghi}đ)` : '') + (prevMonthsInRange.length ? ` · điểm T${prevMonthsInRange.join(',T')}` : ''))
+      ? (`Chuyển từ ${r.prevDeptInfo.khoa}` + (r.prevDeptInfo.phepDaNghi && pMeta.isFullYear ? ` (phép khoa cũ: ${r.prevDeptInfo.phepDaNghi} ngày)` : '') + (prevMonthsInRange.length ? ` · điểm T${prevMonthsInRange.join(',T')}` : ''))
       : '';
     const matTxt = (pStats.totalMaternity || 0) > 0 ? `Nghỉ thai sản ${pStats.totalMaternity} tháng (tính thời gian công tác theo Đ.4.5 NĐ 368/2026)` : '';
     const baseNote = [prevTxt, matTxt].filter(Boolean).join('; ');
@@ -2258,6 +2309,19 @@
     return cols;
   }
 
+  function defaultYeCanCuText(year, pMeta) {
+    const { orgParent, orgUnit } = getOrgCfg();
+    const y = year || new Date().getFullYear();
+    const perTxt = (pMeta && !pMeta.isFullYear) ? `${pMeta.label} năm ${y}` : `năm ${y}`;
+    return [
+      'Căn cứ Luật Thi đua, khen thưởng số 06/2022/QH15 được sửa đổi, bổ sung một số điều theo Luật số 06/2026/QH16;',
+      'Căn cứ Nghị định số 368/2026/NĐ-CP ngày 25/9/2026 của Chính phủ quy định chi tiết thi hành một số điều của Luật Thi đua, khen thưởng;',
+      'Căn cứ Quyết định số 127/2026/QĐ-UBND ngày 23/11/2026 của UBND thành phố Đồng Nai ban hành Quy chế công tác thi đua, khen thưởng trên địa bàn thành phố;',
+      `Căn cứ Quyết định số 1504/QĐ-SYT của Sở Y tế và Quy chế công tác thi đua, khen thưởng năm ${y} của ${orgParent};`,
+      `Căn cứ kết quả tổng hợp điểm thi đua các tháng ${perTxt} của ${orgUnit}.`,
+    ].join('\n');
+  }
+
   function ensureYearEndModel(forceAutoSuggest) {
     const d = st.data;
     if (!d) return null;
@@ -2314,6 +2378,11 @@
       chuTriCv: (saved && saved.chuTriCv) || 'Phụ trách khoa',
       thuKy: (saved && saved.thuKy) || d.secName || '',
       thuKyCv: (saved && saved.thuKyCv) || 'Điều dưỡng phụ trách',
+      incCanCu: saved ? (saved.incCanCu !== false) : true,
+      canCuText: (saved && typeof saved.canCuText === 'string' && saved.canCuText.trim()) ? saved.canCuText : defaultYeCanCuText(d.year, pMeta),
+      incVote: saved ? (saved.incVote !== false) : pMeta.isFullYear,
+      voteYes: (saved && saved.voteYes != null) ? saved.voteYes : activeCnt,
+      voteTotal: (saved && saved.voteTotal != null) ? saved.voteTotal : activeCnt,
       s1TongKet: (saved && saved.s1TongKet) || `- Trong ${perPhrase}, tập thể khoa hoàn thành tốt các chỉ tiêu chuyên môn cấp cứu, hồi sức, điều trị người bệnh, thực hiện nghiêm quy chế chuyên môn, kiểm soát nhiễm khuẩn và an toàn người bệnh.\n- Các tháng trong kỳ đã tổ chức họp khoa, bình xét thi đua công khai, dân chủ theo Bảng điểm thi đua của Bệnh viện.`,
       incOpinions: saved ? (saved.incOpinions !== false) : true,
       s3YKien: (saved && saved.s3YKien) || `- Tập thể viên chức, người lao động khoa thống nhất với bảng tổng hợp điểm thi đua ${perPhrase} (bao gồm điểm chuyển từ khoa cũ đối với nhân sự chuyển khoa đến${pMeta.isFullYear ? ' và điểm cộng NCKH/sáng kiến' : ''}).\n- Nhất trí kết quả bình xét, xếp loại chất lượng ${perPhrase}.`,
@@ -2382,17 +2451,17 @@
       }
       // Kỳ cả năm: xét thêm diện CSTĐCS theo điểm b, c Điều 7 (LĐTT + sáng kiến/NCKH) trong trần <= 10% tổng số LĐTT (làm tròn xuống theo QĐ 127/2026)
       if (pMeta.isFullYear) {
-        const ldttEligible = base.rows.filter((x) =>
-          !x._underMinReq && (x.xepLoaiNam === 'Hoàn thành xuất sắc nhiệm vụ' || x.xepLoaiNam === 'Hoàn thành tốt nhiệm vụ')
+        const ldttExclXs = base.rows.filter((x) =>
+          !x._underMinReq && x.xepLoaiNam === 'Hoàn thành tốt nhiệm vụ'
         );
-        const maxCstdSk = Math.floor(ldttEligible.length * 0.1);
+        const maxCstdSk = Math.floor(ldttExclXs.length * 0.1);
         if (maxCstdSk > 0) {
-          const skCands = base.rows
-            .filter((x) => !x._underMinReq && x.xepLoaiNam === 'Hoàn thành tốt nhiệm vụ' && x.nckh)
+          const skCands = ldttExclXs
+            .filter((x) => x.nckh)
             .sort((a, b) => (b._numFinal - a._numFinal) || (b.soThangA - a.soThangA));
           skCands.slice(0, maxCstdSk).forEach((x) => {
             x.danhHieu = 'Chiến sĩ thi đua cơ sở';
-            const skNote = `CSTĐCS diện sáng kiến/NCKH (Đ.7.1b,c · trần ≤10% LĐTT: ${maxCstdSk}/${ldttEligible.length})`;
+            const skNote = `CSTĐCS diện sáng kiến/NCKH (Đ.7.1b,c · trần ≤10% trên ${ldttExclXs.length} LĐTT đã trừ HTXSNV: tối đa ${maxCstdSk})`;
             x.ghiChu = x.ghiChu ? (x.ghiChu.includes('Đ.7.1b,c') ? x.ghiChu : `${x.ghiChu}; ${skNote}`) : skNote;
           });
         }
@@ -2450,22 +2519,31 @@
     const maxXs = Math.floor(cntGoodPlus * 0.2);
     const pctXs = cntGoodPlus > 0 ? Math.round((cntXs * 1000) / cntGoodPlus) / 10 : 0;
     const overQuota = cntGoodPlus > 0 && cntXs > maxXs;
-    const maxCstdSk = Math.floor(cntLdttPool * 0.1);
+    const cntLdttExclXs = Math.max(0, cntLdttPool - cntCstdXs);
+    const maxCstdSk = Math.floor(cntLdttExclXs * 0.1);
     const overCstdSk = !!(pMeta && pMeta.isFullYear && cntCstdSk > maxCstdSk);
     const pctLdtt = cntRated > 0 ? Math.round((cntLdttPool * 1000) / cntRated) / 10 : 0;
     const qualTtLdtt = !!(pMeta && pMeta.isFullYear && cntRated > 0 && pctLdtt >= 80);
     const qualTtLdxs = !!(qualTtLdtt && cntGoodPlus >= cntRated && cntCstdTotal >= 1);
+    const cntBkTp = cDh['Bằng khen Chủ tịch UBND TP'] || 0;
+    const cntCstdTp = cDh['Chiến sĩ thi đua thành phố'] || 0;
 
     let quotaHtml = '';
     if (cntGoodPlus > 0) {
       quotaHtml += overQuota
-        ? `<div style="margin-top:4px;padding:5px 8px;border-radius:6px;background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;font-weight:800;">⚠️ VƯỢT TRẦN 20% HTXSNV (QĐ 127/2026 &amp; Quy chế BV): đang chọn <b>${cntXs}/${cntGoodPlus}</b> người đạt từ HTTNV trở lên (<b>${pctXs}%</b> — trần tối đa <b>${maxXs}</b> người, làm tròn xuống; tổng xét: ${cntRated} người).</div>`
+        ? `<div style="margin-top:4px;padding:5px 8px;border-radius:6px;background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;font-weight:800;">⚠️ VƯỢT TRẦN 20% HTXSNV (Quy định đánh giá VC &amp; Đ.4.12d QĐ 127/2026 làm tròn xuống): đang chọn <b>${cntXs}/${cntGoodPlus}</b> người đạt từ HTTNV trở lên (<b>${pctXs}%</b> — trần tối đa <b>${maxXs}</b> người; tổng xét: ${cntRated} người).</div>`
         : `<div style="margin-top:4px;padding:4px 8px;border-radius:6px;background:#f0fdf4;border:1px solid #86efac;color:#166534;font-weight:700;">✅ Tỷ lệ HTXSNV: <b>${cntXs}/${cntGoodPlus}</b> người đạt từ HTTNV trở lên (<b>${pctXs}%</b> · trần ≤ 20%, tối đa <b>${maxXs}</b> người · tổng xét: ${cntRated} người).</div>`;
     }
     if (pMeta && pMeta.isFullYear && cntRated > 0) {
       quotaHtml += overCstdSk
-        ? `<div style="margin-top:4px;padding:5px 8px;border-radius:6px;background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;font-weight:800;">⚠️ VƯỢT TRẦN 10% CSTĐCS DIỆN SÁNG KIẾN/NCKH (Đ.5 NĐ 368/2026 &amp; Đ.7.2 QC BV): đang chọn <b>${cntCstdSk}</b> người HTTNV+SK/NCKH (trần tối đa <b>${maxCstdSk}</b> trên ${cntLdttPool} LĐTT; không tính ${cntCstdXs} người điểm a HTXSNV).</div>`
-        : `<div style="margin-top:4px;padding:4px 8px;border-radius:6px;background:#eff6ff;border:1px solid #93c5fd;color:#1e3a8a;font-weight:700;">🏅 Chuẩn Quy chế TĐKT 2026 (Luật 06/2026 · NĐ 368 · QĐ 127): CSTĐCS điểm a (HTXSNV): <b>${cntCstdXs}</b> · CSTĐCS điểm b,c (LĐTT+SK/NCKH): <b>${cntCstdSk}/${maxCstdSk}</b> (≤10% của ${cntLdttPool} LĐTT) · Tập thể: <b>${qualTtLdxs ? '🏆 Đủ tỷ lệ Tập thể LĐXS (100% HTTNV+, ' + pctLdtt + '% LĐTT, có CSTĐCS — ĐK kèm: không ai bị kỷ luật trong năm &amp; tổ chức Đảng HTTNV+)' : (qualTtLdtt ? '✅ Đủ tỷ lệ Tập thể LĐTT (' + pctLdtt + '% ≥ 80% LĐTT — ĐK kèm: không bị kỷ luật từ cảnh cáo trở lên &amp; tổ chức Đảng HTTNV+)' : '⚠️ Chưa đạt ngưỡng 80% LĐTT (' + pctLdtt + '%)')}</b>.</div>`;
+        ? `<div style="margin-top:4px;padding:5px 8px;border-radius:6px;background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;font-weight:800;">⚠️ VƯỢT TRẦN 10% CSTĐCS DIỆN SÁNG KIẾN/NCKH (Đ.5 NĐ 368/2026 &amp; Đ.7.2 QC BV): đang chọn <b>${cntCstdSk}</b> người HTTNV+SK/NCKH (trần tối đa <b>${maxCstdSk}</b> trên ${cntLdttExclXs} LĐTT đã trừ ${cntCstdXs} người điểm a HTXSNV).</div>`
+        : `<div style="margin-top:4px;padding:4px 8px;border-radius:6px;background:#eff6ff;border:1px solid #93c5fd;color:#1e3a8a;font-weight:700;">🏅 Chuẩn Quy chế TĐKT 2026 (Luật 06/2026 · NĐ 368 · QĐ 127): CSTĐCS điểm a (HTXSNV): <b>${cntCstdXs}</b> · CSTĐCS điểm b,c (LĐTT+SK/NCKH): <b>${cntCstdSk}/${maxCstdSk}</b> (≤10% của ${cntLdttExclXs} LĐTT đã trừ điểm a) · Tập thể: <b>${qualTtLdxs ? '🏆 Đủ tỷ lệ Tập thể LĐXS (100% HTTNV+, ' + pctLdtt + '% LĐTT, có CSTĐCS — ĐK kèm: không ai bị kỷ luật trong năm &amp; tổ chức Đảng HTTNV+)' : (qualTtLdtt ? '✅ Đủ tỷ lệ Tập thể LĐTT (' + pctLdtt + '% ≥ 80% LĐTT — ĐK kèm: không bị kỷ luật từ cảnh cáo trở lên &amp; tổ chức Đảng HTTNV+)' : '⚠️ Chưa đạt ngưỡng 80% LĐTT (' + pctLdtt + '%)')}</b>.</div>`;
+      if (cntBkTp > 0 || cntCstdTp > 0) {
+        const hiNotes = [];
+        if (cntBkTp > 0) hiNotes.push(`<b>${cntBkTp} Bằng khen UBND TP</b> (Đ.9 QC BV: yêu cầu 02 năm liên tục HTXSNV hoặc 02 lần liên tục CSTĐCS; Bệnh viện xét chọn ≤ 20% tổng số đủ ĐK công trạng)`);
+        if (cntCstdTp > 0) hiNotes.push(`<b>${cntCstdTp} CSTĐ TP</b> (Đ.10 QC BV: yêu cầu 03 lần liên tục CSTĐCS + sáng kiến/nhiệm vụ KHCN cấp TP)`);
+        quotaHtml += `<div style="margin-top:4px;padding:4px 8px;border-radius:6px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-weight:700;">📌 Lưu ý hồ sơ khen thưởng cấp TP: ${hiNotes.join(' · ')}.</div>`;
+      }
     }
     const xlTxt = YE_XL_OPTS.filter((k) => cXl[k] > 0).map((k) => `<span class="tdkt-tip-cue" data-tdkt-tip-k="xl" data-tdkt-tip-v="${escAttr(k)}"><b>${cXl[k]}</b> ${esc(k)}</span>`).join('; ');
     const dhTxt = YE_DH_OPTS.filter((k) => cDh[k] > 0).map((k) => `<span class="tdkt-tip-cue" data-tdkt-tip-k="dh" data-tdkt-tip-v="${escAttr(k)}"><b>${cDh[k]}</b> ${esc(k)}</span>`).join('; ');
@@ -2486,7 +2564,7 @@
       abcPlain,
       abcHasData: abcParts.length > 0,
       quotaHtml,
-      cntXs, cntGoodPlus, cntRated, cntLdttPool, cntCstdTotal, cntCstdXs, cntCstdSk, maxCstdSk, overCstdSk, pctLdtt, qualTtLdtt, qualTtLdxs, maxXs, pctXs, overQuota, cnt12T, cnt6T,
+      cntXs, cntGoodPlus, cntRated, cntLdttPool, cntLdttExclXs, cntCstdTotal, cntCstdXs, cntCstdSk, maxCstdSk, overCstdSk, pctLdtt, qualTtLdtt, qualTtLdxs, maxXs, pctXs, overQuota, cnt12T, cnt6T,
     };
   }
 
@@ -2506,7 +2584,7 @@
     if (colKey === 'danhHieu') {
       const out = [`- Đề nghị danh hiệu thi đua, khen thưởng: ${s.dhPlain}.`];
       if (pMeta && pMeta.isFullYear && s.cntRated > 0) {
-        out.push(`- Tỷ lệ Chiến sĩ thi đua cơ sở (Đ.7 Quy chế BV & Đ.5 NĐ 368/2026): Điểm a (HTXSNV): ${s.cntCstdXs} người (không tính vào trần 10%); Điểm b, c (LĐTT có sáng kiến/NCKH): ${s.cntCstdSk}/${s.maxCstdSk} người (${s.overCstdSk ? 'lưu ý vượt trần 10% LĐTT' : `đảm bảo trần ≤ 10% trên ${s.cntLdttPool} LĐTT`}).`);
+        out.push(`- Tỷ lệ Chiến sĩ thi đua cơ sở (Đ.7 Quy chế BV & Đ.5 NĐ 368/2026): Điểm a (HTXSNV): ${s.cntCstdXs} người (không tính vào trần 10%); Điểm b, c (LĐTT có sáng kiến/NCKH): ${s.cntCstdSk}/${s.maxCstdSk} người (${s.overCstdSk ? 'lưu ý vượt trần 10% LĐTT' : `đảm bảo trần ≤ 10% trên ${s.cntLdttExclXs} LĐTT đã trừ điểm a`}).`);
         const ttNote = s.qualTtLdxs
           ? `đủ tỷ lệ đề nghị Tập thể Lao động xuất sắc (100% HTTNV trở lên, ${s.pctLdtt}% LĐTT, có CSTĐCS — đảm bảo không có cá nhân bị kỷ luật trong năm)`
           : (s.qualTtLdtt
@@ -2868,6 +2946,7 @@
       <div class="title-gap"></div>
       ${bodyTables}
       <p class="bp"><b>Tổng cộng đề nghị:</b> ${sum.dhHtml} (Tỷ lệ Hoàn thành xuất sắc nhiệm vụ: ${sum.cntXs}/${sum.cntGoodPlus} = ${sum.pctXs}%).</p>
+      ${ye.incCanCu !== false ? `<p class="bp" style="font-style:italic; font-size:11.5pt;">(Tiêu chuẩn, tỷ lệ bình xét đối chiếu theo Luật Thi đua, khen thưởng số 06/2026/QH16, Nghị định số 368/2026/NĐ-CP, Quyết định số 127/2026/QĐ-UBND, Quyết định số 1504/QĐ-SYT và Quy chế công tác TĐKT năm ${ye.year} của ${esc(orgParent)}).</p>` : ''}
       <table class="sign"><tr>
         <td><div class="sign-t">NGƯỜI LẬP BẢNG / THƯ KÝ</div><div class="sign-n">(Ký, ghi rõ họ tên)</div><div class="sign-nm">${esc(ye.thuKy || '')}</div></td>
         <td><div class="sign-t">PHỤ TRÁCH KHOA / CHỦ TRÌ</div><div class="sign-n">(Ký, ghi rõ họ tên)</div><div class="sign-nm">${esc(ye.chuTri || '')}</div></td>
@@ -3035,6 +3114,13 @@
       <p class="bp">- Thư ký: Ông/Bà <b>${esc(ye.thuKy || '…………………………………')}</b> – Chức vụ: ${esc(ye.thuKyCv || '………………………')}.</p>
 
       <p class="sh">Nội dung:</p>
+      ${ye.incCanCu !== false ? (() => {
+        const ccLines = String(ye.canCuText || defaultYeCanCuText(ye.year, pMeta)).split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+        return ccLines.map((ln, idxL) => {
+          const t = /[;.,:]$/.test(ln) ? ln : (ln + (idxL === ccLines.length - 1 ? '.' : ';'));
+          return `<p class="bp" style="font-style:italic; margin:0 0 3pt 0;">${esc(t)}</p>`;
+        }).join('');
+      })() : ''}
       <p class="sh">1. Tóm tắt kết quả thực hiện nhiệm vụ ${esc(perPhrase)}</p>
       ${fmtParas(ye.s1TongKet)}
       <p class="sh">2. Kết quả tổng hợp điểm thi đua và bình xét, đánh giá xếp loại ${esc(perPhrase)}</p>
@@ -3054,6 +3140,13 @@
       ${opSec}
       ${xinHdSec}
       ${klSec}
+      ${ye.incVote ? (() => {
+        const vy = Math.max(0, parseInt(ye.voteYes, 10) || 0);
+        const vt = Math.max(0, parseInt(ye.voteTotal, 10) || 0);
+        const pctV = vt > 0 ? Math.round((vy * 1000) / vt) / 10 : 0;
+        const passTxt = vt > 0 ? (pctV >= 75 ? 'đạt tỷ lệ ≥ 75% theo Điều 20 Quy chế TĐKT Bệnh viện' : 'chưa đạt ngưỡng 75% theo Điều 20 Quy chế TĐKT Bệnh viện') : '';
+        return `<p class="bp"><b>Kết quả biểu quyết thông qua:</b> <b>${vy}/${vt}</b> thành viên dự họp tán thành (tỷ lệ <b>${pctV}%</b>${passTxt ? ' — ' + passTxt : ''}).</p>`;
+      })() : ''}
       <p class="bp">Cuộc họp kết thúc vào lúc ${esc(h2 || '…')} giờ ${esc(m2 || '…')} phút cùng ngày. Nội dung biên bản đã được thông qua trước toàn thể cuộc họp và thống nhất ký tên./.</p>
       <table class="sign"><tr>
         <td><div class="sign-t">THƯ KÝ</div><div class="sign-n">(Ký, ghi rõ họ tên)</div><div class="sign-nm">${esc(ye.thuKy || '')}</div></td>
@@ -3099,7 +3192,7 @@
         <div class="ytd-ye-actbar-btns">
           <button type="button" id="yeBtnTdktRef" class="btn-ghost-light" style="padding:4px 9px; font-size:.74rem; border:1.5px solid #f59e0b; color:#92400e; background:#fffbeb; font-weight:800;" title="Mở popup tra cứu Quy chế TĐKT 2026 (Luật 06/2026, NĐ 368/2026, QĐ 127/2026, QĐ 1504/QĐ-SYT &amp; Quy chế BV Phổi) + Máy tính trần tỷ lệ &amp; tiền thưởng">📖 Quy chế TĐKT 2026</button>
           ${st.canEdit ? '<button type="button" id="yeBtnAutoSug" class="btn-ghost-light" style="padding:4px 9px; font-size:.74rem; border:1px solid #0ea5e9; color:#0369a1; font-weight:800;">🔄 Tự đề xuất xếp loại</button>' : ''}
-          ${st.canEdit ? '<button type="button" id="yeBtnSaveD1" class="btn btn-green" style="padding:4px 11px; font-size:.75rem; background:#16a34a;">💾 Lưu BB kỳ này (D1)</button>' : ''}
+          ${st.canEdit ? '<button type="button" id="yeBtnSaveD1" class="btn btn-green" style="padding:4px 11px; font-size:.75rem; background:#16a34a;" title="Lưu đè cập nhật biên bản đang mở">💾 Lưu</button><button type="button" id="yeBtnSaveNewD1" class="btn btn-green" style="padding:4px 11px; font-size:.75rem; background:#0f766e;" title="Lưu thành một bản biên bản mới riêng biệt trên D1 (không ghi đè bản hiện tại)">📄 Lưu file mới</button>' : ''}
           <button type="button" id="yeBtnExcel" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#0f766e;" title="Xuất Excel (.xlsx) tổng hợp điểm &amp; xếp loại riêng kỳ này">📊 Excel kỳ này</button>
           <select id="yeOrient" title="Hướng giấy In &amp; Xuất Word (.docx) — Tự động, Dọc, Ngang, Hỗn hợp hoặc Tách Phụ lục" style="border:1px solid #93c5fd;border-radius:7px;padding:3px 7px;font-size:.74rem;font-weight:800;color:#1e3a8a;background:#eff6ff;cursor:pointer;"><option value="auto">✨ Khổ: Tự động</option><option value="landscape">📄 A4 Ngang</option><option value="portrait">📄 A4 Dọc</option><option value="mixed">📑 Hỗn hợp (Chữ Dọc · Bảng Ngang)</option><option value="appendix">🤖 Tự động tách Phụ lục (NĐ 30)</option><option value="appendix_manual">✋ Tách Phụ lục bằng tay</option></select>
           <button type="button" id="yeBtnWord" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#0369a1;">📝 Xuất Word (.docx)</button>
@@ -3113,7 +3206,22 @@
     const sumBarHtml = buildYeSumBarHtml(ye, pMeta, sum);
     if (!ye.s2TomTatCustom) ye.s2TomTat = buildYeAutoSummaryText(ye, pMeta, sum);
 
+    const savedKeysAll = Object.keys(savedMap).sort((a, b) => String((savedMap[b] && savedMap[b].updatedAt) || '').localeCompare(String((savedMap[a] && savedMap[a].updatedAt) || '')));
+    const savedSelectHtml = `<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:6px 10px;margin-bottom:8px;">
+      <span style="font-size:.76rem;font-weight:800;color:#1e3a8a;white-space:nowrap;">📂 Biên bản đã lưu (${savedKeysAll.length}):</span>
+      <select id="yeSavedSelect" style="flex:1;min-width:220px;border:1px solid #93c5fd;border-radius:6px;padding:4px 8px;font-size:13px !important;font-weight:700;background:#fff;color:#0f172a;">
+        <option value="">${savedKeysAll.length ? '— Chọn biên bản đã lưu trên D1 —' : '— Chưa có biên bản nào lưu trên D1 năm ' + ye.year + ' —'}</option>
+        ${savedKeysAll.map((sk) => {
+          const item = savedMap[sk] || {};
+          const sm = getPeriodMeta(sk);
+          const lbl = `[${sm.shortName}${sm.isCopy ? ' · Bản lưu mới' : ''}] ${item.soBb ? item.soBb + ' · ' : ''}${String(item.tieuDe || '').slice(0, 56)}${item.updatedAt ? ' (' + item.updatedAt + ')' : ''}`;
+          return `<option value="${escAttr(sk)}"${pMeta.key === sk ? ' selected' : ''}>${esc(lbl)}</option>`;
+        }).join('')}
+      </select>
+    </div>`;
+
     wrap.innerHTML = `
+      ${savedSelectHtml}
       <div class="ytd-per-bar">
         <span style="font-size:.75rem;font-weight:800;color:#1e3a8a;">📆 Chọn kỳ biên bản:</span>
         ${presetBtns}
@@ -3214,6 +3322,15 @@
       </div>
 
       <div class="ytd-ye-card">
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:7px 9px; margin-bottom:8px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+            <label style="display:inline-flex; align-items:center; gap:5px; font-size:.76rem; font-weight:800; color:#1e3a8a; cursor:pointer;">
+              <input type="checkbox" id="yeIncCanCu"${ye.incCanCu !== false ? ' checked' : ''}${dis} style="width:auto;"> ⚖️ Chèn phần “Căn cứ pháp lý TĐKT 2026” đầu biên bản (Bắt buộc theo Đ.18 QC BV — mặc định BẬT)
+            </label>
+            ${st.canEdit ? '<button type="button" id="yeBtnAutoCanCu" class="btn-ghost-light" style="padding:2px 8px; font-size:.71rem; border:1px solid #93c5fd; color:#1d4ed8; background:#fff; font-weight:700;">✨ Gợi ý mặc định 2026</button>' : ''}
+          </div>
+          <textarea id="yeCanCuText" data-yef="canCuText" rows="4" style="width:100%; margin-top:5px;${ye.incCanCu === false ? ' display:none;' : ''}"${dis}>${esc(ye.canCuText || defaultYeCanCuText(ye.year, pMeta))}</textarea>
+        </div>
         <div class="ytd-ye-grid" style="grid-template-columns:1fr 1fr;">
           <label class="ytd-ye-f">1. Tóm tắt kết quả thực hiện nhiệm vụ ${esc(perPhrase)}<textarea data-yef="s1TongKet"${dis}>${esc(ye.s1TongKet || '')}</textarea></label>
           <label class="ytd-ye-f"><span>3. Ý kiến phát biểu, thảo luận <input type="checkbox" id="yeIncOp"${ye.incOpinions !== false ? ' checked' : ''}${dis} style="width:auto;vertical-align:middle;"> (bật/tắt in mục này)</span><textarea data-yef="s3YKien"${dis}>${esc(ye.s3YKien || '')}</textarea></label>
@@ -3230,6 +3347,16 @@
             <textarea id="yeSXinHd" data-yef="sXinHd" placeholder="Nhập các trường hợp và nội dung đề nghị Hội đồng xét (mỗi trường hợp 1 dòng, VD: - Ông/Bà Nguyễn Văn A (ĐD) — đề nghị Hội đồng xem xét xếp loại...). Để trống nếu không có."${dis}>${esc(ye.sXinHd || '')}</textarea>
           </div>
           <label class="ytd-ye-f">Kết luận của Chủ trì &amp; kiến nghị đề xuất<textarea data-yef="s4KetLuan"${dis}>${esc(ye.s4KetLuan || '')}</textarea></label>
+          <div style="grid-column:1 / -1; background:#f0fdf4; border:1px solid #86efac; border-radius:8px; padding:7px 9px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:.76rem;">
+            <label style="display:inline-flex; align-items:center; gap:5px; font-weight:800; color:#166534; cursor:pointer;">
+              <input type="checkbox" id="yeIncVote"${ye.incVote ? ' checked' : ''}${dis} style="width:auto;"> 🗳️ Ghi kết quả biểu quyết / tỷ lệ phiếu (Đ.18.1b &amp; Đ.20 QC BV ≥ 75%)
+            </label>
+            <span style="display:inline-flex; align-items:center; gap:5px;">
+              Tán thành: <input type="number" id="yeVoteYes" data-yef="voteYes" min="0" value="${Number(ye.voteYes ?? ye.coMat ?? 0)}"${dis} style="width:62px; padding:3px 6px; border:1px solid #86efac; border-radius:6px; font-weight:800;">
+              / Tổng dự họp: <input type="number" id="yeVoteTotal" data-yef="voteTotal" min="0" value="${Number(ye.voteTotal ?? ye.coMat ?? 0)}"${dis} style="width:62px; padding:3px 6px; border:1px solid #86efac; border-radius:6px; font-weight:800;">
+              <b id="yeVotePctLbl" style="color:#15803d;">(${(Number(ye.voteTotal ?? ye.coMat ?? 0) > 0 ? Math.round((Number(ye.voteYes ?? ye.coMat ?? 0) * 1000) / Number(ye.voteTotal ?? ye.coMat ?? 0)) / 10 : 0)}%)</b>
+            </span>
+          </div>
           <label class="ytd-ye-f"><span>Nơi nhận <input type="checkbox" id="yeShowNn"${ye.showNoiNhan !== false ? ' checked' : ''}${dis} style="width:auto;vertical-align:middle;"> (bật/tắt in)</span><textarea data-yef="noiNhan"${dis}>${esc(ye.noiNhan || '')}</textarea></label>
         </div>
       </div>`;
@@ -4152,6 +4279,32 @@
     }
     if (!st.canEdit) return;
     if (e.target.id === 'yeShowSoBb') { st.ye.showSoBb = !!e.target.checked; return; }
+    if (e.target.id === 'yeSavedSelect') {
+      const pickKey = String(e.target.value || '').trim();
+      if (!pickKey) return;
+      st.period = canonicalPeriodKey(pickKey);
+      st.ye = null;
+      renderCurrentTab();
+      say(`📂 Đã mở biên bản đã lưu: ${getPeriodMeta(st.period).shortName} năm ${st.year}.`, false);
+      return;
+    }
+    if (e.target.id === 'yeIncCanCu') {
+      st.ye.incCanCu = !!e.target.checked;
+      if ($('yeCanCuText')) $('yeCanCuText').style.display = st.ye.incCanCu ? '' : 'none';
+      return;
+    }
+    if (e.target.id === 'yeIncVote') { st.ye.incVote = !!e.target.checked; return; }
+    if (e.target.id === 'yeVoteYes' || e.target.id === 'yeVoteTotal') {
+      const vy = Math.max(0, parseInt($('yeVoteYes')?.value, 10) || 0);
+      const vt = Math.max(0, parseInt($('yeVoteTotal')?.value, 10) || 0);
+      st.ye.voteYes = vy; st.ye.voteTotal = vt;
+      if ($('yeVotePctLbl')) {
+        const pct = vt > 0 ? Math.round((vy * 1000) / vt) / 10 : 0;
+        $('yeVotePctLbl').textContent = `(${pct}%)`;
+        $('yeVotePctLbl').style.color = (vt > 0 && pct < 75) ? '#dc2626' : '#15803d';
+      }
+      return;
+    }
     if (e.target.id === 'yeIncOp') { st.ye.incOpinions = !!e.target.checked; return; }
     if (e.target.id === 'yeIncXinHd') { st.ye.incXinHd = !!e.target.checked; return; }
     if (e.target.id === 'yeShowNn') { st.ye.showNoiNhan = !!e.target.checked; return; }
@@ -4182,6 +4335,16 @@
     }
   });
   async function handleYePanelClick(e) {
+    if (e.target.closest('#yeBtnAutoCanCu')) {
+      if (!st.ye) return;
+      const pMeta = getPeriodMeta(st.period);
+      st.ye.incCanCu = true;
+      st.ye.canCuText = defaultYeCanCuText(st.ye.year, pMeta);
+      if ($('yeIncCanCu')) $('yeIncCanCu').checked = true;
+      if ($('yeCanCuText')) { $('yeCanCuText').value = st.ye.canCuText; $('yeCanCuText').style.display = ''; }
+      say('✅ Đã khôi phục đầy đủ căn cứ pháp lý TĐKT 2026 chuẩn NĐ 30!', false);
+      return;
+    }
     if (e.target.closest('#yeBtnAutoSum')) {
       if (!st.canEdit || !st.ye) return;
       st.ye.s2TomTatCustom = false;
@@ -4387,13 +4550,16 @@
       }
       return;
     }
-    const svBtn = e.target.closest('#yeBtnSaveD1');
+    const svBtn = e.target.closest('#yeBtnSaveD1, #yeBtnSaveNewD1');
     if (svBtn) {
       if (!st.canEdit) return say('🔒 Tài khoản chỉ xem không được lưu Biên bản.', true);
+      const asNew = svBtn.id === 'yeBtnSaveNewD1';
       const ye = ensureYearEndModel(false);
-      const pMeta = getPeriodMeta(ye.period);
-      // Loại trường nội bộ _monthVals/_numFinal trước khi gửi D1 để payload gọn nhẹ
+      const curMeta = getPeriodMeta(ye.period);
+      const targetKey = asNew ? `${curMeta.baseKey}__v${Date.now().toString(36).slice(-6)}` : curMeta.key;
+      const pMeta = getPeriodMeta(targetKey);
       const cleanPayload = Object.assign({}, ye, {
+        period: targetKey,
         rows: (ye.rows || []).map((r) => ({
           ten: r.ten, chucdanh: r.chucdanh, soThangCoDiem: r.soThangCoDiem,
           diemTB: r.diemTB, nckh: !!r.nckh, diemNam: r.diemNam, soThangA: r.soThangA,
@@ -4401,24 +4567,28 @@
           xetNamMuc: r.xetNamMuc, xepLoaiNam: r.xepLoaiNam, danhHieu: r.danhHieu, ghiChu: r.ghiChu,
         })),
       });
-      svBtn.disabled = true; svBtn.textContent = '⏳ Đang lưu...';
-      say(`⏳ Đang lưu Biên bản họp bình xét ${pMeta.shortName} năm ${st.year} lên D1...`, false);
+      svBtn.disabled = true; svBtn.textContent = asNew ? '⏳ Lưu file mới...' : '⏳ Đang lưu...';
+      say(asNew ? `⏳ Đang lưu thành file Biên bản mới (${pMeta.shortName} năm ${st.year}) lên D1...` : `⏳ Đang lưu Biên bản họp bình xét ${pMeta.shortName} năm ${st.year} lên D1...`, false);
       try {
         const r = await apiFetch('POST', 'bb_hop_year_bb_save', {
           user: loggedUser || '',
           token: loggedToken || '',
           nam: st.year,
-          period: pMeta.key,
+          period: targetKey,
           m_from: pMeta.mFrom,
           m_to: pMeta.mTo,
           data: JSON.stringify(cleanPayload),
         });
         if (r && r.success) {
           const savedItem = r.item || cleanPayload;
+          if (asNew) {
+            st.period = targetKey;
+            ye.period = targetKey;
+          }
           if (st.data) {
             st.data.periodBbs = st.data.periodBbs || {};
-            st.data.periodBbs[pMeta.key] = savedItem;
-            if (pMeta.key === 'year') st.data.yearBb = savedItem;
+            st.data.periodBbs[targetKey] = savedItem;
+            if (targetKey === 'year') st.data.yearBb = savedItem;
           }
           delete st.yeCache[pMeta.key];
           st.ye = null;
@@ -4431,7 +4601,7 @@
       } catch (err) {
         say('❌ Lỗi mạng khi lưu biên bản: ' + ((err && err.message) || err), true);
       } finally {
-        svBtn.disabled = false; svBtn.textContent = '💾 Lưu BB kỳ này (D1)';
+        svBtn.disabled = false; svBtn.textContent = asNew ? '📄 Lưu file mới' : '💾 Lưu';
       }
     }
   }

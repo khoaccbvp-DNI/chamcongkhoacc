@@ -896,6 +896,9 @@ function canActOnDev(d) {
       docDate: rec.ngay_chuyen || state.today,
       orient: 'portrait',
       fileName: `BienBanDieuChuyen_${rec.ngay_chuyen || todayStr()}`,
+      canCuDefault: true,
+      canCuLevel: 'req',
+      canCuText: `Căn cứ nhu cầu chuyên môn và sự phê duyệt của Ban Giám đốc, Phòng Vật tư – Trang thiết bị y tế;\nCăn cứ lý do ${rec.loai.toLowerCase()}: ${rec.ly_do || 'phục vụ công tác điều trị người bệnh tại ' + rec.khoa_nhan}.`,
       bodyHtml,
       customSigHtml,
       qrText: eqDcUrl(rec.id),
@@ -981,6 +984,9 @@ function canActOnDev(d) {
       docDate: refDate,
       orient: list.length >= 4 ? 'landscape' : 'portrait',
       fileName: `BienBanSuaChua_${refDate}`,
+      canCuDefault: true,
+      canCuLevel: 'req',
+      canCuText: `Căn cứ Quy chế quản lý, sử dụng, bảo dưỡng và sửa chữa trang thiết bị y tế của Bệnh viện Phổi thành phố Đồng Nai;\nCăn cứ phiếu báo hỏng và kết quả kiểm tra thực tế ${list.length} trang thiết bị y tế tại ${unitName}.`,
       bodyHtml,
       customSigHtml,
       qrText: eqScUrl(list.map((r) => r.id)),
@@ -4634,6 +4640,9 @@ function openQrModalItems(items, modalTitle) {
       docDate: refDate,
       orient: 'portrait',
       fileName: `BienBanThuHoi_${refDate}`,
+      canCuDefault: true,
+      canCuLevel: 'req',
+      canCuText: `Căn cứ Biên bản bàn giao / điều chuyển trang thiết bị y tế ngày ${dmy(rec.ngay_chuyen)} giữa ${unitName} và ${rec.khoa_nhan};\nCăn cứ nhu cầu sử dụng thực tế và kết quả kiểm tra tình trạng thiết bị khi bàn giao trả lại.`,
       bodyHtml,
       customSigHtml: nd30SigBlock(row1) + nd30SigBlock(row2),
       qrText: eqDcUrl(rec.id),
@@ -4877,7 +4886,7 @@ function openQrModalItems(items, modalTitle) {
       + `<tr><td colspan="4" style="font-weight:bold; text-align:right;">TỔNG CỘNG (${rows.length} thiết bị):</td><td class="c" style="font-weight:bold;">${inPeriod.length} lần</td><td style="font-weight:bold; text-align:right;">${totalCost.toLocaleString('vi-VN')}đ</td><td colspan="3"></td></tr>`;
 
     const bodyHtml = `
-      <p class="nd-p nd-p-indent">Căn cứ sổ theo dõi báo hỏng và sửa chữa trang thiết bị y tế tại ${esc(unitName)}, khoa tổng hợp tần suất hư hỏng và chi phí sửa chữa trang thiết bị kỳ <b>${esc(per.label)}</b> làm cơ sở đề xuất kế hoạch bảo trì lớn hoặc thanh lý, mua sắm thay thế như sau:</p>
+      <p class="nd-p nd-p-indent">${esc(unitName)} báo cáo tổng hợp tần suất hư hỏng và chi phí sửa chữa trang thiết bị y tế kỳ <b>${esc(per.label)}</b> làm cơ sở đề xuất kế hoạch bảo trì lớn hoặc thanh lý, mua sắm thay thế như sau:</p>
       <p class="nd-p">- Tổng số lượt hư hỏng / sửa chữa trong kỳ: <b>${inPeriod.length} lượt</b> trên <b>${rows.length} thiết bị</b>.</p>
       <p class="nd-p">- Tổng kinh phí sửa chữa phát sinh: <b>${totalCost.toLocaleString('vi-VN')} đồng</b>.</p>
       <p class="nd-p">- Số thiết bị cần xem xét bảo trì lớn / thanh lý (hỏng ≥ 3 lần hoặc chi phí ≥ 30% nguyên giá): <b>${warnRows.length} thiết bị</b>.</p>
@@ -4909,6 +4918,9 @@ function openQrModalItems(items, modalTitle) {
       docDate: state.today,
       orient: 'landscape',
       fileName: `ThongKeSuaChua_${per.mode}_${per.y}`,
+      canCuDefault: true,
+      canCuLevel: 'rec',
+      canCuText: `Căn cứ sổ theo dõi báo hỏng và sửa chữa trang thiết bị y tế kỳ ${per.label} tại ${unitName}.`,
       bodyHtml,
       customSigHtml,
       qrText: eqBaseUrl() + '#tb-tab-repair',
@@ -5361,6 +5373,9 @@ function openQrModalItems(items, modalTitle) {
       docDate: kk.den_ngay || kk.tu_ngay || state.today,
       orient: 'landscape',
       fileName: `BienBanKiemKe_${kk.tu_ngay || todayStr()}`,
+      canCuDefault: true,
+      canCuLevel: 'req',
+      canCuText: `Căn cứ Kế hoạch / Quyết định kiểm kê tài sản, trang thiết bị y tế năm ${String(kk.tu_ngay || todayStr()).slice(0, 4)} của Bệnh viện Phổi thành phố Đồng Nai;\nCăn cứ Sổ theo dõi quản lý trang thiết bị y tế tại ${unitName} (${kk.ten_dot}).`,
       bodyHtml,
       customSigHtml,
       qrText: eqBaseUrl() + '#tb-tab-inv',

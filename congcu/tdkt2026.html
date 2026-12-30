@@ -1213,7 +1213,8 @@
     const hd = Math.max(1, parseInt(document.getElementById('cHd').value || '1', 10) || 1);
 
     const maxXs = Math.floor(htt * 0.2);
-    const maxCstdSk = Math.floor(ldtt * 0.1);
+    const ldttExclXs = Math.max(0, ldtt - xs);
+    const maxCstdSk = Math.floor(ldttExclXs * 0.1);
     const maxBkTp = Math.floor(bkPool * 0.2);
     const pctLdtt = total > 0 ? Math.round((ldtt * 1000) / total) / 10 : 0;
     const pctHtt = total > 0 ? Math.round((htt * 1000) / total) / 10 : 0;
@@ -1232,7 +1233,7 @@
       <div class="kpi warn">
         <div class="kl">Trần ≤ 10% CSTĐCS (Sáng kiến/NCKH)</div>
         <div class="kv">Tối đa ${maxCstdSk} người</div>
-        <div class="ks">10% của <b>${ldtt}</b> LĐTT (Đ.5 NĐ 368 · không tính ${xs} người điểm a HTXSNV)</div>
+        <div class="ks">10% của <b>${ldttExclXs}</b> LĐTT đã trừ ${xs} người điểm a HTXSNV (Đ.5 NĐ 368/2026 · tổng LĐTT: ${ldtt})</div>
       </div>
       <div class="kpi">
         <div class="kl">Trần ≤ 20% Bằng khen UBND TP</div>

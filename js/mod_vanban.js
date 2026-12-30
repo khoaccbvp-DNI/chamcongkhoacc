@@ -810,8 +810,104 @@
     vbStepIdx = 0;
     renderVarsForm(tpl);
     applyVarsToComposeFields();
+    applySuggestedVbCanCu({ nhom: tpl.nhom, the_thuc: tpl.the_thuc, tieu_de: $('vbDocTieuDe').value, trich_yeu: $('vbDocTrichYeu').value, noi_dung: $('vbDocNoiDung').value, ngay_vb: ngay }, true);
+    if (!keepId) renderSavedDocQuickSelect('');
     if (typeof loadXlFromDocText === 'function') loadXlFromDocText();
     if (!keepId) markVbBaseline(true);
+  }
+
+  function suggestVbCanCuForDoc(docHint) {
+    const d = docHint || {};
+    const org = getOrgMeta();
+    const yr = String((d.ngay_vb || todayStr()).slice(0, 4) || new Date().getFullYear());
+    const nhom = String(d.nhom || '').toLowerCase();
+    const tt = String(d.tieu_de || '').toLowerCase();
+    const ty = String(d.trich_yeu || '').toLowerCase();
+    const bodyLow = String(d.noi_dung || '').trim().toLowerCase();
+    const bodyAlreadyHas = /^căn cứ\b/i.test(bodyLow);
+    const orgP = org.orgParent || 'Bệnh viện Phổi thành phố Đồng Nai';
+    const orgU = org.orgUnit || 'Khoa Cấp cứu – HSTC – CĐ';
+
+    if (/thi đua|khen thưởng|tđkt|bình xét/.test(tt + ' ' + ty)) {
+      return {
+        defaultOn: !bodyAlreadyHas,
+        level: 'req',
+        badge: bodyAlreadyHas ? '✅ Nội dung đã có Căn cứ' : '⚖️ Nên có (mặc định BẬT)',
+        text: [
+          'Căn cứ Luật Thi đua, khen thưởng số 06/2022/QH15 được sửa đổi, bổ sung một số điều theo Luật số 06/2026/QH16;',
+          'Căn cứ Nghị định số 368/2026/NĐ-CP ngày 25/9/2026 của Chính phủ quy định chi tiết thi hành một số điều của Luật Thi đua, khen thưởng;',
+          'Căn cứ Quyết định số 127/2026/QĐ-UBND ngày 23/11/2026 của UBND thành phố Đồng Nai ban hành Quy chế công tác thi đua, khen thưởng trên địa bàn thành phố;',
+          `Căn cứ Quyết định số 1504/QĐ-SYT của Sở Y tế và Quy chế công tác thi đua, khen thưởng năm ${yr} của ${orgP};`,
+          `Căn cứ Biên bản họp bình xét thi đua năm ${yr} của ${orgU}.`,
+        ].join('\n'),
+      };
+    }
+    if (d.the_thuc === 'cong_van' || /công văn|đơn|giấy xác nhận|thông báo|bảng phân công/.test(nhom + ' ' + tt)) {
+      return {
+        defaultOn: false,
+        level: 'off',
+        badge: 'ℹ️ Không bắt buộc (mặc định TẮT)',
+        text: `Căn cứ kế hoạch công tác năm ${yr} của ${orgP};\nCăn cứ tình hình thực tế hoạt động chuyên môn tại ${orgU}.`,
+      };
+    }
+    if (/tờ trình|kế hoạch|quyết định|đề nghị|dự trù|biên bản/.test(nhom + ' ' + tt)) {
+      return {
+        defaultOn: !bodyAlreadyHas,
+        level: 'req',
+        badge: bodyAlreadyHas ? '✅ Nội dung đã có Căn cứ' : '⚖️ Nên có (mặc định BẬT)',
+        text: `Căn cứ kế hoạch hoạt động năm ${yr} của ${orgP};\nCăn cứ tình hình thực tế và nhu cầu chuyên môn tại ${orgU}.`,
+      };
+    }
+    if (/báo cáo/.test(nhom + ' ' + tt)) {
+      return {
+        defaultOn: !bodyAlreadyHas,
+        level: 'rec',
+        badge: bodyAlreadyHas ? '✅ Nội dung đã có Căn cứ' : '💡 Gợi ý ngắn (mặc định BẬT)',
+        text: `Căn cứ kế hoạch công tác năm ${yr} của ${orgP} và số liệu thực tế tại ${orgU}.`,
+      };
+    }
+    return {
+      defaultOn: false,
+      level: 'off',
+      badge: 'ℹ️ Tùy chọn (mặc định TẮT)',
+      text: `Căn cứ tình hình thực tế hoạt động chuyên môn tại ${orgU}, ${orgP}.`,
+    };
+  }
+
+  function syncVbCanCuUi(hintObj) {
+    const chk = $('vbDocIncCanCu'), ta = $('vbDocCanCu'), bdg = $('vbDocCanCuBadge');
+    if (!chk || !ta) return;
+    ta.style.display = chk.checked ? 'block' : 'none';
+    if (bdg && hintObj) {
+      bdg.textContent = hintObj.badge || '';
+      if (hintObj.level === 'req') { bdg.style.background = '#dcfce7'; bdg.style.color = '#166534'; }
+      else if (hintObj.level === 'rec') { bdg.style.background = '#e0f2fe'; bdg.style.color = '#0369a1'; }
+      else { bdg.style.background = '#f1f5f9'; bdg.style.color = '#475569'; }
+    }
+  }
+
+  function applySuggestedVbCanCu(docHint, forceResetText) {
+    const s = suggestVbCanCuForDoc(docHint);
+    const chk = $('vbDocIncCanCu'), ta = $('vbDocCanCu');
+    if (chk && ta) {
+      chk.checked = s.defaultOn;
+      if (forceResetText || !ta.value.trim()) ta.value = s.text;
+    }
+    syncVbCanCuUi(s);
+  }
+
+  function renderSavedDocQuickSelect(selectedIdOpt) {
+    const sel = $('vbSavedDocSel');
+    if (!sel) return;
+    const curId = selectedIdOpt !== undefined ? String(selectedIdOpt || '') : String($('vbDocId')?.value || '');
+    sel.innerHTML = `<option value="">— Chọn văn bản đã lưu trên D1 (${savedDocs.length} văn bản) —</option>` + savedDocs.map((r) => {
+      const dt = (r && r.data) || {};
+      const ng = r.ngay_vb ? dmy(r.ngay_vb) : '';
+      const dr = dt.is_draft ? '[Nháp] ' : '';
+      const so = r.so_vb ? `${r.so_vb} · ` : '';
+      const label = `${dr}[${r.nhom || 'Khác'}] ${so}${String(r.tieu_de || 'Không tiêu đề').slice(0, 52)}${ng ? ' (' + ng + ')' : ''}`;
+      return `<option value="${escAttr(r.id)}"${curId && curId === r.id ? ' selected' : ''}>${esc(label)}</option>`;
+    }).join('');
   }
 
   function collectComposeDoc() {
@@ -827,6 +923,8 @@
       tieu_de: ($('vbDocTieuDe')?.value || '').trim(),
       trich_yeu: ($('vbDocTrichYeu')?.value || '').trim(),
       kinh_gui: $('vbDocKinhGui')?.value || '',
+      inc_can_cu: !!$('vbDocIncCanCu')?.checked,
+      can_cu: $('vbDocCanCu')?.value || '',
       noi_dung: $('vbDocNoiDung')?.value || '',
       noi_nhan: $('vbDocNoiNhan')?.value || '',
       chuc_danh_ky: (() => {
@@ -1023,6 +1121,7 @@
     if ($('vbDocTieuDe')) $('vbDocTieuDe').value = d.tieu_de || '';
     if ($('vbDocTrichYeu')) $('vbDocTrichYeu').value = d.trich_yeu || '';
     if ($('vbDocKinhGui')) $('vbDocKinhGui').value = d.kinh_gui || '';
+    if ($('vbDocIncCanCu') && $('vbDocCanCu')) { const sugD = suggestVbCanCuForDoc(d); $('vbDocIncCanCu').checked = !!d.inc_can_cu; $('vbDocCanCu').value = d.can_cu || sugD.text; syncVbCanCuUi(sugD); }
     if ($('vbDocNoiDung')) $('vbDocNoiDung').value = d.noi_dung || '';
     if ($('vbDocNoiNhan')) $('vbDocNoiNhan').value = d.noi_nhan || '';
     if ($('vbDocChucDanhKy')) $('vbDocChucDanhKy').value = d.chuc_danh_ky || '';
@@ -1197,7 +1296,17 @@
       </tr></table>`;
     }
 
-    const bodyHtml = bodyTextToNd30Html(getEffectiveDocBody(doc));
+    const ccLinesDoc = (doc && doc.inc_can_cu && doc.can_cu)
+      ? String(doc.can_cu).split(/\r?\n/).map((s) => s.trim()).filter(Boolean)
+      : [];
+    const canCuHtml = ccLinesDoc.length
+      ? ccLinesDoc.map((ln, idxL) => {
+          const isLast = idxL === ccLinesDoc.length - 1;
+          const txt = /[;.,:]$/.test(ln) ? ln : (ln + (isLast ? (ccLinesDoc.length === 1 ? '.' : ',') : ';'));
+          return `<p style="font-style:italic;text-indent:1.27cm;margin:0 0 3pt 0;text-align:justify;">${esc(txt)}</p>`;
+        }).join('')
+      : '';
+    const bodyHtml = canCuHtml + bodyTextToNd30Html(getEffectiveDocBody(doc));
 
     // Nơi nhận chuẩn NĐ 30: chữ "Nơi nhận:" 12pt nghiêng đậm, các dòng dưới 11pt đứng
     const nnLines = showNoiNhan ? String(doc.noi_nhan || '').split('\n').map((s) => s.trim()).filter(Boolean) : [];
@@ -1633,6 +1742,7 @@
   function renderArchiveList() {
     const wrap = $('vbArchListContainer'); if (!wrap) return;
     if ($('vbArchCount')) $('vbArchCount').textContent = String(savedDocs.length);
+    renderSavedDocQuickSelect();
     const q = ($('vbArchSearch')?.value || '').trim().toLowerCase();
     const grp = $('vbArchFilterNhom')?.value || '';
     const fmt = $('vbArchFilterFmt')?.value || '';
@@ -1805,6 +1915,13 @@
     $('vbDocTrichYeu').value = d.trich_yeu;
     $('vbDocKinhGui').value = d.kinh_gui;
     $('vbDocNoiDung').value = d.noi_dung;
+    if ($('vbDocIncCanCu') && $('vbDocCanCu')) {
+      const sugS = suggestVbCanCuForDoc(d);
+      $('vbDocIncCanCu').checked = d.inc_can_cu !== undefined ? !!d.inc_can_cu : false;
+      $('vbDocCanCu').value = (d.can_cu !== undefined && String(d.can_cu).trim()) ? d.can_cu : sugS.text;
+      syncVbCanCuUi(sugS);
+    }
+    renderSavedDocQuickSelect(asCopy ? '' : d.id);
     $('vbDocNoiNhan').value = d.noi_nhan;
     $('vbDocChucDanhKy').value = d.chuc_danh_ky;
     $('vbDocNguoiKy').value = d.nguoi_ky;
@@ -1833,7 +1950,7 @@
   }
 
   function applyReadOnlyUi() {
-    ['vbBtnSaveDoc', 'vbBtnSaveDraft', 'vbBtnQuickNewTpl', 'vbBtnQuickImportWE', 'vbBtnOpenTplMgr', 'vbBtnNewTplForm', 'vbBtnTplSave', 'vbBtnTplDel', 'vbBtnTplImport', 'vbTplDropZone', 'vbBtnDocNormalizeNd30', 'vbStepQuickDraft', 'vbStepQuickSave', 'vbStepAddTopBtn'].forEach((id) => {
+    ['vbBtnSaveDoc', 'vbBtnSaveAsNew', 'vbStepQuickSave', 'vbStepQuickSaveAsNew', 'vbBtnSaveDraft', 'vbBtnQuickNewTpl', 'vbBtnQuickImportWE', 'vbBtnOpenTplMgr', 'vbBtnNewTplForm', 'vbBtnTplSave', 'vbBtnTplDel', 'vbBtnTplImport', 'vbTplDropZone', 'vbBtnDocNormalizeNd30', 'vbStepQuickDraft', 'vbStepQuickSave', 'vbStepAddTopBtn'].forEach((id) => {
       const el = $(id);
       if (el) el.style.display = canEditVb ? '' : 'none';
     });
@@ -1998,6 +2115,10 @@
     $('vbDocNgay').value = todayStr();
     $('vbDocSo').value = ''; $('vbDocTieuDe').value = ''; $('vbDocTrichYeu').value = '';
     $('vbDocKinhGui').value = ''; $('vbDocNoiDung').value = ''; $('vbDocNoiNhan').value = '- Như trên;\n- Lưu: Khoa Cấp cứu.';
+    if ($('vbDocIncCanCu')) $('vbDocIncCanCu').checked = false;
+    if ($('vbDocCanCu')) $('vbDocCanCu').value = '';
+    syncVbCanCuUi(suggestVbCanCuForDoc({}));
+    renderSavedDocQuickSelect('');
     $('vbDocChucDanhKy').value = 'PHỤ TRÁCH KHOA'; $('vbDocNguoiKy').value = '';
     if (window.ND30Sig && typeof window.ND30Sig.setState === 'function') {
       window.ND30Sig.setState('vanban', buildSigCfgFromTemplate({ chuc_danh_ky: 'PHỤ TRÁCH KHOA', the_thuc: 'nd30' }, todayStr()), true);
@@ -2005,6 +2126,22 @@
     vbStepIdx = 0;
     renderVarsForm(null); renderPreviewA4();
     clearVbLocalDraft(); markVbBaseline(true);
+  });
+
+  $('vbDocIncCanCu')?.addEventListener('change', () => {
+    const s = suggestVbCanCuForDoc(collectComposeDoc());
+    if ($('vbDocIncCanCu').checked && $('vbDocCanCu') && !$('vbDocCanCu').value.trim()) $('vbDocCanCu').value = s.text;
+    syncVbCanCuUi(s);
+    renderPreviewA4();
+  });
+  $('vbDocCanCu')?.addEventListener('input', () => renderPreviewA4());
+  $('vbBtnSuggestCanCu')?.addEventListener('click', () => {
+    const dNow = collectComposeDoc();
+    const s = suggestVbCanCuForDoc(Object.assign({}, dNow, { noi_dung: '' }));
+    if ($('vbDocIncCanCu')) $('vbDocIncCanCu').checked = true;
+    if ($('vbDocCanCu')) $('vbDocCanCu').value = s.text;
+    syncVbCanCuUi(s);
+    renderPreviewA4();
   });
 
   $('vbDocHeaderMode')?.addEventListener('change', function () {
@@ -2093,9 +2230,10 @@
   $('vbBtnPrintDoc')?.addEventListener('click', () => { const doc = collectComposeDoc(); if ($('vbDocPrintExactFmt')?.checked && doc.source_format === 'excel') exportExcelDoc(doc); else printDoc(doc); });
   $('vbBtnWordDoc')?.addEventListener('click', () => exportWordDoc(collectComposeDoc()));
   $('vbBtnExcelDoc')?.addEventListener('click', () => exportExcelDoc(collectComposeDoc()));
-  async function saveComposeDocToD1(btn, isDraft) {
+  async function saveComposeDocToD1(btn, isDraft, asNew) {
     if (!canEditVb) return say('Tài khoản chỉ xem không được lưu văn bản.', true);
     const d = collectComposeDoc();
+    if (asNew) d.id = '';
     d.is_draft = !!isDraft;
     if (isDraft) {
       if (!d.tieu_de) {
@@ -2113,22 +2251,34 @@
         d.noi_nhan = normalizeNoiNhanNd30(d.noi_nhan);
       }
     }
-    const old = btn.textContent; btn.disabled = true; btn.textContent = isDraft ? '⏳ Lưu nháp...' : '⏳ Đang lưu...';
+    const old = btn.textContent; btn.disabled = true; btn.textContent = asNew ? '⏳ Lưu file mới...' : (isDraft ? '⏳ Lưu nháp...' : '⏳ Đang lưu...');
     try {
       const r = await apiFetch('POST', 'vb_soan_save', { user: loggedUser, token: loggedToken, data: JSON.stringify(d) });
       if (!r || !r.success) return say('⚠️ ' + ((r && r.message) || 'Lưu văn bản thất bại.'), true);
       if (r.id) {
         $('vbDocId').value = r.id;
-        $('vbEditModeTag').textContent = (isDraft ? '📝 Đã lưu nháp D1' : '✅ Đã lưu D1') + (d.so_vb ? ' · ' + d.so_vb : '');
+        $('vbEditModeTag').textContent = (asNew ? '📄 Đã lưu file mới D1' : (isDraft ? '📝 Đã lưu nháp D1' : '✅ Đã lưu D1')) + (d.so_vb ? ' · ' + d.so_vb : '');
       }
       clearVbLocalDraft();
       markVbBaseline(!!isDraft);
       await refreshAllVbData(true);
-      say(isDraft ? '📝 Đã lưu bản nháp lên D1 (chưa chốt chính thức — bạn có thể mở lại soạn tiếp bất cứ lúc nào).' : ('✅ ' + r.message), false);
+      if (r.id) renderSavedDocQuickSelect(r.id);
+      say(asNew ? '📄 Đã lưu thành file văn bản mới trên D1 (giữ nguyên bản cũ)!' : (isDraft ? '📝 Đã lưu bản nháp lên D1 (chưa chốt chính thức — bạn có thể mở lại soạn tiếp bất cứ lúc nào).' : ('✅ ' + r.message)), false);
     } finally { btn.disabled = false; btn.textContent = old; }
   }
-  $('vbBtnSaveDoc')?.addEventListener('click', function () { saveComposeDocToD1(this, false); });
-  $('vbBtnSaveDraft')?.addEventListener('click', function () { saveComposeDocToD1(this, true); });
+  $('vbBtnSaveDoc')?.addEventListener('click', function () { saveComposeDocToD1(this, false, false); });
+  $('vbBtnSaveAsNew')?.addEventListener('click', function () { saveComposeDocToD1(this, false, true); });
+  $('vbBtnSaveDraft')?.addEventListener('click', function () { saveComposeDocToD1(this, true, false); });
+  $('vbSavedDocSel')?.addEventListener('change', function () {
+    const pickId = String(this.value || '').trim();
+    if (!pickId) return;
+    const rec = savedDocs.find((x) => x.id === pickId);
+    if (rec) {
+      loadSavedDocToCompose(rec, false);
+      say(`📂 Đã mở văn bản đã lưu: "${rec.tieu_de || ''}"`, false);
+    }
+  });
+  $('vbBtnJumpArchive')?.addEventListener('click', () => switchVbTab('archive'));
 
   // Tab 2: Quản lý mẫu
   const openNewTpl = () => { fillTplForm(null, false); switchVbTab('templates'); $('vbTplTen')?.focus(); };
@@ -5739,6 +5889,7 @@
   $('vbStepNextBtn')?.addEventListener('click', () => goVbStep(vbStepIdx + 1));
   $('vbStepQuickDraft')?.addEventListener('click', () => $('vbBtnSaveDraft')?.click());
   $('vbStepQuickSave')?.addEventListener('click', () => $('vbBtnSaveDoc')?.click());
+  $('vbStepQuickSaveAsNew')?.addEventListener('click', () => $('vbBtnSaveAsNew')?.click());
   $('vbStepQuickPrint')?.addEventListener('click', () => $('vbBtnPrintDoc')?.click());
   $('vbStepQuickWord')?.addEventListener('click', () => $('vbBtnWordDoc')?.click());
   $('vbStepQuickExcel')?.addEventListener('click', () => $('vbBtnExcelDoc')?.click());

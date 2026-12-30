@@ -281,6 +281,15 @@ body.embed #btnOut{display:none!important}
     </div>
     <div class="msg" id="rMsg" role="alert"></div>
     <button class="pri" id="btnXlsx">Tải file Excel (.xlsx)</button>
+    <div style="margin:10px 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;cursor:pointer;margin:0">
+          <input type="checkbox" id="tcIncCanCu" checked style="width:auto;margin:0"> ⚖️ Chèn dòng “Căn cứ...” vào Báo cáo &amp; Biên bản bàn giao quỹ (mặc định BẬT)
+        </label>
+        <button type="button" id="tcResetCanCu" style="padding:4px 9px;font-size:12px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer">✨ Gợi ý mặc định</button>
+      </div>
+      <textarea id="tcCanCuText" rows="2" style="width:100%;margin-top:6px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font-size:12.5px;font-family:inherit;resize:vertical">Căn cứ Sổ theo dõi thu chi quỹ nội bộ khoa và chứng từ thu chi thực tế trong kỳ báo cáo.</textarea>
+    </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <select id="tcOrient" aria-label="Hướng giấy in và xuất Word" style="padding:10px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-weight:700;font-size:13px">
         <option value="auto" selected>✨ Khổ: Tự động</option>
@@ -1310,6 +1319,8 @@ function getNd30OrgCfg(){
 }
 
 function getTcOrientPref(){const v=($('tcOrient')&&$('tcOrient').value)||'auto';return (v==='portrait'||v==='landscape'||v==='mixed'||v==='appendix'||v==='appendix_manual')?v:'auto';}
+if($('tcIncCanCu'))$('tcIncCanCu').onchange=()=>{if($('tcCanCuText'))$('tcCanCuText').style.display=$('tcIncCanCu').checked?'block':'none';};
+if($('tcResetCanCu'))$('tcResetCanCu').onclick=()=>{if($('tcIncCanCu'))$('tcIncCanCu').checked=true;if($('tcCanCuText')){$('tcCanCuText').value='Căn cứ Sổ theo dõi thu chi quỹ nội bộ khoa và chứng từ thu chi thực tế trong kỳ báo cáo.';$('tcCanCuText').style.display='block';}};
 function wrapNd30DocHtml(title,bodyHtml,forWord,orientOpt){
   const orient=orientOpt==='landscape'?'landscape':'portrait';
   const szWord=orient==='landscape'?'29.7cm 21cm':'21cm 29.7cm';
@@ -1404,6 +1415,7 @@ function buildTcReportBodyHtml(f,a,b,op,i,o){
       <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
     </table>
     <div class="title-gap"></div>
+    ${($('tcIncCanCu') ? $('tcIncCanCu').checked : true) ? String(($('tcCanCuText')&&$('tcCanCuText').value)||'Căn cứ Sổ theo dõi thu chi quỹ nội bộ khoa và chứng từ thu chi thực tế trong kỳ báo cáo.').split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map((ln,k,arr)=>`<p class="p" style="font-style:italic;margin:0 0 3pt 0">${esc(/[;.,:]$/.test(ln)?ln:(ln+(k===arr.length-1?'.':';')))}</p>`).join('') : ''}
     <table class="tbl"><thead><tr><th style="width:6%;">STT</th><th style="width:12%;">Ngày</th><th style="width:7%;">Loại</th><th style="width:16%;">Danh mục</th><th>Nội dung / Lý do</th><th style="width:14%;">Người TH</th><th style="width:15%;">Số tiền (đ)</th></tr></thead><tbody>
     ${f.map((r,idx)=>`<tr><td class="c">${idx+1}</td><td class="c">${dmy(r.date)}</td><td class="c">${esc(r.type)}</td><td>${esc(r.cat)}</td><td>${esc(r.reason)}${r.note?'<br><i>('+esc(r.note)+')</i>':''}</td><td>${esc(r.by)}</td><td class="r">${money(r.amount)}</td></tr>`).join('')}
     </tbody></table>
@@ -1444,6 +1456,7 @@ function buildHandoverBodyHtml(x){
       <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
     </table>
     <div class="title-gap"></div>
+    ${($('tcIncCanCu') ? $('tcIncCanCu').checked : true) ? `<p class="p" style="font-style:italic;margin:0 0 3pt 0">Căn cứ phân công nhiệm vụ của Lãnh đạo ${esc(orgUnit)} và Sổ theo dõi thu chi quỹ nội bộ khoa tính đến ngày ${dd}/${mm}/${yy}.</p>` : ''}
     <p class="p">Hôm nay, ngày ${dd} tháng ${mm} năm ${yy}, tại ${esc(orgUnit)}, ${esc(orgParent)}, chúng tôi tiến hành bàn giao tiền quỹ nội bộ khoa gồm các thành phần sau:</p>
     <p class="sec">1. Thành phần bàn giao:</p>
     <p class="p">- <b>Bên giao quỹ:</b> Ông/Bà <b>${esc(x.fromName)}</b> (Tài khoản: @${esc(x.from)}).</p>

@@ -131,7 +131,7 @@
         body.nq-nhat_ky #btnShowNhatKy, body.guest #btnShowNhatKy { display:none !important; }
         body.nq-giay_phep.nq-phep #btnGiayPhep, body.guest #btnGiayPhep { display:none !important; }
         body.nq-phep #btnPhep, body.guest #btnPhep { display:none !important; }
-        body.nq-cong_cu_dd .tool-cc, body.guest #btnCcOnTap, body.guest #btnCcCme { display:none !important; }
+        body.nq-cong_cu_dd .tool-cc, body.nq-cong_cu_dd #btnCcHubJump, body.guest #btnCcOnTap, body.guest #btnCcCme { display:none !important; }
         .btn-tool.tool-cc { color:#0b7a75; background:#e3f4f2; border-color:#99f6e4; }
         .tools-dropup-acts { display:inline-flex; align-items:center; gap:4px; }
         .tools-sort-btn { border:1px solid #cbd5e1; background:#f8fafc; color:#334155; height:24px; padding:0 8px; border-radius:6px; font-size:.7rem; font-weight:800; cursor:pointer; text-transform:none; letter-spacing:0; }
@@ -196,7 +196,7 @@ body:not(.guest) #btnLichTrucGuest { display:none !important; }
         body.ft-off-tool_bb_hop #btnShowBienBanHop { display:none !important; }
         body.ft-off-tool_van_ban #btnShowVanBan { display:none !important; }
         body.ft-off-tool_dashboard #btnShowDashboard { display:none !important; }
-        body.ft-off-tool_cong_cu_dd .tool-cc { display:none !important; }
+        body.ft-off-tool_cong_cu_dd .tool-cc, body.ft-off-tool_cong_cu_dd #btnCcHubJump { display:none !important; }
         body.ft-off-tool_cc_tracuu #btnCcTraCuu { display:none !important; }
         body.ft-off-tool_cc_congcu #btnCcCongCu { display:none !important; }
         body.ft-off-tool_cc_chandoan #btnCcChanDoan { display:none !important; }
@@ -8668,7 +8668,8 @@ document.getElementById('toolsBar')?.addEventListener('click', (e) => {
         if (e.target.closest('.btn-tool')) { e.preventDefault(); e.stopPropagation(); }
         return;
     }
-    if (e.target.closest('.btn-tool')) setToolsOpen(false);   // chọn xong công cụ tự đóng menu xổ lên
+    const clickedTool = e.target.closest('.btn-tool');
+    if (clickedTool && clickedTool.id !== 'btnCcHubJump') setToolsOpen(false);   // chọn xong công cụ tự đóng menu xổ lên (trừ nút chuyển nhóm Công cụ ĐD & CME)
 }, true);
 document.addEventListener('click', (e) => {
     const bar = document.getElementById('toolsBar');
@@ -14483,7 +14484,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
     </div>
   </div>
 </div>
-<script src="./js/mod_thietbi.js?v=97.141"></script>
+<script src="./js/mod_thietbi.js?v=97.149"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
@@ -14534,6 +14535,18 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
         </select>
         <span id="ndOrientHint" style="font-size:.69rem; color:#0369a1; font-weight:700;"></span>
       </label>
+    </div>
+    <div id="ndCanCuWrap" style="margin-top:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:7px 9px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+        <label style="display:inline-flex; align-items:center; gap:6px; font-size:.78rem; font-weight:800; color:#1e3a8a; cursor:pointer;">
+          <input type="checkbox" id="ndIncCanCu" style="width:auto;"> ⚖️ Chèn phần “Căn cứ...” (đầu nội dung chuẩn NĐ 30)
+        </label>
+        <div style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span id="ndCanCuBadge" style="font-size:.69rem; font-weight:800; padding:2px 7px; border-radius:999px; background:#e0f2fe; color:#0369a1;"></span>
+          <button type="button" id="ndBtnResetCanCu" class="btn-ghost-light" style="padding:2px 8px; font-size:.71rem; border:1px solid #93c5fd; color:#1d4ed8; background:#fff; font-weight:700;" title="Khôi phục gợi ý căn cứ mặc định theo loại văn bản">✨ Gợi ý mặc định</button>
+        </div>
+      </div>
+      <textarea id="ndCanCuText" rows="2" style="width:100%; margin-top:6px; font-size:.77rem; line-height:1.4; border:1px solid #cbd5e1; border-radius:6px; padding:5px 7px; font-family:inherit; resize:vertical;" placeholder="Mỗi dòng 1 căn cứ (VD: Căn cứ Kế hoạch kiểm kê tài sản năm 2026 của Bệnh viện...;)"></textarea>
     </div>
     <label id="ndIncMaintWrap" style="display:none; align-items:center; gap:6px; font-size:.78rem; font-weight:700; color:#b91c1c; margin-top:8px; cursor:pointer;">
       <input type="checkbox" id="ndIncMaint" checked style="width:auto;"> Kèm bảng Lịch vệ sinh &amp; bảo dưỡng máy móc bên dưới lịch trực
@@ -14854,7 +14867,20 @@ window.openStdQrPrintWindow = function (items, opts) {
       ? `Số: ${esc(soKh)}`
       : (curJob && curJob.soPrefix ? `Số: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/${esc(curJob.soPrefix)}-KCC` : '');
 
-    let mainBody = (curJob && curJob.bodyHtml) || '';
+    let canCuBlockHtml = '';
+    if ($('ndIncCanCu') && $('ndIncCanCu').checked) {
+      const ccLines = String(($('ndCanCuText') && $('ndCanCuText').value) || '')
+        .split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      if (ccLines.length) {
+        canCuBlockHtml = '<div class="nd-cancu-wrap">' + ccLines.map((ln, idxL) => {
+          const isLast = idxL === ccLines.length - 1;
+          let txt = ln;
+          if (!/[;.,:]$/.test(txt)) txt += (isLast ? (ccLines.length === 1 ? '.' : ',') : ';');
+          return `<p class="nd-p nd-p-indent" style="font-style:italic; margin:0 0 3pt 0;">${esc(txt)}</p>`;
+        }).join('') + '</div>';
+      }
+    }
+    let mainBody = canCuBlockHtml + ((curJob && curJob.bodyHtml) || '');
     if (curJob && curJob.maint && $('ndIncMaint').checked) {
       mainBody += buildMaintPrintHtml(curJob.maint);
     }
@@ -15025,6 +15051,48 @@ window.openStdQrPrintWindow = function (items, opts) {
     if ($('ndIncQrWrap') && $('ndIncQr')) {
       $('ndIncQrWrap').style.display = hasQr ? 'flex' : 'none';
       $('ndIncQr').checked = hasQr;
+    }
+    const buildSuggestedCanCu = () => {
+      const pfx = String(curJob.soPrefix || '').toUpperCase();
+      const tt = String(curJob.title || '').toUpperCase();
+      const yr = String((curJob.docDate || todayStr()).slice(0, 4) || new Date().getFullYear());
+      const orgP = cfg.orgParent || 'Bệnh viện Phổi thành phố Đồng Nai';
+      const orgU = cfg.orgUnit || 'Khoa Cấp cứu – HSTC – CĐ';
+      if (curJob.canCuText !== undefined) {
+        const lvl = curJob.canCuLevel || (curJob.canCuDefault ? 'req' : 'opt');
+        return { on: !!curJob.canCuDefault, text: String(curJob.canCuText || ''), level: lvl };
+      }
+      if (pfx === 'BBKK' || tt.includes('KIỂM KÊ')) {
+        return { on: true, level: 'req', text: `Căn cứ Kế hoạch / Quyết định kiểm kê tài sản, trang thiết bị y tế năm ${yr} của ${orgP};\nCăn cứ Sổ theo dõi quản lý trang thiết bị y tế tại ${orgU}.` };
+      }
+      if (pfx === 'BBDC' || pfx === 'BBBG' || pfx === 'BBTH' || tt.includes('ĐIỀU CHUYỂN') || tt.includes('BÀN GIAO')) {
+        return { on: true, level: 'req', text: `Căn cứ nhu cầu chuyên môn và sự phê duyệt của Ban Giám đốc, Phòng Vật tư – Trang thiết bị y tế ${orgP};\nCăn cứ tình trạng thực tế trang thiết bị y tế tại ${orgU}.` };
+      }
+      if (pfx === 'BBSC' || pfx === 'BBNT' || tt.includes('SỬA CHỮA') || tt.includes('NGHIỆM THU')) {
+        return { on: true, level: 'req', text: `Căn cứ Quy chế quản lý, sử dụng, bảo dưỡng trang thiết bị y tế của ${orgP};\nCăn cứ phiếu báo hỏng và kết quả kiểm tra thực tế thiết bị tại ${orgU}.` };
+      }
+      if (pfx === 'BCSC' || pfx === 'BCGB' || pfx === 'BCTQ' || tt.startsWith('BÁO CÁO')) {
+        return { on: true, level: 'rec', text: `Căn cứ sổ theo dõi chuyên môn và số liệu thực tế tại ${orgU}, ${orgP}.` };
+      }
+      return { on: false, level: 'off', text: `Căn cứ kế hoạch hoạt động và phân công nhiệm vụ tại ${orgU}, ${orgP}.` };
+    };
+    const sugCc = buildSuggestedCanCu();
+    const ccChk = $('ndIncCanCu'), ccTa = $('ndCanCuText'), ccBdg = $('ndCanCuBadge'), ccRst = $('ndBtnResetCanCu');
+    const syncCcUi = () => {
+      if (!ccChk || !ccTa) return;
+      ccTa.style.display = ccChk.checked ? 'block' : 'none';
+      if (ccBdg) {
+        if (sugCc.level === 'req') { ccBdg.textContent = '⚖️ Nên có (mặc định BẬT)'; ccBdg.style.background = '#dcfce7'; ccBdg.style.color = '#166534'; }
+        else if (sugCc.level === 'rec') { ccBdg.textContent = '💡 Gợi ý ngắn (mặc định BẬT)'; ccBdg.style.background = '#e0f2fe'; ccBdg.style.color = '#0369a1'; }
+        else { ccBdg.textContent = 'ℹ️ Không bắt buộc (mặc định TẮT)'; ccBdg.style.background = '#f1f5f9'; ccBdg.style.color = '#475569'; }
+      }
+    };
+    if (ccChk && ccTa) {
+      ccChk.checked = sugCc.on;
+      ccTa.value = sugCc.text;
+      ccChk.onchange = syncCcUi;
+      if (ccRst) ccRst.onclick = () => { ccChk.checked = sugCc.on; ccTa.value = sugCc.text; syncCcUi(); };
+      syncCcUi();
     }
     $('ndPrintModal').style.display = 'flex';
   };
@@ -15375,14 +15443,19 @@ window.openStdQrPrintWindow = function (items, opts) {
     }
     const modal = $('ccddModal'), fr = $('ccddFrame'), ld = $('ccddLoading');
     if (!modal || !fr) return;
-    const hash = section ? ('#' + String(section).replace(/^#/, '')) : '';
+    const hash = '#' + (section ? String(section).replace(/^#/, '') : 'gate');
+    if ($('ccddBtnNewTab')) $('ccddBtnNewTab').href = './congcuddkhoacc.html' + hash;
     if (!loaded) {
       if (ld) ld.style.display = 'flex';
       fr.onload = () => { if (ld) ld.style.display = 'none'; };
       fr.src = './congcuddkhoacc.html' + hash;
       loaded = true;
-    } else if (hash) {
-      try { fr.contentWindow.location.hash = hash; } catch (e) { fr.src = './congcuddkhoacc.html' + hash; }
+    } else {
+      try {
+        if (fr.contentWindow.location.hash !== hash) fr.contentWindow.location.hash = hash;
+      } catch (e) {
+        fr.src = './congcuddkhoacc.html' + hash;
+      }
     }
     modal.style.display = 'flex';
   }
@@ -16360,7 +16433,8 @@ window.openStdQrPrintWindow = function (items, opts) {
         <button type="button" id="bbhBtnTdktRef" class="bbh-tbtn" style="background:#0f766e; border-color:#5eead4;" title="Mở popup tra cứu Quy chế Thi đua, Khen thưởng 2026 (Luật 06/2026, NĐ 368/2026, QĐ 127/2026, QĐ 1504/QĐ-SYT &amp; Quy chế BV Phổi)">📖 Quy chế TĐKT</button>
         <button type="button" id="bbhBtnYearTd" class="bbh-tbtn" style="background:#d97706; border-color:#fbbf24;" title="Tổng hợp bảng điểm thi đua &amp; xếp loại theo tháng của cả năm (chuẩn NĐ 30)">🏆 Tổng điểm thi đua năm</button>
         <button type="button" id="bbhBtnSaveDraft" class="bbh-tbtn" style="background:#d97706; border-color:#fbbf24;" title="Lưu bản nháp biên bản lên D1 để soạn tiếp (chưa tính vào tổng điểm thi đua năm)">📝 Lưu nháp</button>
-        <button type="button" id="bbhBtnSave" class="bbh-tbtn pri" title="Lưu biên bản họp khoa lên Cloudflare D1">💾 Lưu D1</button>
+        <button type="button" id="bbhBtnSave" class="bbh-tbtn pri" title="Lưu đè cập nhật biên bản đang mở (hoặc tạo mới nếu chưa lưu)">💾 Lưu</button>
+        <button type="button" id="bbhBtnSaveNew" class="bbh-tbtn" style="background:#0f766e; border-color:#5eead4;" title="Lưu thành một biên bản mới riêng biệt trên D1 (không ghi đè bản cũ)">📄 Lưu file mới</button>
         <select id="bbhOrient" title="Chọn hướng giấy In &amp; Xuất Word (.docx) cho Biên bản họp khoa" style="border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;border-radius:7px;padding:4px 6px;font-size:.73rem;font-weight:800;cursor:pointer;"><option value="auto" style="color:#0f172a;">✨ Tự động</option><option value="portrait" style="color:#0f172a;">📄 A4 Dọc</option><option value="landscape" style="color:#0f172a;">📄 A4 Ngang</option><option value="mixed" style="color:#0f172a;">📑 Hỗn hợp (Dọc/Ngang)</option><option value="appendix" style="color:#0f172a;">🤖 Tự động tách Phụ lục</option><option value="appendix_manual" style="color:#0f172a;">✋ Tách Phụ lục bằng tay</option></select>
         <button type="button" id="bbhBtnPrint" class="bbh-tbtn print" title="In A4 đúng thể thức Nghị định 30/2020/NĐ-CP (có chuyển Dọc/Ngang)">🖨️ In A4</button>
         <button type="button" id="bbhBtnWord" class="bbh-tbtn word" title="Xuất file Word (.docx) đúng chuẩn Nghị định 30">📝 Xuất Word</button>
@@ -16563,6 +16637,15 @@ window.openStdQrPrintWindow = function (items, opts) {
           </div>
         </div>
         <div id="bbhThiDuaBox" style="display:flex; flex-direction:column; gap:8px;">
+          <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:6px 9px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+              <label style="display:inline-flex; align-items:center; gap:5px; font-size:.75rem; font-weight:800; color:#1e3a8a; cursor:pointer;">
+                <input type="checkbox" id="bbhIncCanCu" checked style="width:auto;"> ⚖️ Chèn dòng “Căn cứ...” cho mục Bình xét thi đua tháng
+              </label>
+              <button type="button" id="bbhBtnAutoCanCu" class="btn-ghost-light" style="padding:2px 8px; font-size:.7rem; border:1px solid #93c5fd; color:#1d4ed8; background:#fff; font-weight:700;">✨ Gợi ý mặc định</button>
+            </div>
+            <textarea id="bbhCanCuText" rows="2" style="width:100%; margin-top:5px; font-size:.76rem; line-height:1.38; border:1px solid #cbd5e1; border-radius:6px; padding:4px 7px; resize:vertical;" placeholder="Căn cứ Quy chế công tác thi đua, khen thưởng và Bảng điểm thi đua hàng tháng của Bệnh viện Phổi thành phố Đồng Nai..."></textarea>
+          </div>
           <div class="bbh-td-sum">
             <span id="bbhTdSumText">Tổng hợp kết quả: Chưa có dữ liệu xếp loại.</span>
             <span style="font-size:.71rem; font-weight:600; color:#475569;">* Áp dụng Bảng điểm BV Phổi thành phố Đồng Nai (tháng thường: 95đ · Loại A ≥ 91 · Loại B: 81–90 · Loại C: 71–80 · Loại D &lt; 71; sửa Điểm tự nhảy Xếp loại)</span>
@@ -16655,7 +16738,8 @@ Lưu: Khoa CC-HSTC-CĐ.</textarea>
           </div>
           <div class="bbh-final-acts">
             <button type="button" id="bbhBtnSaveDraft2" style="background:#d97706;">📝 Lưu nháp</button>
-            <button type="button" id="bbhBtnSave2" style="background:#16a34a;">💾 Lưu lên D1</button>
+            <button type="button" id="bbhBtnSave2" style="background:#16a34a;">💾 Lưu</button>
+            <button type="button" id="bbhBtnSaveNew2" style="background:#0f766e;" title="Lưu thành một biên bản mới riêng biệt trên D1 (không ghi đè bản cũ)">📄 Lưu file mới</button>
             <button type="button" id="bbhBtnPrint2" style="background:#334155;">🖨️ In A4 (NĐ 30)</button>
             <button type="button" id="bbhBtnWord2" style="background:#0284c7;">📝 Xuất Word (.docx)</button>
           </div>
@@ -16921,7 +17005,7 @@ html.night-mode .ytd-merge-bar { background:#451a03 !important; border-color:#d9
 })();
 </script>
 
-<script src="./js/mod_hopkhoa.js?v=97.148"></script>
+<script src="./js/mod_hopkhoa.js?v=97.149"></script>
 
 
 
@@ -18298,7 +18382,8 @@ html.night-mode .rh-desc { color: #94a3b8 !important; }
         <button type="button" id="vbBtnQuickImportWE" class="vb-tbtn" style="background:#0f766e;border-color:#99f6e4;" title="Thêm mẫu văn bản trực tiếp từ file Word (.docx/.doc) hoặc Excel (.xlsx/.xls/.csv)">📥 Nhập Word / Excel</button>
         <button type="button" id="vbBtnQuickNewTpl" class="vb-tbtn" style="background:#0d9488;">➕ Thêm mẫu mới</button>
         <button type="button" id="vbBtnSaveDraft" class="vb-tbtn" style="background:#d97706;" title="Lưu bản nháp lên D1 để soạn tiếp sau (chưa chốt chính thức)">📝 Lưu nháp</button>
-        <button type="button" id="vbBtnSaveDoc" class="vb-tbtn" style="background:#16a34a;">💾 Lưu văn bản D1</button>
+        <button type="button" id="vbBtnSaveDoc" class="vb-tbtn" style="background:#16a34a;" title="Lưu đè cập nhật văn bản đang mở (hoặc tạo mới nếu chưa lưu)">💾 Lưu</button>
+        <button type="button" id="vbBtnSaveAsNew" class="vb-tbtn" style="background:#0f766e;border-color:#5eead4;" title="Lưu thành một văn bản mới riêng biệt trên D1 (không ghi đè bản đang sửa)">📄 Lưu file mới</button>
         <select id="vbDocOrient" title="Hướng giấy In &amp; Xuất Word (.docx) — Tự động chọn Dọc/Ngang theo độ rộng bảng" style="border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;border-radius:7px;padding:4px 6px;font-size:.73rem;font-weight:800;cursor:pointer;"><option value="auto" style="color:#0f172a;">✨ Khổ: Tự động</option><option value="portrait" style="color:#0f172a;">📄 A4 Dọc</option><option value="landscape" style="color:#0f172a;">📄 A4 Ngang</option><option value="mixed" style="color:#0f172a;">📑 Hỗn hợp (Dọc/Ngang)</option><option value="appendix" style="color:#0f172a;">🤖 Tự động tách Phụ lục</option><option value="appendix_manual" style="color:#0f172a;">✋ Tách Phụ lục bằng tay</option></select>
         <button type="button" id="vbBtnPrintDoc" class="vb-tbtn" style="background:#0284c7;">🖨️ In A4</button>
         <button type="button" id="vbBtnWordDoc" class="vb-tbtn" style="background:#1d4ed8;">📝 Xuất Word</button>
@@ -18339,6 +18424,15 @@ html.night-mode .rh-desc { color: #94a3b8 !important; }
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 <button type="button" id="vbBtnRestoreDraft" class="vb-sbtn pri" style="background:#0f766e;border-color:#0f766e;">♻️ Khôi phục nháp</button>
                 <button type="button" id="vbBtnDiscardDraft" class="vb-sbtn">✕ Bỏ nháp</button>
+              </div>
+            </div>
+            <div class="vb-card" id="vbCardPickSaved" style="background:#eff6ff; border-color:#bfdbfe; padding:7px 10px;">
+              <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                <span style="font-size:.76rem;font-weight:800;color:#1e3a8a;white-space:nowrap;">📂 Mở văn bản đã lưu:</span>
+                <select id="vbSavedDocSel" style="flex:1;min-width:210px;border:1px solid #93c5fd;border-radius:6px;padding:5px 8px;font-size:13px !important;background:#fff;color:#0f172a;font-weight:700;">
+                  <option value="">— Chọn văn bản đã lưu trên D1 (hoặc soạn mới) —</option>
+                </select>
+                <button type="button" id="vbBtnJumpArchive" class="vb-sbtn blu" style="padding:4px 9px;font-size:.72rem;" title="Xem toàn bộ danh sách văn bản đã lưu ở Tab 3">📋 Xem tất cả</button>
               </div>
             </div>
             <div class="vb-card" id="vbCardPickTpl" style="background:#f0fdfa; border-color:#99f6e4;">
@@ -18511,6 +18605,18 @@ html.night-mode .rh-desc { color: #94a3b8 !important; }
                 </div>
               </div>
               <div id="vbSecBodyWrap" class="vb-grid2">
+                <div class="vb-f full" id="vbCanCuBox" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:7px 9px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                    <label style="display:inline-flex;align-items:center;gap:5px;font-size:.76rem;font-weight:800;color:#1e3a8a;cursor:pointer;">
+                      <input type="checkbox" id="vbDocIncCanCu" style="width:auto;"> ⚖️ Chèn phần “Căn cứ...” đầu nội dung (chuẩn NĐ 30)
+                    </label>
+                    <div style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                      <span id="vbDocCanCuBadge" style="font-size:.69rem;font-weight:800;padding:2px 7px;border-radius:999px;background:#f1f5f9;color:#475569;"></span>
+                      <button type="button" id="vbBtnSuggestCanCu" class="vb-sbtn" style="padding:2px 8px;font-size:.71rem;border-color:#93c5fd;color:#1d4ed8;background:#fff;">✨ Gợi ý theo loại VB</button>
+                    </div>
+                  </div>
+                  <textarea id="vbDocCanCu" rows="3" style="margin-top:5px;display:none;" placeholder="Mỗi dòng 1 căn cứ (VD: Căn cứ Luật Thi đua, khen thưởng số 06/2022/QH15 được sửa đổi, bổ sung bởi Luật số 06/2026/QH16;)"></textarea>
+                </div>
                 <label class="vb-f full">Nội dung văn bản (hỗ trợ dòng mục I., II., gạch đầu dòng -, và bảng | Cột 1 | Cột 2 |)
                   <textarea id="vbDocNoiDung" rows="15" placeholder="Nhập nội dung văn bản..."></textarea>
                 </label>
@@ -18526,7 +18632,8 @@ html.night-mode .rh-desc { color: #94a3b8 !important; }
                 </div>
                 <div class="vb-f full vb-step-foot-acts">
                   <button type="button" class="vb-sbtn" id="vbStepQuickDraft" style="background:#fffbeb;border-color:#f59e0b;color:#b45309;">📝 Lưu nháp</button>
-                  <button type="button" class="vb-sbtn pri" id="vbStepQuickSave">💾 Lưu văn bản D1</button>
+                  <button type="button" class="vb-sbtn pri" id="vbStepQuickSave">💾 Lưu</button>
+                  <button type="button" class="vb-sbtn pri" id="vbStepQuickSaveAsNew" style="background:#0f766e;border-color:#0f766e;" title="Lưu thành văn bản mới riêng biệt trên D1">📄 Lưu file mới</button>
                   <button type="button" class="vb-sbtn blu" id="vbStepQuickPrint">🖨️ In A4 (NĐ 30)</button>
                   <button type="button" class="vb-sbtn blu" id="vbStepQuickWord" style="background:#1d4ed8;">📝 Xuất Word</button>
                   <button type="button" class="vb-sbtn pri" id="vbStepQuickExcel" style="background:#15803d;border-color:#15803d;">📊 Xuất Excel</button>
@@ -18806,7 +18913,7 @@ html.night-mode .rh-desc { color: #94a3b8 !important; }
   </div>
 </div>
 
-<script src="./js/mod_vanban.js?v=97.148"></script>
+<script src="./js/mod_vanban.js?v=97.149"></script>
 
 
 <style id="aiAssistantStyle">
@@ -22814,9 +22921,18 @@ html.night-mode .modal-x-btn:active {
       if ($('phanGiuongThangModal')) $('phanGiuongThangModal').style.display = 'none';
       $('btnShowPhanGiuongNgay')?.click();
     });
-    $('btnCcHubJump')?.addEventListener('click', () => {
+    $('btnCcHubJump')?.addEventListener('click', (e) => {
+      const bar = $('toolsBar');
+      if (bar && bar.classList.contains('sorting')) return;
+      e.stopPropagation();
       const ddTab = document.querySelector('#toolsGroupTabs .tools-gtab[data-tgrp-tab="dd"]');
-      if (ddTab) ddTab.click();
+      if (bar && !bar.classList.contains('collapsed') && ddTab && window.getComputedStyle(ddTab).display !== 'none') {
+        ddTab.click();
+        bar.scrollTop = 0;
+      } else if (typeof window.openCongCuTraCuu === 'function') {
+        setToolsOpen(false);
+        window.openCongCuTraCuu('gate');
+      }
     });
 
     // ---- 14. v97.4: BẬT / TẮT NHANH POPUP PHÂN GIƯỜNG & DASHBOARD SAU KHI GỬI CHẤM CÔNG ----
