@@ -16101,7 +16101,10 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
         : '🔔 Hộp thư thông báo cá nhân';
     }
     const relayBanner = '';
-    const missHtml = renderMissingBoxHtml();
+    // Đang mở khung cài đặt thì không vẽ lại (tránh mất nội dung đang nhập)
+    if ($('ibxAlertCfg')) return;
+    const cfgBtn = isAdminActive() ? '<div style="text-align:right; margin-bottom:6px;"><button type="button" id="ibxAlertCfgBtn" style="border:1px solid #cbd5e1; background:#fff; color:#334155; border-radius:7px; padding:4px 10px; font-size:.73rem; font-weight:800; cursor:pointer;">⚙️ Cài đặt cảnh báo</button></div>' : '';
+    const missHtml = cfgBtn + renderMissingBoxHtml();
     if (!items.length) {
       box.innerHTML = missHtml + relayBanner + '<div style="padding:24px 12px; text-align:center; color:#64748b; font-size:.82rem;">📭 Chưa có thông báo cá nhân mới.<br><span style="font-size:.73rem;">Khi đơn nghỉ phép, yêu cầu đổi trực hoặc bàn giao quỹ được xử lý, kết quả sẽ hiện ngay tại đây.</span></div>';
       return;
@@ -16132,12 +16135,47 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
         unread = Number(r.unreadCount) || 0;
         missingRep = r.missingReports || null;
         syncBell();
+        remindMissing();
         if (openRender || $('inboxModal')?.style.display === 'flex') renderInbox();
       }
     } catch (e) {}
   }
 
   window.refreshInbox = refreshInbox;
+
+  // Nhắc lặp lại khi vẫn còn thiếu báo cáo (chỉ khi trang đang mở)
+  function remindMissing() {
+    const every = Number(missingRep && missingRep.cfg && missingRep.cfg.repeat) || 0;
+    if (!every || !missingRep.hasAlert || document.hidden) return;
+    const key = 'miss_alert_last', last = Number(localStorage.getItem(key)) || 0;
+    if (Date.now() - last < every * 60000 - 5000) return;
+    localStorage.setItem(key, String(Date.now()));
+    showToast(`🚨 Còn thiếu ${missingRep.missingAttCount} ngày báo công, ${missingRep.missingGbCount} ngày giao ban. Bấm 🔔 để xem.`);
+    try { navigator.vibrate?.(200); } catch (e) {}
+  }
+
+  function openAlertCfg() {
+    const box = $('ibxBody'); if (!box || $('ibxAlertCfg')) return;
+    const c = (missingRep && missingRep.cfg) || { on: true, time: '', days: [0, 1, 2, 3, 4, 5, 6], repeat: 0 };
+    const el = document.createElement('div');
+    el.id = 'ibxAlertCfg';
+    el.style.cssText = 'border:2px solid #2563eb; border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:.8rem; display:flex; flex-direction:column; gap:8px;';
+    el.innerHTML = `<b>⚙️ Cài đặt cảnh báo thiếu báo cáo (cả khoa)</b>
+      <label><input type="checkbox" id="acOn"${c.on ? ' checked' : ''}> Bật cảnh báo</label>
+      <label>Giờ nhắc ngày hôm nay (để trống: như hiện tại) <input type="time" id="acTime" value="${escAttr(c.time)}"></label>
+      <div>Ngày nhắc: ${[1, 2, 3, 4, 5, 6, 0].map((d) => `<label style="margin-right:8px; white-space:nowrap;"><input type="checkbox" class="acDay" value="${d}"${c.days.includes(d) ? ' checked' : ''}> ${d ? 'T' + (d + 1) : 'CN'}</label>`).join('')}</div>
+      <label>Lặp lại <select id="acRepeat">${[[0, 'Không lặp'], [15, 'Mỗi 15 phút'], [30, 'Mỗi 30 phút'], [60, 'Mỗi 1 giờ'], [120, 'Mỗi 2 giờ'], [240, 'Mỗi 4 giờ']].map(([v, t]) => `<option value="${v}"${Number(c.repeat) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+      <div style="display:flex; gap:8px; justify-content:flex-end;"><button type="button" id="acCancel">Đóng</button><button type="button" id="acSave" style="background:#2563eb; color:#fff; border:0; border-radius:7px; padding:5px 12px; font-weight:800;">💾 Lưu</button></div>`;
+    box.prepend(el);
+    $('acCancel').addEventListener('click', () => { el.remove(); renderInbox(); });
+    $('acSave').addEventListener('click', async () => {
+      const cfg = { on: $('acOn').checked, time: $('acTime').value, repeat: Number($('acRepeat').value), days: [...el.querySelectorAll('.acDay:checked')].map((x) => Number(x.value)) };
+      const r = await apiFetch('POST', 'miss_cfg_save', { cfg: JSON.stringify(cfg), user: loggedUser, token: loggedToken });
+      showToast((r && r.success ? '✅ ' : '⚠️ ') + ((r && r.message) || 'Lưu thất bại.'));
+      if (r && r.success) { localStorage.removeItem('miss_alert_last'); el.remove(); refreshInbox(true); }
+    });
+  }
+  $('ibxBody')?.addEventListener('click', (e) => { if (e.target.closest('#ibxAlertCfgBtn')) openAlertCfg(); });
 
   $('btnInboxNotif')?.addEventListener('click', () => {
     $('inboxModal').style.display = 'flex';
