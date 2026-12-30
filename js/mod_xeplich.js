@@ -2881,7 +2881,7 @@
         const m = {}; gpPend.forEach(r => { (m[r.grp] = m[r.grp] || []).push(r); });
         return Object.keys(m).map(g => {
             const rs = m[g].slice().sort((a, b) => a.tu.localeCompare(b.tu)), f = rs[0];
-            return { id: g, pending: true, grp: g, nhom: f.nhom, ten: f.ten, ma: f.ma, tu: f.tu, den: rs.reduce((x, r) => r.den > x ? r.den : x, f.den), ghichu: f.ghichu, st: f.st, by: f.by, at: f.at, canDuyet: rs.every(r => r.canDuyet), xlBy: f.xlBy, xlAt: f.xlAt, lyDoTC: f.lyDoTC, segs: rs.map(r => ({ ma: r.ma, tu: r.tu, den: r.den })) };
+            return { id: g, pending: true, grp: g, nhom: f.nhom, ten: f.ten, ma: f.ma, tu: f.tu, den: rs.reduce((x, r) => r.den > x ? r.den : x, f.den), ghichu: f.ghichu, noi: f.noi || '', st: f.st, by: f.by, at: f.at, canDuyet: rs.every(r => r.canDuyet), xlBy: f.xlBy, xlAt: f.xlAt, lyDoTC: f.lyDoTC, segs: rs.map(r => ({ ma: r.ma, tu: r.tu, den: r.den })) };
         });
     }
     async function gpPendLoad() {
@@ -2910,7 +2910,7 @@
             const apBtn = x.canDuyet && x.pending ? '<button type="button" data-act="ap" title="Duyệt: đưa vào chấm công / xếp trực">✅</button><button type="button" data-act="rj" title="Từ chối">❌</button>' : '';
             const btns = can ? `<div style="display:flex; gap:4px; flex:0 0 auto;">${apBtn}<button type="button" data-act="pr" title="In đơn xin nghỉ phép">🖨️</button>${dnLocked(x) ? '<span title="Đã khóa: đã qua ngày hoặc đã duyệt" style="padding:0 4px;">🔒</span>' : '<button type="button" data-act="ed" title="Sửa">✏️</button><button type="button" data-act="dl" title="Xóa">🗑️</button>'}</div>` : '';
             const badge = x.pending ? ' <span style="color:#a16207; font-weight:700;">· ⏳ chờ duyệt</span>' : (x.duyet ? ' <span style="color:#15803d; font-weight:700;">· ✅ đã duyệt</span>' : ' <span style="color:#0e7490; font-weight:700;">· đã vào lịch</span>');
-            return `<div data-uid="${esc(x.id)}" style="display:flex; justify-content:space-between; align-items:center; gap:6px; border:1px solid #e2e8f0; border-radius:8px; padding:4px 8px; margin-bottom:4px; font-size:.76rem; ${can ? 'cursor:pointer;' : ''} ${x.pending ? 'background:#fefce8;' : (dang ? 'background:#fff7ed;' : '')}" ${can ? 'title="Bấm để chọn người này"' : ''}><div style="flex:1;"><b>${esc(x.ten)}</b>${dang ? ' <span style="color:#c2410c; font-weight:700;">· đang nghỉ</span>' : ''}${badge}<div><b>${xlDmy(x.tu)} → ${xlDmy(x.den)}</b> · ${gpNum(n)} ngày${half ? (x.ma === gpCode('PS') ? ' (sáng)' : ' (chiều)') : ''}</div>${x.ghichu ? `<div style="color:#64748b;">${esc(x.ghichu)}</div>` : ''}</div>${btns}</div>`;
+            return `<div data-uid="${esc(x.id)}" style="display:flex; justify-content:space-between; align-items:center; gap:6px; border:1px solid #e2e8f0; border-radius:8px; padding:4px 8px; margin-bottom:4px; font-size:.76rem; ${can ? 'cursor:pointer;' : ''} ${x.pending ? 'background:#fefce8;' : (dang ? 'background:#fff7ed;' : '')}" ${can ? 'title="Bấm để chọn người này"' : ''}><div style="flex:1;"><b>${esc(x.ten)}</b>${dang ? ' <span style="color:#c2410c; font-weight:700;">· đang nghỉ</span>' : ''}${badge}<div><b>${xlDmy(x.tu)} → ${xlDmy(x.den)}</b> · ${gpNum(n)} ngày${half ? (x.ma === gpCode('PS') ? ' (sáng)' : ' (chiều)') : ''}</div>${(x.noi || x.ghichu) ? `<div style="color:#64748b;">${x.noi ? `📍 ${esc(x.noi)}` : ''}${x.noi && x.ghichu ? ' · ' : ''}${x.ghichu ? esc(x.ghichu) : ''}</div>` : ''}</div>${btns}</div>`;
         }).join('') : '<div style="color:#64748b; font-size:.76rem; padding:4px 0;">Chưa có ai đăng ký nghỉ phép từ hôm nay trở đi.</div>';
     }
     function gpRenderList() {
@@ -2928,7 +2928,7 @@
                 : (x.duyet ? ` <b style="color:#15803d;">✅ Đã duyệt (${esc(x.duyet.by)}, ${esc(x.duyet.at)})</b>` : '');
             const apBtn = x.canDuyet && x.pending ? `<button type="button" class="gp-ap" data-id="${esc(x.id)}" title="Duyệt: đưa vào chấm công / xếp trực">✅</button>${x.st === 'tuchoi' ? '' : `<button type="button" class="gp-rj" data-id="${esc(x.id)}" title="Từ chối">❌</button>`}` : '';
             const act = dnLocked(x) ? '<span title="Đã khóa: đã qua ngày hoặc đã duyệt" style="padding:0 4px;">🔒</span>' : `<button type="button" class="gp-ed" data-id="${esc(x.id)}" title="Sửa">✏️</button><button type="button" class="gp-dl" data-id="${esc(x.id)}" title="Xóa">🗑️</button>`;
-            return `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; border:1px solid #e2e8f0; border-radius:8px; padding:4px 8px; margin-bottom:4px; font-size:.76rem; ${gpEditId === x.id ? 'background:#fffbeb;' : (x.pending ? 'background:#fefce8;' : '')}"><label style="display:flex; gap:6px; align-items:flex-start; cursor:pointer; flex:1;"><input type="checkbox" class="gp-sel" data-id="${esc(x.id)}" style="width:auto; margin-top:2px;"><span><b>${xlDmy(x.tu)} → ${xlDmy(x.den)}</b> · ${gpNum(n)} ngày${half ? (x.ma === gpCode('PS') ? ' (sáng)' : ' (chiều)') : ''}${badge}<div style="color:#64748b;">${esc(x.ghichu || '')}</div></span></label><div style="display:flex; gap:4px; flex:0 0 auto;">${apBtn}${act}</div></div>`;
+            return `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; border:1px solid #e2e8f0; border-radius:8px; padding:4px 8px; margin-bottom:4px; font-size:.76rem; ${gpEditId === x.id ? 'background:#fffbeb;' : (x.pending ? 'background:#fefce8;' : '')}"><label style="display:flex; gap:6px; align-items:flex-start; cursor:pointer; flex:1;"><input type="checkbox" class="gp-sel" data-id="${esc(x.id)}" style="width:auto; margin-top:2px;"><span><b>${xlDmy(x.tu)} → ${xlDmy(x.den)}</b> · ${gpNum(n)} ngày${half ? (x.ma === gpCode('PS') ? ' (sáng)' : ' (chiều)') : ''}${badge}<div style="color:#64748b;">${x.noi ? `📍 ${esc(x.noi)}` : ''}${x.noi && x.ghichu ? ' · ' : ''}${esc(x.ghichu || '')}</div></span></label><div style="display:flex; gap:4px; flex:0 0 auto;">${apBtn}${act}</div></div>`;
         }).join('') : '<div style="color:#64748b; font-size:.76rem; padding:4px 0;">Chưa có giấy phép nào.</div>';
     }
     function gpResetForm() {
@@ -2943,6 +2943,7 @@
         ['gpGo', 'gpPdf', 'gpDoc'].forEach(id => { $(id).textContent = $(id).textContent.replace('Lưu', 'Cập nhật'); });
         gpRanges = (rec.segs || [rec]).map(sg => ({ tu: sg.tu, den: sg.den, buoi: gpBuoiOf(sg.ma) }));
         $('gpLyDoText').value = rec.ghichu || ''; $('gpLyDo').value = '';
+        if ($('gpNoi')) $('gpNoi').value = rec.noi || '';
         $('gpCaTuan').checked = true;   // giữ nguyên khoảng ngày đã lưu
         gpRenderRanges(); gpRefresh(); gpRenderList();
     }
@@ -3000,7 +3001,7 @@
         gpSetCv(gpCur()); gpResetForm();
     }
     // ----- Mẫu "ĐƠN XIN NGHỈ PHÉP" theo mẫu của bệnh viện (A5/A4 ngang, Times New Roman) -----
-    function gpForm(st, cv, pl, lyDo, daNghi, A4) {
+    function gpForm(st, cv, pl, lyDo, daNghi, A4, noiOpt) {
         let orgParent = 'BỆNH VIỆN PHỔI ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ', place = 'Đồng Nai';
         try {
             const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
@@ -3022,11 +3023,11 @@
         let tg;
         if (pl.ranges.length === 1) {
             const r = pl.ranges[0];
-            tg = P(`Thời gian xin nghỉ phép : <b>${gpNum(pl.total)} ngày</b>${bt(r.buoi)}, từ ngày: ${dp(r.tu)}`) + P(`Đến hết ngày: ${dp(r.den)}`, `margin-left:${Math.round(W * 0.34)}pt;`);
+            tg = P(`Thời gian xin nghỉ phép : ${gpNum(pl.total)} ngày${bt(r.buoi)}, từ ngày: ${dp(r.tu)}`) + P(`Đến hết ngày: ${dp(r.den)}`, `margin-left:${Math.round(W * 0.34)}pt;`);
         } else {
-            tg = P(`Thời gian xin nghỉ phép: <b>${gpNum(pl.total)} ngày</b>, gồm ${pl.ranges.length} đợt:`) + pl.ranges.map((r, i) => P(`- Đợt ${i + 1}: từ ngày ${ds(r.tu)} đến hết ngày ${ds(r.den)} (${gpNum(r.total)} ngày${bt(r.buoi).replace(' (', ', ').replace(')', '')}).`, 'margin-left:17pt;')).join('');
+            tg = P(`Thời gian xin nghỉ phép: ${gpNum(pl.total)} ngày, gồm ${pl.ranges.length} đợt:`) + pl.ranges.map((r, i) => P(`- Đợt ${i + 1}: từ ngày ${ds(r.tu)} đến hết ngày ${ds(r.den)} (${gpNum(r.total)} ngày${bt(r.buoi).replace(' (', ', ').replace(')', '')}).`, 'margin-left:17pt;')).join('');
         }
-        const noi = (($('gpNoi') && $('gpNoi').value) || '').trim();
+        const noi = String(noiOpt !== undefined ? noiOpt : (($('gpNoi') && $('gpNoi').value) || '')).trim();
         return T(C(35, P('SỞ Y TẾ ĐỒNG NAI', mid) + P('<b>BỆ<u>NH VIỆN PH</u>ỔI</b>', mid)) + C(65, P('<b>CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</b>', mid) + P('<b><u>Độc lập – Tự do – Hạnh phú</u>c</b>', `text-align:center; font-size:${fs + 1}pt;`)))
             + P('<b>ĐƠN XIN NGHỈ PHÉP</b>', 'text-align:center; font-size:14pt; margin-top:20pt; margin-bottom:4pt;')
             + P(`Họ và tên : <b>${esc(st.ten)}</b>`) + P(`Chức vụ : ${esc(cv)}`) + P(`Đơn vị công tác : ${esc(orgUnit)}`)
@@ -3038,13 +3039,13 @@
     }
     const gpPx = kho => kho === 'A4' ? { w: 297, h: 210, pw: 1123, ph: 794 } : { w: 210, h: 148, pw: 794, ph: 559 };
     // mode: print (in), pdf (dựng ảnh -> PDF), doc (Word)
-    function gpBuildHtml(mode, st, cv, pl, lyDo, daNghi, kho) {
+    function gpBuildHtml(mode, st, cv, pl, lyDo, daNghi, kho, noiOpt) {
         const A4 = kho === 'A4', px = gpPx(kho);
         const fsBody = A4 ? '13pt' : '11.5pt';
         const base = `* { box-sizing: border-box; }
 body { font-family: "Times New Roman", Times, serif; font-size: ${fsBody}; line-height: 1.3; color: #000; margin: 0; }
 table { page-break-inside: avoid; }`;
-        const title = `Đơn xin nghỉ phép - ${esc(st.ten)}`, body = gpForm(st, cv, pl, lyDo, daNghi, A4);
+        const title = `Đơn xin nghỉ phép - ${esc(st.ten)}`, body = gpForm(st, cv, pl, lyDo, daNghi, A4, noiOpt);
         if (mode === 'doc') {
             return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><title>${title}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>@page Section1 { size: ${A4 ? '29.7cm 21cm' : '21cm 14.8cm'}; mso-page-orientation: landscape; margin: 1cm 1.25cm 1.2cm 2cm; } div.Section1 { page: Section1; }\n${base}</style></head><body><div class="Section1">${body}</div></body></html>`;
         }
@@ -3090,17 +3091,17 @@ table { page-break-inside: avoid; }`;
             pdf.save(name);
         } finally { f.remove(); }
     }
-    async function gpOutput(mode, st, cv, pl, lyDo, daNghi, win) {
+    async function gpOutput(mode, st, cv, pl, lyDo, daNghi, win, noiOpt) {
         const kho = $('gpKho').value;
-        if (mode === 'print') return gpPrint(gpBuildHtml('print', st, cv, pl, lyDo, daNghi, kho), win);
-        if (mode === 'doc') return gpDownload(new Blob(['\ufeff' + gpBuildHtml('doc', st, cv, pl, lyDo, daNghi, kho)], { type: 'application/msword' }), gpFile(st, 'doc'));
-        return gpMakePdf(gpBuildHtml('pdf', st, cv, pl, lyDo, daNghi, kho), kho, gpFile(st, 'pdf'));
+        if (mode === 'print') return gpPrint(gpBuildHtml('print', st, cv, pl, lyDo, daNghi, kho, noiOpt), win);
+        if (mode === 'doc') return gpDownload(new Blob(['\ufeff' + gpBuildHtml('doc', st, cv, pl, lyDo, daNghi, kho, noiOpt)], { type: 'application/msword' }), gpFile(st, 'doc'));
+        return gpMakePdf(gpBuildHtml('pdf', st, cv, pl, lyDo, daNghi, kho, noiOpt), kho, gpFile(st, 'pdf'));
     }
     const gpOutTxt = { print: 'đang mở bản in…', pdf: 'đã tải file PDF.', doc: 'đã tải file Word.' };
     async function gpGo(mode) {
         if (gpBusy) return;
         const msg = $('gpMsg'), say = (t, ok) => { msg.style.color = ok ? '#16a34a' : '#dc2626'; msg.textContent = t; };
-        const st = gpCur(), pl = gpPlan(), lyDo = $('gpLyDoText').value.trim(), cv = $('gpCvText').value.trim();
+        const st = gpCur(), pl = gpPlan(), lyDo = $('gpLyDoText').value.trim(), cv = $('gpCvText').value.trim(), noi = (($('gpNoi') && $('gpNoi').value) || '').trim();
         if (!st) return say('⚠️ Chọn nhân viên.', false);
         if (gpEditId && dnLocked((gpDn[st.nhom] || []).find(x => x.id === gpEditId))) return say(DN_LOCK_MSG, false);   // phép đã duyệt: chỉ Admin sửa
         if (gpEditId && gpChgLeft(st) <= 0) return say(gpChgMsg(st), false);
@@ -3128,12 +3129,12 @@ table { page-break-inside: avoid; }`;
         try {
             if (asPend) {
                 say('⏳ Đang gửi đơn chờ duyệt…', true);
-                const r = await apiFetch('POST', 'pc', { op: 'save', grp: gpEditPend ? gpEditId : '', nhom: st.nhom, ten: st.ten, segs: JSON.stringify(segs.map(g => ({ ma: g.ma, tu: g.tu, den: g.den }))), ghichu: lyDo, user: loggedUser || '', token: loggedToken || '' });
+                const r = await apiFetch('POST', 'pc', { op: 'save', grp: gpEditPend ? gpEditId : '', nhom: st.nhom, ten: st.ten, segs: JSON.stringify(segs.map(g => ({ ma: g.ma, tu: g.tu, den: g.den }))), ghichu: lyDo, noi_nghi: noi, user: loggedUser || '', token: loggedToken || '' });
                 if (!r || !r.success) err = (r && r.message) || 'Gửi đơn thất bại.'; else { done = segs.length; gpPend = r.list || gpPend; }
             } else for (let i = 0; i < segs.length; i++) {
                 say(`⏳ Đang lưu ${i + 1}/${segs.length}…`, true);
                 const g = segs[i];
-                const r = await apiFetch('POST', 'xl_dn_save', { id: first ? gpEditId : '', nhom: st.nhom, ten: st.ten, ma: g.ma, tu: g.tu, den: g.den, ghichu: dnMark(lyDo, dyKeep), user: loggedUser || '', token: loggedToken || '' });
+                const r = await apiFetch('POST', 'xl_dn_save', { id: first ? gpEditId : '', nhom: st.nhom, ten: st.ten, ma: g.ma, tu: g.tu, den: g.den, ghichu: dnMark(lyDo, dyKeep), noi_nghi: noi, user: loggedUser || '', token: loggedToken || '' });
                 first = false;
                 if (!r || !r.success) { err = (r && r.message) || 'Lưu thất bại.'; break; }
                 done++;
@@ -3151,7 +3152,7 @@ table { page-break-inside: avoid; }`;
         try { window.dispatchEvent(new CustomEvent('gp:saved', { detail: { ten: st.ten, pending: !!asPend, total: pl.total, ranges: pl.ranges.map(r => ({ tu: r.tu, den: r.den })) } })); } catch (e) {}   // báo cho popup: ai làm giấy cho ai
         if (asPend && typeof window.ntfRefreshAll === 'function') window.ntfRefreshAll();
         let outErr = '';
-        try { await gpOutput(mode, st, cv, pl, lyDo, daNghi, win); } catch (ex) { outErr = ex.message || 'Xuất file lỗi.'; }
+        try { await gpOutput(mode, st, cv, pl, lyDo, daNghi, win, noi); } catch (ex) { outErr = ex.message || 'Xuất file lỗi.'; }
         gpBusy = false; btns.forEach((b, i) => { b.disabled = false; b.textContent = old[i]; });
         const upd = !!gpEditId;
         if (upd) gpChgAdd(st);
@@ -3223,11 +3224,12 @@ table { page-break-inside: avoid; }`;
         const ranges = recs.flatMap(gpRecRanges);
         const pl = { ranges, total: ranges.reduce((t, r) => t + r.total, 0), tu: ranges[0].tu, den: ranges[ranges.length - 1].den };
         const lyDo = [...new Set(recs.map(x => (x.ghichu || '').trim()).filter(Boolean))].join('; ');
+        const noi = [...new Set(recs.map(x => (x.noi || '').trim()).filter(Boolean))].join('; ') || (($('gpNoi') && $('gpNoi').value) || '').trim();
         const cv = $('gpCvText').value.trim() || gpCvFor(st);
         const mode = b.dataset.out;
         const daNghi = $('gpAutoNghi').checked ? await gpPriorAsync(st, pl.tu) : ($('gpDaNghi').value === '' ? '' : +$('gpDaNghi').value);
         let win = null; if (mode === 'print') { try { win = window.open('', '_blank'); } catch (er) { win = null; } }
-        try { await gpOutput(mode, st, cv, pl, lyDo, daNghi, win); say('✅ ' + gpOutTxt[mode][0].toUpperCase() + gpOutTxt[mode].slice(1), true); } catch (ex) { say('⚠️ ' + ex.message, false); }
+        try { await gpOutput(mode, st, cv, pl, lyDo, daNghi, win, noi); say('✅ ' + gpOutTxt[mode][0].toUpperCase() + gpOutTxt[mode].slice(1), true); } catch (ex) { say('⚠️ ' + ex.message, false); }
     });
     $('gpList')?.addEventListener('click', async e => {
         const btn = e.target.closest('button[data-id]'); if (!btn || gpBusy) return;
@@ -3318,12 +3320,12 @@ table { page-break-inside: avoid; }`;
             const st = gpCur(), mode = 'print';
             const rgs = gpRecRanges(rec);
             const pl = { ranges: rgs, total: rgs.reduce((s, r) => s + r.total, 0), tu: rgs[0].tu, den: rgs[rgs.length - 1].den };
-            const lyDo = (rec.ghichu || '').trim(), cv = $('gpCvText').value.trim() || gpCvFor(st);
+            const lyDo = (rec.ghichu || '').trim(), noi = (rec.noi || '').trim() || (($('gpNoi') && $('gpNoi').value) || '').trim(), cv = $('gpCvText').value.trim() || gpCvFor(st);
             let win = null; try { win = window.open('', '_blank'); } catch (er) { win = null; }   // mở sẵn khi bấm để không bị chặn popup
             say('⏳ Đang chuẩn bị bản in…', true);
             try {
                 const daNghi = $('gpAutoNghi').checked ? await gpPriorAsync(st, pl.tu) : ($('gpDaNghi').value === '' ? '' : +$('gpDaNghi').value);
-                await gpOutput(mode, st, cv, pl, lyDo, daNghi, win); say(`✅ Đã mở bản in đơn của ${st.ten}.`, true);
+                await gpOutput(mode, st, cv, pl, lyDo, daNghi, win, noi); say(`✅ Đã mở bản in đơn của ${st.ten}.`, true);
             } catch (ex) { if (win && !win.closed) win.close(); say('⚠️ ' + (ex.message || 'Không in được.'), false); }
             return;
         }
