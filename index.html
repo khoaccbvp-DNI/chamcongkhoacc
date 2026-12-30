@@ -4104,7 +4104,7 @@ function canShowPinnedTool(it) {
     if (it.auth && !isLoggedIn()) return false;
     if (!isLoggedIn()) return true;
     if (!it.perm) return true;
-    if (it.perm === '__has_nv__') return isLoggedIn() && !!(window.myNhanVien && String(window.myNhanVien).trim());
+    if (it.perm === '__has_nv__') return isLoggedIn() && (!!(window.myNhanVien && String(window.myNhanVien).trim()) || (!isRelayAccount() && hasPerm('cham_cong')));
     if (isAdminActive()) return true;
     if (it.perm === '__xeplich__') return !!(window.myXepLich && String(window.myXepLich).trim());
     if (it.perm === 'may_moc_any') return hasPerm('xem_may_moc') || hasPerm('may_moc');
@@ -4498,8 +4498,9 @@ function escAttr(s) { return esc(s); }
 window.myNhanVien = kccLsGet('admin_nv') || '';
 function syncPermButtons() {
     const hasNv = isLoggedIn() && !!(window.myNhanVien && String(window.myNhanVien).trim());
-    document.body.classList.toggle('has-nv', hasNv);
-    const selfTip = hasNv ? `Báo công cá nhân cho ${window.myNhanVien}` : 'Báo công cá nhân';
+    const canSelfBc = hasNv || (isLoggedIn() && !isRelayAccount() && hasPerm('cham_cong'));
+    document.body.classList.toggle('has-nv', canSelfBc);
+    const selfTip = hasNv ? `Báo công cá nhân cho ${window.myNhanVien}` : (canSelfBc ? 'Báo công / Chấm công nhanh (chọn nhân viên)' : 'Báo công cá nhân');
     const sfB = document.getElementById('btnSelfBcFooter'); if (sfB) sfB.title = selfTip;
     const tbB = document.getElementById('btnBaoCongCaNhan'); if (tbB) tbB.title = selfTip;
     const gpBtn = document.getElementById('btnGiayPhep'); if (gpBtn) gpBtn.style.display = (hasPerm('giay_phep') || hasPerm('phep') || window.duyetPhepDD) ? '' : 'none';
@@ -15866,6 +15867,10 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
               <input type="date" id="qbcDate" class="qbc-date-in" data-native-date="1">
             </div>
           </div>
+          <div id="qbcStaffPickWrap" style="display:none; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:7px 9px; gap:6px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+            <label for="qbcStaffPick" style="font-size:.75rem; font-weight:800; color:#0369a1;">👤 Chọn nhân viên chấm công:</label>
+            <select id="qbcStaffPick" style="flex:1 1 190px; border:1px solid #7dd3fc; border-radius:7px; padding:5px 8px; font-size:13.5px !important; font-weight:700; color:#0f172a; background:#fff;"></select>
+          </div>
           <div id="qbcModeSwWrap" class="qbc-mode-sw" style="display:none;" role="tablist" aria-label="Chế độ chọn ngày báo công">
             <button type="button" class="qbc-mbtn on" data-qbc-daymode="single">📅 Báo 1 ngày</button>
             <button type="button" class="qbc-mbtn" data-qbc-daymode="multi">📆 Báo nhiều ngày 1 lúc</button>
@@ -15971,7 +15976,7 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
   </div>
 </div>
 
-<script src="./js/mod_qrbc.js?v=97.65"></script>
+<script src="./js/mod_qrbc.js?v=97.100"></script>
 
 
 <style id="inboxStyle">

@@ -15,6 +15,7 @@
     selectedCode: '',
     qrToken: '',
     pendingQr: null,
+    targetStaff: '',
   };
 
   function addDaysClient(iso, delta) {
@@ -249,8 +250,25 @@
   function renderSelfPane() {
     const d = st.info;
     if (!d) return;
+    const isPickMode = !!(d.canPickStaff && !d.linkedStaff);
+    const pickWrap = $('qbcStaffPickWrap');
+    const pickSel = $('qbcStaffPick');
+    if (pickWrap && pickSel) {
+      if (isPickMode) {
+        pickWrap.style.display = 'flex';
+        const rList = Array.isArray(d.rosterList) ? d.rosterList : [];
+        const curPick = st.targetStaff || d.myStaff || '';
+        pickSel.innerHTML = '<option value="">— Chọn nhân viên cần chấm công —</option>' + rList.map((r) =>
+          `<option value="${escAttr(r.ten)}"${r.ten === curPick ? ' selected' : ''}>${esc(r.ten)}${r.cd ? ' (' + esc(r.cd) + ')' : ''}</option>`
+        ).join('');
+      } else {
+        pickWrap.style.display = 'none';
+      }
+    }
     if ($('qbcEmpName')) {
-      $('qbcEmpName').textContent = d.myStaff ? `👤 ${d.myStaff}` : `⚠️ Tài khoản @${d.myUser} chưa gắn tên NV`;
+      $('qbcEmpName').textContent = d.myStaff
+        ? `👤 ${d.myStaff}${isPickMode ? ' (Chấm công nhanh)' : ''}`
+        : (isPickMode ? '✍️ Chọn nhân viên cần chấm công' : `⚠️ Tài khoản @${d.myUser} chưa gắn tên NV`);
     }
     if ($('qbcEmpSub')) {
       $('qbcEmpSub').textContent = `Tài khoản: @${d.myUser}${d.myCd ? ' · ' + d.myCd : ''} · Giờ hệ thống: ${d.nowTime} (${dmy(d.today)})`;
@@ -278,8 +296,11 @@
       canSubmitNow = false; bannerCls = 'closed';
       bannerTxt = '🔒 Cần quét đúng Mã QR Báo công dán tại khoa mới có thể báo công' + (d.cfg && d.cfg.dailyRotate ? ' (mã QR tự đổi mỗi ngày).' : '!');
     } else if (!d.myStaff) {
-      canSubmitNow = false; bannerCls = 'closed';
-      bannerTxt = `🔒 Tài khoản @${d.myUser} chưa được gắn tên nhân viên. Liên hệ Admin gắn họ tên nhân viên trong mục Tài khoản để tự báo công.`;
+      canSubmitNow = false;
+      bannerCls = isPickMode ? 'before' : 'closed';
+      bannerTxt = isPickMode
+        ? '👤 Tài khoản có quyền Chấm công (chưa gán tên NV) — hãy chọn nhân viên ở danh sách trên để chấm công.'
+        : `🔒 Tài khoản @${d.myUser} chưa được gắn tên nhân viên. Liên hệ Admin gắn họ tên nhân viên trong mục Tài khoản để tự báo công.`;
     } else if (!d.inRoster) {
       canSubmitNow = false; bannerCls = 'closed';
       bannerTxt = `⚠️ Không tìm thấy "${d.myStaff}" trong danh sách chấm công tháng ${d.ngay.slice(5, 7)}/${d.ngay.slice(0, 4)}.`;
@@ -416,6 +437,7 @@
       ngay: targetDate || '',
       k: st.qrToken || '',
       source: st.source || 'qr',
+      target_ten: st.targetStaff || '',
     });
     if (!r || !r.success) {
       if (r && r.authError) {
@@ -475,6 +497,7 @@
       st.selectedDates = [];
       st.perDayCodes = {};
       st.perDayCustom = false;
+      st.targetStaff = o.targetTen || '';
       const ld = $('appLoading'); if (ld) ld.style.display = 'none';
       $('qrBcModal').style.display = 'flex';
       await loadQrBcInfo(o.ngay || '', 'self');
@@ -543,8 +566,10 @@
 
   const openPersonalBaoCong = () => {
     if (!isLoggedIn()) { btnOpenLogin?.click(); return; }
-    if (!window.myNhanVien || !String(window.myNhanVien).trim()) {
-      showToast('⚠️ Tài khoản của bạn chưa được gán tên nhân viên. Liên hệ Admin vào mục Tài khoản để gán tên nhân viên.');
+    const hasNv = !!(window.myNhanVien && String(window.myNhanVien).trim());
+    const canPickCC = (typeof hasPerm === 'function' && hasPerm('cham_cong')) && !(typeof isRelayAccount === 'function' && isRelayAccount());
+    if (!hasNv && !canPickCC) {
+      showToast('⚠️ Tài khoản của bạn chưa được gán tên nhân viên và chưa có quyền Chấm công. Liên hệ Admin để cấu hình.');
       return;
     }
     const curPick = (ngayInput && ngayInput.value) || '';
@@ -566,6 +591,13 @@
     if (typeof window.openDevQrScanner === 'function') window.openDevQrScanner();
   });
 
+  $('qbcStaffPick')?.addEventListener('change', function () {
+    st.targetStaff = String(this.value || '').trim();
+    st.selectedDates = [];
+    st.perDayCodes = {};
+    const curD = $('qbcDate')?.value || (st.info && st.info.ngay) || '';
+    loadQrBcInfo(curD, 'self');
+  });
   $('qbcDate')?.addEventListener('change', function () {
     const v = this.value;
     if (!v) return;
@@ -684,6 +716,7 @@
       token: loggedToken,
       k: st.qrToken || '',
       source: st.source || 'qr',
+      target_ten: (d.canPickStaff && !d.linkedStaff) ? (st.targetStaff || $('qbcStaffPick')?.value || '') : '',
     };
 
     if (isMultiMode) {
