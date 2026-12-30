@@ -9113,9 +9113,10 @@ function renderRemindBar() {
             const tip = remindTbTip('Thuốc Tủ trực / Xe tiêm ĐÃ HẾT HẠN sử dụng', tb.drugExpired, x => `• ${x.ten} (${x.vi_tri}): hết hạn ${remindFmtDmy(x.han_dung)}`);
             tbChips.push(`<button type="button" class="rm-chip tb-kd-exp" data-eq-alert="drug_exp" title="${escAttr(tip)}">💊 Thuốc hết hạn: ${tb.drugExpired.length}</button>`);
         }
-        if ((tb.drugUrgent || []).length) {
-            const tip = remindTbTip('Thuốc Tủ trực / Xe tiêm sắp hết hạn (≤ 30 ngày)', tb.drugUrgent, x => `• ${x.ten} (${x.vi_tri}): HD ${remindFmtDmy(x.han_dung)} (còn ${x.daysLeft} ngày)`);
-            tbChips.push(`<button type="button" class="rm-chip tb-vs-over" data-eq-alert="drug_urgent" title="${escAttr(tip)}">💊 Thuốc sắp hết hạn (≤30n): ${tb.drugUrgent.length}</button>`);
+        const nearDrugsAll = [...(tb.drugUrgent || []), ...(tb.drugSoon || [])];
+        if (nearDrugsAll.length) {
+            const tip = remindTbTip('Thuốc & VTYT Tủ trực / Xe tiêm CẬN HẠN sử dụng', nearDrugsAll, x => `• [${x.loai_hang || 'Thuốc'}] ${x.ten}${x.ma_tu ? ` [${x.ma_tu}]` : ` (${x.vi_tri})`}: HD ${remindFmtDmy(x.han_dung)} (còn ${x.daysLeft} ngày)`);
+            tbChips.push(`<button type="button" class="rm-chip tb-kd-exp" data-eq-alert="drug_near" title="${escAttr(tip)}">🔴 Thuốc/VTYT cận hạn: ${nearDrugsAll.length}</button>`);
         }
     }
     const hasTb = tbChips.length > 0;
@@ -12694,6 +12695,42 @@ html.night-mode .eq-cr-chip.ok { background:#052e16 !important; border-color:#15
 html.night-mode .eq-cr-chip.prog { background:#451a03 !important; border-color:#d97706 !important; color:#fde68a !important; }
 html.night-mode .eq-cr-chip.pend { background:#450a0a !important; border-color:#dc2626 !important; color:#fca5a5 !important; }
 html.night-mode .eq-cr-chip.lv { background:#2e1065 !important; border-color:#7c3aed !important; color:#ddd6fe !important; }
+.eq-tt-cabs { display:flex; gap:7px; overflow-x:auto; padding:2px 1px 6px; margin-bottom:6px; flex-shrink:0; scrollbar-width:thin; }
+.eq-tt-cab { flex:0 0 auto; min-width:176px; max-width:235px; border:1.5px solid #cbd5e1; border-radius:10px; background:#fff; padding:7px 9px; cursor:pointer; transition:all .14s; display:flex; flex-direction:column; gap:4px; }
+.eq-tt-cab:hover { border-color:#38bdf8; box-shadow:0 3px 10px rgba(2,132,199,.12); }
+.eq-tt-cab.on { border-color:#0284c7; background:#f0f9ff; box-shadow:0 0 0 2px rgba(2,132,199,.22); }
+.eq-tt-cab.has-red { border-color:#ef4444; background:#fff5f5; }
+.eq-tt-cab.has-red.on { border-color:#dc2626; background:#fee2e2; box-shadow:0 0 0 2px rgba(220,38,38,.25); }
+.eq-tt-cab-top { display:flex; align-items:center; justify-content:space-between; gap:5px; }
+.eq-tt-cab-code { font-family:monospace; font-size:.7rem; font-weight:900; padding:1px 6px; border-radius:5px; background:#1e3a8a; color:#fff; letter-spacing:.3px; }
+.eq-tt-cab-red { font-size:.67rem; font-weight:900; padding:1px 6px; border-radius:999px; background:#dc2626; color:#fff; }
+.eq-tt-cab-name { font-size:.78rem; font-weight:900; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.eq-tt-cab-sub { font-size:.68rem; color:#475569; display:flex; align-items:center; justify-content:space-between; gap:4px; }
+.eq-tt-cab-acts { display:flex; gap:4px; margin-top:2px; }
+.eq-tt-cab-acts button { flex:1; border:1px solid #cbd5e1; background:#fff; color:#1e293b; border-radius:5px; padding:2px 4px; font-size:.68rem; font-weight:800; cursor:pointer; }
+.eq-tt-cab-acts button:hover { background:#e0f2fe; border-color:#38bdf8; }
+.eq-tt-red-banner { display:none; flex-shrink:0; margin-bottom:7px; padding:8px 11px; border-radius:9px; border:2px solid #dc2626; background:linear-gradient(135deg,#fef2f2 0%,#fee2e2 100%); color:#991b1b; font-size:.76rem; }
+.eq-tt-red-banner-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-weight:900; color:#b91c1c; margin-bottom:4px; }
+.eq-tt-red-list { display:flex; flex-wrap:wrap; gap:5px; }
+.eq-tt-red-pill { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; background:#fff; border:1.5px solid #ef4444; color:#b91c1c; font-size:.71rem; font-weight:800; cursor:pointer; }
+.eq-tt-red-pill.exp { background:#dc2626; color:#fff; border-color:#991b1b; }
+tr.eq-tt-row-exp td { background:#fee2e2 !important; color:#7f1d1d; }
+tr.eq-tt-row-exp td:first-child { border-left:4px solid #b91c1c !important; }
+tr.eq-tt-row-near td { background:#fef2f2 !important; color:#991b1b; }
+tr.eq-tt-row-near td:first-child { border-left:4px solid #ef4444 !important; }
+.eq-tt-kind { display:inline-block; padding:1px 5px; border-radius:4px; font-size:.66rem; font-weight:800; margin-right:4px; vertical-align:middle; }
+.eq-tt-kind.thuoc { background:#dbeafe; color:#1e40af; }
+.eq-tt-kind.vtyt { background:#f3e8ff; color:#6b21a8; }
+html.night-mode .eq-tt-cab { background:#1e293b !important; border-color:#475569 !important; color:#f1f5f9 !important; }
+html.night-mode .eq-tt-cab.on { background:#0c4a6e !important; border-color:#38bdf8 !important; }
+html.night-mode .eq-tt-cab.has-red { background:#450a0a !important; border-color:#ef4444 !important; }
+html.night-mode .eq-tt-cab-name { color:#f8fafc !important; }
+html.night-mode .eq-tt-cab-sub { color:#cbd5e1 !important; }
+html.night-mode .eq-tt-cab-acts button { background:#0f172a !important; color:#e2e8f0 !important; border-color:#475569 !important; }
+html.night-mode .eq-tt-red-banner { background:#450a0a !important; border-color:#ef4444 !important; color:#fecaca !important; }
+html.night-mode .eq-tt-red-banner-head { color:#fca5a5 !important; }
+html.night-mode .eq-tt-red-pill { background:#7f1d1d !important; color:#fee2e2 !important; border-color:#f87171 !important; }
+html.night-mode tr.eq-tt-row-exp td, html.night-mode tr.eq-tt-row-near td { background:#450a0a !important; color:#fecaca !important; }
 .eq-bar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px; flex-shrink:0; }
 .eq-ctrl { border:1.5px solid var(--border); border-radius:7px; padding:5px 8px; font-size:13px !important; font-weight:600; background:#fff; color:#0f172a; }
 .eq-wrap { flex:1 1 auto; min-height:180px; overflow:auto; border:1px solid var(--border); border-radius:8px; background:#fff; }
@@ -13211,38 +13248,58 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
       <div class="eq-wrap" id="eqLogWrap"></div>
     </div>
 
-    <!-- TAB: VỆ SINH TỦ TRỰC, XE TIÊM & CẢNH BÁO THUỐC SẮP HẾT HẠN (v97.127) -->
+    <!-- TAB: VỆ SINH TỦ TRỰC, XE TIÊM, MÃ CHECK & CẢNH BÁO ĐỎ THUỐC / VTYT CẬN HẠN (v97.128) -->
     <div id="eqPane_tutruc" style="display:none; flex-direction:column; flex:1; min-height:0;">
+      <div class="eq-bar" style="justify-content:space-between; background:#eff6ff; padding:6px 8px; border:1px solid #93c5fd; border-radius:9px;">
+        <div style="display:inline-flex; gap:5px; flex-wrap:wrap; align-items:center;">
+          <input type="text" id="eqTtQuickCode" class="eq-ctrl" placeholder="🔑 Nhập mã tủ (VD: TT-01) để Check..." style="width:215px; font-weight:800;">
+          <button type="button" id="eqTtQuickCheckBtn" class="btn btn-green" style="background:#0f766e; padding:5px 10px; font-size:.74rem;">✅ Check VS &amp; Thuốc</button>
+          <button type="button" id="eqTtScanQrBtn" class="btn btn-green" style="background:#0284c7; padding:5px 10px; font-size:.74rem;" title="Mở camera quét mã QR dán trên Tủ trực / Xe tiêm">📷 Quét QR Tủ</button>
+        </div>
+        <div style="display:inline-flex; gap:5px; flex-wrap:wrap; align-items:center;">
+          <button type="button" id="eqTtBtnAddCab" class="btn btn-green eq-edit-only" style="background:#1e40af; padding:5px 10px; font-size:.74rem;">➕ Thêm Tủ / Xe mới</button>
+          <button type="button" id="eqTtBtnQrAllCabs" class="btn-ghost-light" style="padding:5px 9px; font-size:.74rem; border:1px solid #0284c7; color:#0369a1; background:#fff; font-weight:800;">📱 In QR tất cả tủ</button>
+        </div>
+      </div>
+
+      <div id="eqTtCabsBar" class="eq-tt-cabs"></div>
+      <div id="eqTtRedAlert" class="eq-tt-red-banner"></div>
       <div id="eqTtKpi" class="eq-cr-kpi"></div>
-      <div class="eq-bar" style="justify-content:space-between; background:#f8fafc; padding:6px 8px; border:1px solid #e2e8f0; border-radius:9px;">
+
+      <div class="eq-bar" style="justify-content:space-between; background:#f8fafc; padding:5px 8px; border:1px solid #e2e8f0; border-radius:9px;">
         <div style="display:inline-flex; gap:4px; flex-wrap:wrap;" id="eqTtSubTabs">
-          <button type="button" class="eq-rtab active" data-ttv="drugs" style="padding:5px 11px; border:1px solid #93c5fd; border-radius:7px; background:#0284c7; color:#fff; font-weight:800; font-size:.75rem; cursor:pointer;">💊 Thuốc &amp; Cảnh báo hạn dùng</button>
+          <button type="button" class="eq-rtab active" data-ttv="drugs" style="padding:5px 11px; border:1px solid #0284c7; border-radius:7px; background:#0284c7; color:#fff; font-weight:800; font-size:.75rem; cursor:pointer;">💊 Thuốc &amp; VTYT (Cận hạn lên trên)</button>
           <button type="button" class="eq-rtab" data-ttv="logs" style="padding:5px 11px; border:1px solid #cbd5e1; border-radius:7px; background:#fff; color:#334155; font-weight:800; font-size:.75rem; cursor:pointer;">🧼 Sổ VS Tủ trực &amp; Xe tiêm</button>
         </div>
         <div style="display:inline-flex; gap:5px; flex-wrap:wrap;">
           <button type="button" id="eqTtBtnVsTu" class="btn btn-green eq-edit-only" style="background:#0f766e; padding:5px 10px; font-size:.74rem;">🧼 Ghi VS Tủ trực</button>
           <button type="button" id="eqTtBtnVsXe" class="btn btn-green eq-edit-only" style="background:#0284c7; padding:5px 10px; font-size:.74rem;">🛒 Ghi VS Xe tiêm</button>
-          <button type="button" id="eqTtBtnKtThuoc" class="btn btn-green eq-edit-only" style="background:#7c3aed; padding:5px 10px; font-size:.74rem;">🔍 Ghi KT Thuốc/Hạn</button>
+          <button type="button" id="eqTtBtnKtThuoc" class="btn btn-green eq-edit-only" style="background:#7c3aed; padding:5px 10px; font-size:.74rem;">🔍 Ghi KT Thuốc/VTYT</button>
         </div>
       </div>
 
-      <!-- SUB 1: DANH MỤC THUỐC & CẢNH BÁO SẮP HẾT HẠN -->
+      <!-- SUB 1: DANH MỤC THUỐC & VTYT (BÁO ĐỎ CẬN HẠN LÊN TRÊN CÙNG) -->
       <div id="eqTtDrugsBox" style="display:flex; flex-direction:column; flex:1; min-height:0;">
         <div class="eq-bar">
-          <input type="text" id="eqTtSearch" class="eq-ctrl" placeholder="🔍 Tìm tên thuốc, hoạt chất, số lô, vị trí..." style="flex:1 1 160px;">
-          <select id="eqTtFilterPos" class="eq-ctrl" title="Lọc theo vị trí Tủ trực / Xe tiêm">
-            <option value="">📍 Tất cả vị trí</option>
+          <input type="text" id="eqTtSearch" class="eq-ctrl" placeholder="🔍 Tìm tên thuốc/VTYT, hoạt chất, số lô, mã tủ..." style="flex:1 1 150px;">
+          <select id="eqTtFilterPos" class="eq-ctrl" title="Lọc theo Tủ trực / Xe tiêm">
+            <option value="">🗄️ Tất cả tủ / xe</option>
+          </select>
+          <select id="eqTtFilterKind" class="eq-ctrl" title="Lọc Thuốc / VTYT">
+            <option value="">💊 Thuốc &amp; VTYT</option>
+            <option value="Thuốc">💊 Chỉ Thuốc</option>
+            <option value="VTYT">🩹 Chỉ VTYT</option>
           </select>
           <select id="eqTtFilterExp" class="eq-ctrl" title="Lọc theo tình trạng hạn dùng">
-            <option value="">⏳ Mọi hạn dùng</option>
-            <option value="warn_all">🚨 Cần xử lý (Hết hạn + ≤30n + ≤90n)</option>
-            <option value="expired">🔴 Đã hết hạn</option>
-            <option value="urgent">🟠 Sắp hết hạn (≤ 30 ngày)</option>
-            <option value="soon">🟡 Cảnh báo sớm (31–90 ngày)</option>
+            <option value="">⏳ Tất cả (Cận hạn lên đầu)</option>
+            <option value="warn_all">🔴 Tất cả Hết hạn &amp; Cận hạn</option>
+            <option value="expired">🔴 Chỉ Đã hết hạn</option>
+            <option value="urgent">🔴 Cận hạn khẩn (≤ 30 ngày)</option>
+            <option value="soon">🔴 Cận hạn (31–90 ngày)</option>
             <option value="low">⚠️ Thiếu cơ số quy định</option>
             <option value="ok">✅ Còn hạn an toàn</option>
           </select>
-          <button type="button" id="eqTtBtnAddDrug" class="btn btn-green eq-edit-only" style="background:#16a34a; padding:5px 10px; font-size:.75rem;">➕ Thêm thuốc</button>
+          <button type="button" id="eqTtBtnAddDrug" class="btn btn-green eq-edit-only" style="background:#16a34a; padding:5px 10px; font-size:.75rem;">➕ Thêm thuốc/VTYT</button>
           <button type="button" id="eqTtBtnTplXlsx" class="btn-ghost-light" style="padding:5px 8px; font-size:.74rem; border:1px solid #86efac; color:#15803d; background:#f0fdf4; font-weight:800;">📋 Mẫu .xlsx</button>
           <button type="button" id="eqTtBtnImpXlsx" class="btn-ghost-light eq-edit-only" style="padding:5px 8px; font-size:.74rem; border:1px solid #c4b5fd; color:#6d28d9; background:#f5f3ff; font-weight:800;">📤 Nhập Excel</button>
           <input type="file" id="eqTtImpFile" accept=".xlsx,.xls,.csv" style="display:none;">
@@ -13256,6 +13313,9 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
       <div id="eqTtLogsBox" style="display:none; flex-direction:column; flex:1; min-height:0;">
         <div class="eq-bar">
           <input type="month" id="eqTtLogMonth" class="eq-ctrl" title="Lọc theo tháng">
+          <select id="eqTtLogCab" class="eq-ctrl" title="Lọc theo tủ trực / xe tiêm">
+            <option value="">🗄️ Tất cả tủ / xe</option>
+          </select>
           <select id="eqTtLogHm" class="eq-ctrl" title="Lọc theo hạng mục">
             <option value="">📋 Mọi hạng mục</option>
             <option value="Vệ sinh tủ trực">🧼 Vệ sinh tủ trực</option>
@@ -13263,7 +13323,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
             <option value="Kiểm tra thuốc & hạn dùng">🔍 Kiểm tra thuốc &amp; hạn dùng</option>
             <option value="Vệ sinh & Kiểm tra tổng thể">✅ Vệ sinh &amp; Kiểm tra tổng thể</option>
           </select>
-          <input type="text" id="eqTtLogSearch" class="eq-ctrl" placeholder="🔍 Tìm khu vực, người thực hiện, ghi chú..." style="flex:1 1 150px;">
+          <input type="text" id="eqTtLogSearch" class="eq-ctrl" placeholder="🔍 Tìm mã tủ, người thực hiện, ghi chú..." style="flex:1 1 140px;">
           <button type="button" id="eqTtLogExpXlsx" class="btn btn-green" style="background:#15803d; padding:5px 10px; font-size:.74rem;">📊 Excel (.xlsx)</button>
           <button type="button" id="eqTtLogExpDocx" class="btn btn-green" style="background:#1d4ed8; padding:5px 10px; font-size:.74rem;">📝 Word (.docx)</button>
         </div>
@@ -13341,31 +13401,168 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
   <option value="Khoa Kiểm soát nhiễm khuẩn">
 </datalist>
 
-<!-- Sub-modal Thêm / Sửa thuốc Tủ trực & Xe tiêm -->
-<div id="eqTtDrugModal" class="print-modal-overlay" style="display:none; z-index:424;" role="dialog" aria-modal="true">
-  <div class="print-modal" style="max-width:540px; width:96vw;">
-    <h3 id="eqTtDrugTitle" style="margin:0 0 10px; color:#0369a1;">💊 Thêm thuốc Tủ trực / Xe tiêm</h3>
+<!-- Sub-modal Thêm / Sửa Tủ trực / Xe tiêm (Tên riêng & Mã check riêng) -->
+<div id="eqTtCabModal" class="print-modal-overlay" style="display:none; z-index:424;" role="dialog" aria-modal="true">
+  <div class="print-modal" style="max-width:480px; width:96vw;">
+    <h3 id="eqTtCabTitle" style="margin:0 0 10px; color:#1e40af;">🗄️ Thêm Tủ trực / Xe tiêm mới</h3>
+    <input type="hidden" id="eqTtCId">
+    <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; font-size:.78rem;">
+      <label style="grid-column:1 / -1; font-weight:700;">Tên riêng của Tủ / Xe *
+        <input type="text" id="eqTtCTen" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;" placeholder="VD: Tủ trực cấp cứu, Xe tiêm buồng 1, Hộp chống sốc 1...">
+      </label>
+      <label style="font-weight:700;">Mã check riêng (tự sinh nếu trống)
+        <input type="text" id="eqTtCMa" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px; text-transform:uppercase; font-family:monospace; font-weight:800;" placeholder="VD: TT-01, XT-01, HCS-01">
+      </label>
+      <label style="font-weight:700;">Phân loại
+        <select id="eqTtCLoai" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;">
+          <option value="Tủ trực">🗄️ Tủ trực</option>
+          <option value="Xe tiêm">🛒 Xe tiêm</option>
+          <option value="Hộp chống sốc">🧰 Hộp chống sốc</option>
+          <option value="Khác">📦 Khác</option>
+        </select>
+      </label>
+      <label style="font-weight:700;">Vị trí đặt tủ / xe
+        <input type="text" id="eqTtCViTri" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;" placeholder="VD: Phòng cấp cứu, Buồng 2...">
+      </label>
+      <label style="font-weight:700;">Chu kỳ vệ sinh (ngày)
+        <input type="number" id="eqTtCChuKy" class="eq-ctrl" min="1" max="365" value="7" style="width:100%; box-sizing:border-box; margin-top:3px;">
+      </label>
+      <label style="grid-column:1 / -1; font-weight:700;">Người phụ trách (tùy chọn)
+        <input type="text" id="eqTtCPhuTrach" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;" placeholder="Họ tên điều dưỡng phụ trách">
+      </label>
+      <label style="grid-column:1 / -1; font-weight:700;">Ghi chú
+        <input type="text" id="eqTtCGhiChu" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;" placeholder="Ghi chú kiểm tra / niêm phong...">
+      </label>
+    </div>
+    <div id="eqTtCabMsg" style="font-size:.76rem; font-weight:700; min-height:1.2em; margin-top:6px;"></div>
+    <div class="print-modal-actions" style="margin-top:8px;">
+      <button type="button" id="eqTtCabCancel" class="btn-ghost-light">Đóng</button>
+      <button type="button" id="eqTtCabSave" class="btn btn-green" style="background:#1e40af;">💾 Lưu Tủ / Xe</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sub-modal Check nhanh Vệ sinh & Thuốc theo Mã tủ / Quét QR -->
+<div id="eqTtCheckModal" class="print-modal-overlay" style="display:none; z-index:426;" role="dialog" aria-modal="true">
+  <div class="print-modal" style="max-width:760px; width:96vw; max-height:92vh; display:flex; flex-direction:column;">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+      <h3 id="eqTtChkTitle" style="margin:0; color:#0f766e;">✅ Check Vệ sinh &amp; Kiểm tra Thuốc / VTYT</h3>
+      <span id="eqTtChkCodeBadge" class="eq-tt-cab-code" style="font-size:.82rem; padding:3px 10px;">TT-01</span>
+    </div>
+    <div id="eqTtChkMeta" style="font-size:.76rem; color:#475569; margin-bottom:8px;"></div>
+    <div style="flex:1; overflow-y:auto; min-height:0;">
+      <div id="eqTtChkRedBox" class="eq-tt-red-banner" style="margin-bottom:8px;"></div>
+      <div id="eqTtChkForm" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:9px; padding:9px 10px; margin-bottom:9px;">
+        <input type="hidden" id="eqTtChkTuId">
+        <input type="hidden" id="eqTtChkMaTu">
+        <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; font-size:.77rem;">
+          <label style="font-weight:700;">Ngày kiểm tra
+            <input type="date" id="eqTtChkNgay" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:2px;">
+          </label>
+          <label style="font-weight:700;">Hạng mục thực hiện
+            <select id="eqTtChkHm" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:2px;">
+              <option value="Vệ sinh & Kiểm tra tổng thể">✅ Vệ sinh &amp; Kiểm tra thuốc/VTYT</option>
+              <option value="Vệ sinh tủ trực">🧼 Vệ sinh tủ trực</option>
+              <option value="Vệ sinh xe tiêm">🛒 Vệ sinh xe tiêm</option>
+              <option value="Kiểm tra thuốc & hạn dùng">🔍 Kiểm tra thuốc &amp; hạn dùng</option>
+            </select>
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; font-weight:800; color:#166534; cursor:pointer; padding:5px 7px; border:1px solid #86efac; border-radius:7px; background:#f0fdf4;">
+            <input type="checkbox" id="eqTtChkVsOk" checked style="width:auto;"> 🧼 Đạt vệ sinh tủ / xe
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; font-weight:800; color:#1d4ed8; cursor:pointer; padding:5px 7px; border:1px solid #93c5fd; border-radius:7px; background:#eff6ff;">
+            <input type="checkbox" id="eqTtChkThuocOk" checked style="width:auto;"> 💊 Đủ cơ số &amp; đã kiểm hạn
+          </label>
+          <label style="font-weight:700;">Kết quả
+            <select id="eqTtChkKq" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:2px;">
+              <option value="Đạt">✅ Đạt</option>
+              <option value="Cần bổ sung / Xử lý">⚠️ Cần bổ sung / Xử lý</option>
+              <option value="Có thuốc hết hạn">🔴 Có thuốc hết hạn</option>
+            </select>
+          </label>
+          <label style="font-weight:700;">Người thực hiện
+            <input type="text" id="eqTtChkNguoi" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:2px;">
+          </label>
+          <label style="grid-column:1 / -1; font-weight:700;">Ghi chú / Xử lý thuốc cận hạn
+            <input type="text" id="eqTtChkNote" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:2px;" placeholder="Ghi chú lau khử khuẩn, báo khoa Dược đổi thuốc cận date...">
+          </label>
+        </div>
+        <div id="eqTtChkMsg" style="font-size:.75rem; font-weight:700; min-height:1.1em; margin-top:5px;"></div>
+        <div style="display:flex; gap:6px; justify-content:flex-end; margin-top:6px;">
+          <button type="button" id="eqTtChkQrBtn" class="btn-ghost-light" style="border:1px solid #0284c7; color:#0369a1; font-weight:800; font-size:.74rem;">📱 Xem/In QR tủ này</button>
+          <button type="button" id="eqTtChkSubmit" class="btn btn-green" style="background:#0f766e; font-size:.78rem;">💾 Xác nhận Check Tủ trực</button>
+        </div>
+      </div>
+      <div style="font-size:.76rem; font-weight:800; color:#1e3a8a; margin-bottom:5px;">📋 Danh sách Thuốc &amp; VTYT trong tủ này (Hết hạn &amp; Cận hạn báo đỏ trên cùng):</div>
+      <div id="eqTtChkDrugsWrap" style="max-height:220px; overflow:auto; border:1px solid #cbd5e1; border-radius:8px;"></div>
+    </div>
+    <div class="print-modal-actions" style="margin-top:8px;">
+      <button type="button" id="eqTtChkClose" class="btn-ghost-light" style="width:100%;">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sub-modal Xem trước & Nhập Excel thuốc / VTYT vào Tủ trực -->
+<div id="eqTtImportModal" class="print-modal-overlay" style="display:none; z-index:425;" role="dialog" aria-modal="true">
+  <div class="print-modal" style="max-width:780px; width:96vw; max-height:90vh; display:flex; flex-direction:column;">
+    <h3 style="margin:0 0 8px; color:#6d28d9;">📤 Nhập danh mục Thuốc &amp; VTYT từ Excel (.xlsx)</h3>
+    <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; font-size:.78rem; margin-bottom:8px; background:#f5f3ff; border:1px solid #c4b5fd; border-radius:8px; padding:8px;">
+      <label style="font-weight:700;">🗄️ Tủ trực / Xe tiêm nhận dữ liệu
+        <select id="eqTtImpCabSel" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;">
+          <option value="">✨ Tự nhận theo cột Tủ trực / Mã tủ trong file Excel</option>
+        </select>
+      </label>
+      <label style="font-weight:700;">⚙️ Chế độ nhập
+        <select id="eqTtImpModeSel" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;">
+          <option value="merge">➕ Gộp bổ sung (giữ thuốc đang có)</option>
+          <option value="replace_cabinet">♻️ Ghi đè danh mục thuốc của tủ đã chọn</option>
+        </select>
+      </label>
+    </div>
+    <div id="eqTtImpSummary" style="font-size:.76rem; font-weight:700; color:#334155; margin-bottom:6px;"></div>
+    <div id="eqTtImpPreview" style="flex:1; overflow:auto; max-height:46vh; border:1px solid #cbd5e1; border-radius:8px;"></div>
+    <div id="eqTtImpMsg" style="font-size:.76rem; font-weight:700; min-height:1.2em; margin-top:6px;"></div>
+    <div class="print-modal-actions" style="margin-top:8px;">
+      <button type="button" id="eqTtImpCancel" class="btn-ghost-light">Hủy</button>
+      <button type="button" id="eqTtImpConfirm" class="btn btn-green" style="background:#6d28d9;">💾 Xác nhận nhập lên D1</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sub-modal Thêm / Sửa thuốc & VTYT Tủ trực / Xe tiêm -->
+<div id="eqTtDrugModal" class="print-modal-overlay" style="display:none; z-index:427;" role="dialog" aria-modal="true">
+  <div class="print-modal" style="max-width:560px; width:96vw;">
+    <h3 id="eqTtDrugTitle" style="margin:0 0 10px; color:#0369a1;">💊 Thêm thuốc / VTYT Tủ trực</h3>
     <input type="hidden" id="eqTtDId">
     <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; font-size:.78rem;">
-      <label style="grid-column:1 / -1; font-weight:700;">Tên thuốc / Vật tư *
-        <input type="text" id="eqTtDTen" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;" placeholder="VD: Adrenalin 1mg/1ml">
+      <label style="grid-column:1 / -1; font-weight:700;">Tên thuốc / VTYT *
+        <input type="text" id="eqTtDTen" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;" placeholder="VD: Adrenalin 1mg/1ml hoặc Bơm tiêm 10ml">
       </label>
-      <label style="font-weight:700;">Hoạt chất / Hàm lượng
+      <label style="font-weight:700;">Phân loại hàng
+        <select id="eqTtDLoaiHang" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;">
+          <option value="Thuốc">💊 Thuốc</option>
+          <option value="VTYT">🩹 VTYT (Vật tư y tế)</option>
+        </select>
+      </label>
+      <label style="font-weight:700;">Thuộc Tủ trực / Xe tiêm *
+        <select id="eqTtDCab" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;"></select>
+      </label>
+      <label style="font-weight:700;">Hoạt chất / Quy cách
         <input type="text" id="eqTtDHoatChat" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;" placeholder="VD: Epinephrine 1mg/ml">
       </label>
       <label style="font-weight:700;">Đơn vị tính
-        <input type="text" id="eqTtDDonVi" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;" value="Ống" placeholder="Ống, Lọ, Chai, Viên...">
+        <input type="text" id="eqTtDDonVi" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;" value="Ống" placeholder="Ống, Lọ, Chai, Cái, Bộ...">
       </label>
-      <label style="font-weight:700;">Vị trí (Tủ / Xe)
+      <label style="font-weight:700;">Tên tủ (nếu tạo tủ mới)
         <input type="text" id="eqTtDViTri" class="eq-ctrl" list="eqTtPosDatalist" style="width:100%; box-sizing:border-box; margin-top:3px;" value="Tủ trực" placeholder="Tủ trực / Xe tiêm số 1...">
       </label>
-      <label style="font-weight:700;">Nhóm thuốc
+      <label style="font-weight:700;">Nhóm
         <select id="eqTtDNhom" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;">
           <option value="Thuốc cấp cứu">Thuốc cấp cứu</option>
           <option value="Hộp chống sốc phản vệ">Hộp chống sốc phản vệ</option>
           <option value="Dịch truyền">Dịch truyền</option>
           <option value="Thuốc kiểm soát đặc biệt">Thuốc kiểm soát đặc biệt</option>
-          <option value="Vật tư tiêu hao">Vật tư tiêu hao</option>
+          <option value="VTYT (Vật tư y tế)">VTYT (Vật tư y tế)</option>
           <option value="Khác">Khác</option>
         </select>
       </label>
@@ -13381,7 +13578,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
       <label style="font-weight:700;">Số lượng thực tế
         <input type="number" id="eqTtDSoLuong" class="eq-ctrl" min="0" value="10" style="width:100%; box-sizing:border-box; margin-top:3px;">
       </label>
-      <label style="font-weight:700;">Cảnh báo trước (ngày)
+      <label style="font-weight:700;">Cảnh báo cận hạn trước (ngày)
         <input type="number" id="eqTtDWarn" class="eq-ctrl" min="7" max="365" value="90" style="width:100%; box-sizing:border-box; margin-top:3px;">
       </label>
       <label style="font-weight:700;">Trạng thái
@@ -13396,7 +13593,6 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
       </label>
     </div>
     <datalist id="eqTtPosDatalist">
-      <option value="Tủ trực">
       <option value="Tủ trực cấp cứu">
       <option value="Xe tiêm số 1">
       <option value="Xe tiêm số 2">
@@ -13406,7 +13602,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
     <div id="eqTtDrugMsg" style="font-size:.76rem; font-weight:700; min-height:1.2em; margin-top:6px;"></div>
     <div class="print-modal-actions" style="margin-top:8px;">
       <button type="button" id="eqTtDrugCancel" class="btn-ghost-light">Đóng</button>
-      <button type="button" id="eqTtDrugSave" class="btn btn-green" style="background:#16a34a;">💾 Lưu thuốc</button>
+      <button type="button" id="eqTtDrugSave" class="btn btn-green" style="background:#16a34a;">💾 Lưu thuốc / VTYT</button>
     </div>
   </div>
 </div>
@@ -13417,6 +13613,9 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
     <h3 id="eqTtVsTitle" style="margin:0 0 10px; color:#0f766e;">🧼 Ghi Vệ sinh Tủ trực / Xe tiêm</h3>
     <input type="hidden" id="eqTtVId">
     <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; font-size:.78rem;">
+      <label style="grid-column:1 / -1; font-weight:700;">Chọn Tủ trực / Xe tiêm
+        <select id="eqTtVCab" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;"></select>
+      </label>
       <label style="font-weight:700;">Ngày thực hiện
         <input type="date" id="eqTtVNgay" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;">
       </label>
@@ -14128,7 +14327,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
     </div>
   </div>
 </div>
-<script src="./js/mod_thietbi.js?v=97.127"></script>
+<script src="./js/mod_thietbi.js?v=97.128"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
@@ -22052,6 +22251,9 @@ html.night-mode .modal-x-btn:active {
       eqQrModal: 'eqQrClose',
       eqGroupModal: 'eqGroupCancel',
       eqCfgModal: 'eqCfgClose',
+      eqTtCabModal: 'eqTtCabCancel',
+      eqTtCheckModal: 'eqTtChkClose',
+      eqTtImportModal: 'eqTtImpCancel',
       eqTtDrugModal: 'eqTtDrugCancel',
       eqTtVsModal: 'eqTtVsCancel',
       phepModal: 'phepClose',
