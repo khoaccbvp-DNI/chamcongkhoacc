@@ -8003,4 +8003,137 @@ function openQrModalItems(items, modalTitle) {
     const r = await apiFetch('POST', 'tt_vs_del', { user: loggedUser || '', token: loggedToken || '', id: del.dataset.id });
     if (r && r.success) { showToast('✅ ' + r.message, 'ok', 2400); await loadTuTrucData(); }
   });
+
+  // ---- Gợi ý tự động Thuốc & VTYT đã từng nhập (tìm không dấu + tự điền hàm lượng, ĐVT, loại, cơ số) (v97.135) ----
+  function ttBuildDrugSuggestions() {
+    const raw = [
+      ...((ttState.data && Array.isArray(ttState.data.drugs)) ? ttState.data.drugs : []),
+      ...(Array.isArray(ttState.activeCheckDrugs) ? ttState.activeCheckDrugs : []),
+    ];
+    const map = new Map();
+    raw.forEach((d) => {
+      if (!d || !d.ten) return;
+      const ten = String(d.ten).trim();
+      const hc = String(d.hoat_chat || '').trim();
+      const key = norm(ten) + '|' + norm(hc);
+      const prev = map.get(key);
+      if (!prev || String(d.cap_nhat || '') >= String(prev.cap_nhat || '')) {
+        map.set(key, {
+          ten,
+          hoat_chat: hc,
+          loai_hang: d.loai_hang || 'Thuốc',
+          don_vi: d.don_vi || (d.loai_hang === 'VTYT' ? 'Cái' : 'Ống'),
+          nhom: d.nhom || (d.loai_hang === 'VTYT' ? 'VTYT (Vật tư y tế)' : 'Thuốc cấp cứu'),
+          co_so: Number(d.co_so) || 0,
+          canh_bao_ngay: Number(d.canh_bao_ngay) || 90,
+          cap_nhat: d.cap_nhat || '',
+          _nTen: norm(ten),
+          _nAll: norm([ten, hc, d.nhom || ''].join(' ')),
+        });
+      }
+    });
+    return [...map.values()].sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
+  }
+
+  function bindTtDrugAutocomplete(inputId, listId, onPick) {
+    const inp = $(inputId);
+    const box = $(listId);
+    if (!inp || !box) return;
+    let curHits = [];
+    let activeIdx = -1;
+
+    const closeBox = () => {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      curHits = [];
+      activeIdx = -1;
+    };
+
+    const pickItem = (it) => {
+      if (!it) return;
+      onPick(it);
+      closeBox();
+    };
+
+    const renderSug = (forceOpen) => {
+      const q = norm(inp.value || '');
+      const catalog = ttBuildDrugSuggestions();
+      if (!catalog.length) { closeBox(); return; }
+      if (!q && !forceOpen) { closeBox(); return; }
+      const scored = [];
+      for (const it of catalog) {
+        if (!q) { scored.push({ it, rank: 2 }); continue; }
+        if (it._nTen.startsWith(q)) scored.push({ it, rank: 0 });
+        else if (it._nTen.includes(q)) scored.push({ it, rank: 1 });
+        else if (it._nAll.includes(q)) scored.push({ it, rank: 2 });
+      }
+      scored.sort((a, b) => (a.rank - b.rank) || a.it.ten.localeCompare(b.it.ten, 'vi'));
+      curHits = scored.slice(0, 10).map((x) => x.it);
+      if (!curHits.length) { closeBox(); return; }
+      activeIdx = 0;
+      box.innerHTML = curHits.map((it, idx) => {
+        const kCls = it.loai_hang === 'VTYT' ? 'vtyt' : 'thuoc';
+        const subParts = [it.hoat_chat, `ĐVT: ${it.don_vi}`, it.co_so > 0 ? `Cơ số: ${it.co_so}` : ''].filter(Boolean).join(' · ');
+        return `<div class="eq-tt-ac-item${idx === 0 ? ' on' : ''}" data-ac-i="${idx}">
+          <div class="eq-tt-ac-main"><span class="eq-tt-kind ${kCls}">${esc(it.loai_hang)}</span><span>${esc(it.ten)}</span></div>
+          ${subParts ? `<div class="eq-tt-ac-sub">${esc(subParts)}</div>` : ''}
+        </div>`;
+      }).join('');
+      box.style.display = 'block';
+    };
+
+    inp.addEventListener('input', () => renderSug(false));
+    inp.addEventListener('focus', () => { if (String(inp.value || '').trim()) renderSug(true); });
+    inp.addEventListener('blur', () => { setTimeout(closeBox, 160); });
+    inp.addEventListener('keydown', (e) => {
+      if (box.style.display !== 'block' || !curHits.length) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        activeIdx = (activeIdx + 1) % curHits.length;
+        box.querySelectorAll('.eq-tt-ac-item').forEach((el, i) => el.classList.toggle('on', i === activeIdx));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        activeIdx = (activeIdx - 1 + curHits.length) % curHits.length;
+        box.querySelectorAll('.eq-tt-ac-item').forEach((el, i) => el.classList.toggle('on', i === activeIdx));
+      } else if (e.key === 'Enter' && activeIdx >= 0 && curHits[activeIdx]) {
+        e.preventDefault();
+        pickItem(curHits[activeIdx]);
+      } else if (e.key === 'Escape') {
+        closeBox();
+      }
+    });
+    box.addEventListener('mousedown', (e) => {
+      const el = e.target.closest('.eq-tt-ac-item[data-ac-i]');
+      if (!el) return;
+      e.preventDefault();
+      pickItem(curHits[Number(el.dataset.acI)]);
+    });
+  }
+
+  bindTtDrugAutocomplete('eqTtQDTen', 'eqTtQDTenAc', (it) => {
+    if ($('eqTtQDTen')) $('eqTtQDTen').value = it.ten;
+    if ($('eqTtQDHamLuong')) $('eqTtQDHamLuong').value = it.hoat_chat || '';
+    if ($('eqTtQDLoai')) $('eqTtQDLoai').value = it.loai_hang || 'Thuốc';
+    if ($('eqTtQDDvt')) $('eqTtQDDvt').value = it.don_vi || 'Ống';
+    if (it.co_so > 0) {
+      if ($('eqTtQDCoSo')) $('eqTtQDCoSo').value = String(it.co_so);
+      if ($('eqTtQDSoLuong')) $('eqTtQDSoLuong').value = String(it.co_so);
+    }
+    $('eqTtQDHanDung')?.focus();
+  });
+
+  bindTtDrugAutocomplete('eqTtDTen', 'eqTtDTenAc', (it) => {
+    if ($('eqTtDTen')) $('eqTtDTen').value = it.ten;
+    if ($('eqTtDHoatChat')) $('eqTtDHoatChat').value = it.hoat_chat || '';
+    if ($('eqTtDLoaiHang')) $('eqTtDLoaiHang').value = it.loai_hang || 'Thuốc';
+    if ($('eqTtDDonVi')) $('eqTtDDonVi').value = it.don_vi || 'Ống';
+    if ($('eqTtDNhom') && [...$('eqTtDNhom').options].some((o) => o.value === it.nhom)) $('eqTtDNhom').value = it.nhom;
+    if (it.co_so > 0) {
+      if ($('eqTtDCoSo')) $('eqTtDCoSo').value = String(it.co_so);
+      if (!$('eqTtDId')?.value && $('eqTtDSoLuong')) $('eqTtDSoLuong').value = String(it.co_so);
+    }
+    if (it.canh_bao_ngay && $('eqTtDWarn')) $('eqTtDWarn').value = String(it.canh_bao_ngay);
+    $('eqTtDHanDung')?.focus();
+  });
+
 })();

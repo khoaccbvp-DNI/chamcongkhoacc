@@ -12760,6 +12760,18 @@ html.night-mode .eq-tt-qd-box { background:#052e16 !important; border-color:#22c
 html.night-mode .eq-tt-qd-grid label { color:#bbf7d0 !important; }
 html.night-mode .eq-tt-qd-grid input, html.night-mode .eq-tt-qd-grid select { background:#0f172a !important; color:#f8fafc !important; border-color:#475569 !important; }
 html.night-mode tr.eq-tt-row-low td { background:#451a03 !important; color:#fef3c7 !important; }
+.eq-tt-ac-wrap { position:relative; width:100%; }
+.eq-tt-ac-list { display:none; position:absolute; left:0; right:0; top:100%; margin-top:2px; background:#fff; border:1.5px solid #38bdf8; border-radius:8px; box-shadow:0 10px 24px rgba(15,23,42,.18); max-height:220px; overflow-y:auto; z-index:460; }
+.eq-tt-ac-item { padding:6px 9px; cursor:pointer; border-bottom:1px solid #f1f5f9; display:flex; flex-direction:column; gap:2px; text-align:left; }
+.eq-tt-ac-item:last-child { border-bottom:none; }
+.eq-tt-ac-item:hover, .eq-tt-ac-item.on { background:#e0f2fe; }
+.eq-tt-ac-main { font-size:.77rem; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+.eq-tt-ac-sub { font-size:.69rem; color:#475569; }
+html.night-mode .eq-tt-ac-list { background:#1e293b !important; border-color:#38bdf8 !important; }
+html.night-mode .eq-tt-ac-item { border-color:#334155 !important; }
+html.night-mode .eq-tt-ac-item:hover, html.night-mode .eq-tt-ac-item.on { background:#0c4a6e !important; }
+html.night-mode .eq-tt-ac-main { color:#f8fafc !important; }
+html.night-mode .eq-tt-ac-sub { color:#cbd5e1 !important; }
 .eq-bar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px; flex-shrink:0; }
 .eq-ctrl { border:1.5px solid var(--border); border-radius:7px; padding:5px 8px; font-size:13px !important; font-weight:600; background:#fff; color:#0f172a; }
 .eq-wrap { flex:1 1 auto; min-height:180px; overflow:auto; border:1px solid var(--border); border-radius:8px; background:#fff; }
@@ -13503,7 +13515,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
         </div>
         <div class="eq-tt-qd-grid">
           <label style="grid-column:span 2;">Tên thuốc / VTYT *
-            <input type="text" id="eqTtQDTen" placeholder="VD: Adrenalin, Bơm tiêm 10ml...">
+            <div class="eq-tt-ac-wrap"><input type="text" id="eqTtQDTen" autocomplete="off" placeholder="Gõ vài ký tự để gợi ý nhanh (VD: Adrenalin, Bơm tiêm...)"><div id="eqTtQDTenAc" class="eq-tt-ac-list"></div></div>
           </label>
           <label style="grid-column:span 2;">Hàm lượng / Quy cách
             <input type="text" id="eqTtQDHamLuong" placeholder="VD: 1mg/1ml, 500ml, 10ml...">
@@ -13646,7 +13658,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
     <input type="hidden" id="eqTtDId">
     <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; font-size:.78rem;">
       <label style="grid-column:1 / -1; font-weight:700;">Tên thuốc / VTYT *
-        <input type="text" id="eqTtDTen" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;" placeholder="VD: Adrenalin 1mg/1ml hoặc Bơm tiêm 10ml">
+        <div class="eq-tt-ac-wrap" style="margin-top:3px;"><input type="text" id="eqTtDTen" class="eq-ctrl" autocomplete="off" style="width:100%; box-sizing:border-box;" placeholder="Gõ vài ký tự để gợi ý thuốc/VTYT đã nhập..."><div id="eqTtDTenAc" class="eq-tt-ac-list"></div></div>
       </label>
       <label style="font-weight:700;">Phân loại hàng
         <select id="eqTtDLoaiHang" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;">
@@ -14439,7 +14451,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
     </div>
   </div>
 </div>
-<script src="./js/mod_thietbi.js?v=97.133"></script>
+<script src="./js/mod_thietbi.js?v=97.135"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
