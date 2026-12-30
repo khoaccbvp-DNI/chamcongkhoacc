@@ -3308,14 +3308,14 @@ $('eqAutoSave')?.addEventListener('click', async function () {
       return `<section class="a4-sheet${pageBreak && !isLast ? ' brk' : ''}">
         <table class="nd-hdr">
           <tr>
-            <td style="width:42%;">
-              <div class="org-p">${esc(orgParent)}</div>
+            <td style="width:46%;">
+              <div class="org-p">${typeof window.ndFormatOrgHtml === 'function' ? window.ndFormatOrgHtml(orgParent, 27) : esc(orgParent)}</div>
               <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
-                <tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr>
+                <tr><td colspan="3" class="org-u">${typeof window.ndFormatOrgHtml === 'function' ? window.ndFormatOrgHtml(orgUnit, 27) : esc(orgUnit)}</td></tr>
                 <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-line" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
               </table>
             </td>
-            <td style="width:58%;">
+            <td style="width:54%;">
               <div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
               <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
                 <tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr>
@@ -7542,8 +7542,8 @@ function openQrModalItems(items, modalTitle) {
       .sign-n { font-style: italic; font-size: 13pt; }
     </style></head><body><div class="WordSection1">
       <table class="hdr"><tr>
-        <td style="width:42%;"><div class="org-p">${esc(orgParent)}</div><table class="nd-ctr" align="center"><tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr><tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr></table></td>
-        <td style="width:58%;"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="nd-ctr" align="center"><tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr></table><div style="font-style:italic;font-size:12.5pt;margin-top:3pt;text-align:center;">${esc(place)}, ngày ${tParts[2]} tháng ${tParts[1]} năm ${tParts[0]}</div></td>
+        <td style="width:46%;"><div class="org-p">${typeof window.ndFormatOrgHtml === 'function' ? window.ndFormatOrgHtml(orgParent, 44) : esc(orgParent)}</div><table class="nd-ctr" align="center"><tr><td colspan="3" class="org-u">${typeof window.ndFormatOrgHtml === 'function' ? window.ndFormatOrgHtml(orgUnit, 44) : esc(orgUnit)}</td></tr><tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr></table></td>
+        <td style="width:54%;"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="nd-ctr" align="center"><tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr></table><div style="font-style:italic;font-size:12.5pt;margin-top:3pt;text-align:center;">${esc(place)}, ngày ${tParts[2]} tháng ${tParts[1]} năm ${tParts[0]}</div></td>
       </tr></table>
       <div class="title-main">${esc(spec.title)}</div>
       <div class="title-sub">${esc(spec.subtitle)}</div>

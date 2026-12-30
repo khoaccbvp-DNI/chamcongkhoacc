@@ -199,7 +199,7 @@ body.embed #btnOut{display:none!important}
 .tc-u-flt select{flex:1 1 200px;margin:0}
 @media(max-width:640px){.tc-leg-row{grid-template-columns:1fr}}
 </style>
-<script src="./js/mod_docx.js?v=97.148" defer></script>
+<script src="./js/mod_docx.js?v=97.150" defer></script>
 </head>
 <body>
 <div class="app">
@@ -1346,7 +1346,7 @@ function wrapNd30DocHtml(title,bodyHtml,forWord,orientOpt){
     table.nd-ctr{margin:0 auto;border-collapse:collapse;width:auto}
     table.nd-ctr td{border:none;padding:0;text-align:center;vertical-align:top}
     .org-p{font-size:12pt;font-weight:normal;text-transform:uppercase;line-height:1.25;text-align:center}
-    table.nd-ctr td.org-u{font-size:12pt;font-weight:bold;text-transform:uppercase;line-height:1.25;padding:1pt 0 2.5pt;white-space:nowrap}
+    table.nd-ctr td.org-u{font-size:12pt;font-weight:bold;text-transform:uppercase;line-height:1.25;padding:1pt 0 2.5pt;text-align:center}
     table.nd-ctr td.nd-sp{height:1pt;font-size:1pt;line-height:1pt}
     table.nd-ctr td.org-rule{border-top:.75pt solid #000;mso-border-top-alt:solid windowtext .75pt;height:1pt;font-size:1pt;line-height:1pt}
     .qh{font-size:12pt;font-weight:bold;text-transform:uppercase;line-height:1.25;white-space:nowrap;text-align:center}
@@ -1406,8 +1406,8 @@ function buildTcReportBodyHtml(f,a,b,op,i,o){
   const maker=(user&&user.name)||'';
   const closeBal=op+i-o;
   return `<table class="hdr"><tr>
-      <td style="width:42%;"><div class="org-p">${esc(orgParent)}</div><table class="nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr><tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr></table></td>
-      <td style="width:58%;"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr></table><div class="dt">${esc(place)}, ngày ${dd} tháng ${mm} năm ${yy}</div></td>
+      <td style="width:46%;"><div class="org-p">${typeof window.ndFormatOrgHtml==='function'?window.ndFormatOrgHtml(orgParent,27):esc(orgParent)}</div><table class="nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td colspan="3" class="org-u">${typeof window.ndFormatOrgHtml==='function'?window.ndFormatOrgHtml(orgUnit,27):esc(orgUnit)}</td></tr><tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr></table></td>
+      <td style="width:54%;"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr></table><div class="dt">${esc(place)}, ngày ${dd} tháng ${mm} năm ${yy}</div></td>
     </tr></table>
     <div class="title-main">BÁO CÁO</div>
     <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
@@ -1447,8 +1447,8 @@ function buildHandoverBodyHtml(x){
   const amt=Number(x.amount||0),book=x.book===''||x.book==null?amt:Number(x.book),diff=amt-book;
   const stTxt={pending:'Đang chờ người nhận xác nhận',confirmed:'Đã xác nhận bàn giao hoàn tất ngày '+dmy(d10(x.doneAt)),rejected:'Đã từ chối ngày '+dmy(d10(x.doneAt)),cancelled:'Đã hủy ngày '+dmy(d10(x.doneAt))}[x.status]||x.status;
   return `<table class="hdr"><tr>
-      <td style="width:42%;"><div class="org-p">${esc(orgParent)}</div><table class="nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr><tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr></table></td>
-      <td style="width:58%;"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr></table><div class="dt">${esc(place)}, ngày ${dd} tháng ${mm} năm ${yy}</div></td>
+      <td style="width:46%;"><div class="org-p">${typeof window.ndFormatOrgHtml==='function'?window.ndFormatOrgHtml(orgParent,27):esc(orgParent)}</div><table class="nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td colspan="3" class="org-u">${typeof window.ndFormatOrgHtml==='function'?window.ndFormatOrgHtml(orgUnit,27):esc(orgUnit)}</td></tr><tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr></table></td>
+      <td style="width:54%;"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="nd-ctr" align="center" cellspacing="0" cellpadding="0"><tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr></table><div class="dt">${esc(place)}, ngày ${dd} tháng ${mm} năm ${yy}</div></td>
     </tr></table>
     <div class="title-main">BIÊN BẢN</div>
     <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">

@@ -3033,9 +3033,9 @@
         const now = new Date(), nd = `….. tháng ….. năm ${now.getFullYear()}`;
         const bt = b => b === 'am' ? ' (nghỉ buổi sáng)' : b === 'pm' ? ' (nghỉ buổi chiều)' : '';
         const soNgay = daNghi === '' || daNghi == null || isNaN(daNghi) ? '' : gpNum(daNghi) + ' ngày';
-        const fs = A4 ? 12 : (isPort ? 10 : 11);
+        const fs = A4 ? 12 : (isPort ? 9 : 10.5);
         const P = (txt, css) => `<p style="margin:0 0 ${A4 ? 5 : 3}pt 0; ${css || ''}">${txt}</p>`;
-        const sigFs = A4 ? 12 : (isPort ? 9.5 : 10);
+        const sigFs = A4 ? 11.5 : (isPort ? 8.5 : 10);
         const sig = `text-align:center; font-weight:bold; font-size:${sigFs}pt; text-transform:uppercase;`;
         let tg;
         if (pl.ranges.length === 1) {
@@ -3045,18 +3045,22 @@
             tg = P(`Thời gian xin nghỉ phép: ${gpNum(pl.total)} ngày, gồm ${pl.ranges.length} đợt:`) + pl.ranges.map((r, i) => P(`- Đợt ${i + 1}: từ ngày ${ds(r.tu)} đến hết ngày ${ds(r.den)} (${gpNum(r.total)} ngày${bt(r.buoi).replace(' (', ', ').replace(')', '')}).`, 'margin-left:17pt;')).join('');
         }
         const noi = String(noiOpt !== undefined ? noiOpt : (($('gpNoi') && $('gpNoi').value) || '')).trim();
+        const colL = (!A4 && isPort) ? 44 : 46;
+        const colR = 100 - colL;
+        const maxOrgChars = A4 ? (isPort ? 27 : 44) : (isPort ? 20 : 35);
+        const fmtOrg = (t) => typeof window.ndFormatOrgHtml === 'function' ? window.ndFormatOrgHtml(t, maxOrgChars) : esc(t);
         const hdrTbl = `<table class="nd-hdr" style="width:100%; border-collapse:collapse; margin-bottom:${A4 ? 12 : 8}pt;"><tr>
-            <td style="width:42%; vertical-align:top; text-align:center; padding:0;">
-                <div style="font-size:${fs}pt; font-weight:normal; text-transform:uppercase; line-height:1.25;">SỞ Y TẾ THÀNH PHỐ ĐỒNG NAI</div>
+            <td style="width:${colL}%; vertical-align:top; text-align:center; padding:0 3pt 0 0;">
+                <div style="font-size:${fs}pt; font-weight:normal; text-transform:uppercase; line-height:1.25;">${fmtOrg('SỞ Y TẾ THÀNH PHỐ ĐỒNG NAI')}</div>
                 <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0" style="margin:1pt auto 0; border-collapse:collapse; width:auto;">
-                    <tr><td colspan="3" style="font-size:${fs}pt; font-weight:bold; text-transform:uppercase; line-height:1.25; padding:0 0 2.5pt; text-align:center; border:none;">${esc(orgParent)}</td></tr>
+                    <tr><td colspan="3" style="font-size:${fs}pt; font-weight:bold; text-transform:uppercase; line-height:1.25; padding:0 0 2.5pt; text-align:center; border:none;">${fmtOrg(orgParent)}</td></tr>
                     <tr><td style="width:29%; height:1pt; font-size:1pt; border:none;">&nbsp;</td><td style="width:42%; height:1pt; font-size:1pt; border:none; border-top:0.75pt solid #000;">&nbsp;</td><td style="width:29%; height:1pt; font-size:1pt; border:none;">&nbsp;</td></tr>
                 </table>
             </td>
-            <td style="width:58%; vertical-align:top; text-align:center; padding:0;">
+            <td style="width:${colR}%; vertical-align:top; text-align:center; padding:0 0 0 3pt;">
                 <div style="font-size:${fs}pt; font-weight:bold; text-transform:uppercase; line-height:1.25; white-space:nowrap;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
                 <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0" style="margin:1pt auto 0; border-collapse:collapse; width:auto;">
-                    <tr><td style="font-size:${fs + 1}pt; font-weight:bold; line-height:1.25; padding:0 0 3pt; white-space:nowrap; border:none; border-bottom:1pt solid #000;">Độc lập - Tự do - Hạnh phúc</td></tr>
+                    <tr><td style="font-size:${fs + (isPort && !A4 ? 0.5 : 1)}pt; font-weight:bold; line-height:1.25; padding:0 0 3pt; white-space:nowrap; border:none; border-bottom:1pt solid #000;">Độc lập - Tự do - Hạnh phúc</td></tr>
                 </table>
                 <div style="font-size:${fs + 0.5}pt; font-style:italic; margin-top:4pt;">${esc(place)}, ngày ${nd}</div>
             </td>

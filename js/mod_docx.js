@@ -406,7 +406,7 @@
     function convertTable(tblEl, availW, parentFmt) {
       const tblSt = getElStyle(tblEl, cssRules);
       const cls = tblEl.classList;
-      const isLayoutTbl = cls.contains('hdr') || cls.contains('nd-hdr') || cls.contains('vb-nd-hdr')
+      const isLayoutTbl = cls.contains('hdr') || cls.contains('nd-hdr') || cls.contains('vb-nd-hdr') || cls.contains('vb-kg-tbl')
         || cls.contains('nd-ctr') || cls.contains('sign') || cls.contains('nd-sig') || cls.contains('nd-qr-tbl')
         || tblEl.getAttribute('border') === '0'
         || (tblSt.border && tblSt.border.toLowerCase() === 'none');
@@ -582,7 +582,7 @@
           }
 
           const cellFmt = deriveTextFmt(cell.td, tblFmt, cell.st);
-          const cellAlign = mapAlign(cell.st['text-align'] || (cell.isTh ? 'center' : (isLayoutTbl ? 'center' : 'left'))) || (cell.isTh ? 'center' : 'left');
+          const cellAlign = mapAlign(cell.st['text-align'] || (cell.isTh ? 'center' : ((isLayoutTbl && !cls.contains('vb-kg-tbl')) ? 'center' : 'left'))) || (cell.isTh ? 'center' : 'left');
           // Special tiny rule spacer row (org-rule / nd-sp)
           const isTinyRule = cell.td.classList.contains('org-rule') || cell.td.classList.contains('nd-sp') || cell.td.classList.contains('nd-line-l')
             || (cell.st.height && /^1pt$/i.test(cell.st.height));
@@ -944,7 +944,7 @@
   }
 
   // ===== PHÂN TÁCH PHẦN / TRANG DỌC-NGANG & TÁCH PHỤ LỤC ĐÍNH KÈM CHUẨN NĐ 30/2020/NĐ-CP =====
-  const APX_SKIP_TBL_RE = /\b(nd-hdr|vb-nd-hdr|hdr|nd-ctr|pm-ctr|nd-sig|sign|sign-tbl|nd-qr-tbl)\b/i;
+  const APX_SKIP_TBL_RE = /\b(nd-hdr|vb-nd-hdr|vb-kg-tbl|hdr|nd-ctr|pm-ctr|nd-sig|sign|sign-tbl|nd-qr-tbl)\b/i;
   const APX_HEADING_CLS_RE = /\b(sec-h|sh|sec|nd-sec-title|nd-bb-sec|nd-week-title)\b/i;
 
   function ndCountTblCols(tbl) {
@@ -1415,7 +1415,7 @@
 
         var HDR_RE = /\\b(nd-hdr|vb-nd-hdr|hdr)\\b/i;
         var SIG_RE = /\\b(nd-sig|sign|sign-tbl)\\b/i;
-        var SKIP_TBL_RE = /\\b(nd-hdr|vb-nd-hdr|hdr|nd-ctr|pm-ctr|nd-sig|sign|sign-tbl|nd-qr-tbl)\\b/i;
+        var SKIP_TBL_RE = /\\b(nd-hdr|vb-nd-hdr|vb-kg-tbl|hdr|nd-ctr|pm-ctr|nd-sig|sign|sign-tbl|nd-qr-tbl)\\b/i;
         var HEAD_CLS_RE = /\\b(sec-h|sh|sec|nd-sec-title|nd-bb-sec|nd-week-title)\\b/i;
         var LOCK_TOP_RE = /\\b(nd-hdr|vb-nd-hdr|hdr|title-main|nd-title|title-sub|nd-sub|title-gap|nd-bb-gap)\\b/i;
 
@@ -2420,6 +2420,89 @@
     return { ok: true, orient: initOrient, mode: initMode, detected: det, viaIframe: true };
   }
 
+  // ===== CHUẨN HÓA NGẮT DÒNG TÊN CƠ QUAN / ĐƠN VỊ CHUẨN NĐ 30 (KHÔNG BAO GIỜ RỚT 1 CHỮ ĐƠN LẺ NHƯ "NAI") =====
+  const ND30_JOIN_PAIRS = [
+    ['ĐỒNG', 'NAI'], ['THÀNH', 'PHỐ'], ['BỆNH', 'VIỆN', 'PHỔI'], ['BỆNH', 'VIỆN'], ['SỞ', 'Y', 'TẾ'], ['BỘ', 'Y', 'TẾ'],
+    ['HỒ', 'CHÍ', 'MINH'], ['BIÊN', 'HÒA'], ['PHƯỚC', 'TÂN'], ['CẤP', 'CỨU'], ['CÔNG', 'ĐOÀN'],
+    ['CƠ', 'SỞ'], ['ĐẢNG', 'BỘ'], ['CHI', 'BỘ'], ['VIỆT', 'NAM'], ['TRUNG', 'TÂM'],
+    ['PHÒNG', 'KHÁM'], ['ỦY', 'BAN'], ['NHÂN', 'DÂN'], ['HỘI', 'ĐỒNG'], ['HSTC', '-', 'CĐ'],
+    ['CC', '–', 'HSTC', '–', 'CĐ'], ['CC', '-', 'HSTC', '-', 'CĐ'],
+  ];
+  function ndSplitOrgBalanced(rawLine, maxChars) {
+    const s = String(rawLine || '').replace(/\s+/g, ' ').trim();
+    const lim = Math.max(14, Number(maxChars) || 27);
+    if (!s || s.length <= lim) return [s];
+    const words = s.split(' ');
+    if (words.length <= 2) return [s];
+    const up = words.map((w) => w.toLocaleUpperCase('vi-VN'));
+    // Đánh dấu các ranh giới giữa từ (idx = số từ bên trái) không được phép cắt đôi cụm từ ghép
+    const noBreakAfter = new Set();
+    for (let i = 0; i < up.length; i++) {
+      for (let p = 0; p < ND30_JOIN_PAIRS.length; p++) {
+        const pair = ND30_JOIN_PAIRS[p];
+        if (i + pair.length <= up.length) {
+          let match = true;
+          for (let k = 0; k < pair.length; k++) {
+            if (up[i + k] !== pair[k]) { match = false; break; }
+          }
+          if (match) {
+            for (let k = 1; k < pair.length; k++) noBreakAfter.add(i + k);
+          }
+        }
+      }
+      if (words[i] === '-' || words[i] === '–') {
+        if (i > 0) noBreakAfter.add(i);
+        if (i + 1 < words.length) noBreakAfter.add(i + 1);
+      }
+    }
+    const pickBestCut = (loW, hiW) => {
+      let bestIdx = -1, bestScore = 1e9;
+      for (let i = loW; i <= hiW; i++) {
+        const left = words.slice(0, i).join(' ');
+        const right = words.slice(i).join(' ');
+        let score = Math.abs(left.length - right.length);
+        // Phạt nặng nếu rớt 1 từ đơn lẻ ở đầu hoặc cuối
+        if (i === 1 || i === words.length - 1) score += 200;
+        // Phạt nếu cắt đôi cụm từ ghép tiếng Việt
+        if (noBreakAfter.has(i)) score += 120;
+        // Ưu tiên cả 2 dòng đều gọn trong ngưỡng lim
+        if (left.length > lim) score += (left.length - lim) * 6;
+        if (right.length > lim) score += (right.length - lim) * 6;
+        // Ưu tiên ngắt ngay trước "THÀNH PHỐ" / "TỈNH" / "BỆNH VIỆN" / "KHOA"
+        if (up[i] === 'THÀNH' || up[i] === 'TỈNH' || up[i] === 'BỆNH' || up[i] === 'KHOA') score -= 8;
+        if (score < bestScore) { bestScore = score; bestIdx = i; }
+      }
+      return bestIdx;
+    };
+    const cut = pickBestCut(1, words.length - 1);
+    if (cut <= 0 || cut >= words.length) return [s];
+    const l1 = words.slice(0, cut).join(' ');
+    const l2 = words.slice(cut).join(' ');
+    // Nếu vẫn còn dòng quá dài (> lim + 12) thì chia tiếp 1 lần nữa
+    const out = [];
+    if (l1.length > lim + 12) out.push(...ndSplitOrgBalanced(l1, lim)); else out.push(l1);
+    if (l2.length > lim + 12) out.push(...ndSplitOrgBalanced(l2, lim)); else out.push(l2);
+    return out;
+  }
+
+  function ndFormatOrgHtml(text, opts) {
+    const o = typeof opts === 'number' ? { maxChars: opts } : (opts || {});
+    const maxChars = Number(o.maxChars) || 27;
+    const upper = o.upper !== false;
+    const raw = String(text == null ? '' : text).replace(/\r\n?/g, '\n').trim();
+    if (!raw) return '';
+    const escTxt = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const lines = [];
+    raw.split('\n').forEach((part) => {
+      const p = part.trim();
+      if (!p) return;
+      const t = upper ? p.toLocaleUpperCase('vi-VN') : p;
+      ndSplitOrgBalanced(t, maxChars).forEach((ln) => lines.push(escTxt(ln)));
+    });
+    return lines.join('<br>');
+  }
+
+  window.ndFormatOrgHtml = ndFormatOrgHtml;
   window.htmlToDocxBlob = htmlToDocxBlob;
   window.downloadHtmlAsDocx = downloadHtmlAsDocx;
   window.ndDetectBestOrient = ndDetectBestOrient;

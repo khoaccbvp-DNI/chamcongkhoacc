@@ -1196,7 +1196,7 @@
       table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
       table.nd-ctr td { border: none; padding: 0; text-align: center; vertical-align: top; }
       .org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; text-align: center; }
-      table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; white-space: nowrap; }
+      table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; text-align: center; }
       table.nd-ctr td.nd-sp { height: 1pt; font-size: 1pt; line-height: 1pt; }
       table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; mso-border-top-alt: solid windowtext .75pt; height: 1pt; font-size: 1pt; line-height: 1pt; }
       .so-bb { font-size: 13pt; font-weight: normal; margin-top: 5pt; text-align: center; }
@@ -1229,15 +1229,15 @@
     <div class="WordSection1 page">
       <table class="hdr">
         <tr>
-          <td style="width:42%;">
-            <div class="org-p">${esc(orgParent)}</div>
+          <td style="width:46%;">
+            <div class="org-p">${typeof window.ndFormatOrgHtml === 'function' ? window.ndFormatOrgHtml(orgParent, orient === 'landscape' ? 44 : 27) : esc(orgParent)}</div>
             <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
-              <tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr>
+              <tr><td colspan="3" class="org-u">${typeof window.ndFormatOrgHtml === 'function' ? window.ndFormatOrgHtml(orgUnit, orient === 'landscape' ? 44 : 27) : esc(orgUnit)}</td></tr>
               <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
             </table>
             ${soLineHtml}
           </td>
-          <td style="width:58%;">
+          <td style="width:54%;">
             <div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
             <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
               <tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr>
@@ -2896,7 +2896,7 @@
       table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
       table.nd-ctr td { border: none; padding: 0; text-align: center; vertical-align: top; }
       .org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; text-align: center; }
-      table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; white-space: nowrap; }
+      table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; text-align: center; }
       table.nd-ctr td.nd-sp { height: 1pt; font-size: 1pt; line-height: 1pt; }
       table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; mso-border-top-alt: solid windowtext .75pt; height: 1pt; font-size: 1pt; line-height: 1pt; }
       .qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; text-align: center; }
@@ -2923,14 +2923,14 @@
     ${forWord ? '' : `<div class="no-print"><span>🏅 Danh sách đề nghị danh hiệu &amp; khen thưởng ${esc(pMeta.shortName)} năm ${ye.year} — Chuẩn NĐ 30/2020/NĐ-CP</span><button type="button" onclick="window.print()">🖨️ In A4 ngang / Lưu PDF</button></div>`}
     <div class="WordSection1 page">
       <table class="hdr"><tr>
-        <td style="width:42%;">
-          <div class="org-p">${esc(orgParent)}</div>
+        <td style="width:46%;">
+          <div class="org-p">${typeof window.ndFormatOrgHtml === 'function' ? window.ndFormatOrgHtml(orgParent, orient === 'landscape' ? 44 : 27) : esc(orgParent)}</div>
           <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
-            <tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr>
+            <tr><td colspan="3" class="org-u">${typeof window.ndFormatOrgHtml === 'function' ? window.ndFormatOrgHtml(orgUnit, orient === 'landscape' ? 44 : 27) : esc(orgUnit)}</td></tr>
             <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
           </table>
         </td>
-        <td style="width:58%;">
+        <td style="width:54%;">
           <div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
           <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
             <tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr>
@@ -3049,7 +3049,7 @@
       table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
       table.nd-ctr td { border: none; padding: 0; text-align: center; vertical-align: top; }
       .org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; text-align: center; }
-      table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; white-space: nowrap; }
+      table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; text-align: center; }
       table.nd-ctr td.nd-sp { height: 1pt; font-size: 1pt; line-height: 1pt; }
       table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; mso-border-top-alt: solid windowtext .75pt; height: 1pt; font-size: 1pt; line-height: 1pt; }
       .so-bb { font-size: 13pt; font-weight: normal; margin-top: 5pt; text-align: center; }
@@ -3081,15 +3081,15 @@
     ${forWord ? '' : `<div class="no-print"><span>📜 Biên bản họp bình xét thi đua ${esc(pMeta.shortName)} năm ${ye.year} — Chuẩn Nghị định 30/2020/NĐ-CP (Khổ A4 ngang)</span><button type="button" onclick="window.print()">🖨️ In A4 ngang / Lưu PDF</button></div>`}
     <div class="WordSection1 page">
       <table class="hdr"><tr>
-        <td style="width:42%;">
-          <div class="org-p">${esc(orgParent)}</div>
+        <td style="width:46%;">
+          <div class="org-p">${typeof window.ndFormatOrgHtml === 'function' ? window.ndFormatOrgHtml(orgParent, orient === 'landscape' ? 44 : 27) : esc(orgParent)}</div>
           <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
-            <tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr>
+            <tr><td colspan="3" class="org-u">${typeof window.ndFormatOrgHtml === 'function' ? window.ndFormatOrgHtml(orgUnit, orient === 'landscape' ? 44 : 27) : esc(orgUnit)}</td></tr>
             <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
           </table>
           ${soLineHtml}
         </td>
-        <td style="width:58%;">
+        <td style="width:54%;">
           <div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
           <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
             <tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr>
@@ -3797,7 +3797,7 @@
       table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
       table.nd-ctr td { border: none; padding: 0; text-align: center; vertical-align: top; }
       .org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; text-align: center; }
-      table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; white-space: nowrap; }
+      table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; text-align: center; }
       table.nd-ctr td.nd-sp { height: 1pt; font-size: 1pt; line-height: 1pt; }
       table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; mso-border-top-alt: solid windowtext .75pt; height: 1pt; font-size: 1pt; line-height: 1pt; }
       .qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; text-align: center; }
@@ -3826,14 +3826,14 @@
     <div class="WordSection1 page">
       <table class="hdr">
         <tr>
-          <td style="width:42%;">
-            <div class="org-p">${esc(orgParent)}</div>
+          <td style="width:46%;">
+            <div class="org-p">${typeof window.ndFormatOrgHtml === 'function' ? window.ndFormatOrgHtml(orgParent, orient === 'landscape' ? 44 : 27) : esc(orgParent)}</div>
             <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
-              <tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr>
+              <tr><td colspan="3" class="org-u">${typeof window.ndFormatOrgHtml === 'function' ? window.ndFormatOrgHtml(orgUnit, orient === 'landscape' ? 44 : 27) : esc(orgUnit)}</td></tr>
               <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
             </table>
           </td>
-          <td style="width:58%;">
+          <td style="width:54%;">
             <div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
             <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
               <tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr>

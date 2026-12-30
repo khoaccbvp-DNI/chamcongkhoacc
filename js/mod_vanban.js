@@ -1249,18 +1249,20 @@
       if (hdr.layout === 'qh_only') {
         headerHtml = `<div style="text-align:center;margin-bottom:10pt;">${qhHtml}${showTopDate && hdr.mode !== 'default' ? `<div style="font-style:italic;font-size:13pt;margin-top:5pt;text-align:right;">${dateLine}</div>` : ''}</div>`;
       } else {
-        const leftAgencyHtml = (hdr.orgParent ? `<div style="font-size:12pt;font-weight:normal;line-height:1.25;">${esc(hdr.orgParent).toLocaleUpperCase('vi-VN')}</div>` : '')
+        const orgLim = (doc && doc._hdrMaxChars) ? doc._hdrMaxChars : 27;
+        const fmtOrgVb = (t) => typeof window.ndFormatOrgHtml === 'function' ? window.ndFormatOrgHtml(t, orgLim) : esc(t).toLocaleUpperCase('vi-VN');
+        const leftAgencyHtml = (hdr.orgParent ? `<div style="font-size:12pt;font-weight:normal;line-height:1.25;">${fmtOrgVb(hdr.orgParent)}</div>` : '')
           + (hdr.orgUnit ? `<table align="center" cellspacing="0" cellpadding="0" style="margin:1pt auto 0;border-collapse:collapse;width:auto;">
-              <tr><td colspan="3" style="font-weight:bold;font-size:12pt;line-height:1.25;padding:0 0 2.5pt;white-space:nowrap;text-align:center;border:none;">${esc(hdr.orgUnit).toLocaleUpperCase('vi-VN')}</td></tr>
+              <tr><td colspan="3" style="font-weight:bold;font-size:12pt;line-height:1.25;padding:0 0 2.5pt;text-align:center;border:none;">${fmtOrgVb(hdr.orgUnit)}</td></tr>
               <tr><td style="width:29%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;">&nbsp;</td><td style="width:42%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;border-top:0.75pt solid #000;">&nbsp;</td><td style="width:29%;height:1pt;font-size:1pt;line-height:1pt;padding:0;border:none;">&nbsp;</td></tr>
             </table>` : '');
         headerHtml = `<table class="vb-nd-hdr"><tr>
-          <td style="width:42%;vertical-align:top;text-align:center;">
+          <td style="width:46%;vertical-align:top;text-align:center;">
             ${leftAgencyHtml}
             ${showSo ? `<div style="font-size:13pt;margin-top:5pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}
             ${cvTrichYeuUnderSo}
           </td>
-          <td style="width:58%;vertical-align:top;text-align:center;">
+          <td style="width:54%;vertical-align:top;text-align:center;">
             ${qhHtml}
             ${showTopDate ? `<div style="font-style:italic;font-size:13pt;margin-top:5pt;">${dateLine}</div>` : ''}
           </td>
@@ -1268,8 +1270,8 @@
       }
     } else if (!hdr.hideAll && doc.the_thuc !== 'don_gian' && (showSo || showTopDate)) {
       headerHtml = `<table class="vb-nd-hdr"><tr>
-        <td style="width:42%;text-align:center;">${showSo ? `<div style="font-size:13pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}${cvTrichYeuUnderSo}</td>
-        <td style="width:58%;text-align:center;">${showTopDate ? `<div style="font-style:italic;font-size:13pt;">${dateLine}</div>` : ''}</td>
+        <td style="width:46%;text-align:center;">${showSo ? `<div style="font-size:13pt;">Số: ${esc(doc.so_vb || '...../.......')}</div>` : ''}${cvTrichYeuUnderSo}</td>
+        <td style="width:54%;text-align:center;">${showTopDate ? `<div style="font-style:italic;font-size:13pt;">${dateLine}</div>` : ''}</td>
       </tr></table>`;
     }
 
@@ -1290,9 +1292,9 @@
     if (kgLines.length === 1) {
       kgHtml = `<p style="text-align:center;margin:8px 0 10px;text-indent:0;">Kính gửi: ${esc(kgLines[0])}</p>`;
     } else if (kgLines.length > 1) {
-      kgHtml = `<table class="nd-hdr" style="width:100%;border-collapse:collapse;margin:8px 0 10px;"><tr>
-        <td style="width:24%;text-align:right;vertical-align:top;padding-right:8px;white-space:nowrap;">Kính gửi:</td>
-        <td style="width:76%;vertical-align:top;">${kgLines.map((l) => `<div>- ${esc(l.replace(/^[-•]\s*/, ''))}</div>`).join('')}</td>
+      kgHtml = `<table class="vb-kg-tbl" style="width:100%;border-collapse:collapse;margin:8px 0 10px;"><tr>
+        <td style="width:24%;text-align:right;vertical-align:top;padding-right:8px;white-space:nowrap;border:none;">Kính gửi:</td>
+        <td style="width:76%;text-align:left;vertical-align:top;border:none;">${kgLines.map((l) => `<div>- ${esc(l.replace(/^[-•]\s*/, ''))}</div>`).join('')}</td>
       </tr></table>`;
     }
 
@@ -1377,9 +1379,10 @@
   }
 
   function buildFullExportHtml(doc, isWord, orientOpt) {
-    const inner = buildDocInnerHtml(doc);
+    const probeInner = buildDocInnerHtml(doc);
     const title = esc(doc.tieu_de || 'VanBan');
-    const effOrient = resolveVbOrientForInner(inner, orientOpt || (doc && doc.page_orient) || 'auto');
+    const effOrient = resolveVbOrientForInner(probeInner, orientOpt || (doc && doc.page_orient) || 'auto');
+    const inner = effOrient === 'landscape' ? buildDocInnerHtml(Object.assign({}, doc, { _hdrMaxChars: 44 })) : probeInner;
     const pgSzWord = effOrient === 'landscape' ? '29.7cm 21cm' : '21cm 29.7cm';
     const printPageCss = `
       @page {
