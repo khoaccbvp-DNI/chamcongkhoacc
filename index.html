@@ -13,6 +13,7 @@
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+    <script>(function(){try{var sp=new URLSearchParams(location.search||'');var h=String(location.hash||'');if(sp.get('view')==='quetqr'||/^#(quetqr|scanqr)\b/i.test(h)){document.documentElement.classList.add('qr-shortcut-mode');}}catch(e){}})();</script>
     
     <link rel="preconnect" href="https://script.google.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
@@ -5730,6 +5731,14 @@ async function apiFetch(method, action, params={}) {
             document.getElementById('lichTrucDate').value = today;
             loadLichTrucData();
             return; 
+        }
+
+        // KIỂM TRA CHẾ ĐỘ "SHORTCUT QUÉT QR ĐỘC LẬP" (mở thẳng giao diện camera quét QR ngay lập tức)
+        if (urlParams.get('view') === 'quetqr') {
+            document.documentElement.classList.add('qr-shortcut-mode');
+            const loadingScreen = document.getElementById('appLoading');
+            if (loadingScreen) loadingScreen.style.display = 'none';
+            return;
         }
 
         ngayInput.value = today; updateDateDisplay(today);
@@ -12420,9 +12429,23 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
 .eq-qr-status { text-align:center; font-size:.8rem; font-weight:700; padding:7px 10px; border-radius:8px; background:#f0f9ff; border:1px solid #bae6fd; color:#0369a1; margin-bottom:9px; line-height:1.4; }
 .eq-qr-status.err { background:#fef2f2; border-color:#fecaca; color:#b91c1c; }
 .eq-qr-status.ok { background:#f0fdf4; border-color:#86efac; color:#15803d; }
-.eq-qr-ctrls { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-bottom:10px; }
-.eq-qr-manual { display:flex; gap:6px; flex-wrap:wrap; padding-top:8px; border-top:1px dashed #cbd5e1; margin-bottom:8px; }
-.eq-qr-manual input { flex:1 1 180px; border:1px solid #cbd5e1; border-radius:7px; padding:6px 9px; font-size:13.5px !important; font-weight:600; color:#0f172a; }
+.eq-qr-ctrls { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-bottom:8px; }
+.eq-qr-antifraud { text-align:center; font-size:.71rem; color:#475569; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px; padding:5px 8px; margin-bottom:8px; }
+html.qr-shortcut-mode body { background:#0f172a !important; }
+html.qr-shortcut-mode .app-header,
+html.qr-shortcut-mode .status-bar,
+html.qr-shortcut-mode .main-content,
+html.qr-shortcut-mode .bottom-container,
+html.qr-shortcut-mode #aiDockWrap,
+html.qr-shortcut-mode #appLoading,
+html.qr-shortcut-mode #pwaBanner,
+html.qr-shortcut-mode #remindBar { display:none !important; }
+html.qr-shortcut-mode #eqQrScanModal { background:#0f172a !important; padding:max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)) !important; }
+html.qr-shortcut-mode #eqQrScanModal > .print-modal { max-width:520px; width:100%; max-height:calc(100dvh - 16px); border-radius:16px; }
+html.qr-shortcut-mode #eqQrScanModal .eq-qr-stage { max-width:100%; aspect-ratio:1/1; max-height:54dvh; }
+#qrShortcutHome { display:none; position:fixed; inset:0; z-index:200; background:linear-gradient(160deg,#0f172a 0%,#0c4a6e 100%); color:#f8fafc; align-items:center; justify-content:center; padding:20px; }
+html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
+.qr-sh-card { width:100%; max-width:380px; background:rgba(15,23,42,.86); border:1px solid rgba(148,163,184,.28); border-radius:18px; padding:22px 18px; text-align:center; display:flex; flex-direction:column; gap:10px; box-shadow:0 18px 42px rgba(0,0,0,.45); }
 .eq-auto-tbl-wrap { max-height:240px; overflow:auto; border:1px solid #e2e8f0; border-radius:8px; background:#fff; }
 .eq-auto-tbl { width:100%; border-collapse:collapse; font-size:.74rem; }
 .eq-auto-tbl th { position:sticky; top:0; background:#f1f5f9; color:#334155; font-weight:800; padding:5px 7px; text-align:left; border-bottom:1px solid #cbd5e1; z-index:2; }
@@ -12887,6 +12910,17 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
   </div>
 </div>
 
+<div id="qrShortcutHome" aria-label="Màn hình Quét QR nhanh">
+  <div class="qr-sh-card">
+    <img src="./icons/qr-icon-192.png" alt="Quét QR" style="width:68px; height:68px; border-radius:16px; margin:0 auto; border:2px solid rgba(255,255,255,.35);">
+    <div style="font-size:1.05rem; font-weight:900; color:#fff;">📷 Quét QR · Khoa Cấp cứu</div>
+    <div style="font-size:.76rem; color:#cbd5e1; line-height:1.4;">Chạm nút bên dưới để mở lại Camera quét trực tiếp tem QR dán trên thiết bị.</div>
+    <button type="button" id="qrShortcutHomeOpen" class="btn btn-green" style="width:100%; background:#0284c7; padding:11px; font-size:.9rem; font-weight:800;">📷 Mở Camera Quét QR</button>
+    <button type="button" id="qrShortcutHomeTua" class="btn btn-green" style="width:100%; background:#c2410c; padding:10px; font-size:.84rem; font-weight:800;">🔥 Quét 1 vòng Tua trực</button>
+    <button type="button" id="qrShortcutHomeMain" class="btn-ghost-light" style="width:100%; background:rgba(255,255,255,.12); color:#f8fafc; border:1px solid rgba(255,255,255,.28); padding:9px; font-size:.82rem; font-weight:700;">🏠 Mở trang chính Khoa Cấp cứu</button>
+  </div>
+</div>
+
 <div id="eqQrScanModal" class="print-modal-overlay" style="display:none; z-index:398;">
   <div class="print-modal" style="max-width:520px; width:96vw; max-height:92vh; overflow-y:auto;">
     <h3 style="margin-top:0; color:#0284c7; display:flex; align-items:center; justify-content:center; gap:7px;">📷 Quét QR</h3>
@@ -12904,9 +12938,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
       <button type="button" id="eqQrBtnTuaLoop" class="btn-ghost-light" style="padding:5px 10px; font-size:.76rem; border:1.5px solid #fb923c; background:#fff7ed; color:#c2410c; font-weight:800;" title="Quét liên tiếp từng máy Tua trực không đóng camera">🔥 Quét 1 vòng Tua trực</button>
       <button type="button" id="eqQrBtnFlip" class="btn-ghost-light" style="padding:5px 10px; font-size:.76rem; border:1px solid #cbd5e1;">🔄 Đổi camera</button>
       <button type="button" id="eqQrBtnTorch" class="btn-ghost-light" style="display:none; padding:5px 10px; font-size:.76rem; border:1px solid #fcd34d; background:#fffbeb; color:#b45309;">🔦 Đèn pin</button>
-      <button type="button" id="eqQrBtnImg" class="btn-ghost-light" style="padding:5px 10px; font-size:.76rem; border:1px solid #7dd3fc; background:#f0f9ff; color:#0369a1;">🖼️ Quét từ ảnh</button>
       <button type="button" id="eqQrBtnShortcut" class="btn-ghost-light" style="padding:5px 10px; font-size:.76rem; border:1.5px solid #2dd4bf; background:#f0fdfa; color:#0f766e; font-weight:800;" title="Cài nút Quét QR thành shortcut riêng ra màn hình chính iPhone / Android">📲 Cài shortcut</button>
-      <input type="file" id="eqQrFileIn" accept="image/*" style="display:none;">
+      <button type="button" id="eqQrBtnGoHome" class="btn-ghost-light" style="display:none; padding:5px 10px; font-size:.76rem; border:1px solid #cbd5e1; font-weight:700;" title="Mở trang chính Khoa Cấp cứu">🏠 Trang chính</button>
     </div>
     <div id="eqQrShortcutTip" style="display:none; margin:6px 0 8px; padding:8px 10px; background:linear-gradient(135deg,#f0f9ff,#f0fdfa); border:1.5px solid #38bdf8; border-radius:10px; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
       <div id="eqQrShortcutTipText" style="flex:1 1 200px; font-size:.74rem; color:#0c4a6e; line-height:1.4; text-align:left;"></div>
@@ -12915,10 +12948,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
         <button type="button" id="eqQrShortcutTipClose" title="Ẩn gợi ý này trong 7 ngày" aria-label="Ẩn gợi ý" style="border:1px solid #cbd5e1; background:#fff; color:#64748b; border-radius:7px; padding:4px 7px; font-size:.72rem; font-weight:800; cursor:pointer;">✕</button>
       </div>
     </div>
-    <div class="eq-qr-manual">
-      <input type="text" id="eqQrManualIn" placeholder="Hoặc nhập mã máy / số Serial / dán link QR...">
-      <button type="button" id="eqQrBtnManual" class="btn btn-green" style="background:#0284c7; padding:6px 12px; font-size:.78rem;">🔍 Mở máy</button>
-    </div>
+    <div class="eq-qr-antifraud">🔒 Bắt buộc quét trực tiếp bằng <b>Camera tại máy</b> (đã tắt quét từ ảnh &amp; dán link để chống gian lận).</div>
     <div class="print-modal-actions" style="margin-top:6px;">
       <button type="button" id="eqQrScanClose" class="btn-ghost-light" style="width:100%;">Đóng camera</button>
     </div>
@@ -13470,7 +13500,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
     </div>
   </div>
 </div>
-<script src="./js/mod_thietbi.js?v=97.95"></script>
+<script src="./js/mod_thietbi.js?v=97.96"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
@@ -15537,6 +15567,18 @@ window.openStdQrPrintWindow = function (items, opts) {
             <textarea id="bbhTdLyDo" style="height:74px;" placeholder="Nhập lý do xếp loại B, C, D (mỗi lý do 1 dòng, ví dụ: Loại B - Nguyễn Văn A: nghỉ phép 4 ngày; Loại C - ...). Để trống nếu không có."></textarea>
           </div>
         </div>
+        <div id="bbhXinHdCard" class="bbh-f" style="margin-top:8px; padding:9px 11px; border:1.5px solid #d8b4fe; border-radius:9px; background:#faf5ff;">
+          <div class="bbh-so-hdr" style="gap:8px; flex-wrap:wrap;">
+            <span style="color:#6b21a8; font-weight:800;">🏛️ Mục Xin Hội đồng xét (Đề nghị Hội đồng Thi đua - Khen thưởng xem xét):</span>
+            <span style="display:inline-flex; align-items:center; gap:7px; flex-wrap:wrap;">
+              <label style="font-size:.73rem; font-weight:800; color:#581c87; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+                <input type="checkbox" id="bbhIncXinHd" style="width:auto;"> Hiện trong biên bản
+              </label>
+              <button type="button" id="bbhBtnAutoXinHd" class="btn-ghost-light" style="padding:2px 9px; font-size:.72rem; border:1px solid #c084fc; color:#6b21a8; background:#fff; font-weight:800;" title="Tự động gom các trường hợp xếp loại 'Xin HĐ xét' từ bảng thi đua vào mục này">⚡ Tự gom người Xin HĐ xét</button>
+            </span>
+          </div>
+          <textarea id="bbhTdXinHd" style="height:74px; margin-top:4px;" placeholder="Nhập các trường hợp và nội dung đề nghị Hội đồng xét (mỗi trường hợp 1 dòng, VD: Ông/Bà Nguyễn Văn A (ĐD) — đề nghị Hội đồng xem xét xếp loại do nghỉ ốm dài ngày / chuyển khoa...). Để trống nếu không có."></textarea>
+        </div>
         <div id="bbhThiDuaOffMsg" style="display:none; padding:18px; text-align:center; border-radius:8px; background:#f8fafc; border:1px dashed #cbd5e1; color:#64748b; font-size:.82rem; font-weight:700;">
           Mục Bình xét thi đua đang tắt — sẽ được lược bỏ khi in / xuất Word và số thứ tự mục Kết luận sẽ tự động điều chỉnh. Bật lại ô tích ở trên nếu cần chấm thi đua.
         </div>
@@ -15646,11 +15688,15 @@ html.night-mode .ytd-imp-box h4 { color:#ddd6fe !important; }
   .ytd-ye-tbl select.ytd-abc-sel.abc-c { background:#fef3c7; border-color:#fbbf24; color:#92400e; }
   .ytd-ye-tbl select.ytd-abc-sel.abc-d { background:#fee2e2; border-color:#f87171; color:#991b1b; }
   .ytd-ye-tbl select.ytd-abc-sel.abc-na { background:#f1f5f9; border-color:#cbd5e1; color:#475569; }
+  .ytd-ye-tbl select.ytd-abc-sel.abc-hd { background:#f3e8ff; border-color:#c084fc; color:#6b21a8; }
   .ytd-ye-tbl select.ytd-abcky-sel { font-size:.66rem; font-weight:700; padding:1px 3px; text-align:center; color:#334155; background:#f8fafc; }
   html.night-mode .ytd-ye-tbl select.ytd-abc-sel.abc-a { background:#14532d !important; border-color:#22c55e !important; color:#dcfce7 !important; }
   html.night-mode .ytd-ye-tbl select.ytd-abc-sel.abc-b { background:#1e3a8a !important; border-color:#60a5fa !important; color:#dbeafe !important; }
   html.night-mode .ytd-ye-tbl select.ytd-abc-sel.abc-c { background:#78350f !important; border-color:#f59e0b !important; color:#fef3c7 !important; }
   html.night-mode .ytd-ye-tbl select.ytd-abc-sel.abc-d { background:#7f1d1d !important; border-color:#f87171 !important; color:#fee2e2 !important; }
+  html.night-mode .ytd-ye-tbl select.ytd-abc-sel.abc-hd { background:#581c87 !important; border-color:#c084fc !important; color:#f3e8ff !important; }
+  html.night-mode #bbhXinHdCard { background:#2e1065 !important; border-color:#7e22ce !important; }
+  html.night-mode #bbhXinHdCard span, html.night-mode #bbhXinHdCard label { color:#e9d5ff !important; }
   html.night-mode .ytd-ye-tbl select.ytd-abcky-sel { background:#1e293b !important; border-color:#475569 !important; color:#cbd5e1 !important; }
 html.night-mode .ytd-ye-card { background:#1e293b !important; border-color:#334155 !important; color:#f1f5f9 !important; }
 html.night-mode .ytd-ye-card h4, html.night-mode .ytd-ye-f { color:#e2e8f0 !important; }
@@ -15729,7 +15775,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   </div>
 </div>
 
-<script src="./js/mod_hopkhoa.js?v=97.93"></script>
+<script src="./js/mod_hopkhoa.js?v=97.97"></script>
 
 
 

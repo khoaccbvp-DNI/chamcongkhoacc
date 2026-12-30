@@ -136,10 +136,12 @@
     const nm = nextMonthOf(ym);
     const incOp = $('bbhIncOpinions') ? !!$('bbhIncOpinions').checked : true;
     const incTd = $('bbhIncThiDua') ? !!$('bbhIncThiDua').checked : true;
+    const incXinHd = !!$('bbhIncXinHd')?.checked;
     let nextNo = 3;
     const opNo = incOp ? nextNo++ : null;
     const tdNextNo = nextNo;
     const tdNo = incTd ? nextNo++ : null;
+    if (!incTd && incXinHd) nextNo++;
     const klNo = nextNo;
     if ($('bbhSec1Hdr')) $('bbhSec1Hdr').textContent = `Bước 2/6 · 1. Đánh giá kết quả hoạt động tháng ${m} năm ${y}`;
     if ($('bbhBtnPullGbMonth')) $('bbhBtnPullGbMonth').textContent = `📊 Lấy số liệu tháng ${String(m).padStart(2, '0')}/${y}`;
@@ -545,6 +547,8 @@
     st.opinions = [{ nguoi: '', noiDung: '' }, { nguoi: '', noiDung: '' }];
     st.thiDua = [];
     if ($('bbhTdLyDo')) $('bbhTdLyDo').value = '';
+    if ($('bbhTdXinHd')) $('bbhTdXinHd').value = '';
+    if ($('bbhIncXinHd')) $('bbhIncXinHd').checked = false;
     if ($('bbhHistSelect')) $('bbhHistSelect').value = '';
     if ($('bbhBtnDel')) $('bbhBtnDel').style.display = 'none';
     updateSectionLabels();
@@ -627,6 +631,8 @@
     st.opinions = Array.isArray(d.opinions) && d.opinions.length ? d.opinions.map((x) => ({ nguoi: x.nguoi || '', noiDung: x.noiDung || '' })) : [{ nguoi: '', noiDung: '' }];
     st.thiDua = Array.isArray(d.thiDua) ? d.thiDua.map((x) => ({ ten: x.ten || '', chucdanh: x.chucdanh || '', xepLoai: x.xepLoai || '', diem: x.diem || '', ghiChu: x.ghiChu || '' })) : [];
     if ($('bbhTdLyDo')) $('bbhTdLyDo').value = d.tdLyDo || '';
+    if ($('bbhTdXinHd')) $('bbhTdXinHd').value = d.tdXinHd || '';
+    if ($('bbhIncXinHd')) $('bbhIncXinHd').checked = (typeof d.incXinHd === 'boolean') ? d.incXinHd : !!String(d.tdXinHd || '').trim();
     qaActiveIdx = -1;
     if ($('bbhTdQuickAdj')) $('bbhTdQuickAdj').style.display = 'none';
     renderOpinions();
@@ -676,6 +682,8 @@
       incThiDua: $('bbhIncThiDua').checked,
       thiDua: st.thiDua.slice(),
       tdLyDo: ($('bbhTdLyDo')?.value || '').trim(),
+      incXinHd: !!$('bbhIncXinHd')?.checked,
+      tdXinHd: ($('bbhTdXinHd')?.value || '').trim(),
       ketLuan: $('bbhKetLuan').value.trim(),
       showNoiNhan: !!$('bbhShowNoiNhan')?.checked,
       noiNhan: $('bbhNoiNhan').value.trim(),
@@ -697,7 +705,7 @@
       s1ChuyenMon: p.s1ChuyenMon, s1HoSo: p.s1HoSo, s1DieuDuong: p.s1DieuDuong,
       s1KyLuat: p.s1KyLuat, s1TonTai: p.s1TonTai,
       s2VanBan: p.s2VanBan, s2TrongTam: p.s2TrongTam, s2PhanCong: p.s2PhanCong,
-      incOpinions: p.incOpinions, opinions: p.opinions, incThiDua: p.incThiDua, thiDua: p.thiDua, tdLyDo: p.tdLyDo, ketLuan: p.ketLuan, noiNhan: p.noiNhan,
+      incOpinions: p.incOpinions, opinions: p.opinions, incThiDua: p.incThiDua, thiDua: p.thiDua, tdLyDo: p.tdLyDo, incXinHd: p.incXinHd, tdXinHd: p.tdXinHd, ketLuan: p.ketLuan, noiNhan: p.noiNhan,
     });
   }
 
@@ -709,7 +717,7 @@
       || String(p.s1DieuDuong || '').trim() || String(p.s1KyLuat || '').trim()
       || String(p.s1TonTai || '').trim() || String(p.s2VanBan || '').trim()
       || String(p.s2TrongTam || '').trim() || String(p.s2PhanCong || '').trim()
-      || String(p.tdLyDo || '').trim() || String(p.ketLuan || '').trim() || opHas
+      || String(p.tdLyDo || '').trim() || String(p.tdXinHd || '').trim() || String(p.ketLuan || '').trim() || opHas
     );
   }
 
@@ -875,6 +883,19 @@
         lyDoHtml = `<p class="body-p">- Lý do xếp loại B, C, D:</p>`
           + lyDoLines.map((l) => `<p class="body-p">+ ${esc(l.replace(/^[-+•]\s*/, ''))}</p>`).join('');
       }
+      const xinHdLines = String(d.tdXinHd || '').split('\n').map((s) => s.trim()).filter(Boolean);
+      const showXinHd = d.incXinHd === true || (d.incXinHd !== false && xinHdLines.length > 0);
+      let xinHdInlineHtml = '';
+      if (showXinHd) {
+        if (xinHdLines.length === 1) {
+          xinHdInlineHtml = `<p class="body-p">- <b>Nội dung xin Hội đồng xét:</b> ${esc(xinHdLines[0].replace(/^[-+•]\s*/, ''))}</p>`;
+        } else if (xinHdLines.length > 1) {
+          xinHdInlineHtml = `<p class="body-p">- <b>Nội dung xin Hội đồng xét:</b></p>`
+            + xinHdLines.map((l) => `<p class="body-p">+ ${esc(l.replace(/^[-+•]\s*/, ''))}</p>`).join('');
+        } else {
+          xinHdInlineHtml = `<p class="body-p">- <b>Nội dung xin Hội đồng xét:</b> … … … … … … … … … … …</p>`;
+        }
+      }
       sec4Html = `
         <p class="sec-h">${secTdNum}. Bình xét thi đua, đánh giá xếp loại tháng ${m} năm ${y}</p>
         <table class="td-tbl">
@@ -891,7 +912,20 @@
           <tbody>${tdRows || '<tr><td class="c">1</td><td></td><td></td><td></td><td></td><td></td></tr>'}</tbody>
         </table>
         <p class="body-p">- Tổng hợp kết quả: ${tdSummary.html}.</p>
-        ${lyDoHtml}`;
+        ${lyDoHtml}
+        ${xinHdInlineHtml}`;
+    } else {
+      const xinHdLines = String(d.tdXinHd || '').split('\n').map((s) => s.trim()).filter(Boolean);
+      const showXinHd = d.incXinHd === true || (d.incXinHd !== false && xinHdLines.length > 0);
+      if (showXinHd) {
+        const secHdNum = secCursor++;
+        const hdBody = xinHdLines.length
+          ? xinHdLines.map((l) => `<p class="body-p">- ${esc(l.replace(/^[-+•]\s*/, ''))}</p>`).join('')
+          : `<p class="body-p">- … … … … … … … … … … …</p>`;
+        sec4Html = `
+        <p class="sec-h">${secHdNum}. Nội dung đề nghị Hội đồng Thi đua - Khen thưởng xem xét (Xin Hội đồng xét)</p>
+        ${hdBody}`;
+      }
     }
 
     const sec5Num = String(secCursor);
@@ -1059,7 +1093,7 @@
       }).join('');
       if (selectId) sel.value = selectId;
     }
-    ['bbhBtnSave', 'bbhBtnSave2', 'bbhBtnSaveDraft', 'bbhBtnSaveDraft2', 'bbhBtnNew', 'bbhBtnCopyLatest', 'bbhBtnBlank', 'bbhBtnRefreshAuto', 'bbhBtnAutoScoreTd', 'bbhBtnAllA', 'bbhBtnSyncTd', 'bbhBtnAutoTdLyDo'].forEach((id) => {
+    ['bbhBtnSave', 'bbhBtnSave2', 'bbhBtnSaveDraft', 'bbhBtnSaveDraft2', 'bbhBtnNew', 'bbhBtnCopyLatest', 'bbhBtnBlank', 'bbhBtnRefreshAuto', 'bbhBtnAutoScoreTd', 'bbhBtnAllA', 'bbhBtnSyncTd', 'bbhBtnAutoTdLyDo', 'bbhBtnAutoXinHd'].forEach((id) => {
       const el = $(id); if (el) el.style.display = st.canEdit ? '' : 'none';
     });
     if (!st.canEdit && $('bbhBtnDel')) $('bbhBtnDel').style.display = 'none';
@@ -1480,6 +1514,7 @@
       if (!xl || xl === 'A') return;
       const item = r.ten + (r.ghiChu ? ` (${r.ghiChu})` : '');
       if (byGrade[xl]) byGrade[xl].push(item);
+      else if (/HĐ|HD|HỘI ĐỒNG|HOI DONG/i.test(xl)) return;
       else byGrade.KHAC.push(`${r.ten} (${r.xepLoai}${r.ghiChu ? ' - ' + r.ghiChu : ''})`);
     });
     const lines = [];
@@ -1493,6 +1528,34 @@
     }
     if ($('bbhTdLyDo')) $('bbhTdLyDo').value = lines.join('\n');
     say(`✅ Đã tự gom ${lines.length} nhóm xếp loại B, C, D vào ô lý do — bạn có thể ghi thêm lý do cụ thể.`, false);
+  });
+  $('bbhIncXinHd')?.addEventListener('change', () => { updateSectionLabels(); scheduleBbhAutoDraft(); });
+  $('bbhTdXinHd')?.addEventListener('input', () => {
+    if ($('bbhTdXinHd')?.value.trim() && $('bbhIncXinHd') && !$('bbhIncXinHd').checked) {
+      $('bbhIncXinHd').checked = true;
+      updateSectionLabels();
+    }
+  });
+  $('bbhBtnAutoXinHd')?.addEventListener('click', () => {
+    syncThiDuaFromDom();
+    const hdItems = (st.thiDua || []).filter((r) => /HĐ|HD|HỘI ĐỒNG|HOI DONG/i.test(String((r && r.xepLoai) || '')));
+    if (!hdItems.length) {
+      say('ℹ️ Chưa có thành viên nào chọn Xếp loại "Xin HĐ xét" trong bảng — bạn có thể chọn trong bảng hoặc nhập trực tiếp nội dung vào ô Xin Hội đồng xét.', false);
+      if ($('bbhIncXinHd')) { $('bbhIncXinHd').checked = true; updateSectionLabels(); }
+      $('bbhTdXinHd')?.focus();
+      return;
+    }
+    const lines = hdItems.map((r) => {
+      const cd = r.chucdanh ? ` (${r.chucdanh})` : '';
+      const diem = (r.diem && String(r.diem).trim()) ? ` · Điểm: ${String(r.diem).trim()}` : '';
+      const gc = r.ghiChu ? ` — ${r.ghiChu}` : ' — Đề nghị Hội đồng xem xét xếp loại thi đua tháng';
+      return `Ông/Bà ${r.ten}${cd}${diem}${gc}.`;
+    });
+    if ($('bbhTdXinHd')) $('bbhTdXinHd').value = lines.join('\n');
+    if ($('bbhIncXinHd')) $('bbhIncXinHd').checked = true;
+    updateSectionLabels();
+    scheduleBbhAutoDraft();
+    say(`✅ Đã tự gom ${hdItems.length} trường hợp "Xin HĐ xét" vào mục Xin Hội đồng xét!`, false);
   });
   $('bbhBtnSyncTd')?.addEventListener('click', async () => {
     syncThiDuaFromDom();
@@ -1737,7 +1800,7 @@
     'Biểu dương cấp khoa',
     'Không đề nghị',
   ];
-  const YE_ABC_OPTS = ['A', 'B', 'C', 'D', 'K.xét', ''];
+  const YE_ABC_OPTS = ['A', 'B', 'C', 'D', 'K.xét', 'Xin HĐ xét', ''];
   const YE_ABC_KY_OPTS = ['12T', '6T', ''];
   function getYeAbcColLabel(pMeta, htmlBr) {
     if (pMeta && pMeta.isFullYear) return htmlBr ? 'XL A/B/C<br>(12T/6T)' : 'XL A/B/C (12T/6T)';
@@ -1764,6 +1827,7 @@
     if (u === 'C') return 'abc-c';
     if (u === 'D') return 'abc-d';
     if (u === 'K.XÉT' || u === 'K.XET') return 'abc-na';
+    if (/HĐ|HD|HỘI ĐỒNG|HOI DONG/.test(u)) return 'abc-hd';
     return '';
   }
   function calcYeAbcFromScore(score, has3ConsecCD) {
@@ -2010,6 +2074,8 @@
       s1TongKet: (saved && saved.s1TongKet) || `- Trong ${perPhrase}, tập thể khoa hoàn thành tốt các chỉ tiêu chuyên môn cấp cứu, hồi sức, điều trị người bệnh, thực hiện nghiêm quy chế chuyên môn, kiểm soát nhiễm khuẩn và an toàn người bệnh.\n- Các tháng trong kỳ đã tổ chức họp khoa, bình xét thi đua công khai, dân chủ theo Bảng điểm thi đua của Bệnh viện.`,
       incOpinions: saved ? (saved.incOpinions !== false) : true,
       s3YKien: (saved && saved.s3YKien) || `- Tập thể viên chức, người lao động khoa thống nhất với bảng tổng hợp điểm thi đua ${perPhrase} (bao gồm điểm chuyển từ khoa cũ đối với nhân sự chuyển khoa đến${pMeta.isFullYear ? ' và điểm cộng NCKH/sáng kiến' : ''}).\n- Nhất trí kết quả bình xét, xếp loại chất lượng ${perPhrase}.`,
+      incXinHd: (saved && typeof saved.incXinHd === 'boolean') ? saved.incXinHd : !!String((saved && saved.sXinHd) || '').trim(),
+      sXinHd: (saved && saved.sXinHd) || '',
       s4KetLuan: (saved && saved.s4KetLuan) || `- Thống nhất thông qua kết quả bình xét thi đua ${perPhrase} và gửi Phòng Tổ chức cán bộ, Hội đồng Thi đua - Khen thưởng Bệnh viện xem xét, tổng hợp.`,
       showNoiNhan: saved ? (saved.showNoiNhan !== false) : true,
       noiNhan: (saved && saved.noiNhan) || 'Ban Giám đốc (để báo cáo);\nHội đồng Thi đua - Khen thưởng Bệnh viện;\nLưu: Khoa CC-HSTC-CĐ.',
@@ -2111,7 +2177,7 @@
       : '';
     const xlTxt = YE_XL_OPTS.filter((k) => cXl[k] > 0).map((k) => `<b>${cXl[k]}</b> ${esc(k)}`).join('; ');
     const dhTxt = YE_DH_OPTS.filter((k) => cDh[k] > 0).map((k) => `<b>${cDh[k]}</b> ${esc(k)}`).join('; ');
-    const abcParts = ['A', 'B', 'C', 'D', 'K.xét'].filter((k) => cAbc[k] > 0).map((k) => `<b>${cAbc[k]}</b> ${esc(k)}`);
+    const abcParts = ['A', 'B', 'C', 'D', 'K.xét', 'Xin HĐ xét'].filter((k) => cAbc[k] > 0).map((k) => `<b>${cAbc[k]}</b> ${esc(k)}`);
     const abcKyNote = (pMeta && pMeta.isFullYear && (cnt12T > 0 || cnt6T > 0)) ? ` <span style="font-weight:600;color:#475569;">(12T: ${cnt12T} · 6T: ${cnt6T})</span>` : '';
     const abcHtml = abcParts.length ? (abcParts.join('; ') + abcKyNote) : '';
     return {
@@ -2248,7 +2314,7 @@
         } else if (cs.key === 'xepLoaiABC') {
           const abcVal = String(r.xepLoaiABC || '').trim();
           const kyVal = String(r.xepLoaiABCKy || '').trim();
-          const abcColor = abcVal === 'A' ? '15803D' : (abcVal === 'B' ? '1D4ED8' : (abcVal === 'C' ? 'B45309' : (abcVal === 'D' ? 'B91C1C' : '475569')));
+          const abcColor = abcVal === 'A' ? '15803D' : (abcVal === 'B' ? '1D4ED8' : (abcVal === 'C' ? 'B45309' : (abcVal === 'D' ? 'B91C1C' : (/HĐ|HD/i.test(abcVal) ? '6B21A8' : '475569'))));
           const scoreColForAbc = diemNamColIdx >= 0 ? diemNamColIdx : avgColIdx;
           const isAutoAbc = ['A', 'B', 'C', 'D'].includes(abcVal) && abcVal === r._autoAbc && !r._has3ConsecCD && !r._isDeparted && !r._underMinReq;
           const kySfx = (pMeta.isFullYear && (kyVal === '12T' || kyVal === '6T')) ? `&" (${kyVal})"` : '';
@@ -2471,6 +2537,10 @@
     const opSec = ye.incOpinions !== false
       ? `<p class="sh">${secNo++}. Ý kiến phát biểu, thảo luận</p>${fmtParas(ye.s3YKien)}`
       : '';
+    const showYeXinHd = ye.incXinHd === true || (ye.incXinHd !== false && !!String(ye.sXinHd || '').trim());
+    const xinHdSec = showYeXinHd
+      ? `<p class="sh">${secNo++}. Nội dung đề nghị Hội đồng Thi đua - Khen thưởng xem xét (Xin Hội đồng xét)</p>${fmtParas(ye.sXinHd)}`
+      : '';
     const klSec = `<p class="sh">${secNo}. Kết luận của Chủ trì cuộc họp và kiến nghị, đề xuất</p>${fmtParas(ye.s4KetLuan)}`;
     const nnLines = String(ye.noiNhan || '').split('\n').map((s) => s.trim()).filter(Boolean)
       .map((s) => `<div>- ${esc(s.replace(/^[-•]\s*/, ''))}</div>`).join('');
@@ -2577,6 +2647,7 @@
       <p class="bp">- <b>Đề nghị danh hiệu thi đua, khen thưởng:</b> ${sum.dhHtml}.</p>
       ${sum.cntGoodPlus > 0 ? `<p class="bp">- <b>Tỷ lệ Hoàn thành xuất sắc nhiệm vụ:</b> ${sum.cntXs}/${sum.cntGoodPlus} người đạt từ Hoàn thành tốt nhiệm vụ trở lên (${sum.pctXs}%${sum.overQuota ? ` — lưu ý vượt trần 20%, tối đa ${sum.maxXs} người` : ` — đảm bảo trần ≤ 20% theo quy định`}).</p>` : ''}
       ${opSec}
+      ${xinHdSec}
       ${klSec}
       <p class="bp">Cuộc họp kết thúc vào lúc ${esc(h2 || '…')} giờ ${esc(m2 || '…')} phút cùng ngày. Nội dung biên bản đã được thông qua trước toàn thể cuộc họp và thống nhất ký tên./.</p>
       <table class="sign"><tr>
@@ -2726,7 +2797,19 @@
         <div class="ytd-ye-grid" style="grid-template-columns:1fr 1fr;">
           <label class="ytd-ye-f">1. Tóm tắt kết quả thực hiện nhiệm vụ ${esc(perPhrase)}<textarea data-yef="s1TongKet"${dis}>${esc(ye.s1TongKet || '')}</textarea></label>
           <label class="ytd-ye-f"><span>3. Ý kiến phát biểu, thảo luận <input type="checkbox" id="yeIncOp"${ye.incOpinions !== false ? ' checked' : ''}${dis} style="width:auto;vertical-align:middle;"> (bật/tắt in mục này)</span><textarea data-yef="s3YKien"${dis}>${esc(ye.s3YKien || '')}</textarea></label>
-          <label class="ytd-ye-f">4. Kết luận của Chủ trì &amp; kiến nghị đề xuất<textarea data-yef="s4KetLuan"${dis}>${esc(ye.s4KetLuan || '')}</textarea></label>
+          <div class="ytd-ye-f" style="grid-column:1 / -1; background:#faf5ff; border:1.5px solid #d8b4fe; border-radius:9px; padding:8px 10px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+              <span style="color:#6b21a8; font-weight:800;">🏛️ Mục Xin Hội đồng xét (Đề nghị Hội đồng Thi đua - Khen thưởng xem xét)</span>
+              <span style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <label style="display:inline-flex; align-items:center; gap:4px; color:#581c87; font-size:.73rem; font-weight:800; cursor:pointer;">
+                  <input type="checkbox" id="yeIncXinHd"${ye.incXinHd ? ' checked' : ''}${dis} style="width:auto;"> Bật/tắt in mục này
+                </label>
+                ${st.canEdit ? '<button type="button" id="yeBtnAutoXinHd" class="btn-ghost-light" style="padding:2px 9px; font-size:.72rem; border:1px solid #c084fc; color:#6b21a8; background:#fff; font-weight:800;" title="Tự động gom các cá nhân có xếp loại Xin HĐ xét từ bảng trên vào mục này">⚡ Tự gom người Xin HĐ xét</button>' : ''}
+              </span>
+            </div>
+            <textarea id="yeSXinHd" data-yef="sXinHd" placeholder="Nhập các trường hợp và nội dung đề nghị Hội đồng xét (mỗi trường hợp 1 dòng, VD: - Ông/Bà Nguyễn Văn A (ĐD) — đề nghị Hội đồng xem xét xếp loại...). Để trống nếu không có."${dis}>${esc(ye.sXinHd || '')}</textarea>
+          </div>
+          <label class="ytd-ye-f">Kết luận của Chủ trì &amp; kiến nghị đề xuất<textarea data-yef="s4KetLuan"${dis}>${esc(ye.s4KetLuan || '')}</textarea></label>
           <label class="ytd-ye-f"><span>Nơi nhận <input type="checkbox" id="yeShowNn"${ye.showNoiNhan !== false ? ' checked' : ''}${dis} style="width:auto;vertical-align:middle;"> (bật/tắt in)</span><textarea data-yef="noiNhan"${dis}>${esc(ye.noiNhan || '')}</textarea></label>
         </div>
       </div>`;
@@ -3373,6 +3456,10 @@
     const f = e.target.dataset && e.target.dataset.yef;
     if (f) {
       st.ye[f] = ['tong', 'coMat', 'vang'].includes(f) ? (parseInt(e.target.value, 10) || 0) : e.target.value;
+      if (f === 'sXinHd' && String(e.target.value || '').trim() && !st.ye.incXinHd) {
+        st.ye.incXinHd = true;
+        if ($('yeIncXinHd')) $('yeIncXinHd').checked = true;
+      }
       return;
     }
     const gcIdx = e.target.dataset && e.target.dataset.yerGc;
@@ -3398,6 +3485,7 @@
     if (!st.canEdit) return;
     if (e.target.id === 'yeShowSoBb') { st.ye.showSoBb = !!e.target.checked; return; }
     if (e.target.id === 'yeIncOp') { st.ye.incOpinions = !!e.target.checked; return; }
+    if (e.target.id === 'yeIncXinHd') { st.ye.incXinHd = !!e.target.checked; return; }
     if (e.target.id === 'yeShowNn') { st.ye.showNoiNhan = !!e.target.checked; return; }
     const abcIdx = e.target.dataset && e.target.dataset.yerAbc;
     if (abcIdx !== undefined && st.ye.rows[Number(abcIdx)]) {
@@ -3435,6 +3523,31 @@
         const wrapAfter = $('yeTblWrap');
         if (wrapAfter) { wrapAfter.scrollLeft = sl; wrapAfter.scrollTop = stp; }
       }
+      return;
+    }
+    if (e.target.closest('#yeBtnAutoXinHd')) {
+      if (!st.canEdit || !st.ye) return;
+      const hdRows = (st.ye.rows || []).filter((r) => /HĐ|HD|HỘI ĐỒNG|HOI DONG/i.test(String(r.xepLoaiNam || '')) || /HĐ|HD|HỘI ĐỒNG|HOI DONG/i.test(String(r.xepLoaiABC || '')));
+      if (!hdRows.length) {
+        st.ye.incXinHd = true;
+        if ($('yeIncXinHd')) $('yeIncXinHd').checked = true;
+        $('yeSXinHd')?.focus();
+        say('ℹ️ Chưa có cá nhân nào chọn "Xin HĐ xét" trong bảng — bạn có thể chọn trong bảng hoặc nhập trực tiếp nội dung vào mục Xin Hội đồng xét.', false);
+        return;
+      }
+      const pMetaNow = getPeriodMeta(st.ye.period);
+      const scopeTxt = pMetaNow.isFullYear ? `năm ${st.ye.year}` : `${pMetaNow.label} năm ${st.ye.year}`;
+      const lines = hdRows.map((r) => {
+        const cd = r.chucdanh ? ` (${r.chucdanh})` : '';
+        const sc = (r.diemNam && r.diemNam !== 'K.xét') ? ` · Điểm: ${r.diemNam} (${r.soThangCoDiem || 0} tháng)` : (r.soThangCoDiem ? ` · ${r.soThangCoDiem} tháng có điểm` : '');
+        const gc = r.ghiChu ? ` — ${r.ghiChu}` : ` — Đề nghị Hội đồng xem xét đánh giá, xếp loại ${scopeTxt}`;
+        return `- Ông/Bà ${r.ten}${cd}${sc}${gc}.`;
+      });
+      st.ye.sXinHd = lines.join('\n');
+      st.ye.incXinHd = true;
+      if ($('yeSXinHd')) $('yeSXinHd').value = st.ye.sXinHd;
+      if ($('yeIncXinHd')) $('yeIncXinHd').checked = true;
+      say(`✅ Đã tự gom ${hdRows.length} trường hợp "Xin HĐ xét" vào mục Xin Hội đồng xét!`, false);
       return;
     }
     const perBtn = e.target.closest('button[data-ye-per]');
