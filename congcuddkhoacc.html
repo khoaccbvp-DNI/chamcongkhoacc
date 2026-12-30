@@ -546,9 +546,6 @@ function loadCME(){if(CMEF||CMEL)return;CMEL=true;
     $("cme").appendChild(f);CMEF=f})}
 window.addEventListener("message",function(e){
   if(CMEF&&e.source===CMEF.contentWindow&&e.data&&e.data.cme==="logout"){CMEAUTH=null;cmeStore()}});
-var SHEET_URL=getCcApiUrl(),SALT="dd2025|";
-function sha(s){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return x.toString(16).padStart(2,"0")}).join("")})}
-function hpw(u,p){return sha(SALT+u+":"+p)}
 var USER=null,LAST="ontap",REM=false;
 function loadUser(){var k;
   try{k=localStorage.getItem("ytUser");if(k){var o=JSON.parse(k);if(o&&o.user&&o.exp>Date.now()){REM=true;return o.user}localStorage.removeItem("ytUser")}}catch(e){}
@@ -578,19 +575,6 @@ function doLogout(){USER=null;REM=false;clearUser();cmeClear();
 window.addEventListener("message",function(e){var f=frames.dd;if(f&&e.source===f.contentWindow&&e.data&&e.data.dd==="logout")doLogout()});
 function lockView(msg,pend,u0){
   var h='<div class="lw"><div class="lc"><div class="mu">BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI</div>';
-  if(pend){
-    h+='<h1>Đặt mật khẩu lần đầu</h1><p>Tài khoản: <b>'+esc(pend.u)+'</b>. Đây là lần đăng nhập đầu tiên, vui lòng đặt mật khẩu mới để tiếp tục.</p>'+(msg?'<p class="err">'+esc(msg)+'</p>':'')+
-     '<label>Mật khẩu mới (tối thiểu 6 ký tự)<input id="n1" type="password" autocomplete="new-password"></label><label>Nhập lại mật khẩu mới<input id="n2" type="password" autocomplete="new-password"></label><button class="xb" id="sv">Lưu mật khẩu và vào ôn tập</button><button class="xb g" id="cx">Hủy</button></div></div>';
-    $("lock").innerHTML=h;
-    $("cx").onclick=function(){lockView()};
-    var go2=function(){var n=$("n1").value,n2=$("n2").value;
-      if(n.length<6)return lockView("Mật khẩu mới phải có ít nhất 6 ký tự.",pend);
-      if(n!==n2)return lockView("Hai lần nhập mật khẩu mới chưa trùng nhau.",pend);
-      $("sv").disabled=true;$("sv").textContent="Đang lưu…";
-      Promise.all([hpw(pend.u,""),hpw(pend.u,n)]).then(function(x){return fetch(SHEET_URL+"?action=changepw&u="+encodeURIComponent(pend.u)+"&p="+x[0]+"&n="+x[1])}).then(function(r){return r.json()}).then(function(j){
-        if(j.ok){syncCME(pend.u,n);setUser(pend)}else lockView("Không đổi được mật khẩu. Vui lòng thử lại.",pend)}).catch(function(){lockView("Không kết nối được tới hệ thống. Kiểm tra mạng rồi thử lại.",pend)})};
-    $("sv").onclick=go2;$("n2").onkeydown=function(e){if(e.key==="Enter")go2()};
-    return}
   h+='<h1>🔒 Đăng nhập để vào Ôn tập</h1><p>Dùng chung tài khoản đăng nhập hệ thống Khoa Cấp cứu.</p>'+(msg?'<p class="err">'+esc(msg)+'</p>':'')+
    '<label>Tên đăng nhập<input id="lu" autocomplete="username" autocapitalize="none"></label><label>Mật khẩu<input id="lp" type="password" autocomplete="current-password"></label><label style="display:flex;gap:8px;align-items:center;color:var(--tx);cursor:pointer"><input type="checkbox" id="lr" style="width:auto;margin:0"><span>Ghi nhớ đăng nhập trên thiết bị này (30 ngày)</span></label><p style="margin:2px 0 0;font-size:.8rem">Chỉ bật trên máy cá nhân.</p><button class="xb" id="lg">Đăng nhập</button><p style="margin-top:12px">Nếu đã đăng nhập ở trang Chấm công, bạn sẽ vào thẳng không cần đăng nhập lại.</p></div></div>';
   $("lock").innerHTML=h;
