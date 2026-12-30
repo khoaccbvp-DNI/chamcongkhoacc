@@ -4929,7 +4929,6 @@
     if ($('vbViewerModal')) $('vbViewerModal').style.display = 'none';
   };
   $('vbvBtnClose')?.addEventListener('click', closeVbViewer);
-  $('vbViewerModal')?.addEventListener('click', (e) => { if (e.target.id === 'vbViewerModal') closeVbViewer(); });
   $('vbvModeOrig')?.addEventListener('click', () => { viewerState.mode = 'orig'; renderViewerBody(); });
   $('vbvModeNd30')?.addEventListener('click', () => { viewerState.mode = 'nd30'; renderViewerBody(); });
   $('vbvBtnSaveExcel')?.addEventListener('click', saveExcelWorkbookToD1);

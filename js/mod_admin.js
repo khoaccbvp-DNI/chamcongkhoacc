@@ -657,8 +657,7 @@
     $('btnOpenBulkPerm')?.addEventListener('click', openBulkPermModal);
     $('btnOpenBulkPerm2')?.addEventListener('click', openBulkPermModal);
     $('btnCloseBulkPerm')?.addEventListener('click', () => { $('bulkPermModal').style.display = 'none'; });
-    $('bulkPermModal')?.addEventListener('click', e => { if (e.target.id === 'bulkPermModal') $('bulkPermModal').style.display = 'none'; });
-    $('bpSearch')?.addEventListener('input', bpRenderStaffList);
+      $('bpSearch')?.addEventListener('input', bpRenderStaffList);
 
     $('bpStaffList')?.addEventListener('change', e => {
         const cb = e.target.closest('.bp-emp-chk'); if (!cb) return;

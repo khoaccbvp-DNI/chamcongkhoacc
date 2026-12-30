@@ -789,7 +789,6 @@
 
   $('btnShowDashboard')?.addEventListener('click', openDashboardModal);
   $('dashBtnClose')?.addEventListener('click', closeDash);
-  $('dashboardModal')?.addEventListener('click', (e) => { if (!dashPublicMode && e.target.id === 'dashboardModal') closeDash(); });
   $('dashDate')?.addEventListener('change', () => loadDashboard($('dashDate').value));
   $('dashBtnPrevDay')?.addEventListener('click', () => loadDashboard(shiftIsoDate($('dashDate')?.value, -1)));
   $('dashBtnNextDay')?.addEventListener('click', () => loadDashboard(shiftIsoDate($('dashDate')?.value, 1)));

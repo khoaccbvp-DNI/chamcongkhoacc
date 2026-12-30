@@ -3968,8 +3968,11 @@
 
     $('bbhBtnYearTd')?.addEventListener('click', openYearTdModal);
   $('bbhBtnYearTdStep5')?.addEventListener('click', openYearTdModal);
-  $('ytdBtnClose')?.addEventListener('click', () => { $('bbhYearTdModal').style.display = 'none'; });
-  $('bbhYearTdModal')?.addEventListener('click', (e) => { if (e.target.id === 'bbhYearTdModal') $('bbhYearTdModal').style.display = 'none'; });
+  $('ytdBtnClose')?.addEventListener('click', () => {
+    if (ytdEditMode && !confirm('Bạn đang chỉnh sửa bảng điểm chưa lưu lên D1. Vẫn đóng?')) return;
+    ytdEditMode = false; ytdEditDraft = []; ytdMergeSrcIdx = -1;
+    $('bbhYearTdModal').style.display = 'none';
+  });
   $('ytdYearSel')?.addEventListener('change', () => loadYearTd($('ytdYearSel').value));
   $('ytdBtnReload')?.addEventListener('click', () => loadYearTd($('ytdYearSel')?.value));
   $('ytdTabs')?.addEventListener('click', (e) => {

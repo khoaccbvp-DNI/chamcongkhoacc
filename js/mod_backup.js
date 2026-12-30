@@ -268,7 +268,6 @@
   $('btnCloudBackupCfg')?.addEventListener('click', openCfg);
   $('cbBtnCancel')?.addEventListener('click', () => { if ($('cloudBackupModal')) $('cloudBackupModal').style.display = 'none'; });
   $('cbBtnTopX')?.addEventListener('click', () => { if ($('cloudBackupModal')) $('cloudBackupModal').style.display = 'none'; });
-  $('cloudBackupModal')?.addEventListener('click', (e) => { if (e.target.id === 'cloudBackupModal') $('cloudBackupModal').style.display = 'none'; });
   $('cbBtnSave')?.addEventListener('click', () => saveCloudCfg(false));
   $('cbBtnSaveRun')?.addEventListener('click', () => saveCloudCfg(true));
   $('btnCloudBackupRunAll')?.addEventListener('click', function () { runCloudBackup('', this); });
@@ -615,7 +614,6 @@ try {
   });
   $('lsBtnClose')?.addEventListener('click', () => { if ($('lanScriptModal')) $('lanScriptModal').style.display = 'none'; });
   $('lsBtnTopX')?.addEventListener('click', () => { if ($('lanScriptModal')) $('lanScriptModal').style.display = 'none'; });
-  $('lanScriptModal')?.addEventListener('click', (e) => { if (e.target.id === 'lanScriptModal') $('lanScriptModal').style.display = 'none'; });
 
   $('lsBtnDlPs1')?.addEventListener('click', () => {
     const o = getScriptInputs();

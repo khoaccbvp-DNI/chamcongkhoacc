@@ -7730,7 +7730,6 @@ async function openBuDetailModal(ten, optCtx) {
 }
 document.getElementById('btnBuDetClose')?.addEventListener('click', () => { document.getElementById('buDetailModal').style.display = 'none'; });
 document.getElementById('btnBuDetCloseTop')?.addEventListener('click', () => { document.getElementById('buDetailModal').style.display = 'none'; });
-document.getElementById('buDetailModal')?.addEventListener('click', e => { if (e.target.id === 'buDetailModal') e.target.style.display = 'none'; });
 
 // Popup cảnh báo ngày nghỉ bù bị âm (< 0) sau khi gửi báo công
 function showBuNegWarnModal(list, ngay) {
@@ -7778,7 +7777,6 @@ function showBuNegWarnModal(list, ngay) {
 }
 document.getElementById('btnBuNegCloseTop')?.addEventListener('click', () => { document.getElementById('buNegWarnModal').style.display = 'none'; });
 document.getElementById('buNegWarnModal')?.addEventListener('click', (e) => {
-    if (e.target.id === 'buNegWarnModal') { e.target.style.display = 'none'; return; }
     const b = e.target.closest('.bu-neg-det');
     if (b && b.dataset.ten) openBuDetailModal(b.dataset.ten);
 });
@@ -8040,7 +8038,6 @@ document.getElementById('btnBuNegUnlock')?.addEventListener('click', function ()
 
     $('btnViewMonthAll')?.addEventListener('click', openMonthView);
     $('mvCloseTop')?.addEventListener('click', () => { $('monthViewModal').style.display = 'none'; });
-    $('monthViewModal')?.addEventListener('click', e => { if (e.target.id === 'monthViewModal') e.target.style.display = 'none'; });
     $('mvPrev')?.addEventListener('click', () => loadMonthView(shiftMonth($('mvMonth').value, -1)));
     $('mvNext')?.addEventListener('click', () => loadMonthView(shiftMonth($('mvMonth').value, 1)));
     $('mvMonth')?.addEventListener('change', () => loadMonthView($('mvMonth').value));
@@ -10374,7 +10371,7 @@ function xemAnhZalo(blob, fileName) {
     }
     v.addEventListener('click', async e => {
         const btnEl = e.target.closest('[data-a]');
-        const a = e.target === v ? 'close' : btnEl?.dataset.a;
+        const a = btnEl?.dataset.a;
         if (a === 'close') { v.remove(); URL.revokeObjectURL(url); }
         else if (a === 'share') { try { await navigator.share({ files: [file] }); } catch (err) { if (err.name !== 'AbortError') msg.textContent = 'Không chia sẻ được, hãy dùng Sao chép ảnh hoặc Tải ảnh.'; } }
         else if (a === 'bot_group' || a === 'bot_admin') {
@@ -13935,7 +13932,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
     </div>
   </div>
 </div>
-<script src="./js/mod_thietbi.js?v=97.116"></script>
+<script src="./js/mod_thietbi.js?v=97.124"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
@@ -14500,7 +14497,7 @@ window.openStdQrPrintWindow = function (items, opts) {
 </script>
 
 
-<script src="./js/mod_admin.js?v=97.105"></script>
+<script src="./js/mod_admin.js?v=97.124"></script>
 
 <style id="bcbModalStyle">
 #bcbModal { padding:6px; }
@@ -14581,7 +14578,6 @@ window.openStdQrPrintWindow = function (items, opts) {
     if (!loaded) { fr.src = './baocaobenh.html?embed=1'; loaded = true; }
     else { try { fr.contentWindow?.postMessage({ type: 'bcb_reload' }, '*'); } catch (e) { fr.src = './baocaobenh.html?embed=1&t=' + Date.now(); } }
   });
-  $('bcbModal')?.addEventListener('click', (e) => { if (e.target.id === 'bcbModal') closeBcbModal(); });
   window.addEventListener('message', (ev) => {
     if (!ev || !ev.data) return;
     if (ev.data.type === 'bcb_need_login' || ev.data.type === 'bcb_auth_expired') {
@@ -14684,7 +14680,6 @@ window.openStdQrPrintWindow = function (items, opts) {
     if (!loaded) { fr.src = './thuchi.html?embed=1'; loaded = true; }
     else { try { fr.contentWindow?.postMessage({ type: 'tc_reload' }, '*'); } catch (e) { fr.src = './thuchi.html?embed=1&t=' + Date.now(); } }
   });
-  $('tcModal')?.addEventListener('click', (e) => { if (e.target.id === 'tcModal') closeTcModal(); });
   window.addEventListener('message', (ev) => {
     if (!ev || !ev.data) return;
     if (ev.data.type === 'tc_perms_changed') {
@@ -14790,7 +14785,6 @@ window.openStdQrPrintWindow = function (items, opts) {
   });
   $('ccddBtnClose')?.addEventListener('click', closeCcddModal);
   $('ccddModal')?.addEventListener('click', (e) => {
-    if (e.target.id === 'ccddModal') { closeCcddModal(); return; }
     const b = e.target.closest('[data-ccdd-go]');
     if (b) openCcddModal(b.dataset.ccddGo);
   });
@@ -14887,7 +14881,6 @@ window.openStdQrPrintWindow = function (items, opts) {
   }
 
   $('ntfCloseX')?.addEventListener('click', dismissCurrent);
-  $('ntfOverlay')?.addEventListener('click', (e) => { if (e.target.id === 'ntfOverlay') dismissCurrent(); });
 
   // 1) Nhận thông báo riêng [[R:user1,user2]] từ luồng tb:data
   function checkPrivateNotifications(privList) {
@@ -15179,13 +15172,11 @@ window.openStdQrPrintWindow = function (items, opts) {
   $('btnPwaWelcomeInstall')?.addEventListener('click', triggerInstall);
   $('btnPwaWelcomeLater')?.addEventListener('click', () => closeWelcome(true));
   $('btnPwaWelcomeX')?.addEventListener('click', () => closeWelcome(true));
-  $('pwaWelcomeModal')?.addEventListener('click', (e) => { if (e.target.id === 'pwaWelcomeModal') closeWelcome(true); });
   $('btnPwaBannerClose')?.addEventListener('click', () => {
     if ($('pwaBanner')) $('pwaBanner').classList.remove('show');
     try { kccLsSet('pwa_banner_dismiss', String(Date.now())); } catch (e) {}
   });
   $('btnPwaHelpClose')?.addEventListener('click', () => { if ($('pwaHelpModal')) $('pwaHelpModal').style.display = 'none'; });
-  $('pwaHelpModal')?.addEventListener('click', (e) => { if (e.target.id === 'pwaHelpModal') e.target.style.display = 'none'; });
 
   showInstallUI();
   maybeShowFirstRunPopup();
@@ -16224,7 +16215,7 @@ html.night-mode .ytd-merge-bar { background:#451a03 !important; border-color:#d9
   </div>
 </div>
 
-<script src="./js/mod_hopkhoa.js?v=97.123"></script>
+<script src="./js/mod_hopkhoa.js?v=97.124"></script>
 
 
 
@@ -16443,7 +16434,7 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
   </div>
 </div>
 
-<script src="./js/mod_qrbc.js?v=97.109"></script>
+<script src="./js/mod_qrbc.js?v=97.124"></script>
 
 
 <style id="inboxStyle">
@@ -16648,7 +16639,6 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
     refreshInbox(true);
   });
   $('ibxBtnClose')?.addEventListener('click', () => { $('inboxModal').style.display = 'none'; });
-  $('inboxModal')?.addEventListener('click', (e) => { if (e.target.id === 'inboxModal') $('inboxModal').style.display = 'none'; });
   $('ibxBtnReload')?.addEventListener('click', () => refreshInbox(true));
   $('ibxBtnReadAll')?.addEventListener('click', async () => {
     if (!isLoggedIn()) return;
@@ -16873,7 +16863,7 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
   </div>
 </div>
 
-<script src="./js/mod_dashboard.js?v=97.90"></script>
+<script src="./js/mod_dashboard.js?v=97.124"></script>
 
 <style id="cloudBackupStyle">
 #cloudBackupModal .cb-shell { max-width: 680px; width: 96vw; max-height: 92vh; padding: 0; overflow: hidden; display: flex; flex-direction: column; border-radius: 13px; background: #f8fafc; }
@@ -17087,7 +17077,7 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
   </div>
 </div>
 
-<script src="./js/mod_backup.js?v=97.7"></script>
+<script src="./js/mod_backup.js?v=97.124"></script>
 
 
 
@@ -17567,7 +17557,6 @@ html.night-mode .rh-desc { color: #94a3b8 !important; }
   window.openReportHub = openReportHub;
   document.getElementById('btnShowReportHub')?.addEventListener('click', () => openReportHub());
   document.getElementById('rhBtnClose')?.addEventListener('click', closeReportHub);
-  modal.addEventListener('click', (e) => { if (e.target === modal) closeReportHub(); });
   catsEl?.addEventListener('click', (e) => {
     const b = e.target.closest('.rh-cat[data-rhcat]');
     if (!b) return;
@@ -18108,7 +18097,7 @@ html.night-mode .rh-desc { color: #94a3b8 !important; }
   </div>
 </div>
 
-<script src="./js/mod_vanban.js?v=97.58"></script>
+<script src="./js/mod_vanban.js?v=97.124"></script>
 
 
 <style id="aiAssistantStyle">
@@ -22003,11 +21992,20 @@ html.night-mode .modal-x-btn:active {
       }
     });
 
-    // Bấm ra vùng tối bên ngoài để đóng nhanh các popup cấu hình nhóm & phép năm
-    ['eqGroupModal', 'eqCfgModal', 'phepModal'].forEach((id) => {
-      const ov = document.getElementById(id);
-      ov?.addEventListener('click', (e) => { if (e.target === ov) closeOverlayCleanly(ov); });
-    });
+    // Giữ mọi khung hình modal luôn mở trên cùng khi bấm ra vùng tối bên ngoài — chỉ đóng khi bấm nút Đóng/✕
+    const stayPulseStyle = document.createElement('style');
+    stayPulseStyle.textContent = '@keyframes kccModalStayPulse{0%,100%{transform:scale(1)}40%{transform:scale(1.012);box-shadow:0 0 0 3px rgba(59,130,246,.55),0 18px 42px rgba(0,0,0,.35)}}.kcc-modal-stay{animation:kccModalStayPulse .28s ease-out;}';
+    document.head.appendChild(stayPulseStyle);
+    document.addEventListener('click', (e) => {
+      const ov = e.target;
+      if (!ov || !ov.classList || !ov.classList.contains('print-modal-overlay')) return;
+      const box = ov.querySelector(':scope > .print-modal, :scope > .limit-popup');
+      if (!box) return;
+      box.classList.remove('kcc-modal-stay');
+      void box.offsetWidth;
+      box.classList.add('kcc-modal-stay');
+      setTimeout(() => box.classList.remove('kcc-modal-stay'), 320);
+    }, true);
 
     // ---- 12. v96.2: THU GỌN THÔNG MINH XẾP LỊCH TRỰC TRÊN ĐIỆN THOẠI (NHÌN TỔNG QUAN BẢNG) ----
     (function initXlMobileCompactUi() {

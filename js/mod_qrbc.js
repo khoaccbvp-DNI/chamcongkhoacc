@@ -591,7 +591,6 @@
     openQrBaoCongModal({ mode: 'cfg' });
   });
   $('qbcBtnClose')?.addEventListener('click', closeQrBcModal);
-  $('qrBcModal')?.addEventListener('click', (e) => { if (e.target.id === 'qrBcModal') closeQrBcModal(); });
   $('btnCloseLoginModal')?.addEventListener('click', () => { st.pendingQr = null; clearQrHashFromUrl(); });
   $('qbcBtnOpenCam')?.addEventListener('click', () => {
     closeQrBcModal();

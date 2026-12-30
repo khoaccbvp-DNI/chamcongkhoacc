@@ -3718,7 +3718,6 @@ $('eqAutoSave')?.addEventListener('click', async function () {
     const bLog = e.target.closest('[data-vw-log]'); if (bLog) { $('eqViewModal').style.display = 'none'; openLogForm([bLog.dataset.vwLog], 'Kiểm tra'); return; }
   });
   $('eqLiveCamClose')?.addEventListener('click', closeLiveCheckCamera);
-  $('eqLiveCamModal')?.addEventListener('click', (e) => { if (e.target.id === 'eqLiveCamModal') closeLiveCheckCamera(); });
   $('eqLiveCamFlip')?.addEventListener('click', () => {
     liveCamFacing = liveCamFacing === 'environment' ? 'user' : 'environment';
     startLiveCheckCameraStream();
@@ -3801,7 +3800,6 @@ $('eqAutoSave')?.addEventListener('click', async function () {
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden && liveCamStream) stopLiveCheckCamera(); });
   $('eqPhotoClose')?.addEventListener('click', () => { if ($('eqPhotoModal')) $('eqPhotoModal').style.display = 'none'; });
-  $('eqPhotoModal')?.addEventListener('click', (e) => { if (e.target.id === 'eqPhotoModal') $('eqPhotoModal').style.display = 'none'; });
 
   // Tab 2 Repair actions & multi-device save + print
   $('eqRepairWrap')?.addEventListener('change', (e) => { if (e.target.classList.contains('eq-sc-chk')) syncScSelBtn(); });
@@ -5954,7 +5952,6 @@ function openQrModalItems(items, modalTitle) {
       else localStorage.setItem(QR_SHORTCUT_TIP_KEY, String(Date.now()));
     } catch (e) {}
   });
-  $('eqQrScanModal')?.addEventListener('click', (e) => { if (e.target.id === 'eqQrScanModal') closeDevQrScanner(); });
   $('eqQrBtnTuaLoop')?.addEventListener('click', async () => {
     qrTuaLoopMode = !qrTuaLoopMode;
     qrTuaPaused = false;
