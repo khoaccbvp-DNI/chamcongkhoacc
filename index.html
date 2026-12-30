@@ -12656,6 +12656,28 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
 .eq-tab.active { color:#0369a1; border-bottom-color:#0284c7; background:#f0f9ff; }
 .eq-tab-cnt { display:inline-block; background:#dc2626; color:#fff; border-radius:999px; padding:0 6px; font-size:.68rem; font-weight:900; margin-left:4px; vertical-align:middle; }
 .eq-tab-cnt.dc { background:#7c3aed; }
+.eq-cr-kpi { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; flex-shrink:0; }
+.eq-cr-chip { border:1.5px solid #cbd5e1; background:#fff; color:#334155; border-radius:9px; padding:5px 10px; font-size:.74rem; font-weight:800; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; gap:5px; transition:all .12s; }
+.eq-cr-chip:hover { border-color:#3b82f6; background:#eff6ff; }
+.eq-cr-chip.on { box-shadow:0 0 0 2px rgba(2,132,199,.28); border-color:#0284c7; }
+.eq-cr-chip.ok { background:#f0fdf4; border-color:#86efac; color:#166534; }
+.eq-cr-chip.prog { background:#fffbeb; border-color:#fcd34d; color:#b45309; }
+.eq-cr-chip.pend { background:#fef2f2; border-color:#fca5a5; color:#b91c1c; }
+.eq-cr-chip.lv { background:#f5f3ff; border-color:#c4b5fd; color:#6d28d9; }
+.eq-cr-chip.ex { background:#f1f5f9; border-color:#cbd5e1; color:#475569; }
+.eq-cr-st { display:inline-flex; align-items:center; gap:3px; padding:2px 7px; border-radius:999px; font-size:.7rem; font-weight:800; white-space:nowrap; }
+.eq-cr-st.done { background:#dcfce7; color:#166534; border:1px solid #86efac; }
+.eq-cr-st.in_progress { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; }
+.eq-cr-st.pending { background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; }
+.eq-cr-st.leave { background:#ede9fe; color:#5b21b6; border:1px solid #c4b5fd; }
+.eq-cr-st.exempt { background:#e2e8f0; color:#475569; border:1px solid #cbd5e1; }
+.eq-cr-bar-p { width:72px; height:7px; border-radius:999px; background:#e2e8f0; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:5px; }
+.eq-cr-bar-p > i { display:block; height:100%; border-radius:999px; }
+html.night-mode .eq-cr-chip { background:#1e293b !important; border-color:#475569 !important; color:#e2e8f0 !important; }
+html.night-mode .eq-cr-chip.ok { background:#052e16 !important; border-color:#15803d !important; color:#86efac !important; }
+html.night-mode .eq-cr-chip.prog { background:#451a03 !important; border-color:#d97706 !important; color:#fde68a !important; }
+html.night-mode .eq-cr-chip.pend { background:#450a0a !important; border-color:#dc2626 !important; color:#fca5a5 !important; }
+html.night-mode .eq-cr-chip.lv { background:#2e1065 !important; border-color:#7c3aed !important; color:#ddd6fe !important; }
 .eq-bar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px; flex-shrink:0; }
 .eq-ctrl { border:1.5px solid var(--border); border-radius:7px; padding:5px 8px; font-size:13px !important; font-weight:600; background:#fff; color:#0f172a; }
 .eq-wrap { flex:1 1 auto; min-height:180px; overflow:auto; border:1px solid var(--border); border-radius:8px; background:#fff; }
@@ -12913,6 +12935,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
       <button type="button" class="eq-tab" data-t="transfer">🚚 Điều chuyển<span id="eqDcBadge" class="eq-tab-cnt dc" style="display:none;">0</span></button>
       <button type="button" class="eq-tab" data-t="sched">🧼 Lịch vệ sinh</button>
       <button type="button" class="eq-tab" data-t="inv">📷 Kiểm kê QR<span id="eqKkBadge" class="eq-tab-cnt" style="display:none; background:#0f766e;">0</span></button>
+      <button type="button" class="eq-tab" data-t="chkrep">📊 BC Check-in/out</button>
       <button type="button" class="eq-tab" data-t="log">📜 Nhật ký thiết bị</button>
     </div>
 
@@ -13169,6 +13192,56 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
         <button type="button" id="eqLogExport" class="btn-ghost-light" style="padding:5px 10px; font-size:.76rem; border:1px solid #cbd5e1;">⬇️ Xuất Excel</button>
       </div>
       <div class="eq-wrap" id="eqLogWrap"></div>
+    </div>
+
+    <!-- TAB: BÁO CÁO CHECK-IN / CHECK-OUT THIẾT BỊ PHÂN CÔNG -->
+    <div id="eqPane_chkrep" style="display:none; flex-direction:column; flex:1; min-height:0;">
+      <div class="eq-bar" style="background:#f8fafc; padding:7px 8px; border:1px solid #e2e8f0; border-radius:9px;">
+        <select id="eqCrMode" class="eq-ctrl" title="Kỳ báo cáo">
+          <option value="week" selected>📅 Theo tuần (T2–CN)</option>
+          <option value="day">📆 Theo ngày</option>
+          <option value="month">🗓️ Theo tháng</option>
+          <option value="range">📐 Khoảng tự chọn</option>
+        </select>
+        <input type="date" id="eqCrDay" class="eq-ctrl" title="Chọn ngày / tuần chứa ngày này">
+        <input type="month" id="eqCrMonth" class="eq-ctrl" style="display:none;" title="Chọn tháng">
+        <input type="date" id="eqCrFrom" class="eq-ctrl" style="display:none;" title="Từ ngày">
+        <input type="date" id="eqCrTo" class="eq-ctrl" style="display:none;" title="Đến ngày">
+        <button type="button" id="eqCrBtnLoad" class="btn btn-green" style="background:#0284c7; padding:5px 11px; font-size:.76rem;">🔍 Xem báo cáo</button>
+        <button type="button" id="eqCrBtnQuickToday" class="btn-ghost-light" style="padding:5px 8px; font-size:.74rem; border:1px solid #cbd5e1;" title="Xem hôm nay">Hôm nay</button>
+        <button type="button" id="eqCrBtnQuickWeek" class="btn-ghost-light" style="padding:5px 8px; font-size:.74rem; border:1px solid #cbd5e1;" title="Xem tuần này">Tuần này</button>
+        <button type="button" id="eqCrBtnQuickMonth" class="btn-ghost-light" style="padding:5px 8px; font-size:.74rem; border:1px solid #cbd5e1;" title="Xem tháng này">Tháng này</button>
+        <span id="eqCrPeriodLbl" style="font-size:.75rem; font-weight:800; color:#0369a1; margin-left:auto;"></span>
+      </div>
+      <div class="eq-bar">
+        <select id="eqCrMgr" class="eq-ctrl" title="Lọc theo nhân viên phụ trách" style="max-width:210px;">
+          <option value="">👤 Tất cả nhân viên</option>
+        </select>
+        <select id="eqCrAssign" class="eq-ctrl" title="Lọc theo loại phân công">
+          <option value="">📋 Tất cả đã phân công</option>
+          <option value="person">👤 Phân công cá nhân</option>
+          <option value="tua_truc">🔥 Tua trực</option>
+        </select>
+        <select id="eqCrStatus" class="eq-ctrl" title="Lọc theo trạng thái Check-in / Check-out">
+          <option value="">🔎 Mọi trạng thái</option>
+          <option value="done">✅ Đã làm xong (Check-out / Đã check)</option>
+          <option value="in_progress">⚡ Đang làm (Đã Check-in, chưa Check-out)</option>
+          <option value="pending">⏳ Chưa làm</option>
+          <option value="not_done">❗ Chưa xong (Chưa làm + Đang làm)</option>
+          <option value="leave">🏖️ Nghỉ phép (miễn)</option>
+          <option value="exempt">🛠️ Miễn check (Hỏng / Điều chuyển...)</option>
+        </select>
+        <select id="eqCrView" class="eq-ctrl" title="Chế độ hiển thị báo cáo">
+          <option value="dev" selected>📋 Chi tiết theo thiết bị</option>
+          <option value="staff">👥 Tổng hợp theo nhân viên</option>
+          <option value="hist">🕒 Lịch sử từng lượt Check-in/out</option>
+        </select>
+        <input type="text" id="eqCrSearch" class="eq-ctrl" placeholder="🔍 Tìm máy, mã, vị trí, nhân viên, ghi chú..." style="flex:1 1 150px;">
+        <button type="button" id="eqCrExportExcel" class="btn btn-green" style="background:#15803d; padding:5px 11px; font-size:.76rem;" title="Xuất file Excel (.xlsx) gồm 3 sheet: Tổng hợp nhân viên, Chi tiết thiết bị &amp; Lịch sử lượt">📊 Xuất Excel</button>
+        <button type="button" id="eqCrPrint" class="btn btn-green" style="background:#334155; padding:5px 10px; font-size:.76rem;" title="In báo cáo Check-in / Check-out (NĐ 30)">🖨️ In</button>
+      </div>
+      <div id="eqCrKpi" class="eq-cr-kpi"></div>
+      <div class="eq-wrap" id="eqCrWrap"></div>
     </div>
 
     <div id="eqMsg" class="eq-msg"></div>
@@ -13852,7 +13925,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
     </div>
   </div>
 </div>
-<script src="./js/mod_thietbi.js?v=97.114"></script>
+<script src="./js/mod_thietbi.js?v=97.116"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
@@ -17370,6 +17443,7 @@ html.night-mode .rh-desc { color: #94a3b8 !important; }
     { id: 'rh_cme', cat: 'cm', ic: '🎓', bg: '#e3f4f2', bd: '#5eead4', title: 'Báo cáo & Quản lý đào tạo CME', desc: 'Thống kê số tiết đào tạo liên tục, chứng chỉ CME & xuất báo cáo theo nhân viên.', perm: 'cong_cu_dd', ft: 'tool_cc_cme', auth: true, kw: 'cme dao tao lien tuc tiet chung chi', run: () => document.getElementById('btnCcCme')?.click() },
 
     // 4. Trang thiết bị
+    { id: 'rh_eq_chkrep', cat: 'tb', ic: '✅', bg: '#dcfce7', bd: '#4ade80', title: 'Báo cáo Check-in / Check-out thiết bị phân công', desc: 'Thống kê đã làm, đang làm, chưa làm theo nhân viên / Tua trực (ngày/tuần/tháng) & xuất Excel.', perm: 'may_moc_any', ft: 'tool_may_moc', auth: true, kw: 'checkin checkout check in check out phan cong nhan vien da lam chua lam thiet bi excel', run: () => { if (typeof window.openEqTab === 'function') window.openEqTab('chkrep'); else document.getElementById('btnShowThietBi')?.click(); } },
     { id: 'rh_eq_list', cat: 'tb', ic: '🩺', bg: '#e0f2fe', bd: '#7dd3fc', title: 'Danh mục & Tổng hợp Thiết bị y tế', desc: 'Báo cáo tổng thể tình trạng máy móc, check-in Tua trực / hàng tuần & in danh mục.', perm: 'may_moc_any', ft: 'tool_may_moc', auth: true, kw: 'thiet bi may moc check in tua truc danh muc', run: () => { if (typeof window.openEqTab === 'function') window.openEqTab('list'); else document.getElementById('btnShowThietBi')?.click(); } },
     { id: 'rh_eq_sched', cat: 'tb', ic: '🧼', bg: '#ecfeff', bd: '#67e8f9', title: 'Báo cáo Lịch vệ sinh & Bảo dưỡng thiết bị', desc: 'Theo dõi máy đến hạn / quá hạn vệ sinh, chụp ảnh lịch gửi Zalo & in báo cáo.', perm: 'may_moc_any', ft: 'tool_may_moc', auth: true, kw: 've sinh bao duong lich qua han zalo', run: () => { if (typeof window.openEqTab === 'function') window.openEqTab('sched'); else document.getElementById('btnShowThietBi')?.click(); } },
     { id: 'rh_eq_rep_stats', cat: 'tb', ic: '📉', bg: '#fef2f2', bd: '#fca5a5', title: 'Thống kê Sửa chữa & Hư hỏng thiết bị', desc: 'Báo cáo thống kê tần suất hỏng, thời gian sửa, chi phí & in báo cáo sửa chữa.', perm: 'may_moc_any', ft: 'tool_may_moc', auth: true, kw: 'thong ke sua chua hu hong su co bao tri', run: () => { if (typeof window.openEqTab === 'function') window.openEqTab('repair', { repairView: 'stats' }); else document.getElementById('btnShowThietBi')?.click(); } },

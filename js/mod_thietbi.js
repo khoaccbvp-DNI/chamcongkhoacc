@@ -2048,13 +2048,14 @@ function canActOnDev(d) {
     if (state.tab === 'inv' && t !== 'inv' && typeof stopKkCamera === 'function') stopKkCamera();
     state.tab = t;
     document.querySelectorAll('#eqTabs .eq-tab').forEach((b) => b.classList.toggle('active', b.dataset.t === t));
-    ['list', 'repair', 'transfer', 'sched', 'inv', 'log'].forEach((k) => { const p = $('eqPane_' + k); if (p) p.style.display = k === t ? 'flex' : 'none'; });
+    ['list', 'repair', 'transfer', 'sched', 'inv', 'chkrep', 'log'].forEach((k) => { const p = $('eqPane_' + k); if (p) p.style.display = k === t ? 'flex' : 'none'; });
     if (t === 'repair' && state.repairView === 'stats') renderRepairStats();
     if (t === 'inv') renderInventory();
+    if (t === 'chkrep' && typeof ensureCheckReportLoaded === 'function') ensureCheckReportLoaded();
   }
   function openModal() { $('eqModal').style.display = 'flex'; loadAll(); }
   window.openEqTab = async function (tab, opts) {
-    const t = ['list', 'repair', 'transfer', 'sched', 'inv', 'log'].includes(tab) ? tab : 'list';
+    const t = ['list', 'repair', 'transfer', 'sched', 'inv', 'chkrep', 'log'].includes(tab) ? tab : 'list';
     $('eqModal').style.display = 'flex';
     if (t === 'repair' && opts && (opts.repairView === 'stats' || opts.repairView === 'tickets')) {
       state.repairView = opts.repairView;
@@ -2065,6 +2066,7 @@ function canActOnDev(d) {
     showTab(t);
     await loadAll();
     showTab(t);
+    if (t === 'chkrep' && typeof loadCheckReport === 'function') loadCheckReport();
   };
 
   function openDevForm(dev) {
@@ -4082,6 +4084,8 @@ $('eqAutoSave')?.addEventListener('click', async function () {
       window.ndOpenPrint({ title: 'SỔ THEO DÕI ĐIỀU CHUYỂN VÀ BÀN GIAO TRANG THIẾT BỊ Y TẾ', subtitle: `Tính đến ngày ${dmy(state.today)} (${list.length} phiếu)`, soPrefix: 'DCTB', orient: 'landscape', fileName: `SoDieuChuyenThietBi_${todayStr()}`, bodyHtml, qrText: eqBaseUrl() + '#tb-tab-transfer', qrLabel: 'Quét QR để mở Sổ điều chuyển thiết bị trực tuyến.' });
     } else if (state.tab === 'inv') {
       openPrintInventoryMinutes(getActiveKk());
+    } else if (state.tab === 'chkrep') {
+      if (typeof openPrintCheckReport === 'function') openPrintCheckReport();
     } else if (state.tab === 'sched') {
       const fmgr = $('eqSchedFilterMgr').value;
       const active = state.list.filter((d) => d.tinh_trang !== 'Ngưng sử dụng' && d.tinh_trang !== 'Điều chuyển' && matchMgrFilter(d.nguoi_phu_trach, fmgr));
@@ -6021,4 +6025,600 @@ function openQrModalItems(items, modalTitle) {
     setTimeout(tbOpenFromLink, 450);
     setTimeout(checkScanHash, 510);
   }
+
+  // =========================================================================
+  // BÁO CÁO CHECK-IN / CHECK-OUT THIẾT BỊ ĐÃ ĐƯỢC PHÂN CÔNG (v97.116)
+  // =========================================================================
+  const crState = {
+    inited: false,
+    loading: false,
+    data: null,
+  };
+
+  function crSyncPeriodInputs() {
+    const mode = $('eqCrMode')?.value || 'week';
+    if ($('eqCrDay')) $('eqCrDay').style.display = (mode === 'day' || mode === 'week') ? '' : 'none';
+    if ($('eqCrMonth')) $('eqCrMonth').style.display = mode === 'month' ? '' : 'none';
+    if ($('eqCrFrom')) $('eqCrFrom').style.display = mode === 'range' ? '' : 'none';
+    if ($('eqCrTo')) $('eqCrTo').style.display = mode === 'range' ? '' : 'none';
+  }
+
+  function crInitDefaults() {
+    if (crState.inited) return;
+    crState.inited = true;
+    const t = state.today || todayStr();
+    if ($('eqCrDay') && !$('eqCrDay').value) $('eqCrDay').value = t;
+    if ($('eqCrMonth') && !$('eqCrMonth').value) $('eqCrMonth').value = t.slice(0, 7);
+    if ($('eqCrFrom') && !$('eqCrFrom').value) $('eqCrFrom').value = t.slice(0, 7) + '-01';
+    if ($('eqCrTo') && !$('eqCrTo').value) $('eqCrTo').value = t;
+    crSyncPeriodInputs();
+  }
+
+  function crMatchStatus(st, filt) {
+    if (!filt) return true;
+    if (filt === 'not_done') return st === 'pending' || st === 'in_progress';
+    return st === filt;
+  }
+
+  function crGetFilteredRows() {
+    const rows = (crState.data && Array.isArray(crState.data.rows)) ? crState.data.rows : [];
+    const mgr = $('eqCrMgr')?.value || '';
+    const assign = $('eqCrAssign')?.value || '';
+    const status = $('eqCrStatus')?.value || '';
+    const q = norm($('eqCrSearch')?.value || '');
+    return rows.filter((r) => {
+      if (mgr && r.mgr_key !== mgr) return false;
+      if (assign && r.assign_mode !== assign) return false;
+      if (!crMatchStatus(r.status, status)) return false;
+      if (q) {
+        const hay = norm([r.ma, r.ten, r.model, r.vi_tri, r.nguoi_phu_trach, r.status_label, r.check_in_by, r.check_out_by, r.note, r.machine_status, r.battery_status].join(' '));
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function crGetFilteredHistory() {
+    const hist = (crState.data && Array.isArray(crState.data.history)) ? crState.data.history : [];
+    const mgr = $('eqCrMgr')?.value || '';
+    const assign = $('eqCrAssign')?.value || '';
+    const status = $('eqCrStatus')?.value || '';
+    const q = norm($('eqCrSearch')?.value || '');
+    return hist.filter((h) => {
+      const mKey = h.assign_mode === 'tua_truc' ? '__tua_truc__' : (h.nguoi_phu_trach ? norm(h.nguoi_phu_trach) : '__unassigned__');
+      if (mgr && mKey !== mgr) return false;
+      if (assign && h.assign_mode !== assign) return false;
+      if (status === 'done' && h.work_status !== 'done') return false;
+      if (status === 'in_progress' && h.work_status !== 'in_progress') return false;
+      if (status === 'not_done' && h.work_status !== 'in_progress') return false;
+      if (status === 'pending' || status === 'leave' || status === 'exempt') return false;
+      if (q) {
+        const hay = norm([h.ma, h.ten, h.vi_tri, h.nguoi_phu_trach, h.check_in_by, h.check_out_by, h.note, h.machine_status, h.battery_status].join(' '));
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function crBuildStaffSummary(rows) {
+    const mp = new Map();
+    rows.forEach((r) => {
+      if (!mp.has(r.mgr_key)) {
+        mp.set(r.mgr_key, {
+          key: r.mgr_key,
+          name: r.nguoi_phu_trach,
+          assign_mode: r.assign_mode,
+          total: 0, need: 0, done: 0, in_progress: 0, pending: 0, leave: 0, exempt: 0, rate: 0,
+        });
+      }
+      const s = mp.get(r.mgr_key);
+      s.total++;
+      if (r.status === 'exempt') s.exempt++;
+      else if (r.status === 'leave') s.leave++;
+      else {
+        s.need++;
+        if (r.status === 'done') s.done++;
+        else if (r.status === 'in_progress') s.in_progress++;
+        else s.pending++;
+      }
+    });
+    return [...mp.values()].map((s) => {
+      s.rate = s.need ? Math.round((s.done * 1000) / s.need) / 10 : 100;
+      return s;
+    }).sort((a, b) => {
+      if (a.assign_mode !== b.assign_mode) return a.assign_mode === 'person' ? -1 : 1;
+      return a.name.localeCompare(b.name, 'vi');
+    });
+  }
+
+  function crFillMgrSelect() {
+    const sel = $('eqCrMgr');
+    if (!sel || !crState.data) return;
+    const prev = sel.value;
+    const staff = Array.isArray(crState.data.byStaff) ? crState.data.byStaff : [];
+    sel.innerHTML = '<option value="">👤 Tất cả nhân viên (' + (crState.data.rows ? crState.data.rows.length : 0) + ' máy)</option>'
+      + staff.map((s) => `<option value="${escAttr(s.key)}">${s.assign_mode === 'tua_truc' ? '🔥 ' : '👤 '}${esc(s.name)} (${s.done}/${s.need} xong)</option>`).join('');
+    if ([...sel.options].some((o) => o.value === prev)) sel.value = prev;
+  }
+
+  function crFmtDur(min) {
+    if (min === null || min === undefined || !Number.isFinite(Number(min))) return '—';
+    const m = Math.max(0, Math.round(Number(min)));
+    if (m < 60) return m + ' phút';
+    const h = Math.floor(m / 60), rm = m % 60;
+    return rm ? `${h}g ${rm}p` : `${h} giờ`;
+  }
+
+  function crViaLabel(v) {
+    if (v === 'qr') return '📷 QR';
+    if (v === 'manual') return '✋ Thủ công';
+    if (v === 'log') return '📜 Sổ VS';
+    return '—';
+  }
+
+  function crPhotoBtnsHtml(r) {
+    const btns = [];
+    if (r.photo_in_ref) {
+      btns.push(`<button type="button" class="btn-ghost-light eq-cr-photo" data-ref="${escAttr(r.photo_in_ref)}" data-url="${escAttr(r.photo_in_url || '')}" data-title="${escAttr('Ảnh Check-in · ' + r.ten)}" data-sub="${escAttr((r.check_in_at || '') + (r.check_in_by ? ' · ' + r.check_in_by : ''))}" style="padding:2px 6px; font-size:.69rem; border:1px solid #93c5fd; color:#1d4ed8;">🖼️ Vào</button>`);
+    }
+    if (r.photo_out_ref) {
+      btns.push(`<button type="button" class="btn-ghost-light eq-cr-photo" data-ref="${escAttr(r.photo_out_ref)}" data-url="${escAttr(r.photo_out_url || '')}" data-title="${escAttr('Ảnh Check-out · ' + r.ten)}" data-sub="${escAttr((r.check_out_at || '') + (r.check_out_by ? ' · ' + r.check_out_by : ''))}" style="padding:2px 6px; font-size:.69rem; border:1px solid #86efac; color:#15803d;">🖼️ Ra</button>`);
+    }
+    return btns.length ? btns.join(' ') : '<span style="color:#94a3b8;">—</span>';
+  }
+
+  function renderCheckReport() {
+    const wrap = $('eqCrWrap'), kpi = $('eqCrKpi'), lbl = $('eqCrPeriodLbl');
+    if (!wrap) return;
+    if (crState.loading) {
+      wrap.innerHTML = '<div style="padding:28px; text-align:center; color:#64748b; font-weight:700;">⏳ Đang tổng hợp báo cáo Check-in / Check-out từ Cloudflare D1...</div>';
+      return;
+    }
+    if (!crState.data) {
+      wrap.innerHTML = '<div style="padding:28px; text-align:center; color:#64748b;">Bấm <b>🔍 Xem báo cáo</b> để tải dữ liệu.</div>';
+      return;
+    }
+
+    if (lbl) lbl.textContent = crState.data.periodLabel || '';
+
+    // KPI luôn tính theo bộ lọc Nhân viên + Phân công + Tìm kiếm (trước khi lọc trạng thái) để bấm chip chuyển trạng thái nhanh
+    const allRows = crState.data.rows || [];
+    const mgr = $('eqCrMgr')?.value || '';
+    const assign = $('eqCrAssign')?.value || '';
+    const curSt = $('eqCrStatus')?.value || '';
+    const q = norm($('eqCrSearch')?.value || '');
+    const baseRows = allRows.filter((r) => {
+      if (mgr && r.mgr_key !== mgr) return false;
+      if (assign && r.assign_mode !== assign) return false;
+      if (q) {
+        const hay = norm([r.ma, r.ten, r.model, r.vi_tri, r.nguoi_phu_trach, r.status_label, r.check_in_by, r.check_out_by, r.note].join(' '));
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    const k = { total: baseRows.length, need: 0, done: 0, in_progress: 0, pending: 0, leave: 0, exempt: 0 };
+    baseRows.forEach((r) => {
+      if (r.status === 'exempt') k.exempt++;
+      else if (r.status === 'leave') k.leave++;
+      else {
+        k.need++;
+        if (r.status === 'done') k.done++;
+        else if (r.status === 'in_progress') k.in_progress++;
+        else k.pending++;
+      }
+    });
+    const rate = k.need ? Math.round((k.done * 1000) / k.need) / 10 : 100;
+
+    if (kpi) {
+      kpi.innerHTML = `
+        <button type="button" class="eq-cr-chip${!curSt ? ' on' : ''}" data-crst="">📋 Tổng: <b>${k.total}</b> máy · Hoàn thành: <b>${k.done}/${k.need} (${rate}%)</b></button>
+        <button type="button" class="eq-cr-chip ok${curSt === 'done' ? ' on' : ''}" data-crst="done">✅ Đã xong: <b>${k.done}</b></button>
+        <button type="button" class="eq-cr-chip prog${curSt === 'in_progress' ? ' on' : ''}" data-crst="in_progress">⚡ Đang làm: <b>${k.in_progress}</b></button>
+        <button type="button" class="eq-cr-chip pend${curSt === 'pending' ? ' on' : ''}" data-crst="pending">⏳ Chưa làm: <b>${k.pending}</b></button>
+        ${k.leave ? `<button type="button" class="eq-cr-chip lv${curSt === 'leave' ? ' on' : ''}" data-crst="leave">🏖️ Nghỉ phép: <b>${k.leave}</b></button>` : ''}
+        ${k.exempt ? `<button type="button" class="eq-cr-chip ex${curSt === 'exempt' ? ' on' : ''}" data-crst="exempt">🛠️ Miễn check: <b>${k.exempt}</b></button>` : ''}`;
+    }
+
+    const view = $('eqCrView')?.value || 'dev';
+    const rows = crGetFilteredRows();
+
+    if (view === 'staff') {
+      const staff = crBuildStaffSummary(rows);
+      if (!staff.length) {
+        wrap.innerHTML = '<div style="padding:26px; text-align:center; color:#64748b;">Không có dữ liệu khớp bộ lọc.</div>';
+        return;
+      }
+      wrap.innerHTML = `<table class="eq-tbl">
+        <thead><tr>
+          <th style="width:42px; text-align:center;">STT</th>
+          <th>Nhân viên phụ trách / Tua trực</th>
+          <th style="width:100px; text-align:center;">Phân loại</th>
+          <th style="width:72px; text-align:center;">Tổng máy</th>
+          <th style="width:72px; text-align:center;">Cần làm</th>
+          <th style="width:74px; text-align:center;">✅ Xong</th>
+          <th style="width:78px; text-align:center;">⚡ Đang làm</th>
+          <th style="width:78px; text-align:center;">⏳ Chưa làm</th>
+          <th style="width:78px; text-align:center;">Miễn/Phép</th>
+          <th style="width:130px;">Tỷ lệ hoàn thành</th>
+          <th style="width:80px; text-align:center;">Chi tiết</th>
+        </tr></thead>
+        <tbody>${staff.map((s, i) => {
+          const barClr = s.rate >= 90 ? '#16a34a' : (s.rate >= 50 ? '#d97706' : '#dc2626');
+          return `<tr>
+            <td style="text-align:center; font-weight:700;">${i + 1}</td>
+            <td><b>${s.assign_mode === 'tua_truc' ? '🔥 ' : '👤 '}${esc(s.name)}</b></td>
+            <td style="text-align:center;">${s.assign_mode === 'tua_truc' ? 'Tua trực' : 'Cá nhân'}</td>
+            <td style="text-align:center; font-weight:800;">${s.total}</td>
+            <td style="text-align:center;">${s.need}</td>
+            <td style="text-align:center; font-weight:800; color:#15803d;">${s.done}</td>
+            <td style="text-align:center; font-weight:800; color:#b45309;">${s.in_progress}</td>
+            <td style="text-align:center; font-weight:800; color:#dc2626;">${s.pending}</td>
+            <td style="text-align:center; color:#64748b;">${s.leave + s.exempt}</td>
+            <td><span class="eq-cr-bar-p"><i style="width:${Math.min(100, s.rate)}%; background:${barClr};"></i></span><b style="color:${barClr};">${s.rate}%</b></td>
+            <td style="text-align:center;"><button type="button" class="btn-ghost-light eq-cr-drill" data-mgr="${escAttr(s.key)}" style="padding:3px 8px; font-size:.71rem; border:1px solid #93c5fd; color:#1d4ed8;">Xem máy</button></td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>`;
+      return;
+    }
+
+    if (view === 'hist') {
+      const hist = crGetFilteredHistory();
+      if (!hist.length) {
+        wrap.innerHTML = '<div style="padding:26px; text-align:center; color:#64748b;">Chưa có lượt Check-in / Check-out nào khớp bộ lọc trong kỳ này.</div>';
+        return;
+      }
+      wrap.innerHTML = `<table class="eq-tbl">
+        <thead><tr>
+          <th style="width:42px; text-align:center;">STT</th>
+          <th style="width:88px; text-align:center;">Ngày</th>
+          <th>Thiết bị</th>
+          <th>Phân công</th>
+          <th style="width:120px;">Trạng thái</th>
+          <th>Check-in (Bắt đầu)</th>
+          <th>Check-out (Xong)</th>
+          <th style="width:74px; text-align:center;">Thời lượng</th>
+          <th style="width:70px; text-align:center;">Hình thức</th>
+          <th style="width:94px; text-align:center;">Ảnh</th>
+          <th>Tình trạng / Ghi chú</th>
+        </tr></thead>
+        <tbody>${hist.map((h, i) => {
+          const stCls = h.work_status === 'done' ? 'done' : 'in_progress';
+          const stTxt = h.work_status === 'done' ? (h.assign_mode === 'tua_truc' ? '✅ Đã check-in' : '✅ Đã xong') : '⚡ Đang làm';
+          const infoTxt = [h.machine_status, h.battery_status ? 'Pin: ' + h.battery_status : '', h.pin_ok ? 'Đã sạc/KT pin' : '', h.note].filter(Boolean).join(' · ');
+          return `<tr>
+            <td style="text-align:center;">${i + 1}</td>
+            <td style="text-align:center; white-space:nowrap; font-weight:700;">${dmy(h.ngay)}</td>
+            <td><a href="#" class="eq-cr-open-dev" data-id="${escAttr(h.tb_id)}" style="font-weight:800; color:#0369a1; text-decoration:none;">${esc(h.ten)}</a>${h.ma ? `<div style="font-size:.7rem; color:#64748b;">${esc(h.ma)}${h.vi_tri ? ' · ' + esc(h.vi_tri) : ''}</div>` : ''}</td>
+            <td><b>${h.assign_mode === 'tua_truc' ? '🔥 Tua trực' : esc(h.nguoi_phu_trach)}</b></td>
+            <td><span class="eq-cr-st ${stCls}">${stTxt}</span></td>
+            <td style="font-size:.73rem;"><div>${esc(h.start_at || '—')}</div>${h.check_in_by ? `<div style="color:#64748b;">${esc(h.check_in_by)}</div>` : ''}</td>
+            <td style="font-size:.73rem;"><div>${esc(h.finish_at || '—')}</div>${h.check_out_by ? `<div style="color:#64748b;">${esc(h.check_out_by)}</div>` : ''}</td>
+            <td style="text-align:center; white-space:nowrap;">${crFmtDur(h.duration_min)}</td>
+            <td style="text-align:center; white-space:nowrap;">${crViaLabel(h.via)}</td>
+            <td style="text-align:center; white-space:nowrap;">${crPhotoBtnsHtml(h)}</td>
+            <td style="font-size:.73rem; color:#334155;">${esc(infoTxt || '—')}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>`;
+      return;
+    }
+
+    // Default view: 'dev' (Chi tiết theo thiết bị đã phân công)
+    if (!rows.length) {
+      wrap.innerHTML = '<div style="padding:26px; text-align:center; color:#64748b;">Không có thiết bị nào khớp điều kiện lọc.</div>';
+      return;
+    }
+    wrap.innerHTML = `<table class="eq-tbl">
+      <thead><tr>
+        <th style="width:40px; text-align:center;">STT</th>
+        <th>Thiết bị</th>
+        <th>Nhân viên phụ trách</th>
+        <th style="width:142px;">Trạng thái</th>
+        <th style="width:82px; text-align:center;">Ngày TH</th>
+        <th>Check-in (Bắt đầu)</th>
+        <th>Check-out (Làm xong)</th>
+        <th style="width:72px; text-align:center;">Thời lượng</th>
+        <th style="width:54px; text-align:center;" title="Số ngày đã check trong kỳ">Lượt</th>
+        <th style="width:94px; text-align:center;">Ảnh</th>
+        <th>Tình trạng / Ghi chú</th>
+      </tr></thead>
+      <tbody>${rows.map((r, i) => {
+        const infoTxt = r.status === 'exempt'
+          ? r.exempt_label
+          : (r.status === 'leave'
+            ? ('Nghỉ phép: ' + r.leave_label)
+            : [r.machine_status, r.battery_status ? 'Pin: ' + r.battery_status : '', r.pin_ok ? '🔋 Đã KT/sạc pin' : '', r.note].filter(Boolean).join(' · '));
+        return `<tr>
+          <td style="text-align:center; font-weight:700;">${i + 1}</td>
+          <td><a href="#" class="eq-cr-open-dev" data-id="${escAttr(r.tb_id)}" style="font-weight:800; color:#0369a1; text-decoration:none;">${esc(r.ten)}</a><div style="font-size:.7rem; color:#64748b;">${esc([r.ma, r.vi_tri].filter(Boolean).join(' · '))}</div></td>
+          <td><b>${r.assign_mode === 'tua_truc' ? '🔥 Tua trực' : esc(r.nguoi_phu_trach)}</b></td>
+          <td><span class="eq-cr-st ${escAttr(r.status)}">${esc(r.status_label)}</span></td>
+          <td style="text-align:center; white-space:nowrap;">${r.check_ngay ? dmy(r.check_ngay) : '—'}</td>
+          <td style="font-size:.73rem;"><div>${esc(r.check_in_at || '—')}</div>${r.check_in_by ? `<div style="color:#64748b;">${esc(r.check_in_by)}</div>` : ''}</td>
+          <td style="font-size:.73rem;"><div>${esc(r.check_out_at || '—')}</div>${r.check_out_by ? `<div style="color:#64748b;">${esc(r.check_out_by)}</div>` : ''}</td>
+          <td style="text-align:center; white-space:nowrap;">${crFmtDur(r.duration_min)}</td>
+          <td style="text-align:center; font-weight:800;">${r.check_count || 0}</td>
+          <td style="text-align:center; white-space:nowrap;">${crPhotoBtnsHtml(r)}</td>
+          <td style="font-size:.73rem; color:#334155;">${esc(infoTxt || '—')}</td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>`;
+  }
+
+  async function loadCheckReport() {
+    crInitDefaults();
+    crState.loading = true;
+    renderCheckReport();
+    const mode = $('eqCrMode')?.value || 'week';
+    const params = { mode, user: loggedUser || '', token: loggedToken || '' };
+    if (mode === 'day' || mode === 'week') params.ngay = $('eqCrDay')?.value || state.today || todayStr();
+    else if (mode === 'month') params.thang = $('eqCrMonth')?.value || (state.today || todayStr()).slice(0, 7);
+    else {
+      params.tu = $('eqCrFrom')?.value || state.today || todayStr();
+      params.den = $('eqCrTo')?.value || state.today || todayStr();
+    }
+    try {
+      const r = await apiFetch('POST', 'tb_check_report', params);
+      crState.loading = false;
+      if (!r || !r.success) {
+        crState.data = null;
+        say('⚠️ ' + ((r && r.message) || 'Không tải được báo cáo Check-in / Check-out.'), true);
+        renderCheckReport();
+        return;
+      }
+      crState.data = r;
+      crFillMgrSelect();
+      renderCheckReport();
+    } catch (e) {
+      crState.loading = false;
+      say('⚠️ Lỗi tải báo cáo: ' + (e && e.message ? e.message : e), true);
+      renderCheckReport();
+    }
+  }
+
+  function ensureCheckReportLoaded() {
+    crInitDefaults();
+    if (!crState.data && !crState.loading) loadCheckReport();
+    else renderCheckReport();
+  }
+
+  function exportCheckReportExcel() {
+    if (typeof XLSX === 'undefined') { showToast('Thư viện Excel đang tải, vui lòng thử lại sau vài giây.'); return; }
+    if (!crState.data) { showToast('Chưa có dữ liệu báo cáo để xuất Excel.'); return; }
+    const rows = crGetFilteredRows();
+    const staff = crBuildStaffSummary(rows);
+    const hist = crGetFilteredHistory();
+    if (!rows.length && !hist.length) { showToast('Không có dòng dữ liệu nào khớp bộ lọc để xuất Excel.'); return; }
+
+    const periodTxt = crState.data.periodLabel || `${crState.data.tu || ''} - ${crState.data.den || ''}`;
+    const selMgrTxt = $('eqCrMgr')?.selectedOptions?.[0]?.textContent || 'Tất cả nhân viên';
+    const selStTxt = $('eqCrStatus')?.selectedOptions?.[0]?.textContent || 'Mọi trạng thái';
+    const filterLine = `Kỳ: ${periodTxt}  |  Nhân viên: ${selMgrTxt}  |  Trạng thái: ${selStTxt}  |  Xuất lúc: ${dmy(todayStr())}`;
+
+    const thin = { style: 'thin', color: { rgb: 'CBD5E1' } };
+    const bdr = { top: thin, bottom: thin, left: thin, right: thin };
+    const stTitle = { font: { name: 'Times New Roman', sz: 14, bold: true, color: { rgb: '0F172A' } }, alignment: { horizontal: 'center', vertical: 'center' } };
+    const stSub = { font: { name: 'Times New Roman', sz: 10, italic: true, color: { rgb: '475569' } }, alignment: { horizontal: 'center', vertical: 'center' } };
+    const stHdr = { font: { name: 'Times New Roman', sz: 11, bold: true, color: { rgb: 'FFFFFF' } }, fill: { fgColor: { rgb: '1E3A5F' } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: bdr };
+    const stCell = (align, bold, rgbFg, rgbBg) => ({
+      font: { name: 'Times New Roman', sz: 10.5, bold: !!bold, color: { rgb: rgbFg || '0F172A' } },
+      fill: rgbBg ? { fgColor: { rgb: rgbBg } } : undefined,
+      alignment: { horizontal: align || 'left', vertical: 'center', wrapText: true },
+      border: bdr,
+    });
+    const statusColors = {
+      done: ['166534', 'DCFCE7'],
+      in_progress: ['92400E', 'FEF3C7'],
+      pending: ['991B1B', 'FEE2E2'],
+      leave: ['5B21B6', 'EDE9FE'],
+      exempt: ['475569', 'E2E8F0'],
+    };
+
+    const styleSheet = (ws, aoa, colWidths, mergeCols, centerCols, statusColIdx, footerRowIdx) => {
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: mergeCols - 1 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: mergeCols - 1 } },
+      ];
+      ws['!cols'] = colWidths.map((w) => ({ wch: w }));
+      ws['!rows'] = [{ hpt: 24 }, { hpt: 18 }, { hpt: 26 }];
+      for (let r = 0; r < aoa.length; r++) {
+        for (let c = 0; c < mergeCols; c++) {
+          const ref = XLSX.utils.encode_cell({ r, c });
+          if (!ws[ref]) ws[ref] = { v: '', t: 's' };
+          if (r === 0) ws[ref].s = stTitle;
+          else if (r === 1) ws[ref].s = stSub;
+          else if (r === 2) ws[ref].s = stHdr;
+          else if (footerRowIdx !== null && r === footerRowIdx) {
+            ws[ref].s = stCell(centerCols.has(c) ? 'center' : 'left', true, '0F172A', 'E2E8F0');
+          } else {
+            const zebra = r % 2 === 1 ? 'F8FAFC' : '';
+            ws[ref].s = stCell(centerCols.has(c) ? 'center' : 'left', false, '0F172A', zebra);
+          }
+        }
+      }
+      if (statusColIdx >= 0) {
+        for (let r = 3; r < aoa.length; r++) {
+          if (footerRowIdx !== null && r === footerRowIdx) continue;
+          const rawSt = ws['__stMap'] && ws['__stMap'][r];
+          const pair = rawSt && statusColors[rawSt];
+          if (pair) {
+            const ref = XLSX.utils.encode_cell({ r, c: statusColIdx });
+            if (ws[ref]) ws[ref].s = stCell('center', true, pair[0], pair[1]);
+          }
+        }
+        delete ws['__stMap'];
+      }
+    };
+
+    const wb = XLSX.utils.book_new();
+
+    // Sheet 1: Tổng hợp theo nhân viên
+    const s1Hdr = ['STT', 'Nhân viên phụ trách / Tua trực', 'Loại phân công', 'Tổng máy', 'Cần làm', 'Đã xong', 'Đang làm', 'Chưa làm', 'Nghỉ phép', 'Miễn check', 'Tỷ lệ hoàn thành (%)'];
+    const s1Aoa = [
+      ['BÁO CÁO TỔNG HỢP CHECK-IN / CHECK-OUT THIẾT BỊ THEO NHÂN VIÊN'],
+      [filterLine],
+      s1Hdr,
+    ];
+    let totM = 0, totNeed = 0, totDone = 0, totProg = 0, totPend = 0, totLv = 0, totEx = 0;
+    staff.forEach((s, i) => {
+      totM += s.total; totNeed += s.need; totDone += s.done; totProg += s.in_progress; totPend += s.pending; totLv += s.leave; totEx += s.exempt;
+      s1Aoa.push([i + 1, s.name, s.assign_mode === 'tua_truc' ? 'Tua trực' : 'Cá nhân', s.total, s.need, s.done, s.in_progress, s.pending, s.leave, s.exempt, s.rate]);
+    });
+    const totRate = totNeed ? Math.round((totDone * 1000) / totNeed) / 10 : 100;
+    s1Aoa.push(['', 'TỔNG CỘNG', '', totM, totNeed, totDone, totProg, totPend, totLv, totEx, totRate]);
+    const ws1 = XLSX.utils.aoa_to_sheet(s1Aoa);
+    styleSheet(ws1, s1Aoa, [6, 28, 14, 11, 10, 10, 11, 11, 11, 11, 18], s1Hdr.length, new Set([0, 2, 3, 4, 5, 6, 7, 8, 9, 10]), -1, s1Aoa.length - 1);
+    XLSX.utils.book_append_sheet(wb, ws1, 'TongHop_NhanVien');
+
+    // Sheet 2: Chi tiết thiết bị đã phân công
+    const s2Hdr = ['STT', 'Mã máy', 'Tên thiết bị', 'Vị trí', 'Loại phân công', 'Nhân viên phụ trách', 'Trạng thái', 'Ngày thực hiện', 'Giờ Check-in', 'Người Check-in', 'Giờ Check-out', 'Người Check-out', 'Thời lượng (phút)', 'Số lượt', 'Hình thức', 'KT/Sạc pin', 'Tình trạng máy', 'Tình trạng pin', 'Ảnh CI/CO', 'Ghi chú'];
+    const s2Aoa = [
+      ['BÁO CÁO CHI TIẾT CHECK-IN / CHECK-OUT THIẾT BỊ ĐÃ PHÂN CÔNG'],
+      [filterLine],
+      s2Hdr,
+    ];
+    const s2StMap = {};
+    rows.forEach((r, i) => {
+      const rIdx = s2Aoa.length;
+      s2StMap[rIdx] = r.status;
+      const photoTxt = [r.photo_in_ref ? 'Có ảnh vào' : '', r.photo_out_ref ? 'Có ảnh ra' : ''].filter(Boolean).join(', ');
+      const noteTxt = r.status === 'exempt' ? r.exempt_label : (r.status === 'leave' ? ('Nghỉ phép: ' + r.leave_label) : (r.note || ''));
+      s2Aoa.push([
+        i + 1, r.ma, r.ten, r.vi_tri,
+        r.assign_mode === 'tua_truc' ? 'Tua trực' : 'Cá nhân',
+        r.nguoi_phu_trach,
+        r.status_label,
+        r.check_ngay ? dmy(r.check_ngay) : '',
+        r.check_in_at || '',
+        r.check_in_by || '',
+        r.check_out_at || '',
+        r.check_out_by || '',
+        r.duration_min !== null && r.duration_min !== undefined ? r.duration_min : '',
+        r.check_count || 0,
+        r.via === 'qr' ? 'Quét QR' : (r.via === 'manual' ? 'Thủ công' : (r.via === 'log' ? 'Sổ VS' : '')),
+        r.pin_ok ? 'Đã KT/sạc' : '',
+        r.machine_status || '',
+        r.battery_status || '',
+        photoTxt,
+        noteTxt,
+      ]);
+    });
+    const ws2 = XLSX.utils.aoa_to_sheet(s2Aoa);
+    ws2['__stMap'] = s2StMap;
+    styleSheet(ws2, s2Aoa, [6, 13, 28, 16, 13, 22, 22, 13, 19, 18, 19, 18, 14, 9, 11, 12, 18, 14, 16, 28], s2Hdr.length, new Set([0, 1, 4, 6, 7, 8, 10, 12, 13, 14, 15, 18]), 6, null);
+    XLSX.utils.book_append_sheet(wb, ws2, 'BaoCao_ThietBi');
+
+    // Sheet 3: Lịch sử từng lượt Check-in / Check-out
+    const s3Hdr = ['STT', 'Ngày', 'Mã máy', 'Tên thiết bị', 'Loại phân công', 'Phụ trách', 'Trạng thái', 'Giờ Check-in', 'Người Check-in', 'Giờ Check-out', 'Người Check-out', 'Thời lượng (phút)', 'Hình thức', 'KT/Sạc pin', 'Tình trạng máy', 'Pin', 'Ghi chú'];
+    const s3Aoa = [
+      ['LỊCH SỬ CHI TIẾT CÁC LƯỢT CHECK-IN / CHECK-OUT TRONG KỲ'],
+      [filterLine],
+      s3Hdr,
+    ];
+    const s3StMap = {};
+    hist.forEach((h, i) => {
+      const rIdx = s3Aoa.length;
+      s3StMap[rIdx] = h.work_status === 'done' ? 'done' : 'in_progress';
+      s3Aoa.push([
+        i + 1, dmy(h.ngay), h.ma, h.ten,
+        h.assign_mode === 'tua_truc' ? 'Tua trực' : 'Cá nhân',
+        h.nguoi_phu_trach,
+        h.work_status === 'done' ? (h.assign_mode === 'tua_truc' ? 'Đã check-in' : 'Đã xong (Check-out)') : 'Đang làm (Chưa Check-out)',
+        h.start_at || '', h.check_in_by || '',
+        h.finish_at || '', h.check_out_by || '',
+        h.duration_min !== null && h.duration_min !== undefined ? h.duration_min : '',
+        h.via === 'qr' ? 'Quét QR' : 'Thủ công',
+        h.pin_ok ? 'Đã KT/sạc' : '',
+        h.machine_status || '', h.battery_status || '', h.note || '',
+      ]);
+    });
+    const ws3 = XLSX.utils.aoa_to_sheet(s3Aoa);
+    ws3['__stMap'] = s3StMap;
+    styleSheet(ws3, s3Aoa, [6, 12, 13, 28, 13, 22, 22, 19, 18, 19, 18, 14, 11, 12, 18, 14, 28], s3Hdr.length, new Set([0, 1, 2, 4, 6, 7, 9, 11, 12, 13]), 6, null);
+    XLSX.utils.book_append_sheet(wb, ws3, 'LichSu_CheckInOut');
+
+    const fname = `BaoCao_CheckInOut_ThietBi_${crState.data.tu || todayStr()}_${crState.data.den || todayStr()}.xlsx`;
+    XLSX.writeFile(wb, fname);
+    showToast(`📊 Đã xuất file Excel "${fname}" (3 sheet)!`, 'ok', 3500);
+  }
+
+  function openPrintCheckReport() {
+    if (!window.ndOpenPrint || !crState.data) { showToast('Chưa có dữ liệu báo cáo để in.'); return; }
+    const rows = crGetFilteredRows();
+    if (!rows.length) { showToast('Không có dữ liệu khớp bộ lọc để in.'); return; }
+    const selMgrTxt = $('eqCrMgr')?.value ? ($('eqCrMgr').selectedOptions[0]?.textContent || '') : '';
+    const sub = [crState.data.periodLabel || '', selMgrTxt ? ('Lọc: ' + selMgrTxt) : '', `Tổng: ${rows.length} thiết bị`].filter(Boolean).join(' · ');
+    const tbody = rows.map((r, i) => `<tr>
+      <td class="c">${i + 1}</td>
+      <td class="c">${esc(r.ma)}</td>
+      <td><b>${esc(r.ten)}</b>${r.vi_tri ? `<br><span style="font-size:9pt;">${esc(r.vi_tri)}</span>` : ''}</td>
+      <td>${esc(r.nguoi_phu_trach)}</td>
+      <td class="c"><b>${esc(r.status_label)}</b></td>
+      <td class="c">${r.check_ngay ? dmy(r.check_ngay) : '—'}</td>
+      <td>${esc(r.check_in_at || '—')}${r.check_in_by ? '<br>' + esc(r.check_in_by) : ''}</td>
+      <td>${esc(r.check_out_at || '—')}${r.check_out_by ? '<br>' + esc(r.check_out_by) : ''}</td>
+      <td class="c">${crFmtDur(r.duration_min)}</td>
+      <td>${esc([r.machine_status, r.battery_status ? 'Pin: ' + r.battery_status : '', r.note || r.exempt_label || r.leave_label].filter(Boolean).join(' · '))}</td>
+    </tr>`).join('');
+    window.ndOpenPrint({
+      title: 'BÁO CÁO CHECK-IN / CHECK-OUT THIẾT BỊ Y TẾ ĐÃ PHÂN CÔNG',
+      subtitle: sub,
+      landscape: true,
+      bodyHtml: `<table class="nd-tbl"><thead><tr><th>STT</th><th>Mã máy</th><th>Tên thiết bị</th><th>Phụ trách</th><th>Trạng thái</th><th>Ngày TH</th><th>Check-in</th><th>Check-out</th><th>Thời lượng</th><th>Ghi chú</th></tr></thead><tbody>${tbody}</tbody></table>`,
+      fileName: `BaoCao_CheckInOut_ThietBi_${crState.data.tu || todayStr()}`,
+    });
+  }
+
+  $('eqCrMode')?.addEventListener('change', () => { crSyncPeriodInputs(); loadCheckReport(); });
+  $('eqCrBtnLoad')?.addEventListener('click', loadCheckReport);
+  $('eqCrBtnQuickToday')?.addEventListener('click', () => {
+    const t = state.today || todayStr();
+    if ($('eqCrMode')) $('eqCrMode').value = 'day';
+    if ($('eqCrDay')) $('eqCrDay').value = t;
+    crSyncPeriodInputs(); loadCheckReport();
+  });
+  $('eqCrBtnQuickWeek')?.addEventListener('click', () => {
+    const t = state.today || todayStr();
+    if ($('eqCrMode')) $('eqCrMode').value = 'week';
+    if ($('eqCrDay')) $('eqCrDay').value = t;
+    crSyncPeriodInputs(); loadCheckReport();
+  });
+  $('eqCrBtnQuickMonth')?.addEventListener('click', () => {
+    const t = state.today || todayStr();
+    if ($('eqCrMode')) $('eqCrMode').value = 'month';
+    if ($('eqCrMonth')) $('eqCrMonth').value = t.slice(0, 7);
+    crSyncPeriodInputs(); loadCheckReport();
+  });
+  ['eqCrMgr', 'eqCrAssign', 'eqCrStatus', 'eqCrView'].forEach((id) => $(id)?.addEventListener('change', renderCheckReport));
+  $('eqCrSearch')?.addEventListener('input', renderCheckReport);
+  $('eqCrExportExcel')?.addEventListener('click', exportCheckReportExcel);
+  $('eqCrPrint')?.addEventListener('click', openPrintCheckReport);
+  $('eqCrKpi')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.eq-cr-chip[data-crst]');
+    if (!btn) return;
+    if ($('eqCrStatus')) $('eqCrStatus').value = btn.dataset.crst || '';
+    renderCheckReport();
+  });
+  $('eqCrWrap')?.addEventListener('click', (e) => {
+    const drill = e.target.closest('.eq-cr-drill[data-mgr]');
+    if (drill) {
+      if ($('eqCrMgr')) $('eqCrMgr').value = drill.dataset.mgr || '';
+      if ($('eqCrView')) $('eqCrView').value = 'dev';
+      renderCheckReport();
+      return;
+    }
+    const ph = e.target.closest('.eq-cr-photo[data-ref]');
+    if (ph) {
+      openEvidencePhotoViewer(ph.dataset.ref, ph.dataset.title, ph.dataset.sub, ph.dataset.url || '');
+      return;
+    }
+    const op = e.target.closest('.eq-cr-open-dev[data-id]');
+    if (op) {
+      e.preventDefault();
+      const dv = (state.list || []).find((x) => x.id === op.dataset.id);
+      if (dv) openViewModal(dv);
+    }
+  });
+
 })();
