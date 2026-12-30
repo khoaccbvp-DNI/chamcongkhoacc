@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tra cứu Quy chế Thi đua, Khen thưởng 2026 — BV Phổi TP Đồng Nai</title>
+<style>
+  :root {
+    --bg: #f1f5f9; --card: #ffffff; --ink: #0f172a; --muted: #475569;
+    --line: #cbd5e1; --pri: #1e3a8a; --pri2: #0284c7; --ok: #15803d;
+    --warn: #b45309; --red: #b91c1c; --soft: #eff6ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+  .topbar { position: sticky; top: 0; z-index: 40; background: linear-gradient(135deg, #1e3a8a, #0369a1); color: #fff; padding: 10px 14px; box-shadow: 0 3px 10px rgba(15,23,42,.18); }
+  .topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .topbar h1 { margin: 0; font-size: 1rem; display: flex; align-items: center; gap: 7px; }
+  .topbar .sub { font-size: .74rem; opacity: .9; margin-top: 2px; }
+  .search-wrap { display: flex; gap: 6px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  .search-wrap input { flex: 1 1 240px; border: 1.5px solid rgba(255,255,255,.35); background: rgba(255,255,255,.96); color: #0f172a; border-radius: 8px; padding: 7px 11px; font-size: 13.5px; font-weight: 600; outline: none; }
+  .search-wrap input:focus { border-color: #fde047; box-shadow: 0 0 0 2px rgba(253,224,71,.35); }
+  .s-btn { border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.15); color: #fff; border-radius: 7px; padding: 6px 10px; font-size: .76rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .s-btn:hover { background: rgba(255,255,255,.26); }
+  .s-cnt { font-size: .74rem; font-weight: 800; background: rgba(0,0,0,.22); padding: 4px 9px; border-radius: 999px; }
+  .tabs { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+  .tab { border: 1px solid rgba(255,255,255,.28); background: rgba(255,255,255,.12); color: #e0f2fe; border-radius: 7px; padding: 5px 10px; font-size: .76rem; font-weight: 800; cursor: pointer; }
+  .tab.on { background: #fff; color: #1e3a8a; border-color: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.15); }
+  .wrap { max-width: 1120px; margin: 12px auto 28px; padding: 0 12px; }
+  .pane { display: none; }
+  .pane.on { display: block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 11px; padding: 13px 15px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(15,23,42,.05); }
+  .card h2 { margin: 0 0 8px; font-size: .96rem; color: var(--pri); border-bottom: 1.5px solid #dbeafe; padding-bottom: 5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .card h3 { margin: 11px 0 6px; font-size: .87rem; color: #0369a1; }
+  .tbl-wrap { overflow-x: auto; }
+  table.rtbl { width: 100%; border-collapse: collapse; font-size: .81rem; }
+  table.rtbl th, table.rtbl td { border: 1px solid #cbd5e1; padding: 6px 8px; vertical-align: top; text-align: left; }
+  table.rtbl th { background: #1e3a8a; color: #fff; font-weight: 800; text-align: center; white-space: nowrap; }
+  table.rtbl tr:nth-child(even) td { background: #f8fafc; }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: .72rem; font-weight: 800; }
+  .p-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+  .p-blue { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+  .p-warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+  .p-red { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+  .rule-box { background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #0284c7; border-radius: 8px; padding: 9px 11px; font-size: .82rem; }
+  .rule-box.warn { border-left-color: #d97706; background: #fffbeb; }
+  .rule-box.red { border-left-color: #dc2626; background: #fef2f2; }
+  .rule-box.ok { border-left-color: #16a34a; background: #f0fdf4; }
+  .calc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 10px; }
+  .calc-f { display: flex; flex-direction: column; gap: 3px; font-size: .76rem; font-weight: 800; color: #334155; }
+  .calc-f input { border: 1.5px solid #93c5fd; border-radius: 7px; padding: 6px 9px; font-size: 14px; font-weight: 800; color: #0f172a; background: #fff; }
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 8px; margin-top: 8px; }
+  .kpi { background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 9px; padding: 8px 10px; }
+  .kpi .kl { font-size: .72rem; font-weight: 700; color: #334155; }
+  .kpi .kv { font-size: 1.15rem; font-weight: 900; color: #1e3a8a; margin-top: 2px; }
+  .kpi .ks { font-size: .71rem; color: #475569; margin-top: 2px; }
+  .kpi.ok { background: #f0fdf4; border-color: #86efac; } .kpi.ok .kv { color: #15803d; }
+  .kpi.warn { background: #fffbeb; border-color: #fcd34d; } .kpi.warn .kv { color: #b45309; }
+  .kpi.red { background: #fef2f2; border-color: #fca5a5; } .kpi.red .kv { color: #b91c1c; }
+  .doc-body { font-size: .86rem; line-height: 1.62; color: #1e293b; }
+  .doc-body .chuong { margin: 14px 0 4px; font-weight: 900; color: #1e3a8a; font-size: .95rem; text-transform: uppercase; border-bottom: 1px dashed #93c5fd; padding-bottom: 2px; }
+  .doc-body .muc { margin: 10px 0 4px; font-weight: 800; color: #0369a1; font-size: .88rem; }
+  .doc-body .subhd { margin: 8px 0 4px; font-weight: 900; color: #0f172a; font-size: .9rem; }
+  .doc-body h4.dieu { margin: 11px 0 4px; font-size: .88rem; font-weight: 800; color: #0f172a; background: #f1f5f9; padding: 4px 8px; border-left: 3.5px solid #0284c7; border-radius: 4px; }
+  .doc-body p { margin: 3px 0 5px; text-align: justify; }
+  .doc-body p.khoan { padding-left: 8px; }
+  .doc-body p.diem { padding-left: 22px; }
+  mark.hl { background: #fde047; color: #0f172a; padding: 0 2px; border-radius: 3px; font-weight: 800; }
+  mark.hl.cur { background: #f97316; color: #fff; }
+  .quick-chip { border: 1px solid #93c5fd; background: #eff6ff; color: #1d4ed8; border-radius: 999px; padding: 3px 9px; font-size: .73rem; font-weight: 800; cursor: pointer; }
+  .quick-chip:hover { background: #dbeafe; }
+  .embed-hide { display: inline-flex; }
+  body.is-embed .embed-hide { display: none !important; }
+  @media print {
+    .topbar { position: static; background: #fff; color: #000; box-shadow: none; border-bottom: 2px solid #000; }
+    .search-wrap, .tabs { display: none !important; }
+    .pane { display: block !important; }
+    .card { break-inside: avoid; box-shadow: none; border: 1px solid #94a3b8; }
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-row">
+    <div>
+      <h1>🏆 Tra cứu Quy chế Thi đua, Khen thưởng 2026 — BV Phổi TP Đồng Nai</h1>
+      <div class="sub">Luật 06/2026/QH16 · NĐ 368/2026/NĐ-CP · QĐ 127/2026/QĐ-UBND · QĐ 1504/QĐ-SYT · Quy chế TĐKT BV Phổi TP Đồng Nai</div>
+    </div>
+    <div style="display:flex; gap:6px; align-items:center;">
+      <button type="button" class="s-btn" onclick="window.print()" title="In hoặc lưu PDF">🖨️ In</button>
+    </div>
+  </div>
+  <div class="search-wrap">
+    <input type="text" id="qSearch" placeholder="🔍 Tìm nhanh không dấu: Chiến sĩ thi đua, 10%, 80%, thai sản, tiền thưởng, đột xuất, 75%, Điều 7...">
+    <span id="qCount" class="s-cnt" style="display:none;">0 kết quả</span>
+    <button type="button" class="s-btn" id="qPrev" style="display:none;">▲</button>
+    <button type="button" class="s-btn" id="qNext" style="display:none;">▼</button>
+    <button type="button" class="s-btn" id="qClear" style="display:none;">✖ Xóa lọc</button>
+  </div>
+  <div class="tabs" id="tabBar" role="tablist">
+    <button type="button" class="tab on" data-tab="rules">📋 Tóm tắt &amp; Tiêu chuẩn 2026</button>
+    <button type="button" class="tab" data-tab="calc">🧮 Tính Trần &amp; Tiền thưởng</button>
+    <button type="button" class="tab" data-tab="bvphoi">🏥 Quy chế BV Phổi (24 Điều)</button>
+    <button type="button" class="tab" data-tab="syt">🩺 Quy chế Sở Y tế (20 Điều)</button>
+    <button type="button" class="tab" data-tab="qd127">🏛️ QĐ 127/2026/QĐ-UBND</button>
+    <button type="button" class="tab" data-tab="luat">⚖️ Luật 06/2026 &amp; NĐ 368/2026</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- TAB 1: TÓM TẮT TIÊU CHUẨN & TỶ LỆ 2026 -->
+  <section class="pane on" id="pane_rules">
+    <div class="card">
+      <h2>1. Bảng đối chiếu nhanh Danh hiệu &amp; Hình thức Khen thưởng CÁ NHÂN (Áp dụng cuối năm 2026) <span class="pill p-blue">Căn cứ Quy chế BV Phổi · QĐ 127 · NĐ 368 · Luật 06/2026</span></h2>
+      <div class="tbl-wrap">
+        <table class="rtbl">
+          <thead>
+            <tr>
+              <th style="width:19%;">Danh hiệu / Khen thưởng</th>
+              <th style="width:39%;">Điều kiện &amp; Tiêu chuẩn bắt buộc</th>
+              <th style="width:20%;">Trần tỷ lệ &amp; Lưu ý mới 2026</th>
+              <th style="width:12%;">Tiền thưởng (NĐ 368)</th>
+              <th style="width:10%;">Căn cứ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Lao động tiên tiến (LĐTT)</b></td>
+              <td>1) Được đánh giá, xếp loại ở mức <b>Hoàn thành tốt nhiệm vụ (HTTNV) trở lên</b>.<br>2) Có tinh thần tự lực, tự cường, đoàn kết, tương trợ, tích cực tham gia phong trào thi đua.</td>
+              <td><span class="pill p-ok">Không khống chế trần %</span><br>Mọi cá nhân đạt HTTNV trở lên &amp; đủ điều kiện đều được xét.</td>
+              <td><b>0,3 × MLCS</b></td>
+              <td>Đ.6 QC BV<br>Đ.10 QĐ 127</td>
+            </tr>
+            <tr>
+              <td><b>Chiến sĩ thi đua cơ sở (CSTĐCS)</b><br><span class="pill p-ok">Điểm a — HTXSNV</span></td>
+              <td>Được đánh giá <b>Hoàn thành xuất sắc nhiệm vụ (HTXSNV)</b>.</td>
+              <td><span class="pill p-ok">KHÔNG tính vào trần 10%</span><br>Điểm mới Luật 06/2026: đạt HTXSNV đương nhiên đủ chuẩn CSTĐCS (tỷ lệ HTXSNV kiểm soát riêng ≤ 20% HTTNV+).</td>
+              <td><b>1,0 × MLCS</b><br>(Kèm bằng, khung)</td>
+              <td>Đ.7.1a QC BV<br>Đ.23.1a Luật 06</td>
+            </tr>
+            <tr>
+              <td><b>Chiến sĩ thi đua cơ sở (CSTĐCS)</b><br><span class="pill p-warn">Điểm b, c — Sáng kiến / NCKH</span></td>
+              <td>Đạt tiêu chuẩn <b>Lao động tiên tiến</b> VÀ có:<br>• <b>Sáng kiến</b> được cơ sở công nhận (điểm b); HOẶC<br>• <b>Nhiệm vụ KH, CN &amp; ĐMST</b> được đánh giá hiệu quả (điểm c).</td>
+              <td><span class="pill p-red">Trần ≤ 10% tổng số LĐTT</span><br>Làm tròn xuống (Đ.4.12d QĐ 127). Không tính nhóm đạt điểm a (HTXSNV).</td>
+              <td><b>1,0 × MLCS</b><br>(Kèm bằng, khung)</td>
+              <td>Đ.7.2 QC BV<br>Đ.5 NĐ 368</td>
+            </tr>
+            <tr>
+              <td><b>Giấy khen Giám đốc Sở Y tế</b></td>
+              <td>Gương mẫu chấp hành tốt chủ trương Đảng, pháp luật Nhà nước và đạt 1 trong 3 chuẩn:<br>• Thành tích bình xét trong phong trào thi đua;<br>• Nhiều thành tích hoặc <b>thành tích đột xuất</b> (gồm cấp cứu cứu sống ca bệnh khó, hiếm gặp — Đ.9.3c QC SYT);<br>• <b>Hoàn thành tốt nhiệm vụ trở lên</b>.</td>
+              <td><span class="pill p-blue">Khen công trạng / Chuyên đề / Đột xuất</span><br>Chuyên đề: lãnh đạo ≤ 30%, lao động trực tiếp ≥ 70%.</td>
+              <td><b>0,3 × MLCS</b><br>(Kèm bằng, khung)</td>
+              <td>Đ.8 QC BV<br>Đ.9 QC SYT</td>
+            </tr>
+            <tr>
+              <td><b>Bằng khen Chủ tịch UBND thành phố</b></td>
+              <td>Gương mẫu chấp hành tốt chủ trương, pháp luật và đạt 1 trong 2 chuẩn công trạng:<br>• Có <b>02 lần liên tục</b> đến thời điểm đề nghị đạt <b>CSTĐCS</b>; HOẶC<br>• Có <b>02 năm liên tục</b> đến thời điểm đề nghị được công nhận <b>HTXSNV</b>.</td>
+              <td><span class="pill p-warn">Trần ≤ 20%</span> số cá nhân đủ điều kiện công trạng (làm tròn xuống). Tối đa 2 Bằng khen chuyên đề/năm.</td>
+              <td><b>1,5 × MLCS</b><br>(Đột xuất TP: <b>5,0 × MLCS</b>)</td>
+              <td>Đ.9 QC BV<br>Đ.14 &amp; 33 QĐ 127</td>
+            </tr>
+            <tr>
+              <td><b>Chiến sĩ thi đua thành phố</b></td>
+              <td>1) Xuất sắc tiêu biểu chọn trong số cá nhân có <b>03 lần liên tục CSTĐCS</b>.<br>2) Có sáng kiến áp dụng hiệu quả, có khả năng nhân rộng trong thành phố hoặc nhiệm vụ KHCN hiệu quả có phạm vi ảnh hưởng trong thành phố.</td>
+              <td>Phải có văn bản công nhận phạm vi ảnh hưởng / khả năng nhân rộng cấp thành phố.</td>
+              <td><b>3,0 × MLCS</b></td>
+              <td>Đ.10 QC BV<br>Đ.22 Luật 06</td>
+            </tr>
+            <tr>
+              <td><b>Bằng khen Thủ tướng / CSTĐ toàn quốc</b></td>
+              <td>• <b>BK TTg:</b> Đã có BK cấp tỉnh/bộ + 05 năm liên tục HTTNV trở lên, trong đó có 03 lần CSTĐCS.<br>• <b>CSTĐ toàn quốc:</b> 02 lần liên tục CSTĐ cấp tỉnh/bộ + sáng kiến/KHCN phạm vi toàn quốc.</td>
+              <td>Hội đồng bỏ phiếu kín; riêng CSTĐ toàn quốc cần <b>≥ 90%</b> phiếu đồng ý; công khai ≥ 10 ngày làm việc.</td>
+              <td>BK TTg: <b>3,5 × MLCS</b><br>CSTĐTQ: <b>4,5 × MLCS</b></td>
+              <td>Đ.21 &amp; 73 Luật 06<br>Đ.53 &amp; 57 NĐ 368</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Bảng đối chiếu nhanh Danh hiệu &amp; Khen thưởng TẬP THỂ (Khoa / Phòng / Bệnh viện)</h2>
+      <div class="tbl-wrap">
+        <table class="rtbl">
+          <thead>
+            <tr>
+              <th style="width:20%;">Danh hiệu / Khen thưởng</th>
+              <th style="width:45%;">Điều kiện &amp; Tiêu chuẩn bắt buộc</th>
+              <th style="width:18%;">Trần tỷ lệ</th>
+              <th style="width:17%;">Tiền thưởng &amp; Căn cứ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>Tập thể Lao động tiên tiến (TTLĐTT)</b></td>
+              <td>• Hoàn thành tốt nhiệm vụ được giao; tích cực thi đua.<br>• Có <b>ít nhất 80% cá nhân</b> trong tập thể đạt <b>Lao động tiên tiến</b>.<br>• Không có cá nhân bị kỷ luật từ hình thức <b>cảnh cáo trở lên</b>.<br>• Tổ chức Đảng (nếu có) xếp loại HTTNV trở lên; nội bộ đoàn kết.</td>
+              <td><span class="pill p-ok">Không giới hạn trần %</span></td>
+              <td><b>0,8 × MLCS</b><br>(Đ.11 QC BV · Đ.13 QĐ 127)</td>
+            </tr>
+            <tr>
+              <td><b>Tập thể Lao động xuất sắc (TTLĐXS)</b></td>
+              <td>• Được đánh giá, xếp loại <b>Hoàn thành xuất sắc nhiệm vụ</b>.<br>• <b>100% cá nhân</b> đạt <b>HTTNV trở lên</b>, trong đó <b>≥ 80% đạt LĐTT</b>.<br>• Có cá nhân đạt <b>CSTĐCS</b> và <b>không có cá nhân bị kỷ luật</b> trong năm.<br>• Tổ chức Đảng (nếu có) xếp loại HTTNV trở lên; nội bộ đoàn kết.</td>
+              <td><span class="pill p-warn">Trần ≤ 30%</span> tổng số Tập thể LĐTT của đơn vị trong năm.</td>
+              <td><b>1,5 × MLCS</b><br>(Đ.13 QC BV · Đ.12 QĐ 127)</td>
+            </tr>
+            <tr>
+              <td><b>Giấy khen Giám đốc Sở Y tế (Tập thể)</b></td>
+              <td>Nội bộ đoàn kết, thực hiện tốt dân chủ cơ sở, tiết kiệm, chống lãng phí và đạt 1 trong 3 chuẩn (phong trào thi đua / thành tích đột xuất / HTTNV trở lên).</td>
+              <td>Công trạng / Chuyên đề / Đột xuất</td>
+              <td><b>0,6 × MLCS</b> (×2 cá nhân)<br>(Đ.12 QC BV · Đ.57 NĐ 368)</td>
+            </tr>
+            <tr>
+              <td><b>Bằng khen Chủ tịch UBND TP (Tập thể)</b></td>
+              <td><b>02 năm liên tục</b> trở lên được công nhận <b>HTXSNV</b>, thực hiện tốt dân chủ cơ sở, chăm lo đời sống, tiết kiệm, chống tham nhũng tiêu cực.</td>
+              <td><span class="pill p-warn">Trần ≤ 20%</span> tập thể đủ điều kiện công trạng.</td>
+              <td><b>3,0 × MLCS</b> (Đột xuất: 10×)<br>(Đ.14 QC BV · Đ.14 QĐ 127)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Nguyên tắc vàng, Tỷ lệ phiếu Hội đồng &amp; Mốc thời gian bắt buộc</h2>
+      <div class="grid-2">
+        <div class="rule-box ok">
+          <b>✅ Nghỉ thai sản &amp; Ưu tiên nữ (Đ.4 NĐ 368/2026):</b><br>
+          • Thời gian <b>nghỉ thai sản</b> theo quy định pháp luật vẫn được tính là thời gian công tác để xét tặng danh hiệu thi đua, hình thức khen thưởng.<br>
+          • Khi nhiều cá nhân/tập thể cùng đủ điều kiện, ưu tiên chọn <b>cá nhân nữ</b> hoặc <b>tập thể có tỷ lệ nữ ≥ 70%</b>.<br>
+          • <b>Quy tắc làm tròn (Đ.4.12d QĐ 127):</b> Mọi trần khống chế tỷ lệ (%) có phần thập phân đều <b>làm tròn xuống</b> số nguyên gần nhất.
+        </div>
+        <div class="rule-box red">
+          <b>⛔ Trường hợp CHƯA / KHÔNG xét khen thưởng (Đ.3 QC BV &amp; Đ.4 NĐ 368):</b><br>
+          • Đang trong thời gian xem xét thi hành kỷ luật, điều tra, thanh tra, kiểm tra có dấu hiệu vi phạm hoặc có đơn thư khiếu nại, tố cáo đang xác minh.<br>
+          • Người đứng đầu chỉ được khen căn cứ thành tích tập thể lãnh đạo và tập thể không bị kỷ luật / không đang bị thanh tra, kiểm tra.<br>
+          • Không lấy công việc thường xuyên hoặc đợt thi đua đơn vị để đề nghị khen đột xuất.
+        </div>
+        <div class="rule-box warn">
+          <b>🗳️ Tỷ lệ phiếu đồng ý Hội đồng TĐKT (Đ.20 QC BV &amp; Đ.29 QĐ 127):</b><br>
+          • <b>≥ 75%</b> tổng số thành viên Hội đồng: LĐTT, CSTĐCS, Giấy khen, Bằng khen UBND TP, TTLĐTT, TTLĐXS và các hình thức khác.<br>
+          • <b>≥ 80%</b> tổng số thành viên Hội đồng: Cờ thi đua của Chính phủ, Cờ thi đua UBND thành phố.<br>
+          • <b>≥ 90%</b> tổng số thành viên Hội đồng: Anh hùng LLVT, Anh hùng Lao động, CSTĐ toàn quốc.<br>
+          • Cuộc họp Hội đồng hợp lệ khi có ít nhất <b>2/3</b> thành viên dự (80% với danh hiệu Anh hùng).
+        </div>
+        <div class="rule-box">
+          <b>📅 Quy trình &amp; Hạn nộp hồ sơ (Đ.16–18 QC BV &amp; Đ.20 QĐ 127):</b><br>
+          • <b>Cấp khoa/phòng:</b> Họp bình xét công khai, dân chủ → lập <b>Biên bản họp</b> (ghi rõ kết quả &amp; tỷ lệ bình xét), <b>Danh sách đề nghị</b>, <b>Báo cáo thành tích</b> (mẫu NĐ 368/2026) và minh chứng sáng kiến/NCKH gửi <b>Phòng TCHC</b>.<br>
+          • <b>Hạn nộp về Sở Nội vụ:</b> Khen công trạng cấp Thành phố chậm nhất <b>30/4</b> hằng năm; cấp Nhà nước chậm nhất <b>30/6</b> hằng năm.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: MÁY TÍNH TRẦN TỶ LỆ & TIỀN THƯỞNG -->
+  <section class="pane" id="pane_calc">
+    <div class="card">
+      <h2>🧮 1. Máy tính Trần chỉ tiêu Bình xét cuối năm cấp Khoa (Làm tròn xuống — QĐ 127 &amp; NĐ 368/2026)</h2>
+      <div class="calc-grid">
+        <label class="calc-f">Tổng số viên chức, NLĐ xét năm<input type="number" id="cTotal" min="0" value="21"></label>
+        <label class="calc-f">Số đạt từ HTTNV trở lên<input type="number" id="cHtt" min="0" value="21"></label>
+        <label class="calc-f">Số đạt chuẩn LĐTT (Điều 6)<input type="number" id="cLdtt" min="0" value="21"></label>
+        <label class="calc-f">Số dự kiến HTXSNV (Điểm a CSTĐCS)<input type="number" id="cXs" min="0" value="4"></label>
+        <label class="calc-f">Số thành viên Hội đồng họp xét<input type="number" id="cHd" min="1" value="9"></label>
+      </div>
+      <div class="kpi-row" id="calcQuotaOut"></div>
+    </div>
+
+    <div class="card">
+      <h2>💰 2. Máy tính Mức tiền thưởng theo Điều 52–58 Nghị định 368/2026/NĐ-CP</h2>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
+        <label style="font-size:.8rem; font-weight:800; color:#1e3a8a;">Mức lương cơ sở (VNĐ):
+          <input type="number" id="cMlcs" step="10000" min="0" value="2340000" style="border:1.5px solid #93c5fd; border-radius:7px; padding:5px 9px; font-size:14px; font-weight:800; width:145px; margin-left:4px;">
+        </label>
+        <button type="button" class="quick-chip" onclick="setMlcs(2340000)">2.340.000đ</button>
+        <button type="button" class="quick-chip" onclick="setMlcs(2530000)">2.530.000đ</button>
+        <span style="font-size:.73rem; color:#475569;">(Tự động <b>làm tròn lên hàng chục nghìn đồng</b> theo khoản 2 Điều 52 NĐ 368/2026)</span>
+      </div>
+      <div class="tbl-wrap">
+        <table class="rtbl">
+          <thead>
+            <tr>
+              <th>Danh hiệu thi đua / Hình thức khen thưởng</th>
+              <th style="width:12%;">Đối tượng</th>
+              <th style="width:12%;">Hệ số MLCS</th>
+              <th style="width:18%;">Tiền thưởng (VNĐ)</th>
+              <th style="width:26%;">Hiện vật &amp; Căn cứ</th>
+            </tr>
+          </thead>
+          <tbody id="calcMoneyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: QUY CHẾ BV PHỔI TP ĐỒNG NAI (2026) -->
+  <section class="pane" id="pane_bvphoi">
+    <div class="card">
+      <h2>🏥 Dự thảo Quy chế công tác Thi đua, Khen thưởng — Bệnh viện Phổi TP Đồng Nai (2026) <span class="pill p-blue">7 Chương · 24 Điều · Thay thế QĐ 769/QĐ-BVP</span></h2>
+      <div class="doc-body" id="docBvPhoi">
+        <div class="subhd">QUYẾT ĐỊNH</div>
+<p>Về việc ban hành Quy chế công tác thi đua, khen thưởng</p>
+<p>Bệnh viện Phổi thành phố Đồng Nai</p>
+<div class="subhd">GIÁM ĐỐC BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI</div>
+<p>Căn cứ Luật Thi đua, khen thưởng số 06/2022/QH15 được sửa đổi, bổ sung bởi Luật số 06/2026/QH16;</p>
+<p>Căn cứ Nghị định số 368/2026/NĐ-CP ngày 25 tháng 9 năm 2026 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thi đua, khen thưởng;</p>
+<p>Căn cứ Thông tư số 25/2026/TT-BNV ngày 01 tháng 10 năm 2026 của Bộ Nội vụ quy định biện pháp để tổ chức, hướng dẫn thi hành Luật Thi đua, khen thưởng và Nghị định số 368/2026/NĐ-CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thi đua, khen thưởng;</p>
+<p>Căn cứ Thông tư số 36/2026/TT-BYT ngày 30 tháng 9 năm 2026 của Bộ Y tế quy định chi tiết một số điều của Luật Thi đua, khen thưởng đối với ngành Y tế;</p>
+<p>Căn cứ Quyết định số 505/QĐ-UBND ngày 24 tháng 7 năm 2025 của Ủy ban nhân dân tỉnh Đồng Nai về việc ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Bệnh viện Phổi tỉnh Đồng Nai trực thuộc Sở Y tế tỉnh Đồng Nai;</p>
+<p>Căn cứ Quyết định số 127/2026/QĐ-UBND ngày 23 tháng 11 năm 2026 của Ủy ban nhân dân thành phố Đồng Nai về việc ban hành Quy chế về công tác thi đua, khen thưởng trên địa bàn thành phố Đồng Nai;</p>
+<p>Căn cứ Quyết định số 1504/QĐ-SYT ngày 30 tháng 12 năm 2026 của Sở Y tế thành phố Đồng Nai về việc ban hành Quy chế công tác thi đua, khen thưởng ngành Y tế thành phố Đồng Nai;</p>
+<p>Theo đề nghị của Trưởng Phòng Tổ chức hành chính.</p>
+<div class="subhd">QUYẾT ĐỊNH:</div>
+<h4 class="dieu">Điều 1. Ban hành kèm theo Quyết định này Quy chế công tác thi đua, khen thưởng Bệnh viện Phổi thành phố Đồng Nai.</h4>
+<h4 class="dieu">Điều 2. Quyết định này có hiệu lực kể từ ngày ký và thay thế Quyết định số 769/QĐ-BVP ngày 22/12/2025 của Bệnh viện Phổi tỉnh Đồng Nai về việc ban hành Quy chế về công tác thi đua, khen thưởng Bệnh viện Phổi thành phố Đồng Nai.</h4>
+<h4 class="dieu">Điều 3. Trưởng Phòng Tổ chức hành chính, Trưởng các khoa, phòng và toàn thể viên chức, người lao động thuộc Bệnh viện Phổi thành phố Đồng Nai chịu trách nhiệm thi hành quyết định này./.</h4>
+<div class="subhd">QUY CHẾ</div>
+<p>Công tác thi đua, khen thưởng Bệnh viện Phổi thành phố Đồng Nai</p>
+<p>(Ban hành kèm theo Quyết định số /QĐ-BVP ngày tháng năm 2026</p>
+<p>của Bệnh viện Phổi thành phố Đồng Nai)</p>
+<div class="chuong">Chương I</div>
+<div class="subhd">QUY ĐỊNH CHUNG</div>
+<h4 class="dieu">Điều 1. Phạm vi điều chỉnh</h4>
+<p class="khoan">1. Quy chế này quy định về trách nhiệm trong công tác thi đua, khen thưởng; tổ chức phong trào thi đua; đối tượng, tiêu chuẩn xét tặng các danh hiệu thi đua, hình thức khen thưởng tại Bệnh viện Phổi thành phố Đồng Nai.</p>
+<p class="khoan">2. Những nội dung về công tác thi đua, khen thưởng không quy định tại Quy chế này được thực hiện theo quy định của Luật số 06/2022/QH15 được sửa đổi, bổ sung bởi Luật số 06/2026/QH16; Nghị định số 368/2026/NĐ-CP ngày 25 tháng 9 năm 2026 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thi đua, khen thưởng; Quyết định số 127/2026/QĐ-UBND ngày 23 tháng 11 năm 2026 của Ủy ban nhân dân thành phố Đồng Nai về việc ban hành Quy chế về công tác thi đua, khen thưởng trên địa bàn thành phố Đồng Nai; Quyết định số 1504/QĐ-SYT ngày 30 tháng 12 năm 2026 của Sở Y tế thành phố Đồng Nai về việc ban hành Quy chế công tác thi đua, khen thưởng ngành Y tế thành phố Đồng Nai và các văn bản quy phạm pháp luật có liên quan.</p>
+<h4 class="dieu">Điều 2. Đối tượng áp dụng</h4>
+<p>Quy chế này áp dụng cho các khoa, phòng thuộc Bệnh viện Phổi thành phố Đồng Nai; viên chức và người lao động thuộc phạm vi quản lý của Bệnh viện Phổi thành phố Đồng Nai.</p>
+<h4 class="dieu">Điều 3. Nguyên tắc thi đua, khen thưởng</h4>
+<p class="khoan">1. Thực hiện theo Luật số 06/2022/QH15 được sửa đổi, bổ sung bởi Luật số 06/2026/QH16; Nghị định số 368/2026/NĐ-CP ngày 25 tháng 9 năm 2026 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thi đua, khen thưởng; Quyết định số 127/2026/QĐ-UBND ngày 23 tháng 11 năm 2026 của Ủy ban nhân dân thành phố Đồng Nai về việc ban hành Quy chế về công tác thi đua, khen thưởng trên địa bàn thành phố Đồng Nai; Quyết định số 1504/QĐ-SYT ngày 30 tháng 12 năm 2026 của Sở Y tế thành phố Đồng Nai về việc ban hành Quy chế công tác thi đua, khen thưởng ngành Y tế thành phố Đồng Nai và các văn bản quy phạm pháp luật có liên quan.</p>
+<p class="khoan">2. Xét khen thưởng cho người đứng đầu cơ quan, tổ chức, đơn vị phải căn cứ vào thành tích của tập thể do cá nhân đó lãnh đạo, đồng thời, tập thể đó không bị xử lý kỷ luật hoặc không đang trong quá trình thanh tra, kiểm tra.</p>
+<p class="khoan">3. Chưa khen thưởng hoặc đề nghị cấp trên khen thưởng cho tập thể, cá nhân trong thời gian cơ quan có thẩm quyền đang xem xét thi hành kỷ luật hoặc điều tra, thanh tra, kiểm tra khi có dấu hiệu vi phạm hoặc có đơn thư khiếu nại, tố cáo, có vấn đề tham nhũng, tiêu cực được báo chí nêu đang được xác minh làm rõ.</p>
+<p class="khoan">4. Không xét khen thưởng thành tích đột xuất cho tập thể, cá nhân thực hiện công việc được giao theo nhiệm vụ công tác hoặc theo chương trình, kế hoạch của cơ quan, đơn vị. Không lấy thành tích của đợt phát động thi đua của cơ quan, đơn vị để đề nghị cấp trên khen thưởng thành tích đột xuất.</p>
+<p class="khoan">5. Hồ sơ khen thưởng đảm bảo đúng thời hạn theo quy định. Tập thể, cá nhân chịu trách nhiệm về tính chính xác trong việc kê khai báo cáo thành tích đề nghị khen thưởng. Thủ trưởng cơ quan, đơn vị chịu trách nhiệm đánh giá thành tích, xác nhận thành tích, thủ tục và nội dung hồ sơ trình cấp trên khen thưởng gồm: Hồ sơ, thủ tục, quy trình, tính chính xác của thành tích và các nội dung liên quan đến thực hiện chủ trương của Đảng, chính sách, pháp luật của Nhà nước.</p>
+<p class="khoan">6. Khi xét các danh hiệu thi đua, hình thức khen thưởng có tiêu chuẩn liên quan đến kết quả đánh giá xếp loại tổ chức đảng: Tập thể có tổ chức đảng lấy kết quả đánh giá, xếp loại của tổ chức đảng của năm xét khen thưởng. Tập thể không có tổ chức đảng hoặc có tổ chức đảng sinh hoạt ghép khi đề nghị khen thưởng phải nêu rõ trong báo cáo thành tích.</p>
+<p class="khoan">7. Báo cáo thành tích phải thông tin đầy đủ về nội dung, viết chi tiết, cụ thể, phản ánh trung thực, khách quan, đầy đủ, chính xác thành tích tiêu biểu, xuất sắc nổi bật, có định lượng (minh chứng qua số liệu cụ thể, thể hiện hiệu quả, lợi ích mang lại phù hợp với tính chất thành tích đề nghị khen thưởng), các sáng kiến, số tiền thực hiện công tác xã hội, từ thiện phải có tài liệu minh chứng, chứng từ hợp pháp kèm theo.</p>
+<p class="khoan">8. Các đơn vị đề nghị khen thưởng nhân dịp tổ chức lễ kỷ niệm ngày thành lập phải có ý kiến chấp thuận chủ trương khen thưởng của Thành ủy, Ủy ban nhân dân thành phố hoặc Sở Y tế.</p>
+<p class="khoan">9. Nguyên tắc kiểm soát số lượng và tỷ lệ khen thưởng thực hiện theo quy định tại khoản 12 Điều 4 Quy chế ban hành kèm theo Quyết định số 127/2026/QĐ-UBND ngày 23 tháng 11 năm 2026 của Ủy ban nhân dân thành phố Đồng Nai.</p>
+<div class="chuong">Chương II</div>
+<div class="subhd">TỔ CHỨC PHONG TRÀO THI ĐUA</div>
+<h4 class="dieu">Điều 4. Tổ chức phong trào thi đua</h4>
+<p class="khoan">1. Căn cứ nhiệm vụ chính trị, chỉ tiêu kế hoạch được giao và các phong trào thi đua do cấp trên phát động, Giám đốc Bệnh viện tổ chức phát động, chỉ đạo triển khai các phong trào thi đua trong toàn Bệnh viện.</p>
+<p class="khoan">2. Trưởng các khoa, phòng có trách nhiệm triển khai phong trào thi đua đến toàn thể viên chức, người lao động thuộc phạm vi quản lý; xác định nội dung, chỉ tiêu, giải pháp và thời gian thực hiện phù hợp với chức năng, nhiệm vụ được giao.</p>
+<p class="khoan">3. Phòng Tổ chức hành chính tham mưu Giám đốc Bệnh viện tổ chức phát động, hướng dẫn, theo dõi, kiểm tra, sơ kết, tổng kết các phong trào thi đua; kịp thời phát hiện, giới thiệu các tập thể, cá nhân có thành tích tiêu biểu để biểu dương, khen thưởng hoặc đề nghị cấp có thẩm quyền khen thưởng.</p>
+<h4 class="dieu">Điều 5. Tham gia hoạt động khối thi đua</h4>
+<p class="khoan">1. Bệnh viện tham gia khối thi đua theo quyết định phân công của Sở Y tế thành phố Đồng Nai; thực hiện đầy đủ nội dung giao ước thi đua, kế hoạch hoạt động và chế độ thông tin, báo cáo của khối thi đua.</p>
+<p class="khoan">2. Phòng Tổ chức hành chính là đầu mối tham mưu Giám đốc Bệnh viện triển khai các nội dung hoạt động của khối thi đua; tổng hợp kết quả thực hiện các chỉ tiêu, chuẩn bị hồ sơ chấm điểm, bình xét, suy tôn và đề nghị khen thưởng theo quy định.</p>
+<p class="khoan">3. Các khoa, phòng có trách nhiệm phối hợp cung cấp số liệu, tài liệu minh chứng phục vụ công tác đánh giá, chấm điểm thi đua của Bệnh viện.</p>
+<div class="chuong">Chương III</div>
+<div class="subhd">ĐỐI TƯỢNG, TIÊU CHUẨN XÉT TẶNG CÁC DANH HIỆU THI ĐUA, HÌNH THƯỚC KHEN THƯỞNG</div>
+<div class="muc">Mục 1</div>
+<div class="subhd">DANH HIỆU THI ĐUA, HÌNH THỨC KHEN THƯỞNG CÔNG TRẠNG</div>
+<div class="subhd">ĐỐI VỚI CÁ NHÂN</div>
+<h4 class="dieu">Điều 6. Danh hiệu “Lao động tiên tiến”</h4>
+<p>Danh hiệu “Lao động tiên tiến” được xét tặng hằng năm cho viên chức, người lao động đạt các tiêu chuẩn sau:</p>
+<p class="khoan">1. Được cấp có thẩm quyền đánh giá, xếp loại ở mức hoàn thành tốt nhiệm vụ trở lên.</p>
+<p class="khoan">2. Có tinh thần tự lực, tự cường, đoàn kết, tương trợ, tích cực tham gia phong trào thi đua.</p>
+<h4 class="dieu">Điều 7. Danh hiệu “Chiến sĩ thi đua cơ sở”</h4>
+<p class="khoan">1. Danh hiệu “Chiến sĩ thi đua cơ sở” được xét tặng cho cá nhân đạt một trong các tiêu chuẩn sau đây:</p>
+<p class="diem">a) Được đánh giá hoàn thành xuất sắc nhiệm vụ.</p>
+<p class="diem">b) Đạt tiêu chuẩn danh hiệu “Lao động tiên tiến” và có sáng kiến được cơ sở công nhận.</p>
+<p class="diem">c) Đạt tiêu chuẩn danh hiệu “Lao động tiên tiến” và có nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo được đánh giá hiệu quả theo quy định của pháp luật về khoa học, công nghệ và đổi mới sáng tạo.</p>
+<p class="khoan">2. Tỷ lệ cá nhân được xét tặng danh hiệu “Chiến sĩ thi đua cơ sở” theo quy định tại điểm b, điểm c khoản 1 Điều này không quá 10% tổng số cá nhân đạt tiêu chuẩn danh hiệu “Lao động tiên tiến” (không bao gồm các cá nhân được xét tặng danh hiệu “Chiến sĩ thi đua cơ sở” theo quy định tại điểm a khoản 1 Điều này).</p>
+<h4 class="dieu">Điều 8. Giấy khen của Giám đốc Sở Y tế</h4>
+<p>Giấy khen tặng hoặc truy tặng cho cá nhân gương mẫu chấp hành tốt chủ trương của Đảng, chính sách pháp luật của Nhà nước và đạt một trong các tiêu chuẩn sau đây:</p>
+<p class="khoan">1. Có thành tích được bình xét trong các phong trào thi đua.</p>
+<p class="khoan">2. Lập được nhiều thành tích hoặc thành tích đột xuất có phạm vi ảnh hưởng ở một trong các lĩnh vực thuộc phạm vi quản lý của cơ quan, đơn vị.</p>
+<p class="khoan">3. Hoàn thành tốt nhiệm vụ trở lên.</p>
+<h4 class="dieu">Điều 9. Bằng khen của Chủ tịch Ủy ban nhân dân thành phố</h4>
+<p class="khoan">1. Bằng khen của Chủ tịch Ủy ban nhân dân thành phố để xét tặng hoặc truy tặng cho cá nhân gương mẫu chấp hành tốt chủ trương của Đảng, chính sách, pháp luật của Nhà nước và đạt một trong các tiêu chuẩn sau đây:</p>
+<p class="diem">a) Cá nhân có 02 lần liên tục trở lên đến thời điểm đề nghị được tặng danh hiệu “Chiến sĩ thi đua cơ sở”.</p>
+<p class="diem">b) Cá nhân có 02 năm liên tục trở lên đến thời điểm đề nghị được công nhận hoàn thành xuất sắc nhiệm vụ.</p>
+<p class="khoan">2. Bệnh viện bình xét, lựa chọn không quá 20% cá nhân tiêu biểu xuất sắc trong số cá nhân đảm bảo điều kiện, tiêu chuẩn khen thưởng công trạng để đề xuất Chủ tịch Ủy ban nhân dân thành phố khen thưởng.</p>
+<h4 class="dieu">Điều 10. Danh hiệu “Chiến sĩ thi đua thành phố”</h4>
+<p>Danh hiệu “Chiến sĩ thi đua thành phố” được xét tặng cho cá nhân đạt các tiêu chuẩn sau:</p>
+<p class="khoan">1. Có thành tích xuất sắc tiêu biểu được lựa chọn trong số những cá nhân có 03 lần liên tục được tặng danh hiệu “Chiến sĩ thi đua cơ sở”;</p>
+<p class="khoan">2. Có sáng kiến đã được áp dụng hiệu quả và có khả năng nhân rộng trong thành phố hoặc có nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo được đánh giá hiệu quả theo quy định của pháp luật về khoa học, công nghệ và đổi mới sáng tạo, có phạm vi ảnh hưởng trong thành phố.</p>
+<div class="muc">Mục 2</div>
+<div class="subhd">DANH HIỆU THI ĐUA, HÌNH THỨC KHEN THƯỞNG CÔNG TRẠNG ĐỐI VỚI TẬP THỂ</div>
+<h4 class="dieu">Điều 11. Danh hiệu “Tập thể lao động tiên tiến”</h4>
+<p class="khoan">1. Danh hiệu “Tập thể lao động tiên tiến” được xét tặng hằng năm đối với Bệnh viện và các khoa, phòng thuộc Bệnh viện theo thẩm quyền quy định.</p>
+<p class="khoan">2. Danh hiệu “Tập thể lao động tiên tiến” được xét tặng cho tập thể đạt các tiêu chuẩn sau:</p>
+<p class="diem">a) Hoàn thành tốt nhiệm vụ được giao.</p>
+<p class="diem">b) Tham gia phong trào thi đua thường xuyên, thiết thực, hiệu quả.</p>
+<p class="diem">c) Có ít nhất 80% cá nhân trong tập thể đạt danh hiệu “Lao động tiên tiến” và không có cá nhân bị kỷ luật từ hình thức cảnh cáo trở lên.</p>
+<p class="diem">d) Tập thể có tổ chức đảng được đánh giá, xếp loại “Hoàn thành tốt nhiệm vụ” trở lên (nếu có).</p>
+<p class="diem">đ) Nội bộ đoàn kết, chấp hành tốt chủ trương của Đảng, chính sách, pháp luật của Nhà nước.</p>
+<h4 class="dieu">Điều 12. Giấy khen của Giám đốc Sở Y tế</h4>
+<p>Giấy khen của Giám đốc Sở Y tế để xét tặng cho tập thể gương mẫu chấp hành tốt chủ trương của Đảng, chính sách, pháp luật của Nhà nước, nội bộ đoàn kết, thực hiện tốt quy chế dân chủ ở cơ sở, thực hành tiết kiệm, chống lãng phí và đạt một trong các tiêu chuẩn sau đây:</p>
+<p class="khoan">1. Có thành tích được bình xét trong các phong trào thi đua.</p>
+<p class="khoan">2. Lập được nhiều thành tích hoặc thành tích đột xuất có phạm vi ảnh hưởng ở một trong các lĩnh vực thuộc phạm vi quản lý của cơ quan, đơn vị.</p>
+<p class="khoan">3. Hoàn thành tốt nhiệm vụ trở lên</p>
+<h4 class="dieu">Điều 13. Danh hiệu “Tập thể Lao động xuất sắc”</h4>
+<p class="khoan">1. Danh hiệu “Tập thể Lao động xuất sắc” để dành tặng hàng năm cho tập thể đạt các tiêu chuẩn sau:</p>
+<p class="diem">a) Được cấp có thẩm quyền đánh giá, xếp loại hoàn thành xuất sắc nhiệm vụ được giao;</p>
+<p class="diem">b) Tích cực tham gia phong trào thi đua thường xuyên, thiết thực, hiệu quả;</p>
+<p class="diem">c) Có 100% cá nhân trong tập thể hoàn thành tốt nhiệm vụ được giao trở lên, trong đó có ít nhất 80% cá nhân đạt danh hiệu &quot;Lao động tiên tiến&quot;;</p>
+<p class="diem">d) Có cá nhân đạt danh hiệu “Chiến sĩ thi đua cơ sở” và không có cá nhân bị kỷ luật trong năm;</p>
+<p class="diem">đ) Tập thể có tổ chức đảng phải được đánh giá, xếp loại “Hoàn thành tốt nhiệm vụ” trở lên (nếu có);</p>
+<p class="diem">e) Nội bộ đoàn kết, gương mẫu chấp hành tốt chủ trương của Đảng, chính sách, pháp luật của Nhà nước.</p>
+<p class="khoan">2. Số lượng tập thể được đề nghị xét tặng danh hiệu “Tập thể Lao động xuất sắc” không vượt quá 30% tổng số tập thể đạt danh hiệu “Tập thể Lao động tiên tiến” của đơn vị trong năm đó.</p>
+<h4 class="dieu">Điều 14. Bằng khen của Chủ tịch Ủy ban nhân dân thành phố</h4>
+<p class="khoan">1. Bằng khen của Chủ tịch Ủy ban nhân dân thành phố để xét tặng cho tập thể gương mẫu chấp hành tốt chủ trương của Đảng, chính sách, pháp luật của Nhà nước và đạt các tiêu chuẩn sau đây:</p>
+<p class="diem">a) Tập thể có 02 năm liên tục trở lên đến thời điểm đề nghị được công nhận hoàn thành xuất sắc nhiệm vụ.</p>
+<p class="diem">b) Thực hiện tốt dân chủ ở cơ sở, tổ chức tốt các phong trào thi đua; chăm lo đời sống vật chất, tinh thần trong tập thể; thực hành tiết kiệm, chống lãng phí; phòng, chống tham nhũng, tiêu cực.</p>
+<p class="khoan">2. Bệnh viện bình xét, lựa chọn không quá 20% tập thể tiêu biểu xuất sắc trong số tập thể đảm bảo điều kiện, tiêu chuẩn khen thưởng công trạng để đề xuất Chủ tịch Ủy ban nhân dân thành phố khen thưởng.</p>
+<div class="muc">Mục 3</div>
+<div class="subhd">KHEN THƯỞNG CHUYÊN ĐỀ, KHEN THƯỞNG ĐỘT XUẤT VÀ CÁC HÌNH THỨC BIỂU DƯƠNG KHÁC CẤP NGÀNH; CẤP THÀNH PHỐ</div>
+<h4 class="dieu">Điều 15. Khen thưởng theo chuyên đề, khen thưởng đột xuất và các hình thức biểu dương khác</h4>
+<p class="khoan">1. Tiêu chuẩn, điều kiện, trình tự, thủ tục bình xét, đề nghị khen thưởng theo chuyên đề, khen thưởng đột xuất đối với tập thể, cá nhân thực hiện theo quy định của pháp luật về thi đua, khen thưởng; Quy chế về công tác thi đua, khen thưởng trên địa bàn thành phố Đồng Nai; Quy chế công tác thi đua, khen thưởng ngành Y tế thành phố Đồng Nai và các văn bản hướng dẫn có liên quan.</p>
+<p class="khoan">2. Các hình thức biểu dương khác thực hiện theo Quy chế công tác thi đua, khen thưởng ngành Y tế thành phố Đồng Nai và các quy định có liên quan.</p>
+<div class="chuong">Chương IV</div>
+<div class="subhd">QUY TRÌNH BÌNH XÉT, ĐỀ NGHỊ KHEN THƯỞNG</div>
+<h4 class="dieu">Điều 16. Bình xét, đề nghị khen thưởng</h4>
+<p class="khoan">1. Hằng năm, căn cứ kết quả thực hiện nhiệm vụ, kết quả đánh giá, xếp loại chất lượng tập thể, cá nhân và hướng dẫn của Bệnh viện, các khoa, phòng tổ chức họp bình xét danh hiệu thi đua, hình thức khen thưởng đối với tập thể, cá nhân thuộc phạm vi quản lý.</p>
+<p class="khoan">2. Việc bình xét phải căn cứ tiêu chuẩn, điều kiện và thành tích thực tế; bảo đảm công khai, dân chủ, khách quan và có biên bản cuộc họp.</p>
+<p class="khoan">3. Trưởng các khoa, phòng chịu trách nhiệm tổ chức bình xét; kiểm tra, xác nhận thành tích; lập danh sách và hoàn thiện hồ sơ đề nghị khen thưởng gửi về Phòng Tổ chức hành chính đúng thời hạn quy định.</p>
+<p class="khoan">4. Đối với khen thưởng theo chuyên đề, khen thưởng đột xuất, khoa, phòng có tập thể, cá nhân lập thành tích kịp thời báo cáo, đề xuất trình cấp có thẩm quyền khen thưởng, không nhất thiết chờ đến kỳ bình xét thi đua cuối năm.</p>
+<h4 class="dieu">Điều 17. Thẩm định và xét duyệt tại Bệnh viện</h4>
+<p class="khoan">1. Phòng Tổ chức hành chính là bộ phận thường trực Hội đồng Thi đua - Khen thưởng Bệnh viện, có trách nhiệm tiếp nhận, kiểm tra, thẩm định hồ sơ; tổng hợp danh sách đề nghị xét tặng các danh hiệu thi đua, hình thức khen thưởng.</p>
+<p class="khoan">2. Trường hợp hồ sơ chưa đầy đủ hoặc chưa bảo đảm tiêu chuẩn, điều kiện, Phòng Tổ chức hành chính đề nghị khoa, phòng có liên quan bổ sung, giải trình hoặc điều chỉnh theo quy định.</p>
+<p class="khoan">3. Trên cơ sở kết quả thẩm định, Phòng Tổ chức hành chính tham mưu tổ chức họp Hội đồng Thi đua - Khen thưởng Bệnh viện để xem xét, bình xét danh sách đề nghị khen thưởng.</p>
+<p class="khoan">4. Hội đồng Thi đua - Khen thưởng Bệnh viện xem xét thành tích, tiêu chuẩn, điều kiện, số lượng và tỷ lệ khen thưởng; tổ chức biểu quyết hoặc bỏ phiếu theo quy định.</p>
+<p class="khoan">5. Căn cứ kết quả bình xét của Hội đồng Thi đua - Khen thưởng Bệnh viện, Giám đốc Bệnh viện xem xét, quyết định theo thẩm quyền hoặc trình cấp có thẩm quyền xem xét, quyết định xét tặng các danh hiệu thi đua, hình thức khen thưởng theo quy định.</p>
+<div class="chuong">Chương V</div>
+<div class="subhd">THỦ TỤC, HỒ SƠ ĐỀ NGHỊ VÀ TRÁCH NHIỆM THỰC HIỆN XÉT TẶNG DANH HIỆU THI ĐUA, HÌNH THỨC KHEN THƯỞNG</div>
+<h4 class="dieu">Điều 18. Thủ tục, hồ sơ đề nghị xét tặng danh hiệu thi đua, hình thức khen thưởng</h4>
+<p class="khoan">1. Hồ sơ đề nghị khen thưởng của các khoa, phòng gửi về Bệnh viện gồm:</p>
+<p class="diem">a) Văn bản đề nghị kèm theo danh sách tập thể, cá nhân đề nghị xét tặng danh hiệu thi đua, hình thức khen thưởng.</p>
+<p class="diem">b) Biên bản họp bình xét thi đua, khen thưởng, thể hiện rõ kết quả bình xét theo quy định.</p>
+<p class="diem">c) Báo cáo thành tích của tập thể, cá nhân theo biểu mẫu quy định tại Nghị định số 368/2026/NĐ-CP ngày 25 tháng 9 năm 2026 của Chính phủ.</p>
+<p class="diem">d) Tài liệu minh chứng về thành tích, kết quả công nhận sáng kiến, nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo và các tài liệu có liên quan đối với trường hợp tiêu chuẩn khen thưởng yêu cầu.</p>
+<p class="khoan">2. Hồ sơ Bệnh viện trình Sở Y tế và cấp có thẩm quyền gồm:</p>
+<p class="diem">a) Tờ trình kèm theo danh sách tập thể, cá nhân đề nghị xét tặng danh hiệu thi đua, hình thức khen thưởng.</p>
+<p class="diem">b) Biên bản họp Hội đồng Thi đua - Khen thưởng Bệnh viện, thể hiện rõ kết quả, tỷ lệ bình xét các danh hiệu thi đua, hình thức khen thưởng và tỷ lệ phiếu đồng ý của Hội đồng theo quy định.</p>
+<p class="diem">c) Báo cáo thành tích của tập thể, cá nhân theo biểu mẫu quy định tại Nghị định số 368/2026/NĐ-CP ngày 25 tháng 9 năm 2026 của Chính phủ.</p>
+<p class="diem">d) Các tài liệu có liên quan theo yêu cầu của từng danh hiệu thi đua, hình thức khen thưởng.</p>
+<h4 class="dieu">Điều 19. Trách nhiệm thực hiện xét tặng danh hiệu thi đua, hình thức khen thưởng</h4>
+<p class="khoan">1. Giám đốc Bệnh viện chịu trách nhiệm về công tác thi đua, khen thưởng của Bệnh viện; chịu trách nhiệm về hồ sơ trình cấp trên khen thưởng theo quy định.</p>
+<p class="khoan">2. Hội đồng Thi đua - Khen thưởng Bệnh viện có trách nhiệm tham mưu, tư vấn Giám đốc Bệnh viện tổ chức các phong trào thi đua; xem xét, bình xét các danh hiệu thi đua, hình thức khen thưởng bảo đảm đúng tiêu chuẩn, điều kiện và quy định của pháp luật.</p>
+<p class="khoan">3. Phòng Tổ chức hành chính có trách nhiệm</p>
+<p class="diem">a) Tham mưu ban hành kế hoạch, hướng dẫn triển khai công tác thi đua, khen thưởng.</p>
+<p class="diem">b) Tiếp nhận, kiểm tra, thẩm định, tổng hợp hồ sơ đề nghị khen thưởng.</p>
+<p class="diem">c) Tham mưu tổ chức họp Hội đồng Thi đua - Khen thưởng Bệnh viện; lập biên bản, hoàn thiện hồ sơ trình Giám đốc Bệnh viện hoặc cấp có thẩm quyền.</p>
+<p class="diem">d) Theo dõi, tổng hợp kết quả thi đua, khen thưởng; thực hiện chế độ báo cáo và lưu trữ hồ sơ theo quy định.</p>
+<p class="khoan">4. Trưởng các khoa, phòng chịu trách nhiệm về kết quả bình xét, tính chính xác của thành tích, nội dung và hồ sơ đề nghị khen thưởng của tập thể, cá nhân thuộc phạm vi quản lý.</p>
+<p class="khoan">5. Phòng Tài chính kế toán phối hợp với Phòng Tổ chức hành chính tham mưu quản lý, sử dụng kinh phí thi đua, khen thưởng; thực hiện chi trả tiền thưởng, thanh quyết toán theo quy định.</p>
+<p class="khoan">6. Viên chức, người lao động chịu trách nhiệm về tính trung thực, chính xác của báo cáo thành tích và các tài liệu minh chứng do cá nhân cung cấp.</p>
+<h4 class="dieu">Điều 20. Tỷ lệ phiếu bình xét đồng ý đề nghị khen thưởng</h4>
+<p>Đối với danh hiệu “Anh hùng Lực lượng vũ trang nhân dân”, “Anh hùng Lao động”, “Chiến sĩ thi đua toàn quốc”, phải có tỷ lệ phiếu đồng ý của Hội đồng từ 90% trở lên tính trên tổng số thành viên của Hội đồng.</p>
+<p>Đối với danh hiệu “Cờ thi đua của Chính phủ”, “Cờ thi đua của Ủy ban nhân dân thành phố”, phải có tỷ lệ phiếu đồng ý của Hội đồng từ 80% trở lên tính trên tổng số thành viên của Hội đồng.</p>
+<p>Các danh hiệu thi đua và hình thức khen thưởng khác phải có tỷ lệ phiếu đồng ý của Hội đồng từ 75% trở lên tính trên tổng số thành viên của Hội đồng.</p>
+<p>Việc tổ chức lấy phiếu, xác định tỷ lệ phiếu đồng ý và xử lý các trường hợp thành viên Hội đồng vắng mặt thực hiện theo quy định của pháp luật và hướng dẫn của cơ quan có thẩm quyền.</p>
+<div class="chuong">Chương VI</div>
+<div class="subhd">KHEN THƯỞNG CẤP NHÀ NƯỚC; QUẢN LÝ, SỬ DỤNG QUỸ THI ĐUA, KHEN THƯỞNG; MỨC TIỀN THƯỞNG VÀ CÁC QUYỀN LỢI KHÁC</div>
+<h4 class="dieu">Điều 21. Khen thưởng cấp Nhà nước</h4>
+<p>Tiêu chuẩn, điều kiện, trình tự, thủ tục xét, đề nghị khen thưởng cấp Nhà nước đối với tập thể, cá nhân thuộc Bệnh viện thực hiện theo quy định của Luật Thi đua, khen thưởng; Nghị định số 368/2026/NĐ-CP ngày 25 tháng 9 năm 2026 của Chính phủ và các văn bản pháp luật hiện hành có liên quan.</p>
+<h4 class="dieu">Điều 22. Quản lý, sử dụng quỹ thi đua, khen thưởng</h4>
+<p class="khoan">1. Việc hình thành, quản lý và sử dụng quỹ thi đua, khen thưởng của Bệnh viện thực hiện theo quy định của pháp luật về thi đua, khen thưởng, pháp luật về tài chính và các quy định có liên quan.</p>
+<p class="khoan">2. Kinh phí thi đua, khen thưởng được quản lý, sử dụng đúng mục đích, đúng đối tượng, đúng chế độ, bảo đảm công khai, minh bạch và thực hiện thanh quyết toán theo quy định.</p>
+<p class="khoan">3. Phòng Tài chính kế toán phối hợp với Phòng Tổ chức hành chính tham mưu Giám đốc Bệnh viện bố trí kinh phí, quản lý và sử dụng quỹ thi đua, khen thưởng theo quy định.</p>
+<h4 class="dieu">Điều 23. Mức tiền thưởng và các quyền lợi khác</h4>
+<p class="khoan">1. Mức tiền thưởng kèm theo các danh hiệu thi đua, hình thức khen thưởng thực hiện theo quy định tại Nghị định số 368/2026/NĐ-CP ngày 25 tháng 9 năm 2026 của Chính phủ và các văn bản pháp luật có liên quan.</p>
+<p class="khoan">2. Việc chi trả tiền thưởng căn cứ quyết định khen thưởng của cấp có thẩm quyền, bảo đảm đúng đối tượng, mức thưởng và nguồn kinh phí theo quy định.</p>
+<p class="khoan">3. Các quyền lợi khác của tập thể, cá nhân được tặng danh hiệu thi đua, hình thức khen thưởng thực hiện theo quy định của pháp luật hiện hành.</p>
+<div class="chuong">Chương VII</div>
+<div class="subhd">ĐIỀU KHOẢN THI HÀNH</div>
+<h4 class="dieu">Điều 24. Tổ chức thực hiện</h4>
+<p class="khoan">1. Trưởng các khoa, phòng có trách nhiệm phổ biến, quán triệt và tổ chức triển khai thực hiện Quy chế này đến toàn thể viên chức, người lao động thuộc phạm vi quản lý.</p>
+<p class="khoan">2. Phòng Tổ chức hành chính là đầu mối tham mưu Giám đốc Bệnh viện và Hội đồng Thi đua - Khen thưởng Bệnh viện tổ chức triển khai, hướng dẫn, theo dõi, kiểm tra, đôn đốc việc thực hiện Quy chế; định kỳ tổng hợp, báo cáo kết quả công tác thi đua, khen thưởng theo quy định.</p>
+<p class="khoan">3. Các khoa, phòng, tổ chức đoàn thể và toàn thể viên chức, người lao động có trách nhiệm phối hợp thực hiện có hiệu quả các phong trào thi đua, phát hiện và nhân rộng các điển hình tiên tiến, góp phần hoàn thành nhiệm vụ chính trị của Bệnh viện.</p>
+<p class="khoan">4. Trường hợp các văn bản được dẫn chiếu tại Quy chế này được sửa đổi, bổ sung hoặc thay thế thì thực hiện theo văn bản sửa đổi, bổ sung hoặc thay thế.</p>
+<p class="khoan">5. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, các khoa, phòng phản ánh bằng văn bản về Phòng Tổ chức hành chính để tổng hợp, báo cáo Giám đốc Bệnh viện xem xét sửa đổi, bổ sung cho phù hợp./</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: QUY CHẾ SỞ Y TẾ TP ĐỒNG NAI (2026) -->
+  <section class="pane" id="pane_syt">
+    <div class="card">
+      <h2>🩺 Quy chế công tác Thi đua, Khen thưởng Ngành Y tế TP Đồng Nai năm 2026 (QĐ 1504/QĐ-SYT) <span class="pill p-ok">7 Chương · 20 Điều · Thay thế QĐ 1006/QĐ-SYT</span></h2>
+      <div class="doc-body" id="docSyt">
+        <div class="subhd">UBND THÀNH PHỐ ĐỒNG NAI</div>
+<p>SỞ Y TẾ</p>
+<p>Số: /QĐ-SYT</p>
+<p>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</p>
+<p>Độc lập - Tự do - Hạnh phúc Đồng Nai, ngày tháng năm 2026</p>
+<p>QUYẾT ĐỊNH Ban hành Quy chế công tác thi đua, khen thưởng ngành Y tế thành phố Đồng Nai</p>
+<div class="subhd">GIÁM ĐỐC SỞ Y TẾ THÀNH PHỐ ĐỒNG NAI</div>
+<p>Căn cứ Luật Thi đua, khen thưởng số 06/2022/QH15 được sửa đổi, bổ sung bởi Luật số 06/2026/QH16;</p>
+<p>Căn cứ Nghị định số 368/2026/NĐ -CP ngày 25 tháng 9 năm 2026 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thi đua, khen thưởng;</p>
+<p>Căn cứ Thông tư số 25/2026/TT-BNV ngày 01 tháng 10 năm 2026 của Bộ Nội vụ quy định biện pháp để tổ chức, hướng dẫn thi hành Luật Thi đua, khen thưởng và Nghị định số 368/2026/NĐ -CP của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thi đua, khen thưởng;</p>
+<p>Căn cứ Thông tư số 36/2026/TT-BYT ngày 30 tháng 9 năm 2026 của Bộ Y tế quy định chi tiết một số điều của Luật Thi đua, khen thưởng đối với ngành Y tế;</p>
+<p>Căn cứ Quyết định số 32/2026/QĐ-UBND ngày 30 tháng 6 năm 2026 của Ủy ban nhân dân thành phố Đồng Nai ban hành Quy định chức năng, nhiệm vụ, quyền hạn và cơ cấu tổ chức của Sở Y tế thành phố Đồng Nai;</p>
+<p>Căn cứ Quyết định số 127/2026/QĐ -UBND ngày 23 tháng 11 năm 2026 của Ủy ban nhân dân thành phố Đồng Nai về việc ban hành Quy chế về công tác thi đua, khen thưởng trên địa bàn thành phố Đồng Nai;</p>
+<p>Theo đề nghị của Trưởng phòng Tổ chức cán bộ Sở Y tế.</p>
+<div class="subhd">QUYẾT ĐỊNH:</div>
+<h4 class="dieu">Điều 1. Ban hành kèm theo Quyết định này Quy chế công tác t hi đua, khen thưởng ngành Y tế thành phố Đồng Nai.</h4>
+<h4 class="dieu">Điều 2. Hiệu lực thi hành</h4>
+<p class="khoan">1. Quyết định này có hiệu lực thi hành kể từ ngày ký.</p>
+<p class="khoan">2. Quyết định này thay thế cho Quyết định số 1006/ QĐ-SYT ngày 28 tháng 10 năm 2025 của Sở Y tế tỉnh Đồng Nai (nay là thành phố Đồng Nai) ban hành Quy chế công tác thi đua, khen thưởng ngành Y tế thành phố Đồng Nai. DỰ THẢO</p>
+<h4 class="dieu">Điều 3. Trưởng phòng Tổ chức cán bộ , Trưởng các phòng chuyên môn và tương đương thuộc Sở Y tế , Giám đốc các đơn vị trực thuộc Sở Y tế và Thủ trưởng các cơ quan, đơn v ị có liên quan chịu trách nhiệm thi hành Quyết định này./.</h4>
+<p>Nơi nhận:</p>
+<p class="diem">- Như Điều 3;</p>
+<p class="diem">- Sở Nội vụ;</p>
+<p class="diem">- Ban Giám đốc Sở Y tế;</p>
+<p class="diem">- Các phòng chuyên môn thuộc Sở Y tế;</p>
+<p class="diem">- Các đơn vị trực thuộc Sở Y tế;</p>
+<p class="diem">- Lưu VT, TCCB (T. Phương).</p>
+<p>GIÁM ĐỐC Đỗ Thị Nguyên</p>
+<div class="subhd">UBND THÀNH PHỐ ĐỒNG NAI</div>
+<p>SỞ Y TẾ</p>
+<p>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</p>
+<p>Độc lập - Tự do - Hạnh phúc</p>
+<p>QUY CHẾ Công tác thi đua, khen thưởng ngành Y tế thành phố Đồng Nai (Ban hành kèm theo Quyết định số /QĐ-SYT ngày tháng năm 2026 của Sở Y tế thành phố Đồng Nai)</p>
+<div class="chuong">Chương I</div>
+<div class="subhd">QUY ĐỊNH CHUNG</div>
+<h4 class="dieu">Điều 1. Phạm vi điều chỉnh</h4>
+<p class="khoan">1. Quy chế quy định về trách nhiệm trong công tác thi đua, khen thưởng; tổ chức phong trào thi đua; đối tượng, hình thức, tiêu chuẩn các danh hiệu thi đua; đối tượng, hình thức, tiêu chuẩn các hình thức khen thưởng của ngành Y tế.</p>
+<p class="khoan">2. Những nội dung về công tác thi đua, khen thưởng không quy định tại Quy chế này được thực hiện theo quy định của Luật số 06/2022/QH15 được sửa đổi, bổ sung bởi Luật số 06/2026/QH16; Nghị định số 368/2026/NĐ-CP ngày 25 tháng 9 năm 2026 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thi đua, khe n thưởng ; Quyết định số 127/2026/QĐ-UBND ngày 23 tháng 11 năm 2026 của Ủy ban nhân dân thành phố Đồng Nai về việc ban hành Quy chế về công tác thi đua, khen thưởng trên địa bàn thành phố Đồng Nai và các văn bản quy phạm pháp luật có liên quan.</p>
+<h4 class="dieu">Điều 2. Đối tượng áp dụng Quy chế này áp dụng cho các phòng chuyên môn và tương đương thuộc Sở Y tế, các đơn vị trực thuộc Sở Y tế; công chức, viên chức và người lao động thuộc phạm vi quản lý của Sở Y tế; các tập thể, cá nhân có thành tích tiêu biểu, xuất sắc đóng góp cho sự phát triển của ngành Y tế thành phố Đồng Nai.</h4>
+<h4 class="dieu">Điều 3. Nguyên tắc thi đua, khen thưởng</h4>
+<p class="khoan">1. Thực hiện theo Luật số 06/2022/QH15 được sửa đổi, b ổ sung bởi Luật số 06/2026/QH16; Nghị định số 368/2026/NĐ -CP ngày 25 tháng 9 năm 2026 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thi đua, khen thưởng ; Quyết định số 127/2026/QĐ -UBND ngày 23 tháng 11 năm 2 026 của Ủy ban nhân dân thành phố Đồng Nai về việc ban hành Quy chế về công tác thi đua, khen thưởng trên địa bàn thành phố Đồng Nai và các văn bản quy phạm pháp luật có liên quan.</p>
+<p class="khoan">2. Xét khen thưởng cho người đứng đầu cơ quan , tổ chức, đơn vị phải căn cứ vào thành t ích của t ập thể do cá nhân đó lãnh đạo, đồng thời, tập thể đó không bị xử lý kỷ luật hoặc không đang trong quá trình thanh tra, kiểm tra.</p>
+<p class="khoan">3. Chưa khen thưởng hoặc đề nghị cấp trên khen thưởng cho tập thể , cá nhân trong thời gian cơ quan có thẩm quyền đang xem xét thi hành kỷ luật hoặc điều tra, thanh tra, kiểm tra khi có dấu hiệu vi phạm hoặc có đơn thư khiếu nại, tố cáo, có vấn đề tham nhũng, tiêu cực được báo chí nêu đang được xác minh làm rõ.</p>
+<p class="khoan">4. Không xét khen thưởng thành tích đột xuất cho tập thể, cá nhân thực hiện công việc được giao theo nhiệm vụ công tác hoặc theo chương trình, kế hoạch của cơ quan, đơn vị. Không lấy thành tích của đợt phát độ ng thi đua của cơ quan, đơn vị để đề nghị cấp trên khen thưởng thành tích đột xuất.</p>
+<p class="khoan">5. Hồ sơ khen thưởng đảm bảo đúng thời hạn theo quy định. Tập thể, cá nhân chịu trách nhiệm về tính chính xác trong việc kê khai báo cáo thành tích đề nghị khen thưởng. Thủ trưởng cơ quan, đơn vị chịu trách nhiệm đánh giá thành tích, xác nhận thành tích, thủ tục và nội dung hồ sơ trình cấp trên khen thưởng gồm: Hồ sơ, thủ tục, quy trình, tính chính xác của thành tích và các nội dung liên quan đến thực hiện chủ trương của Đảng, chính sách, pháp luật của Nhà nước.</p>
+<p class="khoan">6. Khi xét các danh hiệu thi đua, hình thức khen thưởng có tiêu chuẩn liên quan đến kết quả đánh giá xếp loại tổ chức đảng: Tập thể có tổ chức đảng lấy kết quả đánh giá, xếp loại của tổ chức đảng của năm xét khen thưởng. Tập thể không có tổ chức đảng hoặc có tổ chức đảng sinh hoạt ghép khi đề nghị khen thưởng phải nêu rõ trong báo cáo thành tích.</p>
+<p class="khoan">7. Báo cáo thành tích phải thông tin đầy đủ về nội dung, viết chi tiết, cụ thể, phản ánh trung thực, khách quan, đầy đủ, chính xác thành tích tiêu biểu, xuất sắc nổi bật, có định lượng (minh chứng qua số liệu cụ thể, thể hiện hiệu quả, lợi ích mang lại phù hợp với tính chất thà nh tích đề nghị khen thưởng), c ác sáng kiến, số tiền thực hiện công tác xã hội, từ thiện phải có tài liệu minh chứng, chứng từ hợp pháp kèm theo.</p>
+<p class="khoan">8. Các đơn vị đề nghị khen thưởng nhân dịp tổ chức lễ kỷ niệm n gày thành lập phải có ý kiến chấp thuận chủ trương khen thưởng của Thành ủy, Ủy ban nhân dân thành phố hoặc Sở Y tế.</p>
+<p class="khoan">9. Nguyên tắc kiểm soát số lượng và tỷ lệ khen thưởng (thực hiện theo khoản 12 Điều 4 Quyết định số 127/2026/QĐ -UBND ngày 23 tháng 11 năm 2026 của Ủy ban nhân dân thành phố Đồng Nai về việc ban hành Quy chế về công tác thi đua, khen thưởng trên địa bàn thành phố Đồng Nai).</p>
+<div class="chuong">Chương II</div>
+<div class="subhd">TỔ CHỨC PHONG TRÀO THI ĐUA</div>
+<h4 class="dieu">Điều 4. Tổ chức phong trào thi đua</h4>
+<p class="khoan">1. Căn cứ nhiệm vụ chính trị, chỉ tiêu kế hoạch được giao và phong trào thi đua do cấp trên phát động, Giám đốc Sở Y tế tổ chức phát động, triển khai các phong trào thi đua trong toàn ngành Y tế.</p>
+<p class="khoan">2. Thủ trưởng các đơn vị trực thuộc Sở Y tế có trách nhiệm phát động, chỉ đạo tổ chức triển khai phong trào thi đua đến công chức, viên chức, người lao động; xác định nội dung, chỉ tiêu, giải pháp và thời gian thực hiện phù hợp với chức năng, nhiệm vụ của cơ quan, đơn vị. Thường xuyên theo dõi, đánh giá kết quả thực hiện phong trào thi đua; kịp thời phát hiện, giới thiệu cá c tập thể, cá nhân có thành tích tiêu biểu, để khen thưởng và đề nghị cấp có thẩm quyền khen thưởng; tuyên truyền, biểu dương, tôn vinh các điển hình tiên tiến.</p>
+<p>Trung tâm Kiểm soát bệnh tật thành phố Đồng Nai có trách nhiệm thường xuyên tuyên truyền, phổ biến chủ trương, đường lối của Đảng, chính sách, pháp luật của Nhà nước về thi đua khen thưởng, các phong trào thi đua yêu nước; phát hiện, phổ biến, nêu gương các điển hình tiên tiến, gương người tốt, việc tốt, cổ động các phong trào thi đua. Đồng thời đấu tranh, phê phán các hành vi vi phạm pháp luật về thi đua, khen thưởng.</p>
+<h4 class="dieu">Điều 5. Tổ chức khối thi đua</h4>
+<p class="khoan">1. Khối thi đua hoạt động theo nguyên tắc tự nguyện, đoàn kết, hợp tác cùng phát triển, có nhiệm vụ tổ chức thực hiện các phong trào thi đua hàng năm do Trung ương, Ủy ban nhân dân thành phố, ngành Y tế phát động; bình xét, suy tôn đơn vị trong khối có thành tích xuất sắc để đề nghị khen th ưởng theo quy định.</p>
+<p class="khoan">2. Giám đốc Sở Y tế quyết định thành lập khối thi đua thuộc Sở Y tế.</p>
+<div class="chuong">Chương III</div>
+<div class="subhd">TIÊU CHUẨN XÉT TẶNG CÁC DANH HIỆU THI ĐUA,</div>
+<div class="subhd">HÌNH THỨC KHEN THƯỞNG</div>
+<h4 class="dieu">Điều 6. Danh hiệu “Tập thể Lao động tiên tiến”</h4>
+<p class="khoan">1. Danh hiệu “Tập thể Lao động tiên tiến” được xét tặng hằng năm cho:</p>
+<p class="diem">a) Các phòng chuyên môn và tương đương thuộc Sở Y tế.</p>
+<p class="diem">b) Đối với đơn vị sự nghiệp gồm:</p>
+<p class="diem">- Các đơn vị trực thuộc Sở Y tế .</p>
+<p class="diem">- Các khoa, phòng và tương đương thuộc các đơn vị trực thuộc Sở Y tế.</p>
+<p class="khoan">2. Danh hiệu “Tập thể Lao động tiên tiến” để tặng cho tập thể đạt các tiêu chuẩn sau:</p>
+<p class="diem">a) Hoàn thành tốt nhiệm vụ được giao.</p>
+<p class="diem">b) Tham gia phong trào thi đua thường xuyên, thiết thực, hiệu quả.</p>
+<p class="diem">c) Có ít nhất là 80% cá nhân trong tập thể đạt danh hiệu “Lao động tiên tiến” và không có cá nhân bị kỷ luật từ hình thức cảnh cáo trở lên.</p>
+<p class="diem">d) Tập thể có tổ chức đảng được đánh giá, xếp loại “Hoàn thành tốt nhiệm vụ” trở lên (nếu có).</p>
+<p class="diem">đ) Nội bộ đoàn kết, chấp hành tốt chủ trương của đảng, chính sách pháp luật của nhà nước.</p>
+<h4 class="dieu">Điều 7. Danh hiệu “Lao động tiên tiến” Danh hiệu “Lao động tiên tiến” để xét tặng hằng năm cho công chức, viên chức, người lao động đạt các tiêu chuẩn sau đây:</h4>
+<p class="diem">a) Được cấp có thẩm quyền đánh giá, xếp loại ở mức hoà n thành tốt nhiệm vụ trở lên;</p>
+<p class="diem">b) Có tinh thần tự lực, tự cường, đoàn kết, tương trợ, tích cực tham gia phong trào thi đua.</p>
+<h4 class="dieu">Điều 8. Danh hiệu “Chiến sĩ thi đua cơ sở”</h4>
+<p class="khoan">1. Danh hiệu “Chiến sĩ thi đu a cơ sở” để tặng cho cá nhân đạt một trong các tiêu chuẩn sau đây:</p>
+<p class="diem">a) Được đánh giá hoàn thành xuất sắc nhiệm vụ.</p>
+<p class="diem">b) Đạt tiêu chuẩn danh hiệu “Lao động tiên tiến” và có sáng kiến được cơ sở công nhận.</p>
+<p class="diem">c) Đạt tiêu chuẩn danh hiệu “Lao động tiên tiến” và có nhiệm vụ khoa học, công nghệ và đổi mới sáng tạo được đánh gi á hiệu quả theo quy định của pháp luật về khoa học, công nghệ và đổi mới sáng tạo.</p>
+<p class="khoan">2. Tỷ lệ cá nhân được xét tặng danh hiệu “Chiến sĩ thi đua cơ sở” theo quy định tại điểm b, điểm c khoản 1 Điều này không quá 10% tổng số cá nhân đạt tiêu chuẩn danh hiệu “Lao động tiên tiến” (không bao gồm các cá nhân được xét tặng danh hiệu “Chiến sĩ thi đua cơ sở” theo quy định tại điểm a khoản 1 Điều này).</p>
+<h4 class="dieu">Điều 9. Giấy khen của Giám đốc Sở Y tế Giấy khen của Giám đốc Sở Y tế để xét tặng hoặc truy tặng cho cá nhân ; xét tặng cho tập thể gương mẫu chấp hành tốt chủ tr ương của Đảng, chính sách, pháp luật của Nhà nước và đạt thành tích theo từng loại hình khen thưởng sau:</h4>
+<p class="khoan">1. Khen thưởng công trạng</p>
+<p class="diem">a) Giấy khen tặng hoặc truy tặng cho cá nhân gương mẫu chấp hành tốt chủ trương của Đảng, chính sách pháp luật của Nhà nước và đạt một trong các tiêu chuẩn sau đây:</p>
+<p class="diem">- Có thành tích được bình xét trong các phong trào thi đua.</p>
+<p class="diem">- Lập được nhiều thành tích hoặc thành tích đột xuất có phạm vi ảnh hưởng ở một trong các lĩnh vực thuộc phạm vi quản lý của cơ quan, đơn vị.</p>
+<p class="diem">- Hoàn thành tốt nhiệm vụ trở lên.</p>
+<p class="diem">b) Giấy khen tặng cho tập thể gương mẫu chấp hành tốt chủ trương của Đảng, chính sách, pháp luật của Nhà nước, nội b ộ đoàn kết, thực hiện tốt quy chế dân chủ ở cơ sở, thực hành tiết kiệm, chống lãng phí và đạt một trong các tiêu chuẩn sau đây:</p>
+<p class="diem">- Có thành tích được bình xét trong các phong trào thi đua.</p>
+<p class="diem">- Lập được nhiều thành tích hoặc thành tích đột xuất có phạm vi ảnh hưởng ở một trong các lĩnh vực thuộc phạm vi quản lý của cơ quan, đơn vị.</p>
+<p class="diem">- Hoàn thành tốt nhiệm vụ trở lên.</p>
+<p class="khoan">2. Khen thưởng phong trào thi đua theo chuyên đề và khen thưởng chuyên đề</p>
+<p class="diem">a) Tập thể, cá nhân có thành tích xuất sắc được bình xét trong các phong trào thi đua do Chủ tịch Ủy ban nhân dân thành phố, Sở Y tế phát động khi sơ kết, tổng kết phong trào theo hướng dẫn của cấp có thẩm quyền.</p>
+<p class="diem">b) Có thành tích xuất sắc trong thực hiện nhiệm vụ chính trị được Thành ủy, Ủy ban nhân dân thành phố, Sở Y tế giao; lập được nhiều thành t ích, có phạm vi ảnh hưởng trong ngành Y tế và trong thành phố ; có đóng góp vào sự phát triển kinh tế - xã hội, quốc phòng, an ninh, đối ngoại; ứng dụng khoa học, công nghệ, đổi mới sáng tạo, chuyển đổi số; công tác xã hội, từ t hiện nhân đạo trên địa bàn thành phố.</p>
+<p class="diem">c) Tập thể, cá nhân đạt thành tích tại các kỳ thi, cuộc thi</p>
+<p class="diem">- Đạt giải nhất, nhì, ba (hoặc tương đương) tại các kỳ thi cấp ngành do ngành Y tế tổ chức;</p>
+<p class="diem">- Đạt giải nhất, nhì, ba (hoặc tương đương) tại các kỳ thi cấp tỉnh trở lên;</p>
+<p>Trong một kỳ thi, trường hợp tập thể, cá nhân tham dự và đạt giải cao ở nhiều nội dung thì chỉ xét tặng 01 Giấy khen cho thành tích cao nhất.</p>
+<p>Nếu trong thể lệ kỳ thi không quy định giải nhất, nhì, ba (hoặc tương đương) thì chỉ xét tặng Giấy khen cho tập thể, cá nhân đạt thành tích cao nhất.</p>
+<p>Tập thể đạt giải tại các kỳ thi thì khen thưởng cho tập thể, không khen thưởng cho từng cá nhân thuộc tập thể đó.</p>
+<p class="diem">d) Khen thưởng kỷ niệm ngày thành lập</p>
+<p class="diem">- Đối với đơn vị nhân dịp tổ chức lễ kỷ niệm ngày thành lập vào năm tròn (năm tròn là số năm kỷ niệm có chữ số cuối cùng là “0”) và c ó nhiều đóng góp cho sự phát triển của ngành Y tế;</p>
+<p class="diem">- Đối với tập thể thuộc đơn vị tổ chức lễ kỷ niệm ngày thành lập: có thành tích tiêu biểu xuất sắc, có thời gian thành lập từ 05 năm trở lên;</p>
+<p class="diem">- Đối với cá nhân: có thành tích tiêu biểu xuất sắc và có thời gian làm việc tại đơn vị, địa phương tổ chức lễ kỷ niệm ngày thành lập từ 05 năm trở lên.</p>
+<p class="diem">đ) Tập thể, cá nhân ngoài ngành Y tế có thành tích nổi bật, xuất sắc có nhiều đóng góp ch o sự phát triển của ngành Y tế thành phố Đồng Nai hoặc các trường hợp đề nghị khen thưởng khác phải có ý kiến chỉ đạo của Sở Y tế.</p>
+<p class="diem">e) Khen thưởng đại hội, tổng kết nhiệm kỳ</p>
+<p class="diem">- Cá nhân là thành viên Ban chấp hành hoàn thành tốt nhiệm vụ trở lên trong thời gi an tham gia hoạt động của nhiệm kỳ và không tham gia nhiệm kỳ khóa mới hoặc cá nhân có thành tích đặc biệt xuất sắc trong nhiệm kỳ.</p>
+<p class="diem">- Tập thể và cá nhân có nhiều đóng góp cho hoạt động trong nhiệm kỳ, khi đề nghị khen thưởng phải có ý kiến thống nhất của c ác thành viên Ban chấp hành.</p>
+<p class="khoan">3. Khen thưởng đột xuất Giấy khen của Giám đốc Sở Y tế để tặng cho tập thể , tặng hoặc truy tặng cho cá nhân lập được thành tích đột xuất, có phạm vi ảnh hưởng trong các lĩnh vực và đạt một trong các tiêu chuẩn sau:</p>
+<p class="diem">a) Mưu trí, dũng cảm, có thành tích đặc biệt xuất sắc đột xuất trong công tác phòng chống thiên tai, hỏa hoạn, dịch bệnh, tìm kiếm cứu nạn.</p>
+<p class="diem">b) Có hành động, nghĩa cử cao đẹp, có thành tích cứu người bị nạn, bảo vệ tài sản của Nhà nước, của Nhân dân được xã hội ghi nhận.</p>
+<p class="diem">c) Kịp thời điều trị, cấp cứu, cứu sống bệnh nhân (các ca bệnh khó, phức tạp, hiếm gặp, đặc biệt, vượt khả năng chuyên môn, của cơ sở, đơn vị được phân cấp theo quy định…).</p>
+<p>Căn cứ tình hình thực tế, Sở Y tế xem xét và quyết định khen thưởng.</p>
+<h4 class="dieu">Điều 10. Các hình thức biểu dương khác Thư khen của Giám đốc Sở Y tế: Thư khen là hình thức động viên, khuyến khích của Giám đốc Sở Y tế đối với tập thể, cá nhân có thành tích, hành động nổi bật để tuyên truyền, nêu gương trong toàn ngành và không kèm theo tiền thưởng.</h4>
+<div class="chuong">Chương IV</div>
+<p>QUY TRÌNH BÌNH XÉT, ĐỀ NGHỊ KHEN THƯỞNG Điều 1 1. Bình xét , đề nghị khen thưởng tại các phòng chuyên môn thuộc Sở Y tế, các đơn vị trực thuộc Sở Y tế</p>
+<p class="khoan">1. Hằng năm, các phòng chuyên môn và tương đương thuộc Sở Y tế , các đơn vị trực thuộc Sở Y tế tổ chức đánh giá kết quả thực hiện nhiệm vụ, bình xét danh hiệu thi đua và hình thức khen thưởng đối với tập thể, cá nhân thuộc phạm vi quản lý.</p>
+<p class="khoan">2. Việc bình xét phải căn cứ tiêu chuẩn, điều kiện và thành tích thực tế; bảo đảm công khai, dân chủ và có biên bản cuộc họp.</p>
+<p class="khoan">3. Trưởng các phòng chuyên môn và tương đương thuộc Sở Y tế , Thủ trưởng các đơn vị trực thuộc Sở Y tế chịu trách nhiệm về kết quả bình xét, danh sách và hồ sơ đề nghị khen thưởng theo quy định gửi về Sở Y tế.</p>
+<h4 class="dieu">Điều 12. Thẩm định và xét duyệt tại Sở Y tế</h4>
+<p class="khoan">1. Phòng Tổ chức cán bộ là bộ phận thường trực Hội đồng Thi đua - Khen thưởng Sở Y tế, có trách nhiệm tiếp nhận, kiểm tra, thẩm định hồ sơ; tổng hợp danh sách đề nghị khen thưởng.</p>
+<p class="khoan">2. Trường hợ p hồ sơ chưa đầy đủ hoặc chưa bảo đảm tiêu chuẩn, điều kiện, phòng Tổ chức cán bộ đề ngh ị các phòng chuyên môn và tương đương thuộc Sở Y tế, các đơn vị trực thuộc Sở Y tế bổ sung, giải trình hoặc điều chỉnh theo quy định.</p>
+<p class="khoan">3. Trên cơ sở kết quả thẩm định, Phòng Tổ chức cán bộ tham mưu tổ chức họp Hội đồng Thi đua - Khen thưởng Sở Y tế để xem xét danh sách đề nghị khen thưởng.</p>
+<p class="khoan">4. Giám đốc Sở Y tế xem xét, quyết định khen thưởng theo thẩm quyền hoặc trình cấp có thẩm quyền xem xét, quyết định.</p>
+<div class="chuong">Chương V</div>
+<div class="subhd">THỦ TỤC, HỒ SƠ ĐỀ NGHỊ VÀ TRÁCH NHIỆM THỰC HIỆN XÉT</div>
+<div class="subhd">TẶNG DANH HIỆU THI ĐUA, HÌNH THỨC KHEN THƯỞNG</div>
+<h4 class="dieu">Điều 13. Thủ tục, hồ sơ đề nghị xét tặng danh hiệu thi đua, hình thức khen thưởng</h4>
+<p class="khoan">1. Đối với các phòng chuyên môn và tương đương thuộ c Sở Y tế, thành phần hồ sơ gồm:</p>
+<p class="diem">a) Văn bản kèm theo danh sách đề nghị tặng các danh hiệu thi đua, hình thức khen thưởng.</p>
+<p class="diem">b) Biên bản họp về bình xét thi đua , khen thưởng (thể hiện rõ kết quả và tỷ lệ bình xét các danh hiệu thi đua và hình thức khen thưởng theo quy định).</p>
+<p class="diem">c) Báo cáo thành tích của tập thể và cá nhân. Biểu mẫu theo Nghị định số 368/2026/NĐ-CP ngày 25/9/2026 của Chính phủ.</p>
+<p class="khoan">2. Đối với các đơn vị trực thuộc Sở Y tế, thành phần hồ sơ gồm:</p>
+<p class="diem">a) Tờ trình kèm theo danh sách đề nghị tặng các danh hiệu thi đua, khen thưởng.</p>
+<p class="diem">b) Biên bản họp Hội đồng Thi đua - Khen thưởng của đơn vị (thể hiện rõ kết quả , tỷ lệ bình xét các danh hiệu thi đua và hình thức khen thưởng ; tỷ lệ phiếu đồng ý của Hội đồng Thi đua, khen thưởng theo quy định).</p>
+<p class="diem">c) Báo cáo thành tích của tập thể và cá nhân. Biểu mẫu theo Nghị định số 368/2026/NĐ-CP ngày 25/9/2026 của Chính phủ.</p>
+<p class="khoan">3. Số lượng nộp hồ sơ</p>
+<p class="diem">a) Hồ sơ cấp nhà nước: Đối với các danh hiệu thi đua, hình thức khen thưởng cấp nhà nước: các phòng chuyên môn và tương đương thuộc Sở Y tế, các đơn vị trực thuộc Sở Y tế gửi 01 bộ hồ sơ giấy (bản chính), riêng báo cáo thành tích 03 bộ bản chính; đồng thời, gửi các tệp tin điện tử của hồ sơ đến Sở Y tế (trên hệ thống quản lý văn bản). Hồ sơ chỉ được tiếp nhận khi Sở Y tế nhận được bản giấy và các tệp tin điện tử của hồ sơ theo đúng quy định.</p>
+<p class="diem">b) Hồ sơ cấp thành phố và Gi ấy khen của Giám đố c Sở Y tế: các phòng chuyên môn và tương đương thuộc Sở Y tế, các đơn vị trực thuộc Sở Y tế gửi 01 bộ hồ sơ giấy (bản chính), riêng báo cáo thành tích 01 b ộ bản chính; đồng thời, gửi các tệp tin điện tử của hồ sơ đến Sở Y tế (trên hệ thống quản lý văn bản). Hồ sơ chỉ được tiếp nhận khi Sở Y tế nhận được bản giấy và các tệp tin điện tử của hồ sơ theo đúng quy định.</p>
+<h4 class="dieu">Điều 14. Trách nhiệm thực hiện xét tặng danh hiệu thi đua, hình thức khen thưởng Trưởng các phòng chuyên môn và tương đương thuộc Sở Y tế, Thủ trưởng các đơn vị trực thuộc Sở Y tế chịu trách nhiệm về hồ sơ trình khen thưởng gồm: Hồ sơ, thủ tục, quy trình, tính chính xác của thành tích và các nội dung liên quan đến việc thực hiện chủ trương của Đảng, chính sách, pháp luật của Nhà nước.</h4>
+<p>Tờ trình đề nghị khen thưởng phải thể hiện rõ căn cứ pháp lý; nội dung, hình thức, thành tích đề nghị khen thưởng; đúng đối tượng, đủ điều kiện, tiêu chuẩn, hồ sơ thủ tục theo quy định. Kết quả và tỷ lệ phiếu đồng ý của Hội đồng Thi đua, khen thưởng theo quy định phải được thể hiện trong biên bản họp bình xét thi đua, khen thưởng.</p>
+<h4 class="dieu">Điều 15. Tỷ lệ phiếu bình xét đồng ý đề nghị khen thưởng</h4>
+<p class="diem">a) Đối với danh hiệu “Anh hùng Lự c lượng vũ trang nhân dân”, “Anh hùng Lao động”, “Chiến sĩ thi đua toàn quốc” phải có tỷ lệ phiếu đồng ý của Hội đồng từ 90% trở lên tính trên tổng số thành viên của Hội đồng; “Cờ thi đua của Chính phủ”, “Cờ thi đua của Ủy ban nhân dân thành phố”, phải có tỷ lệ phiếu đồng ý của Hội đồng từ 80% trở lên tính trên tổng số thành viên của Hội đồng.</p>
+<p class="diem">b) Các danh hiệu thi đua và hình thức khen thưởng khác phải có tỷ lệ phiếu đồng ý của Hội đồng từ 75% trở lên tính trên tổng số thành viên của Hội đồng.</p>
+<div class="chuong">Chương VI</div>
+<div class="subhd">KHEN THƯỞNG CẤP NHÀ NƯỚC; KHEN THƯỞNG CẤP THÀNH</div>
+<div class="subhd">PHỐ; QUẢN LÝ, SỬ DỤNG QUỸ THI ĐUA, KHEN THƯỞNG; MỨC</div>
+<div class="subhd">TIỀN THƯỞNG VÀ CÁC QUYỀN LỢI KHÁC</div>
+<h4 class="dieu">Điều 16. Khen thưởng cấp Nhà nước Tiêu chuẩn xét khen thưởng cấp Nhà nước đối với các danh hiệu thi đua, hình thức khen thưởng được thực hiện theo quy định của Luật số 06/2022/QH15 được sửa đổi, b ổ sung bởi Luật số 06/2026/QH1 6; Nghị định số 368/2026/NĐ - CP ngày 25 tháng 9 năm 2026 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thi đua, khen thưởng và các văn bản quy phạm pháp luật hiện hành có liên quan.</h4>
+<h4 class="dieu">Điều 17. Khen thưởng cấp thành phố Tiêu chuẩn xét khen thưởng cấ p thành phố đối với các danh hiệu thi đua, hình thức khen thưởng được thực hiện theo quy định của Luật số 06/2022/QH15 được sửa đổi, b ổ sung bởi Luật số 06/2026/QH16; Nghị định số 368/2026/NĐ - CP ngày 25 tháng 9 năm 2026 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thi đua, khen thưởng ; Quyết định số 127/2026/QĐ-UBND ngày 23 tháng 11 năm 2026 c ủa Ủy ban nhân dân thành phố Đồng Nai về việc ban hành Quy chế về công tác thi đua, khen thưởng trên địa bàn thà nh phố Đồng Nai và các văn bản quy phạm pháp luật hiện hành có liên quan.</h4>
+<h4 class="dieu">Điều 18. Quản lý, sử dụng quỹ thi đua, khen thưởng Việc thành lập, quản lý và sử dụng quỹ thi đua, khen thưởng được t hực hiện theo các quy định hiện hành.</h4>
+<h4 class="dieu">Điều 19. Mức tiền thưởng và các quyền lợi khác Mức tiền thưởng Đối với trường hợp khen thưởng thành tích đột xuất quy định tại khoản 3 Điều 8 Quy chế này và các quyền lợi khác kèm t heo các danh hiệu thi đua, hình thức khen thưởng được thực hiện theo quy định tại Nghị định số 368/2026/NĐ-CP ngày 25 tháng 9 năm 2026 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thi đua, khen thưởng và các văn bản quy phạm pháp luật có liên quan.</h4>
+<div class="chuong">Chương VII</div>
+<div class="subhd">ĐIỀU KHOẢN THI HÀNH</div>
+<h4 class="dieu">Điều 20. Tổ chức thực hiện</h4>
+<p class="khoan">1. Trưởng các phòng chuyên môn thuộc S ở Y tế, Giám đốc các đơn vị trực thuộc Sở Y tế có trách nhiệm tổ chức triển khai thực hiện Quy chế này.</p>
+<p class="khoan">2. Phòng tổ chức cán bộ Sở Y t ế tham mưu, giúp Giám đốc Sở Y t ế và Hội đồng Thi đua - Khen thưởng tổ chức các phòng trào thi đua; tham mưu triển khai, hướng dẫn, kiểm tra c ác cơ quan, đơn vị thuộc thẩm quyền quản lý thực hiện các phong trào thi đua và chủ trương của Đảng, chính sách pháp luật của Nhà nước về thi đua, khen thưởng.</p>
+<p class="khoan">3. Giám đốc các đơn vị trực thuộc Sở Y tế căn cứ các văn bản hướng dẫn thi hành liên quan và Quy chế này để ban hành Quy chế về công tác thi đua, khen thưởng cho phù hợp với đặc thù của đơn vị.</p>
+<p class="khoan">4. Trong quá trình thực hiện nếu có vướng mắc đề nghị phòng chuyên môn và tương đương thuộc Sở Y tế , các đơn vị trực thuộc Sở Y tế kiến nghị bằng văn bản gửi về Sở Y tế để bổ sung, sửa đổi cho phù hợp./.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: QĐ 127/2026/QĐ-UBND -->
+  <section class="pane" id="pane_qd127">
+    <div class="card">
+      <h2>🏛️ Quyết định số 127/2026/QĐ-UBND (ngày 23/11/2026 — Hiệu lực 09/12/2026) <span class="pill p-blue">UBND TP Đồng Nai · Thay thế QĐ 22/2024/QĐ-UBND</span></h2>
+      <div class="doc-body">
+        <div class="chuong">Chương I — Nguyên tắc kiểm soát số lượng &amp; tỷ lệ (Điều 4)</div>
+        <h4 class="dieu">Điều 4. Nguyên tắc thi đua, khen thưởng (trích trọng tâm)</h4>
+        <p class="khoan"><b>Khoản 2:</b> Xét khen thưởng cho người đứng đầu phải căn cứ vào thành tích của tập thể do cá nhân đó lãnh đạo; tập thể không bị kỷ luật hoặc không đang bị thanh tra, kiểm tra.</p>
+        <p class="khoan"><b>Khoản 8:</b> Tập thể có tổ chức Đảng lấy kết quả xếp loại tổ chức Đảng của năm xét khen thưởng; tập thể không có tổ chức Đảng hoặc sinh hoạt ghép phải nêu rõ trong báo cáo thành tích.</p>
+        <p class="khoan"><b>Khoản 9:</b> Chưa khen thưởng khi đang xem xét thi hành kỷ luật, điều tra, thanh tra, kiểm tra có dấu hiệu vi phạm hoặc có đơn thư khiếu nại, tố cáo đang xác minh.</p>
+        <p class="khoan"><b>Khoản 11:</b> Báo cáo thành tích phải có định lượng cụ thể (tỷ lệ %, giá trị làm lợi, số liệu minh chứng, chứng từ hợp pháp kèm theo).</p>
+        <p class="khoan"><b>Khoản 12 (Kiểm soát số lượng &amp; tỷ lệ):</b></p>
+        <p class="diem">a) Trong 01 năm, mỗi tập thể, hộ gia đình, cá nhân được Chủ tịch UBND TP tặng <b>không quá 02 Bằng khen</b> (không tính khen công trạng, đột xuất).</p>
+        <p class="diem">c) Khen phong trào thi đua chuyên đề / khen chuyên đề: tỷ lệ cán bộ lãnh đạo, quản lý (từ Phó Trưởng phòng trở lên) <b>không quá 30%</b>, bảo đảm <b>ít nhất 70% là người lao động trực tiếp</b>.</p>
+        <p class="diem">d) Khi tính toán tỷ lệ khống chế số lượng khen thưởng có phần thập phân thì <b>làm tròn xuống số nguyên gần nhất</b>.</p>
+
+        <div class="chuong">Chương II — Đối tượng &amp; Tiêu chuẩn Danh hiệu thi đua (Điều 8–13)</div>
+        <h4 class="dieu">Điều 8. Chiến sĩ thi đua thành phố</h4>
+        <p class="khoan">1. Xuất sắc tiêu biểu chọn trong số cá nhân có <b>03 lần liên tục CSTĐCS</b>.</p>
+        <p class="khoan">2. Có sáng kiến áp dụng hiệu quả, có khả năng nhân rộng trong thành phố hoặc nhiệm vụ KH, CN &amp; ĐMST có phạm vi ảnh hưởng trong thành phố.</p>
+        <h4 class="dieu">Điều 9. Chiến sĩ thi đua cơ sở</h4>
+        <p class="khoan">1. Đạt 1 trong các chuẩn: a) <b>HTXSNV</b>; b) Đạt LĐTT + sáng kiến được cơ sở công nhận; c) Đạt LĐTT + nhiệm vụ KH, CN &amp; ĐMST đánh giá hiệu quả.</p>
+        <p class="khoan">2. Tỷ lệ theo điểm b, c <b>không quá 10%</b> tổng số cá nhân đạt chuẩn LĐTT (không tính nhóm đạt điểm a — HTXSNV).</p>
+        <h4 class="dieu">Điều 10. Lao động tiên tiến</h4>
+        <p class="khoan">Đánh giá xếp loại <b>HTTNV trở lên</b>; có tinh thần tự lực, tự cường, tích cực tham gia phong trào thi đua.</p>
+        <h4 class="dieu">Điều 12 &amp; Điều 13. Tập thể Lao động xuất sắc &amp; Tập thể Lao động tiên tiến</h4>
+        <p class="khoan">• <b>TTLĐTT (Đ.13):</b> HTTNV trở lên; <b>≥ 80%</b> cá nhân đạt LĐTT; không có cá nhân bị kỷ luật từ cảnh cáo trở lên; tổ chức Đảng (nếu có) HTTNV+.</p>
+        <p class="khoan">• <b>TTLĐXS (Đ.12):</b> HTXSNV; <b>100%</b> cá nhân đạt HTTNV+ (trong đó ≥ 80% LĐTT); có cá nhân đạt CSTĐCS; <b>không có cá nhân bị kỷ luật</b> trong năm; trần đề nghị <b>≤ 30%</b> tổng số TTLĐTT của đơn vị.</p>
+
+        <div class="chuong">Chương III &amp; IV — Hình thức Khen thưởng, Hồ sơ &amp; Thời hạn (Điều 14–20)</div>
+        <h4 class="dieu">Điều 14. Bằng khen Chủ tịch UBND thành phố</h4>
+        <p class="khoan">1. <b>Công trạng:</b> Cá nhân có 02 lần liên tục CSTĐCS hoặc 02 năm liên tục HTXSNV; Tập thể có 02 năm liên tục HTXSNV. Bình xét chọn <b>không quá 20%</b> số tập thể/cá nhân đủ điều kiện.</p>
+        <p class="khoan">2. <b>Chuyên đề / Kỳ thi / Kỷ niệm năm tròn (chữ số cuối 0) / Từ thiện</b> (cá nhân ≥ 150 triệu, tập thể ≥ 300 triệu, doanh nghiệp ≥ 500 triệu).</p>
+        <p class="khoan">4. <b>Đột xuất:</b> Dũng cảm, phòng chống thiên tai/dịch bệnh, cứu người, bảo vệ tài sản Nhà nước &amp; Nhân dân.</p>
+        <h4 class="dieu">Điều 16 &amp; Điều 17. Giấy khen &amp; Các hình thức biểu dương khác</h4>
+        <p class="khoan">• <b>Giấy khen (Đ.16):</b> Thành tích phong trào thi đua / thành tích đột xuất / HTTNV trở lên / đóng góp công sức, tài sản.</p>
+        <p class="khoan">• <b>Biểu dương khác (Đ.17):</b> Bức trướng UBND TP, Thư khen Chủ tịch UBND TP (không kèm tiền thưởng), Công dân ưu tú TP Đồng Nai.</p>
+        <h4 class="dieu">Điều 20. Hồ sơ &amp; Thời hạn nộp hồ sơ</h4>
+        <p class="khoan">• Thành phần hồ sơ: Tờ trình + Báo cáo thành tích (mẫu NĐ 368/2026) + Biên bản họp Hội đồng TĐKT ghi rõ tỷ lệ phiếu đồng ý.</p>
+        <p class="khoan">• <b>Hạn nộp về Sở Nội vụ:</b> Khen công trạng cấp Thành phố chậm nhất <b>30/4</b> hằng năm; cấp Nhà nước chậm nhất <b>30/6</b> hằng năm (ngành Giáo dục: 30/8 và 30/9).</p>
+
+        <div class="chuong">Chương V, VI &amp; VII — Cấp đổi, Hội đồng TĐKT &amp; Mức thưởng đột xuất (Điều 23–33)</div>
+        <h4 class="dieu">Điều 28–30. Tỷ lệ phiếu Hội đồng TĐKT các cấp</h4>
+        <p class="khoan">• Anh hùng, CSTĐ toàn quốc: <b>≥ 90%</b> · Cờ thi đua Chính phủ, Cờ thi đua UBND TP: <b>≥ 80%</b> · Các danh hiệu, hình thức khác: <b>≥ 75%</b> trên tổng số thành viên Hội đồng.</p>
+        <h4 class="dieu">Điều 33. Mức tiền thưởng đột xuất cấp thành phố</h4>
+        <p class="khoan">• Cá nhân đạt thành tích đột xuất (khoản 4 Điều 14): <b>05 lần mức lương cơ sở</b>; Tập thể: <b>10 lần mức lương cơ sở</b>. Các danh hiệu, hình thức khác áp dụng theo Nghị định 368/2026/NĐ-CP.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: LUẬT 06/2026/QH16 & NGHỊ ĐỊNH 368/2026/NĐ-CP -->
+  <section class="pane" id="pane_luat">
+    <div class="card">
+      <h2>⚖️ Điểm mới cốt lõi Luật số 06/2026/QH16 &amp; Nghị định số 368/2026/NĐ-CP <span class="pill p-ok">Hiệu lực từ 01/10/2026 · Thay thế NĐ 152/2025</span></h2>
+      <div class="doc-body">
+        <h4 class="dieu">1. Sửa đổi Điều 23 Luật TĐKT (Luật 06/2026/QH16) &amp; Điều 5 NĐ 368/2026 — Danh hiệu CSTĐ cơ sở</h4>
+        <p class="khoan">• Bổ sung rõ <b>điểm a khoản 1 Điều 23</b>: Cá nhân được đánh giá <b>Hoàn thành xuất sắc nhiệm vụ</b> đủ chuẩn xét tặng <b>Chiến sĩ thi đua cơ sở</b> và <b>không tính vào tỷ lệ trần 10%</b>.</p>
+        <p class="khoan">• Tỷ lệ <b>không quá 10%</b> tổng số cá nhân đạt chuẩn LĐTT chỉ áp dụng cho diện đạt LĐTT kèm sáng kiến / nhiệm vụ KH, CN &amp; ĐMST / mưu trí sáng tạo (điểm b, c, d khoản 1 Điều 23).</p>
+
+        <h4 class="dieu">2. Sửa đổi Điều 73, 74 Luật TĐKT — Bằng khen Thủ tướng &amp; Bằng khen cấp bộ, tỉnh/thành phố</h4>
+        <p class="khoan">• <b>Bằng khen Thủ tướng (Đ.73):</b> Đã được tặng Bằng khen cấp bộ/tỉnh + 05 năm liên tục HTTNV+, trong đó có <b>03 lần CSTĐCS</b>; hoặc thành tích tiêu biểu phong trào thi đua cấp bộ/tỉnh từ 03 năm trở lên.</p>
+        <p class="khoan">• <b>Bằng khen UBND thành phố / Bộ (Đ.74):</b> Cá nhân có <b>02 lần liên tục CSTĐCS</b> hoặc <b>02 năm liên tục HTXSNV</b>; Tập thể có <b>02 năm liên tục HTXSNV</b>.</p>
+
+        <h4 class="dieu">3. Nguyên tắc xét &amp; Tương đương khen thưởng của Đảng (Điều 4, 28, 29 NĐ 368/2026)</h4>
+        <p class="khoan">• <b>Điều 4.5:</b> Thời gian nghỉ thai sản theo quy định được tính là thời gian công tác xét thi đua, khen thưởng.</p>
+        <p class="khoan">• <b>Điều 4.6:</b> Cùng đủ tiêu chuẩn ưu tiên chọn cá nhân nữ hoặc tập thể có tỷ lệ nữ ≥ 70%.</p>
+        <p class="khoan">• <b>Điều 28:</b> Khi xét khen thưởng cấp cao cho tập thể có tổ chức Đảng, tổ chức Đảng phải liên tục HTTNV+ và có <b>ít nhất 50% số năm HTXSNV</b> (hoặc trong sạch, vững mạnh).</p>
+        <p class="khoan">• <b>Điều 29:</b> Cờ, Bằng khen của Ban Thường vụ Tỉnh ủy/Thành ủy (định kỳ 05 năm) được tính tương đương Cờ thi đua, Bằng khen cấp tỉnh/thành phố khi xét khen thưởng công trạng.</p>
+
+        <h4 class="dieu">4. Danh mục 12 Biểu mẫu Hồ sơ khen thưởng (Phụ lục I) &amp; 4 Mẫu Điều chỉnh (Phụ lục II — NĐ 368/2026)</h4>
+        <div class="tbl-wrap" style="margin-top:6px;">
+          <table class="rtbl">
+            <thead><tr><th style="width:16%;">Ký hiệu mẫu</th><th>Tên biểu mẫu (Phụ lục I &amp; II — NĐ 368/2026/NĐ-CP)</th><th style="width:24%;">Áp dụng cho</th></tr></thead>
+            <tbody>
+              <tr><td><b>Mẫu 01a, 01b</b></td><td>Tờ trình đề nghị khen thưởng</td><td>Cấp trình khen / Bộ Nội vụ</td></tr>
+              <tr><td><b>Mẫu 02</b></td><td>Báo cáo thành tích đề nghị “Cờ thi đua của Chính phủ”</td><td>Tập thể dẫn đầu khối</td></tr>
+              <tr><td><b>Mẫu 03</b></td><td>Báo cáo thành tích đề nghị “Chiến sĩ thi đua toàn quốc”</td><td>Cá nhân (6 năm liên tục)</td></tr>
+              <tr><td><b>Mẫu 04</b></td><td>Báo cáo thành tích đề nghị khen thưởng công trạng cho <b>Tập thể</b></td><td>Khoa, Phòng, Bệnh viện</td></tr>
+              <tr><td><b>Mẫu 05</b></td><td>Báo cáo thành tích đề nghị khen thưởng công trạng cho <b>Cá nhân</b></td><td>Viên chức, NLĐ (CSTĐ, BK, GK...)</td></tr>
+              <tr><td><b>Mẫu 06</b></td><td>Báo cáo tóm tắt thành tích khen thưởng theo <b>thủ tục đơn giản / đột xuất</b></td><td>Tập thể, cá nhân đột xuất</td></tr>
+              <tr><td><b>Mẫu 07</b></td><td>Báo cáo tóm tắt thành tích khen thưởng quá trình cống hiến</td><td>Cán bộ lãnh đạo nghỉ hưu</td></tr>
+              <tr><td><b>Mẫu 08</b></td><td>Báo cáo thành tích phong trào thi đua theo <b>chuyên đề</b> / khen chuyên đề</td><td>Tập thể, cá nhân, hộ gia đình</td></tr>
+              <tr><td><b>Mẫu 09, 10</b></td><td>Báo cáo thành tích đề nghị danh hiệu Anh hùng (Tập thể / Cá nhân)</td><td>10 năm thành tích đặc biệt XS</td></tr>
+              <tr><td><b>Mẫu 11, 12</b></td><td>Báo cáo thành tích khen thưởng đối ngoại (Tập thể / Cá nhân)</td><td>Tổ chức, cá nhân nước ngoài</td></tr>
+              <tr><td><b>PL II: Mẫu 01–04</b></td><td>Văn bản/Đơn/Tờ trình/Danh sách đề nghị <b>điều chỉnh thông tin</b> quyết định khen thưởng</td><td>Đính chính sai sót bằng/QĐ</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
+  const fmtVnd = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN') + ' đ';
+  const roundUp10k = (n) => Math.ceil(n / 10000) * 10000;
+
+  const sp = new URLSearchParams(location.search || '');
+  if (sp.get('embed') === '1') document.body.classList.add('is-embed');
+
+  function setTab(tabKey) {
+    const valid = ['rules', 'calc', 'bvphoi', 'syt', 'qd127', 'luat'];
+    const k = valid.includes(tabKey) ? tabKey : 'rules';
+    document.querySelectorAll('#tabBar .tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === k));
+    document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.id === 'pane_' + k));
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  window.tdktSetTab = setTab;
+
+  document.getElementById('tabBar').addEventListener('click', (e) => {
+    const b = e.target.closest('.tab[data-tab]');
+    if (b) setTab(b.dataset.tab);
+  });
+
+  window.addEventListener('message', (ev) => {
+    if (!ev || !ev.data) return;
+    if (ev.data.type === 'tdkt_goto' && ev.data.tab) setTab(ev.data.tab);
+    if (ev.data.type === 'tdkt_sync_counts') {
+      if (ev.data.total != null) document.getElementById('cTotal').value = ev.data.total;
+      if (ev.data.htt != null) document.getElementById('cHtt').value = ev.data.htt;
+      if (ev.data.ldtt != null) document.getElementById('cLdtt').value = ev.data.ldtt;
+      if (ev.data.xs != null) document.getElementById('cXs').value = ev.data.xs;
+      recalcQuota();
+    }
+  });
+
+  // ---- Calculator 1: Quota & Collective eligibility ----
+  function recalcQuota() {
+    const total = Math.max(0, parseInt(document.getElementById('cTotal').value || '0', 10) || 0);
+    const htt = Math.max(0, parseInt(document.getElementById('cHtt').value || '0', 10) || 0);
+    const ldtt = Math.max(0, parseInt(document.getElementById('cLdtt').value || '0', 10) || 0);
+    const xs = Math.max(0, parseInt(document.getElementById('cXs').value || '0', 10) || 0);
+    const hd = Math.max(1, parseInt(document.getElementById('cHd').value || '1', 10) || 1);
+
+    const maxXs = Math.floor(htt * 0.2);
+    const maxCstdSk = Math.floor(ldtt * 0.1);
+    const maxBkTp = Math.floor(xs * 0.2);
+    const pctLdtt = total > 0 ? Math.round((ldtt * 1000) / total) / 10 : 0;
+    const pctHtt = total > 0 ? Math.round((htt * 1000) / total) / 10 : 0;
+    const qualTtLdtt = total > 0 && pctLdtt >= 80;
+    const qualTtLdxs = total > 0 && htt >= total && pctLdtt >= 80 && (xs > 0 || maxCstdSk > 0);
+    const votes75 = Math.ceil(hd * 0.75);
+    const votes80 = Math.ceil(hd * 0.80);
+    const votes90 = Math.ceil(hd * 0.90);
+
+    document.getElementById('calcQuotaOut').innerHTML = `
+      <div class="kpi ${xs > maxXs ? 'red' : 'ok'}">
+        <div class="kl">Trần ≤ 20% HTXSNV (Đ.7.1a CSTĐCS)</div>
+        <div class="kv">Tối đa ${maxXs} người</div>
+        <div class="ks">Đang dự kiến: <b>${xs}/${htt}</b> HTTNV+ (${xs > maxXs ? '⚠️ VƯỢT TRẦN!' : '✅ Đảm bảo trần'})</div>
+      </div>
+      <div class="kpi warn">
+        <div class="kl">Trần ≤ 10% CSTĐCS (Sáng kiến/NCKH)</div>
+        <div class="kv">Tối đa ${maxCstdSk} người</div>
+        <div class="ks">10% của <b>${ldtt}</b> LĐTT (làm tròn xuống · không tính ${xs} người điểm a HTXSNV)</div>
+      </div>
+      <div class="kpi ${qualTtLdxs ? 'ok' : (qualTtLdtt ? '' : 'red')}">
+        <div class="kl">Chuẩn Tập thể khoa (Đ.11 &amp; Đ.13)</div>
+        <div class="kv">${qualTtLdxs ? '🏆 Đủ Tập thể LĐXS' : (qualTtLdtt ? '🏅 Đủ Tập thể LĐTT' : '⚠️ Chưa đạt 80%')}</div>
+        <div class="ks">LĐTT: <b>${ldtt}/${total} (${pctLdtt}%)</b> · HTTNV+: <b>${pctHtt}%</b> (chưa tính điều kiện kỷ luật)</div>
+      </div>
+      <div class="kpi">
+        <div class="kl">Phiếu Hội đồng TĐKT (${hd} TV)</div>
+        <div class="kv">≥ ${votes75} phiếu (75%)</div>
+        <div class="ks">Cờ thi đua (80%): ≥ <b>${votes80}</b> · Anh hùng/CSTĐTQ (90%): ≥ <b>${votes90}</b> · BK TP (≤20% đủ ĐK): <b>${maxBkTp}</b></div>
+      </div>`;
+  }
+
+  // ---- Calculator 2: Monetary rewards (ND 368/2026) ----
+  const REWARDS = [
+    ['Lao động tiên tiến', 'Cá nhân', 0.3, 'Đ.53.1d NĐ 368'],
+    ['Giấy khen Giám đốc Sở Y tế / Thủ trưởng đơn vị', 'Cá nhân', 0.3, 'Bằng, khung · Đ.57.1e NĐ 368'],
+    ['Chiến sĩ thi đua cơ sở', 'Cá nhân', 1.0, 'Bằng, khung · Đ.53.1c NĐ 368'],
+    ['Bằng khen Chủ tịch UBND thành phố', 'Cá nhân', 1.5, 'Bằng, khung · Đ.57.1b NĐ 368'],
+    ['Chiến sĩ thi đua thành phố (cấp tỉnh/bộ)', 'Cá nhân', 3.0, 'Bằng, khung · Đ.53.1b NĐ 368'],
+    ['Bằng khen của Thủ tướng Chính phủ', 'Cá nhân', 3.5, 'Bằng, khung, hộp · Đ.57.1a NĐ 368'],
+    ['Chiến sĩ thi đua toàn quốc', 'Cá nhân', 4.5, 'Bằng, khung, Huy hiệu · Đ.53.1a NĐ 368'],
+    ['Khen thưởng đột xuất cấp thành phố (Đ.33 QĐ 127)', 'Cá nhân', 5.0, 'Đ.33.2a QĐ 127/2026/QĐ-UBND'],
+    ['Giấy khen Giám đốc Sở Y tế (Tập thể)', 'Tập thể', 0.6, 'Gấp 2 lần cá nhân · Đ.57.2d NĐ 368'],
+    ['Tập thể Lao động tiên tiến', 'Tập thể', 0.8, 'Đ.53.2b NĐ 368'],
+    ['Tập thể Lao động xuất sắc', 'Tập thể', 1.5, 'Bằng chứng nhận, khung · Đ.53.2a NĐ 368'],
+    ['Bằng khen Chủ tịch UBND thành phố (Tập thể)', 'Tập thể', 3.0, 'Bằng, khung (×2 cá nhân) · Đ.57.2b NĐ 368'],
+    ['Cờ thi đua của UBND thành phố', 'Tập thể', 8.0, 'Cờ · Đ.53.2e NĐ 368'],
+    ['Khen thưởng đột xuất cấp thành phố (Đ.33 QĐ 127)', 'Tập thể', 10.0, 'Đ.33.2b QĐ 127/2026/QĐ-UBND'],
+    ['Cờ thi đua của Chính phủ', 'Tập thể', 12.0, 'Cờ · Đ.53.2đ NĐ 368'],
+  ];
+  function recalcMoney() {
+    const mlcs = Math.max(0, Number(document.getElementById('cMlcs').value) || 2340000);
+    document.getElementById('calcMoneyBody').innerHTML = REWARDS.map(([name, grp, coef, ref]) => {
+      const amt = roundUp10k(mlcs * coef);
+      const pill = grp === 'Cá nhân' ? '<span class="pill p-blue">Cá nhân</span>' : '<span class="pill p-ok">Tập thể</span>';
+      return `<tr><td><b>${name}</b></td><td style="text-align:center;">${pill}</td><td style="text-align:center;font-weight:800;">${coef.toFixed(1).replace('.', ',')}</td><td style="text-align:right;font-weight:900;color:#0f766e;">${fmtVnd(amt)}</td><td style="font-size:.76rem;color:#475569;">${ref}</td></tr>`;
+    }).join('');
+  }
+  window.setMlcs = (v) => { document.getElementById('cMlcs').value = String(v); recalcMoney(); };
+
+  ['cTotal', 'cHtt', 'cLdtt', 'cXs', 'cHd'].forEach((id) => document.getElementById(id).addEventListener('input', recalcQuota));
+  document.getElementById('cMlcs').addEventListener('input', recalcMoney);
+
+  // Pre-fill counts & tab from URL query params if opened from Biên bản họp khoa
+  if (sp.get('total')) document.getElementById('cTotal').value = sp.get('total');
+  if (sp.get('htt')) document.getElementById('cHtt').value = sp.get('htt');
+  if (sp.get('ldtt')) document.getElementById('cLdtt').value = sp.get('ldtt');
+  if (sp.get('xs')) document.getElementById('cXs').value = sp.get('xs');
+  if (sp.get('tab')) setTab(sp.get('tab'));
+  recalcQuota();
+  recalcMoney();
+
+  // ---- Diacritic-insensitive live search across all panes ----
+  let marks = [];
+  let curMark = -1;
+  const qIn = document.getElementById('qSearch');
+  const qCnt = document.getElementById('qCount');
+  const qPrev = document.getElementById('qPrev');
+  const qNext = document.getElementById('qNext');
+  const qClr = document.getElementById('qClear');
+
+  function clearHighlights() {
+    document.querySelectorAll('mark.hl').forEach((m) => {
+      const p = m.parentNode;
+      if (p) { p.replaceChild(document.createTextNode(m.textContent), m); p.normalize(); }
+    });
+    marks = [];
+    curMark = -1;
+    qCnt.style.display = 'none';
+    qPrev.style.display = 'none';
+    qNext.style.display = 'none';
+    qClr.style.display = 'none';
+  }
+
+  function focusMark(idx) {
+    if (!marks.length) return;
+    curMark = (idx + marks.length) % marks.length;
+    marks.forEach((m, i) => m.classList.toggle('cur', i === curMark));
+    const el = marks[curMark];
+    const pane = el.closest('.pane');
+    if (pane && !pane.classList.contains('on')) {
+      setTab(pane.id.replace('pane_', ''));
+    }
+    qCnt.textContent = `${curMark + 1}/${marks.length} kết quả`;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function runSearch() {
+    clearHighlights();
+    const raw = String(qIn.value || '').trim();
+    const q = norm(raw);
+    if (q.length < 2) return;
+    const walker = document.createTreeWalker(document.querySelector('.wrap'), NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let nd;
+    while ((nd = walker.nextNode())) {
+      if (!nd.nodeValue || !nd.nodeValue.trim()) continue;
+      const par = nd.parentElement;
+      if (!par || par.tagName === 'SCRIPT' || par.tagName === 'STYLE' || par.tagName === 'INPUT') continue;
+      nodes.push(nd);
+    }
+    for (const textNode of nodes) {
+      const orig = textNode.nodeValue;
+      // Map each character index of normalized string back to original
+      const mapIdx = [];
+      let normStr = '';
+      for (let i = 0; i < orig.length; i++) {
+        const ch = orig[i].normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+        for (let k = 0; k < ch.length; k++) {
+          normStr += ch[k];
+          mapIdx.push(i);
+        }
+      }
+      let pos = normStr.indexOf(q);
+      if (pos < 0) continue;
+      const frag = document.createDocumentFragment();
+      let lastOrig = 0;
+      while (pos >= 0 && marks.length < 200) {
+        const oStart = mapIdx[pos];
+        const oEnd = (mapIdx[pos + q.length - 1] ?? oStart) + 1;
+        if (oStart >= lastOrig) {
+          if (oStart > lastOrig) frag.appendChild(document.createTextNode(orig.slice(lastOrig, oStart)));
+          const mk = document.createElement('mark');
+          mk.className = 'hl';
+          mk.textContent = orig.slice(oStart, oEnd);
+          frag.appendChild(mk);
+          marks.push(mk);
+          lastOrig = oEnd;
+        }
+        pos = normStr.indexOf(q, pos + q.length);
+      }
+      if (lastOrig < orig.length) frag.appendChild(document.createTextNode(orig.slice(lastOrig)));
+      textNode.parentNode.replaceChild(frag, textNode);
+    }
+    qClr.style.display = '';
+    qCnt.style.display = '';
+    if (marks.length) {
+      qPrev.style.display = '';
+      qNext.style.display = '';
+      // Ưu tiên kết quả trong tab đang mở trước
+      const activePane = document.querySelector('.pane.on');
+      const inActive = activePane ? marks.findIndex((m) => activePane.contains(m)) : -1;
+      focusMark(inActive >= 0 ? inActive : 0);
+    } else {
+      qCnt.textContent = '0 kết quả';
+    }
+  }
+
+  let sTimer = null;
+  qIn.addEventListener('input', () => {
+    clearTimeout(sTimer);
+    sTimer = setTimeout(runSearch, 200);
+  });
+  qIn.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && marks.length) { e.preventDefault(); focusMark(curMark + (e.shiftKey ? -1 : 1)); }
+  });
+  qNext.addEventListener('click', () => focusMark(curMark + 1));
+  qPrev.addEventListener('click', () => focusMark(curMark - 1));
+  qClr.addEventListener('click', () => { qIn.value = ''; clearHighlights(); qIn.focus(); });
+})();
+</script>
+</body>
+</html>

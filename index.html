@@ -15582,7 +15582,7 @@ window.openStdQrPrintWindow = function (items, opts) {
 
   function hasBlockingModalOpen() {
     if ($('ntfOverlay')?.classList.contains('on')) return true;
-    const ids = ['loginModal', 'keyModal', 'adminPanelModal', 'eqModal', 'bcbModal', 'tcModal', 'ccddModal', 'xepLichModal', 'lichTrucModal', 'monthViewModal', 'phanGiuongNgayModal', 'baoCaoModal', 'gbReportModal', 'ndPrintModal', 'buNegWarnModal', 'buDetailModal', 'pwaHelpModal', 'bbHopModal', 'bbhYearTdModal', 'qrBcModal', 'dashboardModal', 'vanBanModal', 'vbViewerModal', 'ccPreSubmitModal', 'tbCheckWarnModal', 'eqLiveCamModal', 'eqPhotoModal'];
+    const ids = ['loginModal', 'keyModal', 'adminPanelModal', 'eqModal', 'bcbModal', 'tcModal', 'ccddModal', 'xepLichModal', 'lichTrucModal', 'monthViewModal', 'phanGiuongNgayModal', 'baoCaoModal', 'gbReportModal', 'ndPrintModal', 'buNegWarnModal', 'buDetailModal', 'pwaHelpModal', 'bbHopModal', 'bbhYearTdModal', 'tdktRefModal', 'qrBcModal', 'dashboardModal', 'vanBanModal', 'vbViewerModal', 'ccPreSubmitModal', 'tbCheckWarnModal', 'eqLiveCamModal', 'eqPhotoModal'];
     return ids.some((id) => {
       const el = $(id);
       return el && el.style.display && el.style.display !== 'none';
@@ -16265,6 +16265,7 @@ window.openStdQrPrintWindow = function (items, opts) {
     <div class="bbh-topbar">
       <h3>📑 Biên bản họp khoa hàng tháng <span style="font-size:.72rem; font-weight:600; opacity:.9;">(Chuẩn NĐ 30/2020/NĐ-CP)</span></h3>
       <div class="bbh-topbar-acts">
+        <button type="button" id="bbhBtnTdktRef" class="bbh-tbtn" style="background:#0f766e; border-color:#5eead4;" title="Mở popup tra cứu Quy chế Thi đua, Khen thưởng 2026 (Luật 06/2026, NĐ 368/2026, QĐ 127/2026, QĐ 1504/QĐ-SYT &amp; Quy chế BV Phổi)">📖 Quy chế TĐKT</button>
         <button type="button" id="bbhBtnYearTd" class="bbh-tbtn" style="background:#d97706; border-color:#fbbf24;" title="Tổng hợp bảng điểm thi đua &amp; xếp loại theo tháng của cả năm (chuẩn NĐ 30)">🏆 Tổng điểm thi đua năm</button>
         <button type="button" id="bbhBtnSaveDraft" class="bbh-tbtn" style="background:#d97706; border-color:#fbbf24;" title="Lưu bản nháp biên bản lên D1 để soạn tiếp (chưa tính vào tổng điểm thi đua năm)">📝 Lưu nháp</button>
         <button type="button" id="bbhBtnSave" class="bbh-tbtn pri" title="Lưu biên bản họp khoa lên Cloudflare D1">💾 Lưu D1</button>
@@ -16725,6 +16726,7 @@ html.night-mode .ytd-merge-bar { background:#451a03 !important; border-color:#d9
         <button type="button" id="ytdBtnTplXlsx" class="btn-ghost-light" style="padding:4px 9px; font-size:.75rem; border:1px solid #86efac; color:#15803d; background:#f0fdf4; font-weight:800;" title="Tải file Excel mẫu (.xlsx) có sẵn công thức &amp; hướng dẫn để điền điểm thi đua cả năm">📋 Tải Excel mẫu</button>
         <button type="button" id="ytdBtnImportXlsx" class="btn-ghost-light" style="display:none; padding:4px 9px; font-size:.75rem; border:1px solid #c4b5fd; color:#6d28d9; background:#f5f3ff; font-weight:800;" title="Nhập bảng tổng hợp điểm thi đua năm từ file Excel mẫu (.xlsx/.xls/.csv) lên Cloudflare D1">📤 Nhập Excel mẫu</button>
         <button type="button" id="ytdBtnEditTable" class="btn-ghost-light" style="display:none; padding:4px 9px; font-size:.75rem; border:1px solid #60a5fa; color:#1d4ed8; background:#eff6ff; font-weight:800;" title="Chỉnh sửa trực tiếp họ tên, chức vụ, điểm T1–T12, gộp người trùng hoặc xóa dòng sau khi nhập Excel">✏️ Sửa bảng điểm</button>
+        <button type="button" id="ytdBtnTdktRef" class="btn-ghost-light" style="padding:4px 9px; font-size:.75rem; border:1.5px solid #f59e0b; color:#92400e; background:#fffbeb; font-weight:800;" title="Mở popup tra cứu Quy chế Thi đua, Khen thưởng 2026 &amp; máy tính trần tỷ lệ / tiền thưởng">📖 Tra cứu Quy chế TĐKT</button>
         <input type="file" id="ytdImportFile" accept=".xlsx,.xls,.csv" style="display:none;">
         <span id="ytdMsg" style="font-size:.76rem; font-weight:700;"></span>
       </div>
@@ -16750,7 +16752,72 @@ html.night-mode .ytd-merge-bar { background:#451a03 !important; border-color:#d9
   </div>
 </div>
 
-<script src="./js/mod_hopkhoa.js?v=97.127"></script>
+<!-- Popup Tra cứu nhanh Quy chế Thi đua, Khen thưởng 2026 (v97.136) -->
+<div id="tdktRefModal" class="print-modal-overlay" style="display:none; z-index:430;" role="dialog" aria-modal="true" aria-label="Tra cứu Quy chế Thi đua Khen thưởng 2026">
+  <div class="print-modal" style="max-width:1180px; width:97vw; height:92vh; max-height:92vh; padding:0; overflow:hidden; display:flex; flex-direction:column; border-radius:12px; background:#f8fafc;">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:8px 13px; background:linear-gradient(135deg,#1e3a8a,#0369a1); color:#fff; flex-shrink:0;">
+      <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+        <h3 style="margin:0; font-size:.94rem; color:#fff;">📖 Tra cứu Quy chế Thi đua, Khen thưởng 2026</h3>
+        <span style="font-size:.7rem; opacity:.9;">(Luật 06/2026 · NĐ 368/2026 · QĐ 127/2026 · QĐ 1504/SYT · QC BV Phổi)</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+        <button type="button" class="bbh-tbtn" data-tdkt-go="rules" style="background:rgba(255,255,255,.18);">📋 Tiêu chuẩn</button>
+        <button type="button" class="bbh-tbtn" data-tdkt-go="calc" style="background:rgba(255,255,255,.18);">🧮 Tính trần &amp; thưởng</button>
+        <button type="button" class="bbh-tbtn" data-tdkt-go="bvphoi" style="background:rgba(255,255,255,.18);">🏥 QC BV Phổi</button>
+        <button type="button" class="bbh-tbtn" data-tdkt-go="syt" style="background:rgba(255,255,255,.18);">🩺 QC Sở Y tế</button>
+        <button type="button" class="bbh-tbtn" data-tdkt-go="luat" style="background:rgba(255,255,255,.18);">⚖️ Luật &amp; NĐ 368</button>
+        <a href="./congcu/tdkt2026.html" target="_blank" rel="noopener" class="bbh-tbtn" style="text-decoration:none; background:#0f766e; border-color:#5eead4;">↗ Mở tab riêng</a>
+        <button type="button" id="tdktRefClose" class="bbh-tbtn" style="background:rgba(0,0,0,.28);">✖ Đóng</button>
+      </div>
+    </div>
+    <iframe id="tdktRefFrame" title="Tra cứu Quy chế Thi đua, Khen thưởng 2026" style="flex:1 1 auto; width:100%; border:none; background:#f1f5f9;"></iframe>
+  </div>
+</div>
+<script>
+(function () {
+  let loaded = false;
+  window.openTdktRefPopup = function (tab, counts) {
+    const m = document.getElementById('tdktRefModal');
+    const fr = document.getElementById('tdktRefFrame');
+    if (!m || !fr) return;
+    const qs = new URLSearchParams({ embed: '1', tab: tab || 'rules' });
+    if (counts && typeof counts === 'object') {
+      if (counts.total != null) qs.set('total', String(counts.total));
+      if (counts.htt != null) qs.set('htt', String(counts.htt));
+      if (counts.ldtt != null) qs.set('ldtt', String(counts.ldtt));
+      if (counts.xs != null) qs.set('xs', String(counts.xs));
+    }
+    m.style.display = 'flex';
+    if (!loaded) {
+      fr.src = './congcu/tdkt2026.html?' + qs.toString();
+      loaded = true;
+    } else {
+      try {
+        fr.contentWindow?.postMessage({ type: 'tdkt_goto', tab: tab || 'rules' }, '*');
+        if (counts && typeof counts === 'object') {
+          fr.contentWindow?.postMessage({ type: 'tdkt_sync_counts', ...counts }, '*');
+        }
+      } catch (e) {
+        fr.src = './congcu/tdkt2026.html?' + qs.toString();
+      }
+    }
+  };
+  document.getElementById('tdktRefClose')?.addEventListener('click', () => {
+    const m = document.getElementById('tdktRefModal');
+    if (m) m.style.display = 'none';
+  });
+  document.getElementById('tdktRefModal')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tdkt-go]');
+    if (!b) return;
+    const fr = document.getElementById('tdktRefFrame');
+    if (fr && fr.contentWindow) {
+      try { fr.contentWindow.postMessage({ type: 'tdkt_goto', tab: b.dataset.tdktGo }, '*'); } catch (err) {}
+    }
+  });
+})();
+</script>
+
+<script src="./js/mod_hopkhoa.js?v=97.136"></script>
 
 
 
@@ -22399,6 +22466,7 @@ html.night-mode .modal-x-btn:active {
       ccddModal: 'ccddBtnClose',
       bbHopModal: 'bbhBtnClose',
       bbhYearTdModal: 'ytdBtnClose',
+      tdktRefModal: 'tdktRefClose',
       qrBcModal: 'qbcBtnClose',
         ccPreSubmitModal: 'btnCcPreSubCancel',
     tbCheckWarnModal: 'tbCheckWarnCloseX',
