@@ -1191,7 +1191,7 @@
     if (kgLines.length === 1) {
       kgHtml = `<p style="text-align:center;margin:8px 0 10px;text-indent:0;">Kính gửi: ${esc(kgLines[0])}</p>`;
     } else if (kgLines.length > 1) {
-      kgHtml = `<table style="width:100%;border-collapse:collapse;margin:8px 0 10px;"><tr>
+      kgHtml = `<table class="nd-hdr" style="width:100%;border-collapse:collapse;margin:8px 0 10px;"><tr>
         <td style="width:24%;text-align:right;vertical-align:top;padding-right:8px;white-space:nowrap;">Kính gửi:</td>
         <td style="width:76%;vertical-align:top;">${kgLines.map((l) => `<div>- ${esc(l.replace(/^[-•]\s*/, ''))}</div>`).join('')}</td>
       </tr></table>`;
@@ -1215,14 +1215,14 @@
       return `${showSlotDate ? `<div style="font-style:italic;font-size:13pt;margin-bottom:4pt;">${dateLine}</div>` : ''}
         <div style="font-weight:bold;font-size:13pt;text-transform:uppercase;line-height:1.3;">${titleHtmlLines}</div>
         ${it.sub ? `<div style="font-style:italic;font-size:12pt;margin-top:2pt;">${esc(it.sub)}</div>` : ''}
-        <div style="height:${gapPx}px;"></div>
+        <div class="nd-sig-space" style="height:${gapPx}px;"></div>
         ${it.name ? `<div style="font-weight:bold;font-size:13pt;">${esc(it.name)}</div>` : ''}`;
     };
 
     let footHtml = '';
     if (signers.length === 1 && signers[0].zone === 'right') {
       // Chuẩn NĐ 30 1 cột ký bên Phải: Nơi nhận nằm đối xứng bên Trái (44% / 56%)
-      footHtml = `<table style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>
+      footHtml = `<table class="nd-sig" style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>
         <td style="width:44%;vertical-align:top;text-align:left;padding-right:8px;">${noiNhanHtml}</td>
         <td style="width:56%;vertical-align:top;text-align:center;">${renderOneSig(signers[0])}</td>
       </tr></table>`;
@@ -1231,13 +1231,13 @@
       let sigRowHtml = '';
       if (allAuto || signers.length >= 4) {
         const w = Math.floor(100 / signers.length);
-        sigRowHtml = `<table style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>${signers.map((it) => `<td style="width:${w}%;vertical-align:top;text-align:center;padding:0 4px;">${renderOneSig(it)}</td>`).join('')}</tr></table>`;
+        sigRowHtml = `<table class="nd-sig" style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>${signers.map((it) => `<td style="width:${w}%;vertical-align:top;text-align:center;padding:0 4px;">${renderOneSig(it)}</td>`).join('')}</tr></table>`;
       } else {
         const buckets = { left: [], center: [], right: [] };
         signers.forEach((it) => buckets[it.zone].push(it));
         const usedZones = ['left', 'center', 'right'].filter((z) => buckets[z].length > 0);
         if (usedZones.length === 2 && !buckets.center.length) {
-          sigRowHtml = `<table style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>
+          sigRowHtml = `<table class="nd-sig" style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>
             <td style="width:50%;vertical-align:top;text-align:center;padding:0 6px;">${buckets.left.map(renderOneSig).join('')}</td>
             <td style="width:50%;vertical-align:top;text-align:center;padding:0 6px;">${buckets.right.map(renderOneSig).join('')}</td>
           </tr></table>`;
@@ -1245,14 +1245,14 @@
           const cols = ['left', 'center', 'right'].map((z) => {
             if (!buckets[z].length) return '<td style="width:33.3%;"></td>';
             if (buckets[z].length === 1) return `<td style="width:33.3%;vertical-align:top;text-align:center;padding:0 4px;">${renderOneSig(buckets[z][0])}</td>`;
-            return `<td style="width:33.3%;vertical-align:top;text-align:center;padding:0 4px;"><table style="width:100%;border-collapse:collapse;"><tr>${buckets[z].map((it) => `<td style="vertical-align:top;text-align:center;padding:0 2px;">${renderOneSig(it)}</td>`).join('')}</tr></table></td>`;
+            return `<td style="width:33.3%;vertical-align:top;text-align:center;padding:0 4px;"><table class="nd-sig" style="width:100%;border-collapse:collapse;"><tr>${buckets[z].map((it) => `<td style="vertical-align:top;text-align:center;padding:0 2px;">${renderOneSig(it)}</td>`).join('')}</tr></table></td>`;
           });
-          sigRowHtml = `<table style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>${cols.join('')}</tr></table>`;
+          sigRowHtml = `<table class="nd-sig" style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>${cols.join('')}</tr></table>`;
         }
       }
       footHtml = sigRowHtml + (noiNhanHtml ? `<div style="margin-top:14px;text-align:left;page-break-inside:avoid;">${noiNhanHtml}</div>` : '');
     } else if (noiNhanHtml || (doc.the_thuc === 'don_gian' && showNgay)) {
-      footHtml = `<table style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>
+      footHtml = `<table class="nd-sig" style="width:100%;border-collapse:collapse;margin-top:16px;page-break-inside:avoid;"><tr>
         <td style="width:50%;vertical-align:top;text-align:left;">${noiNhanHtml}</td>
         <td style="width:50%;vertical-align:top;text-align:center;">${(doc.the_thuc === 'don_gian' && showNgay) ? `<div style="font-style:italic;font-size:12.5pt;">${dateLine}</div>` : ''}</td>
       </tr></table>`;

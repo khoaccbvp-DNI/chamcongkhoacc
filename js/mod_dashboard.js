@@ -219,7 +219,7 @@
       <div style="background:linear-gradient(135deg,#1e3a8a,#0369a1); color:#fff; padding:12px 15px; border-radius:11px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:10px;">
         <div>
           <div style="font-size:1.05rem; font-weight:900;">📊 BÁO CÁO TỔNG QUAN ${esc(d.orgUnit || 'KHOA CẤP CỨU - HSTC - CĐ')}</div>
-          <div style="font-size:.78rem; opacity:.92; margin-top:2px;">${esc(d.orgParent || 'BỆNH VIỆN PHỔI ĐỒNG NAI')} · Ngày ${esc(dmy(d.ngay))} (cập nhật ${esc(d.nowTime || '')})</div>
+          <div style="font-size:.78rem; opacity:.92; margin-top:2px;">${esc(d.orgParent || 'BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI')} · Ngày ${esc(dmy(d.ngay))} (cập nhật ${esc(d.nowTime || '')})</div>
         </div>
         <div style="text-align:right; font-size:.76rem; font-weight:800; background:rgba(255,255,255,.18); padding:5px 10px; border-radius:8px;">
           Tháng ${esc(thLbl)}<br>Công suất TB: ${mGb.daysReported ? mGb.avgOccupancyPct + '%' : '—'}
@@ -384,7 +384,7 @@
 
     const pubBannerHtml = isPub
       ? `<div class="dash-pub-banner">
-          <span>🏥 <b>${esc(d.orgUnit || 'KHOA CẤP CỨU - HSTC - CĐ')}</b> · ${esc(d.orgParent || 'BỆNH VIỆN PHỔI ĐỒNG NAI')}</span>
+          <span>🏥 <b>${esc(d.orgUnit || 'KHOA CẤP CỨU - HSTC - CĐ')}</b> · ${esc(d.orgParent || 'BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI')}</span>
           <span style="font-size:.72rem; color:#0f766e;">Dùng nút ◀ / ▶ phía trên để xem từng ngày &amp; tổng hợp tháng</span>
         </div>`
       : '';

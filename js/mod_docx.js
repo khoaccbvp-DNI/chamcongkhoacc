@@ -649,12 +649,17 @@
           const st = getElStyle(node, cssRules);
           const cls = node.classList;
           const nextFmt = deriveTextFmt(node, parentFmt, st);
-          const pageBreakBefore = cls.contains('brk') || /always/i.test(st['page-break-before'] || st['break-before'] || '');
+          const isAfterBrk = cls.contains('a4-sheet') && cls.contains('brk');
+          const pageBreakBefore = (!isAfterBrk && cls.contains('brk')) || /always|page/i.test(st['page-break-before'] || st['break-before'] || '');
+          const pageBreakAfter = isAfterBrk || /always|page/i.test(st['page-break-after'] || st['break-after'] || '');
 
-          if (cls.contains('title-gap') || cls.contains('nd-bb-gap') || cls.contains('nd-sig-space')) {
+          const isEmptyHeightSpacer = tag === 'DIV' && st.height && !String(node.textContent || '').trim() && !node.querySelector('img, table, hr');
+          if (cls.contains('title-gap') || cls.contains('nd-bb-gap') || cls.contains('nd-sig-space') || isEmptyHeightSpacer) {
             const hTw = toTwips(st.height || (cls.contains('nd-sig-space') ? '20mm' : '10pt'));
-            xml += makeParagraphXml('', { before: 0, after: Math.max(120, hTw), line: 120 });
-            continue;
+            if (hTw > 0 || cls.contains('title-gap') || cls.contains('nd-bb-gap') || cls.contains('nd-sig-space')) {
+              xml += makeParagraphXml('', { before: 0, after: Math.max(120, hTw), line: 120 });
+              continue;
+            }
           }
 
           if (hasBlockChildren(node)) {
@@ -663,6 +668,9 @@
             }
             const subAlign = mapAlign(st['text-align']) || c.jc || '';
             xml += convertChildren(node, availW, nextFmt, { jc: subAlign, inTable: c.inTable });
+            if (pageBreakAfter) {
+              xml += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+            }
           } else {
             const runs = collectRuns(node, nextFmt);
             const mSides = parseMarginSides(st);
@@ -932,14 +940,19 @@
       </div>
     </div>`;
 
+    const safeJs = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
+    const marginLabel = marginCss === '20mm 15mm 20mm 30mm'
+      ? 'Lề chuẩn NĐ 30 (Trên 20 · Dưới 20 · Trái 30 · Phải 15mm)'
+      : ('Lề giấy: ' + marginCss);
     const ctrlScript = `<script>
       (function(){
-        var curOrient = ${JSON.stringify(initOrient)};
-        var paper = ${JSON.stringify(paper)};
-        var marginCss = ${JSON.stringify(marginCss)};
-        var showPg = ${JSON.stringify(showPageNum)};
+        var curOrient = ${safeJs(initOrient)};
+        var paper = ${safeJs(paper)};
+        var marginCss = ${safeJs(marginCss)};
+        var marginLbl = ${safeJs(marginLabel)};
+        var showPg = ${safeJs(showPageNum)};
         function pw(ornt){ return paper==='A5' ? (ornt==='landscape'?'210mm':'148mm') : (ornt==='landscape'?'297mm':'210mm'); }
-        function applyOrient(ornt){
+        function applyOrient(ornt, isInit){
           curOrient = ornt === 'landscape' ? 'landscape' : 'portrait';
           var pgNum = showPg ? '@top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; }' : '';
           var st = document.getElementById('ndDynPageStyle');
@@ -954,38 +967,50 @@
           if (bp) bp.classList.toggle('on', curOrient === 'portrait');
           if (bl) bl.classList.toggle('on', curOrient === 'landscape');
           var ht = document.getElementById('ndPrHint');
-          if (ht) ht.textContent = 'Đang chọn: ' + paper + ' ' + (curOrient === 'landscape' ? 'Ngang' : 'Dọc') + ' · Lề chuẩn NĐ 30 (Trên 20 · Dưới 20 · Trái 30 · Phải 15mm)';
+          if (ht && !isInit) ht.textContent = 'Đang chọn: ' + paper + ' ' + (curOrient === 'landscape' ? 'Ngang' : 'Dọc') + ' · ' + marginLbl;
         }
         window.__ndSetOrient = applyOrient;
         var bp = document.getElementById('ndBtnPort'), bl = document.getElementById('ndBtnLand'), bpr = document.getElementById('ndBtnDoPrint'), bwd = document.getElementById('ndBtnDocx');
-        if (bp) bp.onclick = function(){ applyOrient('portrait'); };
-        if (bl) bl.onclick = function(){ applyOrient('landscape'); };
+        if (bp) bp.onclick = function(){ applyOrient('portrait', false); };
+        if (bl) bl.onclick = function(){ applyOrient('landscape', false); };
         if (bpr) bpr.onclick = function(){ window.focus(); window.print(); };
         if (bwd) bwd.onclick = function(){
           try {
             if (window.opener && typeof window.opener.downloadHtmlAsDocx === 'function') {
               var clone = document.documentElement.cloneNode(true);
-              var rb = clone.querySelector('#ndPrBar'); if (rb) rb.remove();
+              ['#ndPrBar', '#ndSmartBarStyle', '#ndDynPageStyle'].forEach(function(sel){ var el = clone.querySelector(sel); if (el) el.remove(); });
               clone.querySelectorAll('script').forEach(function(s){ s.remove(); });
-              window.opener.downloadHtmlAsDocx('<!DOCTYPE html>' + clone.outerHTML, ${JSON.stringify(cleanFileName || 'VanBan_ND30')}, { landscape: curOrient === 'landscape', paper: paper, pageNumbers: showPg });
+              if (clone.body) clone.body.classList.remove('nd-smart-host', 'nd-orient-portrait', 'nd-orient-landscape');
+              window.opener.downloadHtmlAsDocx('<!DOCTYPE html>' + clone.outerHTML, ${safeJs(cleanFileName || 'VanBan_ND30')}, { landscape: curOrient === 'landscape', paper: paper, pageNumbers: showPg });
             } else { alert('Không kết nối được trình xuất .docx từ trang chính.'); }
           } catch(e) { alert('Lỗi xuất Word: ' + (e && e.message || e)); }
         };
-        applyOrient(curOrient);
+        applyOrient(curOrient, true);
       })();
     <\/script>`;
 
     let finalHtml;
-    const headInject = `<style>${barCss}</style><style id="ndDynPageStyle">${buildPageRuleCss(initOrient)}</style></head>`;
+    const headInject = `<style id="ndSmartBarStyle">${barCss}</style><style id="ndDynPageStyle">${buildPageRuleCss(initOrient)}</style></head>`;
+    const mergeBodyTag = (attrs) => {
+      const addCls = `nd-smart-host nd-orient-${initOrient}`;
+      if (/\bclass\s*=\s*"([^"]*)"/i.test(attrs)) {
+        return `<body${attrs.replace(/\bclass\s*=\s*"([^"]*)"/i, (_, c0) => `class="${c0} ${addCls}"`)}>`;
+      }
+      if (/\bclass\s*=\s*'([^']*)'/i.test(attrs)) {
+        return `<body${attrs.replace(/\bclass\s*=\s*'([^']*)'/i, (_, c0) => `class="${c0} ${addCls}"`)}>`;
+      }
+      return `<body${attrs} class="${addCls}">`;
+    };
     if (bodyMatch) {
       const bAttrs = bodyMatch[1] || '';
       const bInner = bodyMatch[2] || '';
       const wrappedBody = hasInnerPage
         ? `${barHtml}<div id="ndSmartSheet" class="nd-smart-sheet is-wrap-only">${bInner}</div>`
         : `${barHtml}<div id="ndSmartSheet" class="nd-smart-sheet">${bInner}</div>`;
-      finalHtml = rawHtml
-        .replace(/<\/head>/i, headInject)
-        .replace(/<body[^>]*>[\s\S]*<\/body>/i, `<body${bAttrs} class="nd-smart-host nd-orient-${initOrient}">${wrappedBody}${ctrlScript}</body>`);
+      const withHead = /<\/head>/i.test(rawHtml)
+        ? rawHtml.replace(/<\/head>/i, () => headInject)
+        : rawHtml.replace(/<body\b/i, () => `<head>${headInject}<body`);
+      finalHtml = withHead.replace(/<body[^>]*>[\s\S]*<\/body>/i, () => `${mergeBodyTag(bAttrs)}${wrappedBody}${ctrlScript}</body>`);
     } else {
       finalHtml = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${titleTxt}</title>${headInject}<body class="nd-smart-host nd-orient-${initOrient}">${barHtml}<div id="ndSmartSheet" class="nd-smart-sheet">${rawHtml}</div>${ctrlScript}</body></html>`;
     }
@@ -1005,7 +1030,7 @@
     document.body.appendChild(f);
     const d = f.contentDocument || f.contentWindow.document;
     d.open();
-    d.write(rawHtml.replace(/<\/head>/i, `<style>${buildPageRuleCss(initOrient)}</style></head>`));
+    d.write(rawHtml.replace(/<\/head>/i, () => `<style>${buildPageRuleCss(initOrient)}</style></head>`));
     d.close();
     setTimeout(() => {
       const rm = () => { try { f.remove(); } catch (e) {} };

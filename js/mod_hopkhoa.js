@@ -1157,9 +1157,12 @@
 
   function exportWordCurrentMinute() {
     const d = collectFormPayload();
-    const pref = resolveBbhOrient('bbhOrient', 'portrait');
-    const effOrient = pref === 'auto' ? 'portrait' : pref;
-    const docHtml = buildNd30DocumentHtml(d, true, effOrient);
+    const pref = resolveBbhOrient('bbhOrient', 'auto');
+    const probeHtml = buildNd30DocumentHtml(d, true, pref === 'landscape' ? 'landscape' : 'portrait');
+    const effOrient = pref === 'auto'
+      ? (typeof window.ndDetectBestOrient === 'function' ? window.ndDetectBestOrient(probeHtml).orient : 'portrait')
+      : pref;
+    const docHtml = effOrient === (pref === 'landscape' ? 'landscape' : 'portrait') ? probeHtml : buildNd30DocumentHtml(d, true, effOrient);
     const fname = `BienBan_HopKhoa_${d.thang || todayStr().slice(0, 7)}_${d.ngayHop || todayStr()}.docx`;
     if (typeof window.downloadHtmlAsDocx === 'function') {
       window.downloadHtmlAsDocx(docHtml, fname, { landscape: effOrient === 'landscape' });

@@ -3065,7 +3065,7 @@
             <td style="width:20%; vertical-align:top; text-align:center; padding:0 2pt;">${P('GIÁM ĐỐC', sig)}</td>
             <td style="width:29%; vertical-align:top; text-align:center; padding:0 2pt;">${P('TRƯỞNG PHÒNG TCHC', sig)}</td>
             <td style="width:23%; vertical-align:top; text-align:center; padding:0 2pt;">${P('TRƯỞNG KHOA', sig)}</td>
-            <td style="width:28%; vertical-align:top; text-align:center; padding:0 2pt;">${P('NGƯỜI XIN NGHỈ PHÉP', sig)}<div style="height:${A4 ? 22 : 16}mm;"></div>${P(esc(st.ten), sig)}</td>
+            <td style="width:28%; vertical-align:top; text-align:center; padding:0 2pt;">${P('NGƯỜI XIN NGHỈ PHÉP', sig)}<div class="nd-sig-space" style="height:${A4 ? 22 : 16}mm;"></div>${P(esc(st.ten), sig)}</td>
         </tr></table>`;
         return hdrTbl
             + P('<b>ĐƠN XIN NGHỈ PHÉP</b>', `text-align:center; font-size:${A4 ? 14 : 13}pt; margin-top:${A4 ? 14 : 8}pt; margin-bottom:${A4 ? 10 : 6}pt;`)
