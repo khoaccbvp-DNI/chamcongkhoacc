@@ -3584,7 +3584,7 @@ const API_URL = (function(){
       if(curTok !== expectedTok){
         const isAdm = String(r).toLowerCase() === 'admin';
         const isRoAll = cmeLsGet('admin_relay') === '1';
-        cmeSsSet('cme_user', JSON.stringify({ id: u, username: u, fullName: u, role: isAdm ? 'admin' : 'user', canViewAllCME: isAdm || isRoAll, canEditCME: !isRoAll, cmeReadOnly: isRoAll, departmentId: 'dep_kcc', departmentName: 'Khoa Cấp cứu - HSTC - CĐ' }));
+        cmeSsSet('cme_user', JSON.stringify({ id: u, username: u, fullName: u, role: isAdm ? 'admin' : 'user', canViewAllCME: isAdm || isRoAll, canEditCME: true, cmeReadOnly: false, departmentId: 'dep_kcc', departmentName: 'Khoa Cấp cứu - HSTC - CĐ' }));
         cmeSsSet('cme_session', JSON.stringify({ token: expectedTok, expiresAt: Date.now() + 30 * 86400000 }));
       }
     } else if (window.parent && window.parent !== window) {
@@ -3825,7 +3825,7 @@ document
                         cmeLsSet('admin_user', result.chamcongAuth.user);
                         cmeLsSet('admin_token', result.chamcongAuth.token);
                         cmeLsSet('admin_role', result.chamcongAuth.role);
-                        if (result.user && result.user.cmeReadOnly) cmeLsSet('admin_relay', '1');
+                        if (result.user && result.user.role !== 'admin' && result.user.canViewAllCME) cmeLsSet('admin_relay', '1');
                         else cmeLsDel('admin_relay');
                     } catch (e) {}
                 }

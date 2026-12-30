@@ -1785,8 +1785,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
                 <div style="border-top:1px dashed #e9d5ff; padding-top:4px; margin-bottom:5px;">
                     <b style="color:#0f766e; display:block; margin-bottom:2px;">Chuyên môn &amp; Quản trị ủy quyền:</b>
                     <div style="display:flex; flex-wrap:wrap; gap:3px 7px;">
-                        <label style="cursor:pointer;" title="Tài khoản giám sát trung gian: xem toàn bộ thông báo, Inbox, Dashboard, CME, Thu chi, Thiết bị, BC bệnh, Biên bản nhưng KHÔNG có quyền chỉnh sửa quản trị"><input type="checkbox" class="na-q" data-q="tk_trung_gian"> 👁️ TK trung gian</label>
-<label style="cursor:pointer;" title="Chỉ dùng cho TK trung gian: cho phép chấm công và giao ban (cần tích cả quyền Chấm công)"><input type="checkbox" class="na-q" data-q="tg_cham_cong"> ✍️ TG được chấm công</label>
+                        <label style="cursor:pointer;" title="Tài khoản trung gian: được xem thêm các mục giám sát; thao tác theo đúng các ô quyền đã tích"><input type="checkbox" class="na-q" data-q="tk_trung_gian"> 👁️ TK trung gian</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="dashboard"> 📊 Dashboard tổng quan</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="bao_cao_benh"> 🦠 BC Bệnh (TT 54)</label>
                         <label style="cursor:pointer;"><input type="checkbox" class="na-q" data-q="xem_thu_chi"> 💰 Xem Thu chi</label>
@@ -2329,8 +2328,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
             </div>
             <div class="ba-cfg-row ba-cfg-perms" style="border-top:1px dashed #99f6e4; padding-top:4px;">
                 <span style="font-weight:800; color:#0f766e;">Chuyên môn &amp; Quản trị:</span>
-                <label title="Tài khoản trung gian: xem toàn bộ thông báo & quản lý ở chế độ chỉ xem"><input type="checkbox" class="ba-q" data-q="tk_trung_gian"> 👁️ TK trung gian</label>
-<label title="Chỉ dùng cho TK trung gian: cho phép chấm công và giao ban (cần tích cả quyền Chấm công)"><input type="checkbox" class="ba-q" data-q="tg_cham_cong"> ✍️ TG được chấm công</label>
+                <label title="Tài khoản trung gian: được xem thêm các mục giám sát; thao tác theo đúng các ô quyền đã tích"><input type="checkbox" class="ba-q" data-q="tk_trung_gian"> 👁️ TK trung gian</label>
                 <label><input type="checkbox" class="ba-q" data-q="dashboard"> 📊 Dashboard tổng quan</label>
                 <label><input type="checkbox" class="ba-q" data-q="bao_cao_benh"> 🦠 BC Bệnh (TT 54)</label>
                 <label><input type="checkbox" class="ba-q" data-q="xem_thu_chi"> 💰 Xem Thu chi</label>
@@ -3963,7 +3961,7 @@ const ALL_QUYEN_BASIC_KEYS = [
     'nhat_ky', 'giay_phep', 'cong_cu_dd', 'van_ban',
 ];
 const ALL_QUYEN_DELEGATE_KEYS = [
-    'tk_trung_gian', 'tg_cham_cong', 'dashboard', 'bao_cao_benh', 'xem_thu_chi', 'thu_chi', 'xem_bb_hop', 'bb_hop', 'duyet_doi_truc', 'gui_lich_bot',
+    'tk_trung_gian', 'dashboard', 'bao_cao_benh', 'xem_thu_chi', 'thu_chi', 'xem_bb_hop', 'bb_hop', 'duyet_doi_truc', 'gui_lich_bot',
     'phan_giuong', 'may_moc', 'thong_bao',
     'phep', 'nhan_vien', 'danh_muc', 'cai_dat', 'sao_luu',
 ];
@@ -4489,7 +4487,7 @@ function hasPerm(k) {
     return !!(window.myQuyen && window.myQuyen[k]);
 }
 function canSendLichBot() {
-    return isLoggedIn() && !isRelayAccount() && (isAdminActive() || hasPerm('gui_lich_bot'));
+    return isLoggedIn() && (isAdminActive() || hasPerm('gui_lich_bot'));
 }
 
 function setMsg(el, t, cls) { if(el) { el.textContent = t; el.className = cls || ''; } }
@@ -14049,7 +14047,7 @@ window.openStdQrPrintWindow = function (items, opts) {
 </script>
 
 
-<script src="./js/mod_admin.js?v=97.104"></script>
+<script src="./js/mod_admin.js?v=97.105"></script>
 
 <style id="bcbModalStyle">
 #bcbModal { padding:6px; }
@@ -16222,7 +16220,7 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
         if (r && r.success) { items = r.items || items; unread = Number(r.unreadCount) || 0; syncBell(); renderInbox(); }
       } catch (ex) {}
     }
-    if (!isRelayIbx && (it.kind === 'tc_handover_in' || it.kind === 'tc_handover_ok')) {
+    if ((!isRelayIbx || hasPerm('thu_chi')) && (it.kind === 'tc_handover_in' || it.kind === 'tc_handover_ok')) {
       if (typeof applyQuyen === 'function') await applyQuyen();
       if (it.kind === 'tc_handover_in' && typeof window.openThuChi === 'function') {
         $('inboxModal').style.display = 'none';
