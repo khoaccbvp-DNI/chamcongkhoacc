@@ -12602,7 +12602,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
 });
 
 </script>
-<script src="./js/mod_docx.js?v=97.147"></script>
+<script src="./js/mod_docx.js?v=97.148"></script>
 <script src="./js/mod_xeplich.js?v=97.142"></script>
 <style>
 .phep-tag{margin-top:1px;font-size:.63rem;line-height:1.2;font-weight:700;color:#0e7490;padding-left:4px}.phep-tag.over{color:#dc2626}
@@ -14529,7 +14529,8 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
           <option value="portrait">📄 A4 Dọc (văn bản, biên bản)</option>
           <option value="landscape">📄 A4 Ngang (bảng rộng, lịch trực)</option>
           <option value="mixed">📑 Hỗn hợp (Nội dung Dọc · Bảng rộng Ngang)</option>
-          <option value="appendix">📎 Tách bảng thành Phụ lục đính kèm (NĐ 30)</option>
+          <option value="appendix">🤖 Tự động tách bảng thành Phụ lục (NĐ 30)</option>
+          <option value="appendix_manual">✋ Tách Phụ lục bằng tay (tự chọn mục/bảng)</option>
         </select>
         <span id="ndOrientHint" style="font-size:.69rem; color:#0369a1; font-weight:700;"></span>
       </label>
@@ -15002,8 +15003,10 @@ window.openStdQrPrintWindow = function (items, opts) {
         : (v === 'mixed'
           ? '📑 Nội dung văn bản A4 Dọc · Bảng rộng tự xoay A4 Ngang (cùng 1 tài liệu)'
           : (v === 'appendix'
-            ? '📎 Văn bản chính A4 Dọc · Tách bảng thành Phụ lục đính kèm chuẩn NĐ 30'
-            : `Đang chọn thủ công: A4 ${v === 'landscape' ? 'Ngang' : 'Dọc'}`));
+            ? '🤖 Tự động tách bảng rộng thành Phụ lục đính kèm chuẩn NĐ 30'
+            : (v === 'appendix_manual'
+              ? '✋ Tách bằng tay: mở khung xem trước để bấm chọn từng mục/bảng đưa sang Phụ lục'
+              : `Đang chọn thủ công: A4 ${v === 'landscape' ? 'Ngang' : 'Dọc'}`)));
     };
     $('ndOrient').onchange = syncNdHint;
     syncNdHint();
@@ -15041,7 +15044,7 @@ window.openStdQrPrintWindow = function (items, opts) {
     const fname = ((curJob && curJob.fileName) || 'VanBan_ND30') + '.docx';
     $('ndPrintModal').style.display = 'none';
     if (typeof window.ndOpenSmartPrint === 'function') {
-      const passOr = (rawV === 'auto' || rawV === 'mixed' || rawV === 'appendix') ? rawV : effOrient;
+      const passOr = (rawV === 'auto' || rawV === 'mixed' || rawV === 'appendix' || rawV === 'appendix_manual') ? rawV : effOrient;
       window.ndOpenSmartPrint(html, { orient: passOr, paper: 'A4', title: docTitle, fileName: fname });
     } else {
       doPrintHtml(html);
@@ -15049,9 +15052,17 @@ window.openStdQrPrintWindow = function (items, opts) {
   });
   $('ndDocBtn')?.addEventListener('click', () => {
     const rawV = ($('ndOrient') && $('ndOrient').value) || 'auto';
+    const docTitle = ($('ndDocTitle') && $('ndDocTitle').value.trim()) || (curJob && curJob.title) || 'Văn bản NĐ 30';
+    const fname = ((curJob && curJob.fileName) || 'VanBan_ND30') + '.docx';
+    if (rawV === 'appendix_manual' && typeof window.ndOpenSmartPrint === 'function') {
+      const prHtml = buildNd30Html('print');
+      $('ndPrintModal').style.display = 'none';
+      window.ndOpenSmartPrint(prHtml, { orient: 'appendix_manual', paper: 'A4', title: docTitle, fileName: fname });
+      showToast('✋ Hãy chọn mục/bảng muốn tách Phụ lục rồi bấm "📝 Tải Word (.docx)" trên thanh xem trước!', 'info', 4200);
+      return;
+    }
     const html = buildNd30Html('doc');
     const effOrient = resolveNdEffOrient();
-    const fname = ((curJob && curJob.fileName) || 'VanBan_ND30') + '.docx';
     if (typeof window.downloadHtmlAsDocx === 'function') {
       const docOpts = (rawV === 'mixed' || rawV === 'appendix') ? { orient: rawV } : { landscape: effOrient === 'landscape' };
       window.downloadHtmlAsDocx(html, fname, docOpts);
@@ -16350,7 +16361,7 @@ window.openStdQrPrintWindow = function (items, opts) {
         <button type="button" id="bbhBtnYearTd" class="bbh-tbtn" style="background:#d97706; border-color:#fbbf24;" title="Tổng hợp bảng điểm thi đua &amp; xếp loại theo tháng của cả năm (chuẩn NĐ 30)">🏆 Tổng điểm thi đua năm</button>
         <button type="button" id="bbhBtnSaveDraft" class="bbh-tbtn" style="background:#d97706; border-color:#fbbf24;" title="Lưu bản nháp biên bản lên D1 để soạn tiếp (chưa tính vào tổng điểm thi đua năm)">📝 Lưu nháp</button>
         <button type="button" id="bbhBtnSave" class="bbh-tbtn pri" title="Lưu biên bản họp khoa lên Cloudflare D1">💾 Lưu D1</button>
-        <select id="bbhOrient" title="Chọn hướng giấy In &amp; Xuất Word (.docx) cho Biên bản họp khoa" style="border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;border-radius:7px;padding:4px 6px;font-size:.73rem;font-weight:800;cursor:pointer;"><option value="auto" style="color:#0f172a;">✨ Tự động</option><option value="portrait" style="color:#0f172a;">📄 A4 Dọc</option><option value="landscape" style="color:#0f172a;">📄 A4 Ngang</option><option value="mixed" style="color:#0f172a;">📑 Hỗn hợp (Dọc/Ngang)</option><option value="appendix" style="color:#0f172a;">📎 Tách Phụ lục (NĐ 30)</option></select>
+        <select id="bbhOrient" title="Chọn hướng giấy In &amp; Xuất Word (.docx) cho Biên bản họp khoa" style="border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;border-radius:7px;padding:4px 6px;font-size:.73rem;font-weight:800;cursor:pointer;"><option value="auto" style="color:#0f172a;">✨ Tự động</option><option value="portrait" style="color:#0f172a;">📄 A4 Dọc</option><option value="landscape" style="color:#0f172a;">📄 A4 Ngang</option><option value="mixed" style="color:#0f172a;">📑 Hỗn hợp (Dọc/Ngang)</option><option value="appendix" style="color:#0f172a;">🤖 Tự động tách Phụ lục</option><option value="appendix_manual" style="color:#0f172a;">✋ Tách Phụ lục bằng tay</option></select>
         <button type="button" id="bbhBtnPrint" class="bbh-tbtn print" title="In A4 đúng thể thức Nghị định 30/2020/NĐ-CP (có chuyển Dọc/Ngang)">🖨️ In A4</button>
         <button type="button" id="bbhBtnWord" class="bbh-tbtn word" title="Xuất file Word (.docx) đúng chuẩn Nghị định 30">📝 Xuất Word</button>
         <button type="button" id="bbhBtnClose" class="bbh-tbtn" style="background:rgba(0,0,0,.22);">✖ Đóng</button>
@@ -16801,7 +16812,7 @@ html.night-mode .ytd-merge-bar { background:#451a03 !important; border-color:#d9
       <div class="bbh-topbar-acts">
         <button type="button" id="ytdBtnXlsx" class="bbh-tbtn pri" title="Xuất file Excel (.xlsx) 3 sheet có công thức tự động &amp; tiêu ngữ chuẩn NĐ 30">📥 Xuất Excel (.xlsx)</button>
         <button type="button" id="ytdBtnWord" class="bbh-tbtn word" title="Xuất file Word (.docx) A4 ngang chuẩn Nghị định 30/2020/NĐ-CP">📝 Xuất Word</button>
-        <select id="ytdOrient" title="Chọn hướng giấy In &amp; Xuất Word (.docx) cho Bảng tổng hợp năm" style="border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;border-radius:7px;padding:4px 6px;font-size:.73rem;font-weight:800;cursor:pointer;"><option value="auto" style="color:#0f172a;">✨ Tự động</option><option value="landscape" style="color:#0f172a;">📄 A4 Ngang</option><option value="portrait" style="color:#0f172a;">📄 A4 Dọc</option><option value="mixed" style="color:#0f172a;">📑 Hỗn hợp (Dọc/Ngang)</option><option value="appendix" style="color:#0f172a;">📎 Tách Phụ lục (NĐ 30)</option></select>
+        <select id="ytdOrient" title="Chọn hướng giấy In &amp; Xuất Word (.docx) cho Bảng tổng hợp năm" style="border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;border-radius:7px;padding:4px 6px;font-size:.73rem;font-weight:800;cursor:pointer;"><option value="auto" style="color:#0f172a;">✨ Tự động</option><option value="landscape" style="color:#0f172a;">📄 A4 Ngang</option><option value="portrait" style="color:#0f172a;">📄 A4 Dọc</option><option value="mixed" style="color:#0f172a;">📑 Hỗn hợp (Dọc/Ngang)</option><option value="appendix" style="color:#0f172a;">🤖 Tự động tách Phụ lục</option><option value="appendix_manual" style="color:#0f172a;">✋ Tách Phụ lục bằng tay</option></select>
         <button type="button" id="ytdBtnPrint" class="bbh-tbtn print" title="In A4 chuẩn Nghị định 30/2020/NĐ-CP (tự chọn Dọc/Ngang)">🖨️ In A4 (NĐ 30)</button>
         <button type="button" id="ytdBtnClose" class="bbh-tbtn" style="background:rgba(0,0,0,.24);">✖ Đóng</button>
       </div>
@@ -16910,7 +16921,7 @@ html.night-mode .ytd-merge-bar { background:#451a03 !important; border-color:#d9
 })();
 </script>
 
-<script src="./js/mod_hopkhoa.js?v=97.147"></script>
+<script src="./js/mod_hopkhoa.js?v=97.148"></script>
 
 
 
@@ -18288,7 +18299,7 @@ html.night-mode .rh-desc { color: #94a3b8 !important; }
         <button type="button" id="vbBtnQuickNewTpl" class="vb-tbtn" style="background:#0d9488;">➕ Thêm mẫu mới</button>
         <button type="button" id="vbBtnSaveDraft" class="vb-tbtn" style="background:#d97706;" title="Lưu bản nháp lên D1 để soạn tiếp sau (chưa chốt chính thức)">📝 Lưu nháp</button>
         <button type="button" id="vbBtnSaveDoc" class="vb-tbtn" style="background:#16a34a;">💾 Lưu văn bản D1</button>
-        <select id="vbDocOrient" title="Hướng giấy In &amp; Xuất Word (.docx) — Tự động chọn Dọc/Ngang theo độ rộng bảng" style="border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;border-radius:7px;padding:4px 6px;font-size:.73rem;font-weight:800;cursor:pointer;"><option value="auto" style="color:#0f172a;">✨ Khổ: Tự động</option><option value="portrait" style="color:#0f172a;">📄 A4 Dọc</option><option value="landscape" style="color:#0f172a;">📄 A4 Ngang</option><option value="mixed" style="color:#0f172a;">📑 Hỗn hợp (Dọc/Ngang)</option><option value="appendix" style="color:#0f172a;">📎 Tách Phụ lục (NĐ 30)</option></select>
+        <select id="vbDocOrient" title="Hướng giấy In &amp; Xuất Word (.docx) — Tự động chọn Dọc/Ngang theo độ rộng bảng" style="border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;border-radius:7px;padding:4px 6px;font-size:.73rem;font-weight:800;cursor:pointer;"><option value="auto" style="color:#0f172a;">✨ Khổ: Tự động</option><option value="portrait" style="color:#0f172a;">📄 A4 Dọc</option><option value="landscape" style="color:#0f172a;">📄 A4 Ngang</option><option value="mixed" style="color:#0f172a;">📑 Hỗn hợp (Dọc/Ngang)</option><option value="appendix" style="color:#0f172a;">🤖 Tự động tách Phụ lục</option><option value="appendix_manual" style="color:#0f172a;">✋ Tách Phụ lục bằng tay</option></select>
         <button type="button" id="vbBtnPrintDoc" class="vb-tbtn" style="background:#0284c7;">🖨️ In A4</button>
         <button type="button" id="vbBtnWordDoc" class="vb-tbtn" style="background:#1d4ed8;">📝 Xuất Word</button>
         <button type="button" id="vbBtnExcelDoc" class="vb-tbtn" style="background:#15803d;">📊 Xuất Excel</button>
@@ -18765,7 +18776,7 @@ html.night-mode .rh-desc { color: #94a3b8 !important; }
         <button type="button" id="vbvBtnSaveExcel" class="vb-tbtn" style="background:#16a34a;border-color:#bbf7d0;display:none;" title="Lưu toàn bộ bảng tính Excel (các sheet, công thức, gộp ô, định dạng) lên Cloudflare D1">💾 Lưu Excel lên D1</button>
         <button type="button" id="vbvBtnDownloadOrig" class="vb-tbtn" style="background:#059669;display:none;">⬇️ Tải file gốc</button>
         <a id="vbvBtnOpenDrive" class="vb-tbtn" href="#" target="_blank" rel="noopener" style="background:#0369a1;text-decoration:none;display:none;" title="Mở trực tiếp tệp gốc trên Google Drive">☁️ Mở trên Drive</a>
-        <select id="vbvOrient" title="Hướng giấy In &amp; Xuất Word (.docx)" style="border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;border-radius:7px;padding:4px 6px;font-size:.73rem;font-weight:800;cursor:pointer;"><option value="auto" style="color:#0f172a;">✨ Khổ: Tự động</option><option value="portrait" style="color:#0f172a;">📄 A4 Dọc</option><option value="landscape" style="color:#0f172a;">📄 A4 Ngang</option><option value="mixed" style="color:#0f172a;">📑 Hỗn hợp (Dọc/Ngang)</option><option value="appendix" style="color:#0f172a;">📎 Tách Phụ lục (NĐ 30)</option></select>
+        <select id="vbvOrient" title="Hướng giấy In &amp; Xuất Word (.docx)" style="border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;border-radius:7px;padding:4px 6px;font-size:.73rem;font-weight:800;cursor:pointer;"><option value="auto" style="color:#0f172a;">✨ Khổ: Tự động</option><option value="portrait" style="color:#0f172a;">📄 A4 Dọc</option><option value="landscape" style="color:#0f172a;">📄 A4 Ngang</option><option value="mixed" style="color:#0f172a;">📑 Hỗn hợp (Dọc/Ngang)</option><option value="appendix" style="color:#0f172a;">🤖 Tự động tách Phụ lục</option><option value="appendix_manual" style="color:#0f172a;">✋ Tách Phụ lục bằng tay</option></select>
         <button type="button" id="vbvBtnPrint" class="vb-tbtn" style="background:#0284c7;">🖨️ In bản đang xem</button>
         <button type="button" id="vbvBtnWord" class="vb-tbtn" style="background:#1d4ed8;">📝 Xuất Word</button>
         <button type="button" id="vbvBtnExcel" class="vb-tbtn" style="background:#15803d;">📊 Xuất Excel</button>
@@ -18795,7 +18806,7 @@ html.night-mode .rh-desc { color: #94a3b8 !important; }
   </div>
 </div>
 
-<script src="./js/mod_vanban.js?v=97.147"></script>
+<script src="./js/mod_vanban.js?v=97.148"></script>
 
 
 <style id="aiAssistantStyle">

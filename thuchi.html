@@ -199,7 +199,7 @@ body.embed #btnOut{display:none!important}
 .tc-u-flt select{flex:1 1 200px;margin:0}
 @media(max-width:640px){.tc-leg-row{grid-template-columns:1fr}}
 </style>
-<script src="./js/mod_docx.js?v=97.147" defer></script>
+<script src="./js/mod_docx.js?v=97.148" defer></script>
 </head>
 <body>
 <div class="app">
@@ -287,7 +287,8 @@ body.embed #btnOut{display:none!important}
         <option value="portrait">📄 A4 Dọc</option>
         <option value="landscape">📄 A4 Ngang</option>
         <option value="mixed">📑 Hỗn hợp (Chữ Dọc · Bảng Ngang)</option>
-        <option value="appendix">📎 Tách bảng thành Phụ lục (NĐ 30)</option>
+        <option value="appendix">🤖 Tự động tách Phụ lục (NĐ 30)</option>
+        <option value="appendix_manual">✋ Tách Phụ lục bằng tay</option>
       </select>
       <button class="pri" id="btnPrint" style="flex:1;background:transparent;border:1px solid var(--line)">🖨️ In hoặc lưu PDF (NĐ 30)</button>
       <button class="pri" id="btnWord" style="flex:1;background:#0284c7">📝 Xuất Word (.docx · NĐ 30)</button>
@@ -1308,7 +1309,7 @@ function getNd30OrgCfg(){
   return {orgParent,orgUnit,place};
 }
 
-function getTcOrientPref(){const v=($('tcOrient')&&$('tcOrient').value)||'auto';return (v==='portrait'||v==='landscape'||v==='mixed'||v==='appendix')?v:'auto';}
+function getTcOrientPref(){const v=($('tcOrient')&&$('tcOrient').value)||'auto';return (v==='portrait'||v==='landscape'||v==='mixed'||v==='appendix'||v==='appendix_manual')?v:'auto';}
 function wrapNd30DocHtml(title,bodyHtml,forWord,orientOpt){
   const orient=orientOpt==='landscape'?'landscape':'portrait';
   const szWord=orient==='landscape'?'29.7cm 21cm':'21cm 29.7cm';
@@ -1418,7 +1419,9 @@ $('btnWord').onclick=()=>{
   const f=repRows(),a=$('rFrom').value,b=$('rTo').value,op=openBal(a);
   if(!f.length&&!op){$('rMsg').className='msg';$('rMsg').textContent='Chưa có khoản nào trong khoảng ngày này.';return}
   const i=sumOf(f,'Thu'),o=sumOf(f,'Chi');
-  const pref=getTcOrientPref(),bodyH=buildTcReportBodyHtml(f,a,b,op,i,o),isM=pref==='mixed'||pref==='appendix',eff=isM?'portrait':(pref==='auto'?(typeof window.ndDetectBestOrient==='function'?window.ndDetectBestOrient(bodyH).orient:'landscape'):pref);
+  const pref=getTcOrientPref(),bodyH=buildTcReportBodyHtml(f,a,b,op,i,o);
+  if(pref==='appendix_manual'){const k=x=>x?x.replace(/-/g,''):'';openPrintDoc(wrapNd30DocHtml('Báo cáo thu chi nội bộ khoa',bodyH,false,'portrait'),{orient:'appendix_manual',title:'Báo cáo thu chi nội bộ khoa',fileName:'BaoCao_ThuChi'+(a||b?'_'+(k(a)||'dau')+'_'+(k(b)||'nay'):'')+'_ChuanND30.docx'});$('rMsg').className='msg ok';$('rMsg').textContent='✋ Chọn phần muốn tách Phụ lục rồi bấm "📝 Tải Word (.docx)" trên thanh xem trước!';return}
+  const isM=pref==='mixed'||pref==='appendix',eff=isM?'portrait':(pref==='auto'?(typeof window.ndDetectBestOrient==='function'?window.ndDetectBestOrient(bodyH).orient:'landscape'):pref);
   const html=wrapNd30DocHtml('Báo cáo thu chi nội bộ khoa',bodyH,true,eff);
   const k=x=>x?x.replace(/-/g,''):'';
   downloadWordDoc(html,'BaoCao_ThuChi'+(a||b?'_'+(k(a)||'dau')+'_'+(k(b)||'nay'):'')+'_ChuanND30.docx',isM?pref:eff);

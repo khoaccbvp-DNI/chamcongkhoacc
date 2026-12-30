@@ -1351,7 +1351,7 @@
 
   function getVbOrientPref(selId) {
     const v = ($(selId || 'vbDocOrient') && $(selId || 'vbDocOrient').value) || 'auto';
-    return (v === 'portrait' || v === 'landscape' || v === 'mixed' || v === 'appendix') ? v : 'auto';
+    return (v === 'portrait' || v === 'landscape' || v === 'mixed' || v === 'appendix' || v === 'appendix_manual') ? v : 'auto';
   }
 
   function printBbhSyncedDoc(doc, orientPref) {
@@ -1371,6 +1371,7 @@
   function exportBbhSyncedWord(doc, orientPref) {
     if (!doc || !doc.bbh_data || typeof window.buildBbhNd30Html !== 'function') return false;
     const pref = orientPref || getVbOrientPref('vbvOrient');
+    if (pref === 'appendix_manual') return printBbhSyncedDoc(doc, 'appendix_manual');
     const isMulti = pref === 'mixed' || pref === 'appendix';
     const effOrient = isMulti ? 'portrait' : (pref === 'landscape' ? 'landscape' : 'portrait');
     const htmlStr = window.buildBbhNd30Html(doc.bbh_data, true, effOrient);
@@ -1402,6 +1403,11 @@
   function exportWordDoc(doc, orientPref) {
     const pref = orientPref || getVbOrientPref('vbDocOrient');
     if (doc && doc.bbh_data && exportBbhSyncedWord(doc, pref)) return;
+    if (pref === 'appendix_manual' && typeof window.ndOpenSmartPrint === 'function') {
+      printDoc(doc, 'appendix_manual');
+      say('✋ Chọn mục/bảng muốn tách Phụ lục rồi bấm "📝 Tải Word (.docx)" trên thanh xem trước!', false);
+      return;
+    }
     const isMulti = pref === 'mixed' || pref === 'appendix';
     const htmlStr = buildFullExportHtml(doc, true, isMulti ? 'portrait' : pref);
     const effOrient = isMulti ? 'portrait' : resolveVbOrientForInner(htmlStr, pref);

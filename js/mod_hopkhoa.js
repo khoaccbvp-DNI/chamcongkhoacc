@@ -1342,7 +1342,7 @@
 
   function resolveBbhOrient(selId, fallbackOrient) {
     const v = ($(selId) && $(selId).value) || 'auto';
-    if (v === 'portrait' || v === 'landscape' || v === 'mixed' || v === 'appendix') return v;
+    if (v === 'portrait' || v === 'landscape' || v === 'mixed' || v === 'appendix' || v === 'appendix_manual') return v;
     return fallbackOrient || 'auto';
   }
 
@@ -1363,6 +1363,13 @@
   function exportWordCurrentMinute() {
     const d = collectFormPayload();
     const pref = resolveBbhOrient('bbhOrient', 'auto');
+    if (pref === 'appendix_manual' && typeof window.ndOpenSmartPrint === 'function') {
+      const prHtml = buildNd30DocumentHtml(d, false, 'portrait');
+      const fn = `BienBan_HopKhoa_${d.thang || todayStr().slice(0, 7)}_${d.ngayHop || todayStr()}.docx`;
+      window.ndOpenSmartPrint(prHtml, { orient: 'appendix_manual', paper: 'A4', title: `Biên bản họp khoa tháng ${d.thang || ''}`, fileName: fn });
+      say('✋ Chọn mục/bảng muốn tách Phụ lục rồi bấm "📝 Tải Word (.docx)" trên thanh xem trước!', false);
+      return;
+    }
     const probeHtml = buildNd30DocumentHtml(d, true, pref === 'landscape' ? 'landscape' : 'portrait');
     const effOrient = pref === 'auto'
       ? (typeof window.ndDetectBestOrient === 'function' ? window.ndDetectBestOrient(probeHtml).orient : 'portrait')
@@ -3094,7 +3101,7 @@
           ${st.canEdit ? '<button type="button" id="yeBtnAutoSug" class="btn-ghost-light" style="padding:4px 9px; font-size:.74rem; border:1px solid #0ea5e9; color:#0369a1; font-weight:800;">🔄 Tự đề xuất xếp loại</button>' : ''}
           ${st.canEdit ? '<button type="button" id="yeBtnSaveD1" class="btn btn-green" style="padding:4px 11px; font-size:.75rem; background:#16a34a;">💾 Lưu BB kỳ này (D1)</button>' : ''}
           <button type="button" id="yeBtnExcel" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#0f766e;" title="Xuất Excel (.xlsx) tổng hợp điểm &amp; xếp loại riêng kỳ này">📊 Excel kỳ này</button>
-          <select id="yeOrient" title="Hướng giấy In &amp; Xuất Word (.docx) — Tự động, Dọc, Ngang, Hỗn hợp hoặc Tách Phụ lục" style="border:1px solid #93c5fd;border-radius:7px;padding:3px 7px;font-size:.74rem;font-weight:800;color:#1e3a8a;background:#eff6ff;cursor:pointer;"><option value="auto">✨ Khổ: Tự động</option><option value="landscape">📄 A4 Ngang</option><option value="portrait">📄 A4 Dọc</option><option value="mixed">📑 Hỗn hợp (Chữ Dọc · Bảng Ngang)</option><option value="appendix">📎 Tách bảng thành Phụ lục (NĐ 30)</option></select>
+          <select id="yeOrient" title="Hướng giấy In &amp; Xuất Word (.docx) — Tự động, Dọc, Ngang, Hỗn hợp hoặc Tách Phụ lục" style="border:1px solid #93c5fd;border-radius:7px;padding:3px 7px;font-size:.74rem;font-weight:800;color:#1e3a8a;background:#eff6ff;cursor:pointer;"><option value="auto">✨ Khổ: Tự động</option><option value="landscape">📄 A4 Ngang</option><option value="portrait">📄 A4 Dọc</option><option value="mixed">📑 Hỗn hợp (Chữ Dọc · Bảng Ngang)</option><option value="appendix">🤖 Tự động tách Phụ lục (NĐ 30)</option><option value="appendix_manual">✋ Tách Phụ lục bằng tay</option></select>
           <button type="button" id="yeBtnWord" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#0369a1;">📝 Xuất Word (.docx)</button>
           <button type="button" id="yeBtnPrint" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#334155;">🖨️ In A4 (NĐ 30)</button>
           <button type="button" id="yeBtnAwardWord" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#7c3aed;" title="Xuất Word Phụ lục Danh sách đề nghị khen thưởng của kỳ này">🏅 Word DS Khen thưởng</button>
@@ -4272,6 +4279,13 @@
     if (e.target.closest('#yeBtnWord')) {
       const pMeta = getPeriodMeta(st.period);
       const pref = getYeOrientPref();
+      if (pref === 'appendix_manual' && typeof window.ndOpenSmartPrint === 'function') {
+        const prHtml = buildYearEndBbNd30Html(false, 'portrait');
+        if (!prHtml) return say('⚠️ Chưa có dữ liệu biên bản kỳ này.', true);
+        window.ndOpenSmartPrint(prHtml, { orient: 'appendix_manual', paper: 'A4', title: `Biên bản bình xét ${pMeta.shortName} năm ${st.year}`, fileName: `BienBan_BinhXet_${pMeta.fileTag}_${st.year}_ChuanND30.docx` });
+        say('✋ Chọn phần muốn tách Phụ lục rồi bấm "📝 Tải Word (.docx)" trên thanh xem trước!', false);
+        return;
+      }
       const probeHtml = buildYearEndBbNd30Html(true, pref === 'portrait' ? 'portrait' : 'landscape');
       if (!probeHtml) return say('⚠️ Chưa có dữ liệu biên bản kỳ này.', true);
       const isMulti = pref === 'mixed' || pref === 'appendix';
@@ -4290,6 +4304,13 @@
     if (e.target.closest('#yeBtnAwardWord')) {
       const pMeta = getPeriodMeta(st.period);
       const pref = getYeOrientPref();
+      if (pref === 'appendix_manual' && typeof window.ndOpenSmartPrint === 'function') {
+        const prHtml = buildYearEndAwardListNd30Html(false, 'portrait');
+        if (!prHtml) return say('⚠️ Chưa có dữ liệu danh sách khen thưởng.', true);
+        window.ndOpenSmartPrint(prHtml, { orient: 'appendix_manual', paper: 'A4', title: `Danh sách đề nghị khen thưởng ${pMeta.shortName} năm ${st.year}`, fileName: `DS_DeNghi_KhenThuong_${pMeta.fileTag}_${st.year}_ChuanND30.docx` });
+        say('✋ Chọn phần muốn tách Phụ lục rồi bấm "📝 Tải Word (.docx)" trên thanh xem trước!', false);
+        return;
+      }
       const probeHtml = buildYearEndAwardListNd30Html(true, pref === 'portrait' ? 'portrait' : 'landscape');
       if (!probeHtml) return say('⚠️ Chưa có dữ liệu danh sách khen thưởng.', true);
       const isMulti = pref === 'mixed' || pref === 'appendix';
@@ -4895,6 +4916,13 @@
     $('ytdBtnXlsx')?.addEventListener('click', exportYearTdExcel);
   $('ytdBtnWord')?.addEventListener('click', () => {
     const pref = ($('ytdOrient') && $('ytdOrient').value) || 'auto';
+    if (pref === 'appendix_manual' && typeof window.ndOpenSmartPrint === 'function') {
+      const prHtml = buildYearTdNd30Html(false, 'portrait');
+      if (!prHtml) return say('⚠️ Chưa có dữ liệu thi đua năm để xuất Word.', true);
+      window.ndOpenSmartPrint(prHtml, { orient: 'appendix_manual', paper: 'A4', title: `Tổng hợp điểm thi đua năm ${st.year}`, fileName: `TongHop_DiemThiDua_${st.year}_ChuanND30.docx` });
+      say('✋ Chọn phần muốn tách Phụ lục rồi bấm "📝 Tải Word (.docx)" trên thanh xem trước!', false);
+      return;
+    }
     const isMulti = pref === 'mixed' || pref === 'appendix';
     const effOrient = isMulti ? 'portrait' : (pref === 'portrait' ? 'portrait' : 'landscape');
     const docHtml = buildYearTdNd30Html(true, effOrient);
