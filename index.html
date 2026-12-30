@@ -118,7 +118,9 @@
         body.nq-xem_phan_giuong.nq-phan_giuong #btnShowPhanGiuongNgay, body.nq-xem_phan_giuong.nq-phan_giuong #btnShowPhanGiuongThang { display:none !important; }
         body.nq-xem_may_moc.nq-may_moc #btnShowThietBi, body.nq-xem_may_moc.nq-may_moc .rm-grp-tb, body.nq-xem_may_moc.nq-may_moc .rm-sep-tb { display:none !important; }
         body.nq-cai_dat #btnQrBaoCong, body.guest #btnQrBaoCong { display:none !important; }
-        body:not(.has-nv) #btnBaoCongCaNhan, body:not(.has-nv) #btnSelfBcFooter, body.guest #btnBaoCongCaNhan, body.guest #btnSelfBcFooter { display:none !important; }
+        body:not(.has-nv) #btnBaoCongCaNhan, body:not(.has-nv) #btnSelfBcFooter, body.guest #btnBaoCongCaNhan, body.guest #btnSelfBcFooter, body.is-relay #btnBaoCongCaNhan, body.is-relay #btnSelfBcFooter, body.is-relay #myStatsBtnSelfBc { display:none !important; }
+        body.user-foot-hide-btnSelfBcFooter #btnSelfBcFooter, body.user-foot-hide-btnViewMonthAll #btnViewMonthAll, body.user-foot-hide-btnPrint #btnPrint { display:none !important; }
+        body.guest #btnFootCfgQuick { display:none !important; }
         body.nq-xuat_truc #btnShowExportTruc { display:none !important; }
         body.nq-xuat_thang #btnShowExportMonth, body.nq-xuat_thang #mvBtnPrint, body.nq-xuat_thang #mvBtnExcel { display:none !important; }
         body.nq-bao_cao #btnShowBaoCao, body.nq-bao_cao #btnShowGbReport, body.nq-bao_cao #btnShowGbReportInline { display:none !important; }
@@ -348,22 +350,39 @@ body:not(.guest) #btnLichTrucGuest { display:none !important; }
         .nv-card.done .nv-select { border-color: var(--card-color, #16a34a); background: color-mix(in srgb, var(--card-color, #16a34a) 10%, white); color: var(--card-color, #16a34a); }
         
         .bottom-container { position:fixed; bottom:0; left:0; right:0; z-index:100; background:#fff; box-shadow:0 -4px 15px rgba(0,0,0,0.08); display:flex; flex-direction:column; padding-bottom:env(safe-area-inset-bottom); }
-        .save-bar { padding:5px 8px; border-bottom:1px solid var(--border); display:none; align-items:center; justify-content:space-between; gap:5px; background:var(--surface); }
+        .save-bar { position:relative; padding:5px 8px; border-bottom:1px solid var(--border); display:none; align-items:center; justify-content:space-between; gap:4px 6px; background:var(--surface); }
         .save-bar.visible { display:flex; }
-        .save-count { font-size:.73rem; color:var(--muted); font-weight:700; white-space:nowrap; flex-shrink:0; }
-        #saveMessage { font-size:.78rem; padding:4px 9px; border-radius:6px; flex:0 1 auto; max-width:340px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; transition:opacity .25s ease; }
-        #saveMessage.msg-fading { opacity:0; pointer-events:none; }
-        #saveMessage:empty { display:none; padding:0; }
-        .save-actions { display:inline-flex; align-items:center; gap:5px; flex-shrink:0; margin-left:auto; }
-        .pinned-tools-bar { flex:1 1 auto; display:flex; align-items:center; gap:4px; flex-wrap:nowrap; min-width:0; overflow-x:auto; scrollbar-width:none; }
-        .pinned-tools-bar::-webkit-scrollbar { display:none; }
+        .save-count { font-size:.72rem; color:var(--muted); font-weight:700; white-space:nowrap; flex-shrink:0; }
+        #saveMessage { position:absolute; bottom:calc(100% + 6px); right:10px; z-index:125; font-size:.76rem; font-weight:700; padding:6px 11px; border-radius:9px; max-width:min(460px, calc(100vw - 20px)); text-align:left; white-space:normal; line-height:1.35; cursor:pointer; box-shadow:0 6px 18px rgba(15,23,42,.18); border:1px solid rgba(15,23,42,.12); transition:opacity .25s ease, transform .2s ease; }
+        #saveMessage.msg-fading { opacity:0; transform:translateY(3px); pointer-events:none; }
+        #saveMessage:empty { display:none; padding:0; border:none; box-shadow:none; }
+        .save-actions { display:inline-flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:4px; flex-shrink:0; margin-left:auto; }
+        .pinned-tools-bar { flex:1 1 auto; display:flex; align-items:center; gap:4px; flex-wrap:nowrap; min-width:0; overflow:hidden; }
         .pinned-tools-bar:empty { display:none; }
-        .pinned-tool-btn { flex:1 1 auto; min-width:max-content; max-width:190px; justify-content:center; padding:5px 7px; border-radius:7px; font-size:.71rem; font-weight:800; border:1px solid #cbd5e1; background:#f8fafc; color:#1e293b; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:3px; transition:filter .14s, transform .1s; }
+        .pinned-tool-btn { flex:0 1 auto; min-width:0; max-width:170px; height:30px; justify-content:center; padding:4px 8px; border-radius:7px; font-size:.71rem; font-weight:800; line-height:1.15; border:1px solid #cbd5e1; background:#f8fafc; color:#1e293b; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:3px; transition:filter .14s, transform .1s; overflow:hidden; }
+        .pinned-tool-btn .pt-ic { flex-shrink:0; line-height:1; }
+        .pinned-tool-btn .pt-tx { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         .pinned-tool-btn:hover { filter:brightness(.95); }
         .pinned-tool-btn:active { transform:scale(.96); }
+        .save-bar.foot-compact { gap:4px; padding:4px 7px; }
+        .save-bar.foot-compact .bf-full { display:none; }
+        .save-bar.foot-compact .bf-short { display:inline; }
+        .save-bar.foot-compact .btn-month-footer,
+        .save-bar.foot-compact .btn-print-footer,
+        .save-bar.foot-compact .btn-self-bc-footer { padding:4px 7px; font-size:.71rem; height:28px; }
+        .save-bar.foot-compact .btn-save-big { padding:4px 10px; font-size:.74rem; height:28px; }
+        .save-bar.foot-compact #btnToggleTools { padding:4px 7px; font-size:.71rem; height:28px; }
+        .save-bar.foot-compact .pinned-tool-btn { height:28px; padding:3px 6px; font-size:.69rem; max-width:142px; }
+        .save-bar.foot-wrap { flex-wrap:wrap; row-gap:5px; }
+        .save-bar.foot-wrap #btnToggleTools { order:1; }
+        .save-bar.foot-wrap .save-count { order:2; }
+        .save-bar.foot-wrap #btnFooterBulkUndo { order:3; }
+        .save-bar.foot-wrap .save-actions { order:4; margin-left:auto; }
+        .save-bar.foot-wrap .pinned-tools-bar { order:5; flex:1 0 100%; flex-wrap:wrap; overflow-x:visible; overflow-y:auto; max-height:94px; padding-top:4px; border-top:1px dashed rgba(148,163,184,.38); gap:4px; align-content:flex-start; }
+        .save-bar.foot-wrap .pinned-tool-btn { flex:0 1 auto; max-width:none; height:28px; padding:3px 8px; font-size:.7rem; }
         .main-quick-bar { display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin:0 0 5px; padding:4px 6px; background:#fff; border:1px solid var(--border); border-radius:8px; box-shadow:0 1px 3px rgba(15,23,42,.04); }
         .main-quick-bar:empty { display:none; }
-        .main-quick-bar .pinned-tool-btn { flex:1 1 auto; max-width:none; padding:5px 8px; font-size:.73rem; }
+        .main-quick-bar .pinned-tool-btn { flex:1 1 auto; max-width:none; height:auto; padding:5px 8px; font-size:.73rem; }
         .pin-cfg-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:5px; max-height:290px; overflow-y:auto; padding-right:2px; }
         .pin-row { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:4px 8px; border:1px solid #e2e8f0; border-radius:7px; background:#fff; font-size:.74rem; font-weight:700; color:#0f172a; }
         .pin-row.on { background:#f0f9ff; border-color:#7dd3fc; }
@@ -374,38 +393,41 @@ body:not(.guest) #btnLichTrucGuest { display:none !important; }
         .pin-row-chks label.on-f { background:#ccfbf1; color:#0f766e; }
         .lunar-tag { font-size:.77rem; font-weight:700; color:#e0f2fe; opacity:.95; margin-left:4px; white-space:nowrap; }
         @media (max-width: 720px) { .pin-cfg-grid { grid-template-columns:1fr; } .main-quick-bar { flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; } .main-quick-bar::-webkit-scrollbar { display:none; } }
-        .btn-month-footer { padding:6px 10px; background:#0284c7; color:#fff; border:none; border-radius:7px; font-size:.76rem; font-weight:700; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:3px; transition:opacity .15s, transform .12s; }
+        .btn-month-footer { height:30px; padding:4px 9px; background:#0284c7; color:#fff; border:none; border-radius:7px; font-size:.73rem; font-weight:700; line-height:1.15; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:3px; transition:opacity .15s, transform .12s; }
         .btn-month-footer:hover { opacity:.9; }
         .btn-month-footer:active { transform:scale(0.97); }
-        .btn-print-footer { padding:6px 10px; background:#334155; color:#fff; border:none; border-radius:7px; font-size:.76rem; font-weight:700; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:3px; transition:opacity .15s, transform .12s; }
+        .btn-print-footer { height:30px; padding:4px 9px; background:#334155; color:#fff; border:none; border-radius:7px; font-size:.73rem; font-weight:700; line-height:1.15; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:3px; transition:opacity .15s, transform .12s; }
         .btn-print-footer:hover { opacity:.9; }
         .btn-print-footer:active { transform:scale(0.97); }
-        .btn-self-bc-footer { padding:6px 10px; background:#0f766e; color:#fff; border:none; border-radius:7px; font-size:.76rem; font-weight:800; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:3px; transition:opacity .15s, transform .12s; }
+        .btn-self-bc-footer { height:30px; padding:4px 9px; background:#0f766e; color:#fff; border:none; border-radius:7px; font-size:.73rem; font-weight:800; line-height:1.15; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:3px; transition:opacity .15s, transform .12s; }
         .btn-self-bc-footer:hover { opacity:.9; }
         .btn-self-bc-footer:active { transform:scale(0.97); }
         .bf-short { display:none; }
-        .btn-save-big { padding:6px 13px; background:var(--primary); color:#fff; border:none; border-radius:7px; font-size:.8rem; font-weight:700; cursor:pointer; white-space:nowrap; }
+        .btn-save-big { height:30px; padding:4px 11px; background:var(--primary); color:#fff; border:none; border-radius:7px; font-size:.76rem; font-weight:800; line-height:1.15; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; }
         .btn-save-big:disabled { background:#94a3b8; }
         @media (max-width: 640px) {
-            .save-bar { flex-wrap:wrap; padding:7px 8px; gap:5px 6px; }
-            .save-bar #btnToggleTools { order:1; padding:7px 8px; font-size:.74rem; }
+            .save-bar { flex-wrap:wrap; padding:6px 7px; gap:4px 5px; }
+            .save-bar #btnToggleTools { order:1; height:30px; padding:4px 8px; font-size:.72rem; }
             .save-bar .save-actions { order:2; margin-left:auto; gap:4px; }
             .save-bar .bf-full { display:none; }
             .save-bar .bf-short { display:inline; }
-            .save-bar .btn-month-footer, .save-bar .btn-print-footer { padding:7px 8px; font-size:.75rem; }
-            .save-bar .btn-save-big { padding:7px 11px; font-size:.79rem; }
-            .save-bar .save-count { order:3; font-size:.73rem; }
-            .save-bar #saveMessage { order:4; font-size:.74rem; text-align:right; max-width:100%; white-space:normal; }
-            .save-bar #btnFooterBulkUndo { order:4; }
-            .save-bar #saveMessage:empty { display:none; }
-            .save-bar .pinned-tools-bar { order:5; flex:1 0 100%; flex-wrap:nowrap; overflow-x:auto; padding-top:3px; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
-            .save-bar .pinned-tools-bar::-webkit-scrollbar { display:none; }
-            .pinned-tool-btn { flex:0 0 auto; max-width:none; padding:5px 9px; font-size:.72rem; }
+            .save-bar .btn-month-footer,
+            .save-bar .btn-print-footer,
+            .save-bar .btn-self-bc-footer { height:30px; padding:4px 7px; font-size:.72rem; }
+            .save-bar .btn-save-big { height:30px; padding:4px 10px; font-size:.75rem; }
+            .save-bar .save-count { order:3; font-size:.7rem; }
+            .save-bar #btnFooterBulkUndo { order:4; margin-left:auto; }
+            #saveMessage { left:8px; right:8px; bottom:calc(100% + 5px); max-width:none; font-size:.74rem; text-align:center; }
+            .save-bar .pinned-tools-bar { order:5; flex:1 0 100%; flex-wrap:wrap; overflow-x:visible; overflow-y:auto; max-height:104px; padding-top:4px; border-top:1px dashed rgba(148,163,184,.38); gap:4px; }
+            .save-bar .pinned-tool-btn { flex:1 1 auto; min-width:82px; max-width:100%; height:29px; padding:4px 7px; font-size:.7rem; }
         }
         @media (max-width: 400px) {
             .save-bar #btnToggleTools .tt-txt { display:none; }
-            .save-bar .btn-month-footer, .save-bar .btn-print-footer { padding:6px 7px; font-size:.72rem; }
-            .save-bar .btn-save-big { padding:6px 9px; font-size:.75rem; }
+            .save-bar .btn-month-footer,
+            .save-bar .btn-print-footer,
+            .save-bar .btn-self-bc-footer { height:28px; padding:3px 6px; font-size:.69rem; }
+            .save-bar .btn-save-big { height:28px; padding:3px 8px; font-size:.72rem; }
+            .save-bar .pinned-tool-btn { min-width:74px; height:28px; padding:3px 6px; font-size:.68rem; }
         }
 
         /* ===== MODAL XEM CÔNG CẢ THÁNG TẤT CẢ NHÂN VIÊN ===== */
@@ -481,7 +503,7 @@ body:not(.guest) #btnLichTrucGuest { display:none !important; }
         .bulk-bar .btn-clear { border-color:#e2e8f0; background:#fff; color:#475569; }
         .dirty-flag { color:#ea580c; font-weight:800; }
         
-        .btn-tools-toggle { padding:5px 9px; border-radius:7px; border:1.5px solid #cbd5e1; background:#f1f5f9; color:#334155; font-size:.74rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; flex-shrink:0; transition:all .18s; }
+        .btn-tools-toggle { height:30px; padding:4px 8px; border-radius:7px; border:1.5px solid #cbd5e1; background:#f1f5f9; color:#334155; font-size:.72rem; font-weight:800; line-height:1.15; cursor:pointer; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; flex-shrink:0; transition:all .18s; }
         .btn-tools-toggle:hover { background:#e2e8f0; }
         .btn-tools-toggle.open { background:#1d4ed8; color:#fff; border-color:#1d4ed8; box-shadow:0 2px 8px rgba(29,78,216,.28); }
         .btn-tools-toggle .tt-arr { font-size:.66rem; display:inline-block; transition:transform .2s; }
@@ -1005,7 +1027,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
         <button class="btn-tools-toggle" id="btnToggleToolsMini" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="toolsBar" title="Mở menu công cụ"><span class="tt-ic">🛠️</span><span>Công cụ</span><span class="tt-arr">▲</span></button>
     </div>
     <div class="tools-bar collapsed" id="toolsBar" role="menu" aria-label="Menu công cụ">
-        <div class="tools-dropup-head"><span>🛠️ Công cụ</span><span class="tools-dropup-acts"><button type="button" class="tools-sort-btn" id="btnSortToolsMenu" title="Kéo thả sắp xếp thứ tự các nút trong menu">⇄ Sắp xếp</button><button type="button" class="tools-dropup-close" id="btnCloseToolsMenu" title="Đóng menu">✕</button></span></div>
+        <div class="tools-dropup-head"><span>🛠️ Công cụ</span><span class="tools-dropup-acts"><button type="button" class="tools-sort-btn" id="btnFootCfgQuick" title="Cài đặt hiển thị các nút chân trang theo tài khoản hoặc mặc định theo khoa">📌 Chân trang</button><button type="button" class="tools-sort-btn" id="btnSortToolsMenu" title="Kéo thả sắp xếp thứ tự các nút trong menu">⇄ Sắp xếp</button><button type="button" class="tools-dropup-close" id="btnCloseToolsMenu" title="Đóng menu">✕</button></span></div>
         <div class="tools-sort-hint" id="toolsSortHint"><span>⠿ Kéo thả các nút để đổi thứ tự</span><button type="button" id="btnResetToolsOrder" style="border:1px solid #93c5fd; background:#fff; color:#1d4ed8; border-radius:5px; padding:1px 7px; font-size:.68rem; font-weight:800; cursor:pointer;">↺ Mặc định</button></div>
         <div class="tools-search-row" id="toolsSearchRow">
             <div class="tools-search-wrap">
@@ -2125,6 +2147,30 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
                 <button type="button" id="ccBtnSaveAfterSaveDept" style="display:none;border:1px solid #0284c7;background:#0284c7;color:#fff;" title="Lưu thành cài đặt mặc định trên D1 cho toàn bộ khoa">💾 Áp toàn khoa</button>
               </div>
             </div>
+            <div id="userFootCfgBox" style="border-top:1px dashed #cbd5e1; padding-top:9px; display:flex; flex-direction:column; gap:7px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+                <span style="font-weight:800; font-size:0.82rem; color:#0369a1;">📌 Hiển thị nút trên thanh Chân trang</span>
+                <span id="ufcModeBadge" style="font-size:.69rem; font-weight:800; padding:2px 8px; border-radius:999px; background:#e0f2fe; color:#0369a1;">🏥 Mặc định khoa</span>
+              </div>
+              <div class="ufc-mode-bar" role="tablist" aria-label="Chế độ hiển thị nút chân trang">
+                <button type="button" id="ufcModeDept" class="ufc-mbtn on">🏥 Mặc định theo khoa</button>
+                <button type="button" id="ufcModeCustom" class="ufc-mbtn">👤 Tùy chỉnh riêng tài khoản</button>
+              </div>
+              <div id="ufcDeptNote" style="font-size:.73rem; color:#475569; background:#fff; border:1px dashed #cbd5e1; border-radius:8px; padding:7px 9px; line-height:1.45;"></div>
+              <div id="ufcCustomWrap" style="display:none; flex-direction:column; gap:7px;">
+                <div style="font-size:.73rem; font-weight:800; color:#334155;">1. Nút cố định bên phải chân trang:</div>
+                <div id="ufcBuiltInList" class="ufc-grid"></div>
+                <div style="font-size:.73rem; font-weight:800; color:#334155; margin-top:2px;">2. Nút công cụ ghim nhanh trên chân trang:</div>
+                <div id="ufcPinsList" class="ufc-grid"></div>
+                <div class="ufc-acts">
+                  <button type="button" id="ufcBtnCopyDept">📋 Nạp từ mặc định khoa</button>
+                  <button type="button" id="ufcBtnClearPins">✖ Bỏ hết nút ghim</button>
+                  <button type="button" id="ufcBtnResetDept" style="color:#0369a1; border-color:#7dd3fc;">↺ Dùng mặc định khoa</button>
+                  <button type="button" id="ufcBtnApplyDept" style="display:none; background:#0284c7; border-color:#0284c7; color:#fff;" title="Lưu danh sách nút ghim này làm mặc định toàn khoa trên Cloudflare D1">💾 Lưu làm mặc định khoa</button>
+                </div>
+              </div>
+              <div id="ufcStatusMsg" style="font-size:.71rem; font-weight:700; color:#0f766e; min-height:14px;"></div>
+            </div>
           </div>
           <div style="background:#f8fafc; border:1px solid #cbd5e1; padding:11px 12px; border-radius:10px; margin-bottom:10px;">
             <div style="font-weight:800; font-size:0.85rem; margin-bottom:6px; color:#0f172a;">🔒 Thay đổi mật khẩu</div>
@@ -2863,6 +2909,19 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
 #adminPanelModal #admPane_pw > div { max-width: 520px; }
 html.night-mode #admPersonalPrefsBox { background:#0f172a !important; border-color:#334155 !important; color:#e2e8f0 !important; }
 html.night-mode #ccQuickChipsModeSel { background:#1e293b !important; color:#f8fafc !important; border-color:#475569 !important; }
+  .ufc-mode-bar { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .ufc-mbtn { border:1.5px solid #cbd5e1; background:#fff; color:#475569; border-radius:8px; padding:6px 8px; font-size:.74rem; font-weight:800; cursor:pointer; font-family:inherit; text-align:center; transition:all .12s; }
+  .ufc-mbtn.on { background:#e0f2fe; border-color:#0284c7; color:#0369a1; box-shadow:0 1px 4px rgba(2,132,199,.18); }
+  .ufc-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:5px; max-height:220px; overflow-y:auto; padding-right:2px; }
+  .ufc-chip { display:flex; align-items:center; gap:6px; padding:5px 7px; border-radius:7px; border:1px solid #cbd5e1; background:#fff; color:#334155; font-size:.73rem; font-weight:700; cursor:pointer; user-select:none; }
+  .ufc-chip input { width:auto; margin:0; accent-color:#0284c7; cursor:pointer; flex-shrink:0; }
+  .ufc-chip.on { background:#f0f9ff; border-color:#38bdf8; color:#0c4a6e; }
+  .ufc-chip span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ufc-acts { display:flex; flex-wrap:wrap; gap:6px; margin-top:2px; }
+  .ufc-acts button { border:1px solid #cbd5e1; background:#fff; color:#334155; border-radius:7px; padding:4px 9px; font-size:.72rem; font-weight:800; cursor:pointer; font-family:inherit; }
+  html.night-mode .ufc-mbtn, html.night-mode .ufc-chip, html.night-mode .ufc-acts button { background:#1e293b !important; border-color:#475569 !important; color:#cbd5e1 !important; }
+  html.night-mode .ufc-mbtn.on, html.night-mode .ufc-chip.on { background:#0c4a6e !important; border-color:#38bdf8 !important; color:#e0f2fe !important; }
+  @media (max-width:520px) { .ufc-grid { grid-template-columns:1fr; } }
 @media (max-width: 860px) {
   #adminPanelModal .adm-big { width: 99vw; height: 96vh; max-height: 96vh; border-radius: 10px; }
   #adminPanelModal .adm-shell-head { padding: 8px 10px; gap: 6px; }
@@ -4039,32 +4098,56 @@ function uiOrderStorageKey(u) {
     const s = String(u || (typeof loggedUser !== 'undefined' ? loggedUser : '') || '').trim().toLowerCase();
     return s ? ('ui_order_u_' + s) : 'ui_order_guest';
 }
+const FOOT_OPT_BTN_DEFS = [
+    { id: 'btnSelfBcFooter', label: '✍️ Báo công cá nhân', canShow: () => isLoggedIn() && !isRelayAccount() && (!!(window.myNhanVien && String(window.myNhanVien).trim()) || hasPerm('cham_cong')) && !document.body.classList.contains('ft-off-tool_bc_canhan') },
+    { id: 'btnViewMonthAll', label: '📅 Xem công tháng',   canShow: () => (!isLoggedIn() || hasPerm('xem_cong_thang')) && !document.body.classList.contains('ft-off-xem_cong_thang') },
+    { id: 'btnPrint',        label: '🖨️ In báo công',      canShow: () => (!isLoggedIn() || hasPerm('in_bao_cong')) && !document.body.classList.contains('ft-off-in_bao_cong') },
+];
+const FOOT_OPT_BTN_SET = new Set(FOOT_OPT_BTN_DEFS.map(x => x.id));
+function normalizeFootHide(arr) {
+    return [...new Set((Array.isArray(arr) ? arr : []).filter(id => FOOT_OPT_BTN_SET.has(id)))];
+}
 function loadLocalUiOrder(u) {
     try {
         const raw = JSON.parse(kccLsGet(uiOrderStorageKey(u)) || '{}');
         if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+            const fc = !!raw.footCustom;
             return {
                 tools: normalizePinList(raw.tools),
                 main: normalizePinList(raw.main),
                 foot: normalizePinList(raw.foot),
+                footCustom: fc,
+                footPins: fc ? normalizePinList(raw.footPins) : [],
+                footHide: fc ? normalizeFootHide(raw.footHide) : [],
             };
         }
     } catch (e) {}
-    return { tools: [], main: [], foot: [] };
+    return { tools: [], main: [], foot: [], footCustom: false, footPins: [], footHide: [] };
 }
 window.myUiOrder = loadLocalUiOrder();
 function setMyUiOrder(obj, u) {
     const o = (obj && typeof obj === 'object') ? obj : {};
+    const fc = !!o.footCustom;
     window.myUiOrder = {
         tools: normalizePinList(o.tools),
         main: normalizePinList(o.main),
         foot: normalizePinList(o.foot),
+        footCustom: fc,
+        footPins: fc ? normalizePinList(o.footPins) : [],
+        footHide: fc ? normalizeFootHide(o.footHide) : [],
     };
     try { kccLsSet(uiOrderStorageKey(u), JSON.stringify(window.myUiOrder)); } catch (e) {}
 }
+function applyUserFooterPrefs() {
+    const o = (isLoggedIn() && window.myUiOrder && typeof window.myUiOrder === 'object') ? window.myUiOrder : null;
+    const hideSet = new Set((o && o.footCustom) ? normalizeFootHide(o.footHide) : []);
+    FOOT_OPT_BTN_DEFS.forEach(b => {
+        document.body.classList.toggle('user-foot-hide-' + b.id, hideSet.has(b.id));
+    });
+}
 function persistMyUiOrder(kind, ids) {
     const normIds = normalizePinList(ids);
-    if (!window.myUiOrder || typeof window.myUiOrder !== 'object') window.myUiOrder = { tools: [], main: [], foot: [] };
+    if (!window.myUiOrder || typeof window.myUiOrder !== 'object') window.myUiOrder = { tools: [], main: [], foot: [], footCustom: false, footPins: [], footHide: [] };
     window.myUiOrder[kind] = normIds;
     try { kccLsSet(uiOrderStorageKey(), JSON.stringify(window.myUiOrder)); } catch (e) {}
     if (isLoggedIn()) {
@@ -4076,6 +4159,43 @@ function persistMyUiOrder(kind, ids) {
         }).then((r) => {
             if (r && r.success && r.uiOrder) setMyUiOrder(r.uiOrder, loggedUser);
         }).catch(() => {});
+    }
+}
+async function persistMyFootCfg(footCustom, footPins, footHide, statusEl) {
+    const fc = !!footCustom;
+    const pins = fc ? normalizePinList(footPins) : [];
+    const hide = fc ? normalizeFootHide(footHide) : [];
+    if (!window.myUiOrder || typeof window.myUiOrder !== 'object') window.myUiOrder = { tools: [], main: [], foot: [], footCustom: false, footPins: [], footHide: [] };
+    window.myUiOrder.footCustom = fc;
+    window.myUiOrder.footPins = pins;
+    window.myUiOrder.footHide = hide;
+    try { kccLsSet(uiOrderStorageKey(), JSON.stringify(window.myUiOrder)); } catch (e) {}
+    applyUserFooterPrefs();
+    renderPinnedToolsBar();
+    if (statusEl) { statusEl.style.color = '#0369a1'; statusEl.textContent = isLoggedIn() ? '⏳ Đang lưu cấu hình chân trang lên Cloudflare D1...' : '✅ Đã áp dụng trên thiết bị này.'; }
+    if (!isLoggedIn()) return { success: true };
+    try {
+        const r = await apiFetch('POST', 'ui_order_save', {
+            user: loggedUser,
+            token: loggedToken,
+            kind: 'foot_cfg',
+            footCustom: fc ? '1' : '0',
+            footPins: JSON.stringify(pins),
+            footHide: JSON.stringify(hide),
+        });
+        if (r && r.success) {
+            if (r.uiOrder) setMyUiOrder(r.uiOrder, loggedUser);
+            applyUserFooterPrefs();
+            renderPinnedToolsBar();
+            if (statusEl) { statusEl.style.color = '#15803d'; statusEl.textContent = '✅ ' + (r.message || 'Đã lưu đồng bộ Cloudflare D1!'); }
+        } else if (statusEl) {
+            statusEl.style.color = '#dc2626';
+            statusEl.textContent = '⚠️ ' + ((r && r.message) || 'Lưu thất bại.');
+        }
+        return r;
+    } catch (e) {
+        if (statusEl) { statusEl.style.color = '#dc2626'; statusEl.textContent = '❌ Lỗi kết nối khi lưu: ' + e.message; }
+        return { success: false };
     }
 }
 function getMyOrderPref(orderKey) {
@@ -4105,7 +4225,7 @@ function canShowPinnedTool(it) {
     if (it.auth && !isLoggedIn()) return false;
     if (!isLoggedIn()) return true;
     if (!it.perm) return true;
-    if (it.perm === '__has_nv__') return isLoggedIn() && (!!(window.myNhanVien && String(window.myNhanVien).trim()) || hasPerm('cham_cong'));
+    if (it.perm === '__has_nv__') return isLoggedIn() && !isRelayAccount() && (!!(window.myNhanVien && String(window.myNhanVien).trim()) || hasPerm('cham_cong'));
     if (isAdminActive()) return true;
     if (it.perm === '__xeplich__') return !!(window.myXepLich && String(window.myXepLich).trim());
     if (it.perm === 'may_moc_any') return hasPerm('xem_may_moc') || hasPerm('may_moc');
@@ -4116,19 +4236,77 @@ function canShowPinnedTool(it) {
     return hasPerm(it.perm);
 }
 
+function splitToolLabelHtml(label) {
+    const s = String(label || '').trim();
+    const sp = s.indexOf(' ');
+    if (sp > 0 && sp <= 4) {
+        return `<span class="pt-ic">${esc(s.slice(0, sp))}</span><span class="pt-tx">${esc(s.slice(sp + 1))}</span>`;
+    }
+    return `<span class="pt-tx">${esc(s)}</span>`;
+}
 function buildPinnedButtonsHtml(ids, place, orderKey) {
     const byId = {}; PINNABLE_TOOLS.forEach(x => { byId[x.id] = x; });
     const ordered = applyCustomOrder(normalizePinList(ids), orderKey);
     const vis = ordered.map(id => byId[id]).filter(it => it && canShowPinnedTool(it));
-    return vis.map(it => `<button type="button" class="pinned-tool-btn" data-pin-target="${escAttr(it.id)}" data-pin-place="${place}" style="background:${it.bg}; color:${it.fg}; border-color:${it.bd};" title="Mở nhanh ${escAttr(it.label)} (kéo thả để đổi vị trí)">${esc(it.label)}</button>`).join('');
+    return vis.map(it => `<button type="button" class="pinned-tool-btn" data-pin-target="${escAttr(it.id)}" data-pin-place="${place}" style="background:${it.bg}; color:${it.fg}; border-color:${it.bd};" title="Mở nhanh ${escAttr(it.label)} (kéo thả để đổi vị trí)">${splitToolLabelHtml(it.label)}</button>`).join('');
 }
 
-function renderPinnedToolsBar(footOpt, mainOpt) {
+function getEffectiveFootPins() {
+    if (isLoggedIn() && window.myUiOrder && window.myUiOrder.footCustom) {
+        return Array.isArray(window.myUiOrder.footPins) ? window.myUiOrder.footPins : [];
+    }
+    return Array.isArray(pinnedToolsKhoa) ? pinnedToolsKhoa : [];
+}
+let _footFitRaf = 0;
+function syncFooterAutoFit() {
+    const bar = document.getElementById('saveFooter');
+    if (!bar || !bar.classList.contains('visible')) return;
     const footBar = document.getElementById('pinnedToolsBar');
-    if (footBar) footBar.innerHTML = buildPinnedButtonsHtml(Array.isArray(footOpt) ? footOpt : (pinnedToolsKhoa || []), 'foot', 'pinned_tools_order_v1');
+    const hasPins = !!(footBar && footBar.children.length > 0);
+    if (window.innerWidth <= 640) {
+        bar.classList.remove('foot-compact', 'foot-wrap');
+        if (typeof syncBottomPadding === 'function') syncBottomPadding();
+        return;
+    }
+    const barW = bar.clientWidth;
+    if (!barW) return;
+    // Đo trạng thái 1 hàng tiêu chuẩn -> gọn (.foot-compact) -> tự xuống 2 hàng gọn (.foot-wrap) nếu có nhiều nút
+    bar.classList.remove('foot-compact', 'foot-wrap');
+    const isOverflowing = () => {
+        if (bar.scrollWidth > bar.clientWidth + 2) return true;
+        if (hasPins && footBar && footBar.scrollWidth > footBar.clientWidth + 2) return true;
+        if (hasPins && footBar) {
+            for (const btn of footBar.children) {
+                const tx = btn.querySelector('.pt-tx');
+                if (tx && tx.scrollWidth > tx.clientWidth + 2) return true;
+            }
+        }
+        return false;
+    };
+    if (isOverflowing()) {
+        bar.classList.add('foot-compact');
+        if (isOverflowing()) {
+            bar.classList.add('foot-wrap');
+        }
+    }
+    if (typeof syncBottomPadding === 'function') syncBottomPadding();
+}
+function scheduleFooterAutoFit() {
+    if (_footFitRaf) cancelAnimationFrame(_footFitRaf);
+    _footFitRaf = requestAnimationFrame(() => {
+        _footFitRaf = 0;
+        syncFooterAutoFit();
+    });
+}
+window.syncFooterAutoFit = syncFooterAutoFit;
+function renderPinnedToolsBar(footOpt, mainOpt) {
+    applyUserFooterPrefs();
+    const footBar = document.getElementById('pinnedToolsBar');
+    if (footBar) footBar.innerHTML = buildPinnedButtonsHtml(Array.isArray(footOpt) ? footOpt : getEffectiveFootPins(), 'foot', 'pinned_tools_order_v1');
     const mainBar = document.getElementById('mainQuickToolsBar');
     if (mainBar) mainBar.innerHTML = buildPinnedButtonsHtml(Array.isArray(mainOpt) ? mainOpt : (mainToolsKhoa || []), 'main', 'main_tools_order_v1');
-    if (typeof syncBottomPadding === 'function') setTimeout(syncBottomPadding, 20);
+    scheduleFooterAutoFit();
+    if (typeof syncBottomPadding === 'function') setTimeout(syncBottomPadding, 35);
 }
 
 // ===== BỘ KÉO THẢ (DRAG & DROP) HỖ TRỢ CẢ CHUỘT & CẢM ỨNG CHO MỌI THANH MENU =====
@@ -4303,7 +4481,7 @@ document.getElementById('btnSortToolsMenu')?.addEventListener('click', (e) => {
 });
 document.getElementById('btnResetToolsOrder')?.addEventListener('click', (e) => {
     e.stopPropagation();
-    setMyUiOrder({ tools: [], main: [], foot: [] });
+    setMyUiOrder({ tools: [], main: [], foot: [], footCustom: false, footPins: [], footHide: [] });
     if (isLoggedIn()) {
         apiFetch('POST', 'ui_order_save', { user: loggedUser, token: loggedToken, kind: 'all', reset: '1' }).catch(() => {});
     }
@@ -4396,7 +4574,141 @@ function applyUiFeatures(cfg) {
     if (typeof syncBottomPadding === 'function') setTimeout(syncBottomPadding, 30);
     if (typeof renderRemindBar === 'function') setTimeout(() => { try { renderRemindBar(); } catch (e) {} }, 0);
     if (typeof window.syncAfterSavePopupToggles === 'function') window.syncAfterSavePopupToggles();
+    if (typeof window.syncUserFootCfgUi === 'function') window.syncUserFootCfgUi();
 }
+window.syncUserFootCfgUi = function () {
+    const box = document.getElementById('userFootCfgBox');
+    if (!box) return;
+    const logged = isLoggedIn();
+    box.style.display = logged ? 'flex' : 'none';
+    if (!logged) return;
+    const o = window.myUiOrder || {};
+    const custom = !!o.footCustom;
+    const badge = document.getElementById('ufcModeBadge');
+    if (badge) {
+        badge.textContent = custom ? ('👤 Riêng: @' + (loggedUser || '')) : '🏥 Mặc định khoa';
+        badge.style.background = custom ? '#dcfce7' : '#e0f2fe';
+        badge.style.color = custom ? '#166534' : '#0369a1';
+    }
+    document.getElementById('ufcModeDept')?.classList.toggle('on', !custom);
+    document.getElementById('ufcModeCustom')?.classList.toggle('on', custom);
+    const noteEl = document.getElementById('ufcDeptNote');
+    const wrapEl = document.getElementById('ufcCustomWrap');
+    const byId = {}; PINNABLE_TOOLS.forEach(x => { byId[x.id] = x; });
+    const deptVisiblePins = normalizePinList(pinnedToolsKhoa).map(id => byId[id]).filter(it => it && canShowPinnedTool(it));
+    const builtInVisible = FOOT_OPT_BTN_DEFS.filter(b => b.canShow());
+    if (noteEl) {
+        noteEl.style.display = custom ? 'none' : 'block';
+        const pinLabels = deptVisiblePins.length ? deptVisiblePins.map(x => esc(x.label)).join(' · ') : '<i>(chưa ghim nút công cụ nào)</i>';
+        const biLabels = builtInVisible.length ? builtInVisible.map(x => esc(x.label)).join(' · ') : '<i>(không có)</i>';
+        noteEl.innerHTML = `<div><b>Nút cố định:</b> ${biLabels}</div><div style="margin-top:3px;"><b>Nút ghim mặc định của khoa:</b> ${pinLabels}</div><div style="margin-top:4px; color:#64748b; font-size:.69rem;">Bấm <b>👤 Tùy chỉnh riêng tài khoản</b> nếu muốn tự chọn các nút hiển thị riêng cho tài khoản <b>@${esc(loggedUser)}</b> (đồng bộ Cloudflare D1 trên mọi máy).</div>`;
+    }
+    if (wrapEl) wrapEl.style.display = custom ? 'flex' : 'none';
+    const applyDeptBtn = document.getElementById('ufcBtnApplyDept');
+    if (applyDeptBtn) applyDeptBtn.style.display = isAdminActive() ? '' : 'none';
+    if (!custom) return;
+    const hideSet = new Set(normalizeFootHide(o.footHide));
+    const pinSet = new Set(normalizePinList(o.footPins));
+    const biEl = document.getElementById('ufcBuiltInList');
+    if (biEl) {
+        biEl.innerHTML = builtInVisible.length
+            ? builtInVisible.map(b => {
+                const on = !hideSet.has(b.id);
+                return `<label class="ufc-chip${on ? ' on' : ''}"><input type="checkbox" class="ufc-bi-chk" value="${escAttr(b.id)}"${on ? ' checked' : ''}><span>${esc(b.label)}</span></label>`;
+            }).join('')
+            : '<div style="font-size:.72rem; color:#64748b;">Không có nút cố định tùy chọn nào.</div>';
+    }
+    const pinsEl = document.getElementById('ufcPinsList');
+    if (pinsEl) {
+        const refOrder = [...new Set([...(toolsOrderKhoa || []), ...(pinnedToolsKhoa || []), ...PINNABLE_TOOLS.map(x => x.id)])];
+        const allowedTools = refOrder.map(id => byId[id]).filter(it => it && canShowPinnedTool(it));
+        pinsEl.innerHTML = allowedTools.length
+            ? allowedTools.map(it => {
+                const on = pinSet.has(it.id);
+                return `<label class="ufc-chip${on ? ' on' : ''}"><input type="checkbox" class="ufc-pin-chk" value="${escAttr(it.id)}"${on ? ' checked' : ''}><span>${esc(it.label)}</span></label>`;
+            }).join('')
+            : '<div style="font-size:.72rem; color:#64748b;">Chưa có nút công cụ nào được phân quyền.</div>';
+    }
+};
+(function initUserFootCfgEvents() {
+    const getStatus = () => document.getElementById('ufcStatusMsg');
+    const collectFromDom = () => {
+        const pins = [...document.querySelectorAll('#ufcPinsList input.ufc-pin-chk:checked')].map(cb => cb.value);
+        const hide = [...document.querySelectorAll('#ufcBuiltInList input.ufc-bi-chk')].filter(cb => !cb.checked).map(cb => cb.value);
+        return { pins, hide };
+    };
+    document.getElementById('ufcModeDept')?.addEventListener('click', async () => {
+        await persistMyFootCfg(false, [], [], getStatus());
+        if (typeof window.syncUserFootCfgUi === 'function') window.syncUserFootCfgUi();
+    });
+    document.getElementById('ufcModeCustom')?.addEventListener('click', async () => {
+        const o = window.myUiOrder || {};
+        if (o.footCustom) return;
+        const byId = {}; PINNABLE_TOOLS.forEach(x => { byId[x.id] = x; });
+        const initPins = normalizePinList(pinnedToolsKhoa).filter(id => byId[id] && canShowPinnedTool(byId[id]));
+        await persistMyFootCfg(true, initPins, [], getStatus());
+        if (typeof window.syncUserFootCfgUi === 'function') window.syncUserFootCfgUi();
+    });
+    document.getElementById('ufcCustomWrap')?.addEventListener('change', (e) => {
+        if (!e.target.closest('input.ufc-pin-chk, input.ufc-bi-chk')) return;
+        e.target.closest('.ufc-chip')?.classList.toggle('on', !!e.target.checked);
+        const { pins, hide } = collectFromDom();
+        persistMyFootCfg(true, pins, hide, getStatus());
+    });
+    document.getElementById('ufcBtnCopyDept')?.addEventListener('click', async () => {
+        const byId = {}; PINNABLE_TOOLS.forEach(x => { byId[x.id] = x; });
+        const deptPins = normalizePinList(pinnedToolsKhoa).filter(id => byId[id] && canShowPinnedTool(byId[id]));
+        await persistMyFootCfg(true, deptPins, [], getStatus());
+        if (typeof window.syncUserFootCfgUi === 'function') window.syncUserFootCfgUi();
+    });
+    document.getElementById('ufcBtnClearPins')?.addEventListener('click', async () => {
+        const { hide } = collectFromDom();
+        await persistMyFootCfg(true, [], hide, getStatus());
+        if (typeof window.syncUserFootCfgUi === 'function') window.syncUserFootCfgUi();
+    });
+    document.getElementById('ufcBtnResetDept')?.addEventListener('click', async () => {
+        await persistMyFootCfg(false, [], [], getStatus());
+        if (typeof window.syncUserFootCfgUi === 'function') window.syncUserFootCfgUi();
+    });
+    document.getElementById('ufcBtnApplyDept')?.addEventListener('click', async function () {
+        if (!isAdminActive()) return;
+        const { pins } = collectFromDom();
+        const stEl = getStatus();
+        this.disabled = true;
+        if (stEl) { stEl.style.color = '#0369a1'; stEl.textContent = '⏳ Đang lưu làm mặc định toàn khoa...'; }
+        try {
+            const res = await apiFetch('POST', 'save_settings', {
+                user: loggedUser, token: loggedToken,
+                pinnedTools: JSON.stringify(pins),
+            });
+            if (res && res.success) {
+                pinnedToolsKhoa = normalizePinList(pins);
+                kccLsSet('pinned_tools', JSON.stringify(pinnedToolsKhoa));
+                if (typeof renderAdminPinnedList === 'function') renderAdminPinnedList();
+                renderPinnedToolsBar();
+                if (stEl) { stEl.style.color = '#15803d'; stEl.textContent = '✅ Đã lưu danh sách nút ghim này làm mặc định cho toàn khoa!'; }
+            } else if (stEl) {
+                stEl.style.color = '#dc2626';
+                stEl.textContent = '⚠️ ' + ((res && res.message) || 'Lưu thất bại.');
+            }
+        } catch (err) {
+            if (stEl) { stEl.style.color = '#dc2626'; stEl.textContent = '❌ Lỗi: ' + err.message; }
+        } finally {
+            this.disabled = false;
+        }
+    });
+    document.getElementById('btnFootCfgQuick')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!isLoggedIn()) { btnOpenLogin?.click(); return; }
+        if (typeof setToolsOpen === 'function') setToolsOpen(false);
+        if (typeof setupAdminTabs === 'function') setupAdminTabs('pw');
+        const adm = document.getElementById('adminPanelModal');
+        if (adm) adm.style.display = 'flex';
+        setTimeout(() => {
+            try { document.getElementById('userFootCfgBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (err) {}
+        }, 120);
+    });
+})();
 
 const AFTER_SAVE_PREFS_KEY = 'kcc_after_save_prefs_v1';
 function loadLocalAfterSavePrefs() {
@@ -4533,9 +4845,13 @@ function escAttr(s) { return esc(s); }
 
 window.myNhanVien = kccLsGet('admin_nv') || '';
 function syncPermButtons() {
+    const isRelay = isRelayAccount();
+    document.body.classList.toggle('is-relay', isRelay);
     const hasNv = isLoggedIn() && !!(window.myNhanVien && String(window.myNhanVien).trim());
-    const canSelfBc = hasNv || (isLoggedIn() && hasPerm('cham_cong'));
+    const canSelfBc = !isRelay && (hasNv || (isLoggedIn() && hasPerm('cham_cong')));
     document.body.classList.toggle('has-nv', canSelfBc);
+    applyUserFooterPrefs();
+    if (typeof scheduleFooterAutoFit === 'function') scheduleFooterAutoFit();
     const selfTip = hasNv ? `Báo công cá nhân cho ${window.myNhanVien}` : (canSelfBc ? 'Báo công / Chấm công nhanh (chọn nhân viên)' : 'Báo công cá nhân');
     const sfB = document.getElementById('btnSelfBcFooter'); if (sfB) sfB.title = selfTip;
     const tbB = document.getElementById('btnBaoCongCaNhan'); if (tbB) tbB.title = selfTip;
@@ -4841,6 +5157,7 @@ function showAdminTab(name) {
     if (name === 'pw') {
         if (typeof window.syncAfterSavePopupToggles === 'function') window.syncAfterSavePopupToggles();
         if (typeof window.syncQuickChipsPrefUi === 'function') window.syncQuickChipsPrefUi();
+        if (typeof window.syncUserFootCfgUi === 'function') window.syncUserFootCfgUi();
     }
 }
 function setupAdminTabs(forceTab) {
@@ -6815,7 +7132,7 @@ function processDayData(data, sheetName, sheetGid, isLocked24h, lockInfo) {
     renderSheetInfoSummary();
     clearMsg(loadMessage);
     
-    renderGrid(); document.getElementById('saveFooter').classList.add('visible'); updateCount(); refreshDutyWarnings();
+    renderGrid(); document.getElementById('saveFooter').classList.add('visible'); updateCount(); refreshDutyWarnings(); if (typeof scheduleFooterAutoFit === 'function') scheduleFooterAutoFit();
     fillBulkKyHieu(); syncBulkBar(); updatePickCount(); document.getElementById('bulkBar').classList.add('visible'); syncBottomPadding();
     currentTrucStats = (monthTrucCache[(ngayInput.value || todayStr()).slice(0,7)] || {}).stats || {}; updateTrucBadges();
     loadTrucStats(ngayInput.value || todayStr(), pendingTrucRefresh); pendingTrucRefresh = false;
@@ -8351,7 +8668,17 @@ document.addEventListener('keydown', (e) => {
         if (bar && !bar.classList.contains('collapsed')) setToolsOpen(false);
     }
 });
-window.addEventListener('resize', () => { syncBottomPadding(); scheduleFitGrid(80); });
+window.addEventListener('resize', () => { scheduleFooterAutoFit(); syncBottomPadding(); scheduleFitGrid(80); });
+if (typeof ResizeObserver === 'function') {
+    let _lastBcH = 0;
+    const _bcEl = document.querySelector('.bottom-container');
+    if (_bcEl) {
+        new ResizeObserver(() => {
+            const h = _bcEl.offsetHeight;
+            if (h !== _lastBcH) { _lastBcH = h; syncBottomPadding(); }
+        }).observe(_bcEl);
+    }
+}
 document.getElementById('gbPanel')?.addEventListener('toggle', () => scheduleFitGrid(40));
 setToolsOpen(false);   // mặc định đóng menu công cụ xổ lên
 
@@ -16015,7 +16342,7 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
   </div>
 </div>
 
-<script src="./js/mod_qrbc.js?v=97.101"></script>
+<script src="./js/mod_qrbc.js?v=97.109"></script>
 
 
 <style id="inboxStyle">
@@ -16052,7 +16379,7 @@ html.night-mode .qbc-pd-row { background:#1e293b !important; border-color:#47556
 .ibx-miss-chip:hover { background: #dc2626; color: #fff; }
 </style>
 
-<script src="./js/mod_canhan.js?v=97.52"></script>
+<script src="./js/mod_canhan.js?v=97.109"></script>
 
 <div id="inboxModal" class="print-modal-overlay" style="display:none; z-index:425;">
   <div class="print-modal ibx-shell">

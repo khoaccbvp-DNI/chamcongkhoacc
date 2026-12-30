@@ -292,7 +292,10 @@
     let bannerCls = 'open';
     let bannerTxt = win.reason || '';
 
-    if (d.tokenInvalid) {
+    if (d.relaySelfBlocked || (st.source === 'self' && typeof isRelayAccount === 'function' && isRelayAccount())) {
+      canSubmitNow = false; bannerCls = 'closed';
+      bannerTxt = '🔒 Tài khoản trung gian không sử dụng chức năng Báo công cá nhân.';
+    } else if (d.tokenInvalid) {
       canSubmitNow = false; bannerCls = 'closed';
       bannerTxt = '🔒 Cần quét đúng Mã QR Báo công dán tại khoa mới có thể báo công' + (d.cfg && d.cfg.dailyRotate ? ' (mã QR tự đổi mỗi ngày).' : '!');
     } else if (!d.myStaff) {
@@ -566,6 +569,10 @@
 
   const openPersonalBaoCong = () => {
     if (!isLoggedIn()) { btnOpenLogin?.click(); return; }
+    if (typeof isRelayAccount === 'function' && isRelayAccount()) {
+      showToast('🔒 Tài khoản trung gian không sử dụng chức năng Báo công cá nhân.');
+      return;
+    }
     const hasNv = !!(window.myNhanVien && String(window.myNhanVien).trim());
     const canPickCC = (typeof hasPerm === 'function' && hasPerm('cham_cong'));
     if (!hasNv && !canPickCC) {

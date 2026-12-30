@@ -108,6 +108,10 @@
   $('myStatsMonth')?.addEventListener('change', function () { loadMySummaryPanel(this.value); });
   $('myStatsBtnReload')?.addEventListener('click', () => loadMySummaryPanel($('myStatsMonth')?.value));
   $('myStatsBtnSelfBc')?.addEventListener('click', () => {
+    if (typeof isRelayAccount === 'function' && isRelayAccount()) {
+      showToast('🔒 Tài khoản trung gian không sử dụng chức năng Báo công cá nhân.');
+      return;
+    }
     if ($('adminPanelModal')) $('adminPanelModal').style.display = 'none';
     $('btnBaoCongCaNhan')?.click();
   });
