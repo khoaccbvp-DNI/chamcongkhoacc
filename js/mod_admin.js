@@ -15,7 +15,7 @@
         ['nhat_ky', '📜 Nhật ký'], ['giay_phep', '📝 Giấy phép'], ['cong_cu_dd', '🧮 Tính toán·Tra cứu'], ['van_ban', '📄 Danh mục văn bản'],
     ];
     const QUYEN_ADMIN = [
-        ['tk_trung_gian', '👁️ TK trung gian'], ['dashboard', '📊 Dashboard tổng quan'], ['bao_cao_benh', '🦠 BC Bệnh (TT 54)'], ['xem_thu_chi', '💰 Xem Thu chi'], ['thu_chi', '💰 Sửa Thu chi'],
+        ['tk_trung_gian', '👁️ TK trung gian'], ['tg_cham_cong', '✍️ TG được chấm công'], ['dashboard', '📊 Dashboard tổng quan'], ['bao_cao_benh', '🦠 BC Bệnh (TT 54)'], ['xem_thu_chi', '💰 Xem Thu chi'], ['thu_chi', '💰 Sửa Thu chi'],
         ['xem_bb_hop', '📑 Xem BB họp'], ['bb_hop', '📑 Lập/Sửa BB họp'], ['duyet_doi_truc', '✅ Duyệt đổi trực'], ['gui_lich_bot', '🤖 Gửi lịch tuần (Bot)'],
         ['phan_giuong', '🛏️ Sửa P.giường'], ['may_moc', '🩺 QL Máy móc'],
         ['thong_bao', '📢 Thông báo'], ['phep', '🏖️ Phép năm/Duyệt'], ['nhan_vien', '👥 Nhân viên'],

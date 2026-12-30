@@ -567,7 +567,7 @@
   const openPersonalBaoCong = () => {
     if (!isLoggedIn()) { btnOpenLogin?.click(); return; }
     const hasNv = !!(window.myNhanVien && String(window.myNhanVien).trim());
-    const canPickCC = (typeof hasPerm === 'function' && hasPerm('cham_cong')) && !(typeof isRelayAccount === 'function' && isRelayAccount());
+    const canPickCC = (typeof hasPerm === 'function' && hasPerm('cham_cong'));
     if (!hasNv && !canPickCC) {
       showToast('⚠️ Tài khoản của bạn chưa được gán tên nhân viên và chưa có quyền Chấm công. Liên hệ Admin để cấu hình.');
       return;
