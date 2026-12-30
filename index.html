@@ -11461,7 +11461,7 @@ document.getElementById('btnPrintMonth')?.addEventListener('click', async functi
         if (unk.length && !(await showUnknownSymbolsDialog(unk))) return;
         let html = ''; monthsData.forEach(m => { html += buildChamCongPrintHtml(m.year, m.month, m.daysInMonth, m.employees); });
         document.getElementById('printMonthArea').innerHTML = html;
-        const emOr = (document.getElementById('emPrintOrient')?.value === 'portrait') ? 'portrait' : 'landscape'; document.getElementById('pmPageRule').textContent = `@page { size: A4 ${emOr}; margin: 5mm 6mm; }`;
+        const emOr = (document.getElementById('emPrintOrient')?.value === 'portrait') ? 'portrait' : 'landscape'; document.getElementById('pmPageRule').textContent = emOr === 'portrait' ? '@page { size: A4 portrait; margin: 6mm 5mm; } .pm-page { width: 198mm !important; } .pm-page table.pm-tbl { width: 100% !important; table-layout: auto !important; } .pm-page .pm-tbl col { width: auto !important; } .pm-page .pm-tbl th, .pm-page .pm-tbl td { font-size: 5.5pt !important; padding: 0 0.3mm !important; } .pm-page .pm-head-nd .pm-nd-l, .pm-page .pm-head-nd .pm-nd-r { width: auto !important; flex: 1; } .pm-page .pm-legend-grid { grid-template-columns: repeat(4, 1fr) !important; }' : '@page { size: A4 landscape; margin: 5mm 6mm; }';
         document.documentElement.classList.add('printing-month');
         document.getElementById('exportMonthModal').style.display = 'none';
         const cleanup = () => {
@@ -12517,7 +12517,7 @@ document.getElementById('btnPrintTruc')?.addEventListener('click', async functio
         }
         if (!html) { showToast('ℹ️ Không có dữ liệu trực.', 'warn', 2800); return; }
         document.getElementById('printMonthArea').innerHTML = html;
-        const xtOr = (document.getElementById('xtPrintOrient')?.value === 'portrait') ? 'portrait' : 'landscape'; document.getElementById('pmPageRule').textContent = `@page { size: A4 ${xtOr}; margin: 6mm; }`;
+        const xtOr = (document.getElementById('xtPrintOrient')?.value === 'portrait') ? 'portrait' : 'landscape'; document.getElementById('pmPageRule').textContent = xtOr === 'portrait' ? '@page { size: A4 portrait; margin: 6mm 5mm; } .pm-page { width: 198mm !important; } .pm-page table.pm-tbl { width: 100% !important; table-layout: auto !important; } .pm-page .pm-tbl col { width: auto !important; } .pm-page .pm-tbl th, .pm-page .pm-tbl td { font-size: 5.5pt !important; padding: 0 0.3mm !important; } .pm-page .pm-head-nd .pm-nd-l, .pm-page .pm-head-nd .pm-nd-r { width: auto !important; flex: 1; } .pm-page .pm-legend-grid { grid-template-columns: repeat(4, 1fr) !important; }' : '@page { size: A4 landscape; margin: 6mm; }';
         document.documentElement.classList.add('printing-month');
         document.getElementById('exportTrucModal').style.display = 'none';
         const cleanup = () => {

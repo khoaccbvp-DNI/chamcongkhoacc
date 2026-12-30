@@ -1241,12 +1241,6 @@ async function loadExcelJS(){if(window.ExcelJS)return;
   for(const u of ['https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js','https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js']){
     try{await loadScript(u);if(window.ExcelJS)return}catch(e){}}
   throw new Error('exceljs')}
-function csvExport(f){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',a=$('rFrom').value,op=openBal(a);
-  const L=[['Ngày','Loại','Danh mục','Lý do','Số tiền','Số hóa đơn','Người thực hiện','Ghi chú'].map(q).join(',')];
-  f.forEach(r=>L.push([dmy(r.date),r.type,r.cat,r.reason,r.amount,r.invoice,r.by,r.note].map(q).join(',')));
-  L.push('',['','','','Tồn đầu kỳ',op].map(q).join(','),['','','','Tổng thu',sumOf(f,'Thu')].map(q).join(','),['','','','Tổng chi',sumOf(f,'Chi')].map(q).join(','),['','','','Tồn cuối kỳ',op+sumOf(f,'Thu')-sumOf(f,'Chi')].map(q).join(','));
-  const l=document.createElement('a');l.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}));
-  l.download='bao-cao-thu-chi.csv';document.body.appendChild(l);l.click();l.remove()}
 $('btnXlsx').onclick=async()=>{
   const a=$('rFrom').value,b=$('rTo').value,btn=$('btnXlsx');$('rMsg').className='msg';
   if(a&&b&&a>b){$('rMsg').textContent='Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.';return}
