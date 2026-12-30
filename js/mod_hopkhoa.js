@@ -2080,6 +2080,8 @@
       showNoiNhan: saved ? (saved.showNoiNhan !== false) : true,
       noiNhan: (saved && saved.noiNhan) || 'Ban Giám đốc (để báo cáo);\nHội đồng Thi đua - Khen thưởng Bệnh viện;\nLưu: Khoa CC-HSTC-CĐ.',
       hiddenCols: keptHiddenCols,
+      s2TomTat: (saved && typeof saved.s2TomTat === 'string') ? saved.s2TomTat : '',
+      s2TomTatCustom: !!(saved && saved.s2TomTatCustom),
       updatedAt: (saved && saved.updatedAt) || '',
       updatedBy: (saved && saved.updatedBy) || '',
       rows: [],
@@ -2139,6 +2141,12 @@
     base.mFrom = pMeta.mFrom;
     base.mTo = pMeta.mTo;
     base.periodLabel = pMeta.shortName;
+    if (forceAutoSuggest) {
+      base.s2TomTatCustom = false;
+      base.s2TomTat = buildYeAutoSummaryText(base, pMeta);
+    } else if (!base.s2TomTatCustom) {
+      base.s2TomTat = buildYeAutoSummaryText(base, pMeta);
+    }
     st.ye = base;
     st.yeCache[pk] = base;
     return base;
@@ -2180,25 +2188,113 @@
     const abcParts = ['A', 'B', 'C', 'D', 'K.xét', 'Xin HĐ xét'].filter((k) => cAbc[k] > 0).map((k) => `<b>${cAbc[k]}</b> ${esc(k)}`);
     const abcKyNote = (pMeta && pMeta.isFullYear && (cnt12T > 0 || cnt6T > 0)) ? ` <span style="font-weight:600;color:#475569;">(12T: ${cnt12T} · 6T: ${cnt6T})</span>` : '';
     const abcHtml = abcParts.length ? (abcParts.join('; ') + abcKyNote) : '';
+    const xlPlain = YE_XL_OPTS.filter((k) => cXl[k] > 0).map((k) => `${cXl[k]} ${k}`).join('; ');
+    const dhPlain = YE_DH_OPTS.filter((k) => cDh[k] > 0).map((k) => `${cDh[k]} ${k}`).join('; ');
+    const abcPlainParts = ['A', 'B', 'C', 'D', 'K.xét', 'Xin HĐ xét'].filter((k) => cAbc[k] > 0).map((k) => `${cAbc[k]} ${k}`);
+    const abcKyPlain = (pMeta && pMeta.isFullYear && (cnt12T > 0 || cnt6T > 0)) ? ` (12T: ${cnt12T} · 6T: ${cnt6T})` : '';
+    const abcPlain = abcPlainParts.length ? (abcPlainParts.join('; ') + abcKyPlain) : '';
     return {
       xlHtml: xlTxt || 'Chưa có dữ liệu xếp loại',
       dhHtml: dhTxt || 'Chưa có đề nghị danh hiệu',
       abcHtml,
+      xlPlain: xlPlain || 'Chưa có dữ liệu xếp loại',
+      dhPlain: dhPlain || 'Chưa có đề nghị danh hiệu',
+      abcPlain,
       abcHasData: abcParts.length > 0,
       quotaHtml,
       cntXs, cntGoodPlus, maxXs, pctXs, overQuota, cnt12T, cnt6T,
     };
   }
+
+  function buildYeAutoSummaryLinesForCol(ye, pMeta, colKey, sumOpt) {
+    const s = sumOpt || summarizeYearEndRows(ye.rows, pMeta);
+    const perPhrase = pMeta.isFullYear ? `năm ${ye.year}` : `${pMeta.label} năm ${ye.year}`;
+    if (colKey === 'xepLoaiABC') {
+      return s.abcHasData ? [`- Tổng hợp xếp loại A/B/C (${getYeAbcScopeShort(pMeta)}): ${s.abcPlain}.`] : [];
+    }
+    if (colKey === 'xepLoai') {
+      const out = [`- Tổng hợp xếp loại ${perPhrase}: ${s.xlPlain}.`];
+      if (s.cntGoodPlus > 0) {
+        out.push(`- Tỷ lệ Hoàn thành xuất sắc nhiệm vụ: ${s.cntXs}/${s.cntGoodPlus} người đạt từ Hoàn thành tốt nhiệm vụ trở lên (${s.pctXs}%${s.overQuota ? ` — lưu ý vượt trần 20%, tối đa ${s.maxXs} người` : ` — đảm bảo trần ≤ 20% theo quy định`}).`);
+      }
+      return out;
+    }
+    if (colKey === 'danhHieu') {
+      return [`- Đề nghị danh hiệu thi đua, khen thưởng: ${s.dhPlain}.`];
+    }
+    return [];
+  }
+
+  function buildYeAutoSummaryText(ye, pMeta, sumOpt) {
+    if (!ye) return '';
+    const pm = pMeta || getPeriodMeta(ye.period);
+    const s = sumOpt || summarizeYearEndRows(ye.rows, pm);
+    const lines = [];
+    if (isYeColOn(ye, 'xepLoaiABC')) lines.push(...buildYeAutoSummaryLinesForCol(ye, pm, 'xepLoaiABC', s));
+    if (isYeColOn(ye, 'xepLoai')) lines.push(...buildYeAutoSummaryLinesForCol(ye, pm, 'xepLoai', s));
+    if (isYeColOn(ye, 'danhHieu')) lines.push(...buildYeAutoSummaryLinesForCol(ye, pm, 'danhHieu', s));
+    return lines.join('\n');
+  }
+
+  function syncYeSummaryOnColToggle(ye, pMeta, colKey, isNowOn) {
+    if (!ye) return;
+    const pm = pMeta || getPeriodMeta(ye.period);
+    if (!ye.s2TomTatCustom) {
+      ye.s2TomTat = buildYeAutoSummaryText(ye, pm);
+      return;
+    }
+    if (!['xepLoaiABC', 'xepLoai', 'danhHieu'].includes(colKey)) return;
+    const matchRe = colKey === 'xepLoaiABC'
+      ? /^[-•]?\s*Tổng hợp xếp loại A\/B\/C/i
+      : (colKey === 'xepLoai'
+          ? /^[-•]?\s*(?:Tổng hợp xếp loại (?!A\/B\/C)|Tỷ lệ Hoàn thành xuất sắc)/i
+          : /^[-•]?\s*Đề nghị danh hiệu/i);
+    const curLines = String(ye.s2TomTat || '').split('\n').map((x) => x.trim()).filter(Boolean);
+    if (!isNowOn) {
+      ye.s2TomTat = curLines.filter((ln) => !matchRe.test(ln)).join('\n');
+    } else {
+      const hasAlready = curLines.some((ln) => matchRe.test(ln));
+      if (!hasAlready) {
+        const addLines = buildYeAutoSummaryLinesForCol(ye, pm, colKey);
+        ye.s2TomTat = [...curLines, ...addLines].join('\n');
+      }
+    }
+  }
+
+  function buildYeSumBarHtml(ye, pMeta, sumOpt) {
+    const s = sumOpt || summarizeYearEndRows(ye.rows, pMeta);
+    const perPhrase = pMeta.isFullYear ? `năm ${ye.year}` : `${pMeta.label} năm ${ye.year}`;
+    const parts = [];
+    if (isYeColOn(ye, 'xepLoaiABC') && s.abcHasData) {
+      parts.push(`<div>• Xếp loại A/B/C (${esc(getYeAbcScopeShort(pMeta))}): ${s.abcHtml}.</div>`);
+    }
+    if (isYeColOn(ye, 'xepLoai')) {
+      parts.push(`<div>• Xếp loại ${esc(perPhrase)}: ${s.xlHtml}.</div>`);
+    }
+    if (isYeColOn(ye, 'danhHieu')) {
+      parts.push(`<div>• Đề nghị danh hiệu / khen thưởng: ${s.dhHtml}.</div>`);
+    }
+    if (isYeColOn(ye, 'xepLoai') && s.quotaHtml) {
+      parts.push(s.quotaHtml);
+    }
+    return parts.join('');
+  }
+
   function refreshYeSumBar() {
-    const sb = $('yeSumBar');
-    if (!sb || !st.ye) return;
+    if (!st.ye) return;
     const pMeta = getPeriodMeta(st.ye.period);
-    const perPhrase = pMeta.isFullYear ? `năm ${st.ye.year}` : `${pMeta.label} năm ${st.ye.year}`;
     const s = summarizeYearEndRows(st.ye.rows, pMeta);
-    sb.innerHTML = `${isYeColOn(st.ye, 'xepLoaiABC') && s.abcHasData ? `<div>• Xếp loại A/B/C (${esc(getYeAbcScopeShort(pMeta))}): ${s.abcHtml}.</div>` : ''}
-      <div${isYeColOn(st.ye, 'xepLoaiABC') && s.abcHasData ? ' style="margin-top:2px;"' : ''}>• Xếp loại ${esc(perPhrase)}: ${s.xlHtml}.</div>
-      <div style="margin-top:2px;">• Đề nghị danh hiệu / khen thưởng: ${s.dhHtml}.</div>
-      ${s.quotaHtml}`;
+    const sb = $('yeSumBar');
+    if (sb) {
+      const html = buildYeSumBarHtml(st.ye, pMeta, s);
+      sb.innerHTML = html;
+      sb.style.display = html ? '' : 'none';
+    }
+    if (!st.ye.s2TomTatCustom) {
+      st.ye.s2TomTat = buildYeAutoSummaryText(st.ye, pMeta, s);
+      const ta = $('yeS2TomTat');
+      if (ta) ta.value = st.ye.s2TomTat;
+    }
   }
 
   function exportPeriodExcel() {
@@ -2642,10 +2738,15 @@
         <thead>${theadHtml}</thead>
         <tbody>${rowsHtml}</tbody>
       </table>
-      ${colOn('xepLoaiABC') && sum.abcHasData ? `<p class="bp">- <b>Tổng hợp xếp loại A/B/C (${esc(getYeAbcScopeShort(pMeta))}):</b> ${sum.abcHtml}.</p>` : ''}
-      <p class="bp">- <b>Tổng hợp xếp loại ${esc(perPhrase)}:</b> ${sum.xlHtml}.</p>
-      <p class="bp">- <b>Đề nghị danh hiệu thi đua, khen thưởng:</b> ${sum.dhHtml}.</p>
-      ${sum.cntGoodPlus > 0 ? `<p class="bp">- <b>Tỷ lệ Hoàn thành xuất sắc nhiệm vụ:</b> ${sum.cntXs}/${sum.cntGoodPlus} người đạt từ Hoàn thành tốt nhiệm vụ trở lên (${sum.pctXs}%${sum.overQuota ? ` — lưu ý vượt trần 20%, tối đa ${sum.maxXs} người` : ` — đảm bảo trần ≤ 20% theo quy định`}).</p>` : ''}
+      ${(() => {
+        const rawSum = ye.s2TomTatCustom ? String(ye.s2TomTat || '') : buildYeAutoSummaryText(ye, pMeta, sum);
+        const lines = rawSum.split('\n').map((s) => s.trim()).filter(Boolean);
+        return lines.map((ln) => {
+          const m = ln.match(/^([-•]\s*)?([^:]{2,95}:)(\s*.*)$/);
+          if (m) return `<p class="bp">${esc(m[1] || '')}<b>${esc(m[2])}</b>${esc(m[3])}</p>`;
+          return `<p class="bp">${esc(ln)}</p>`;
+        }).join('');
+      })()}
       ${opSec}
       ${xinHdSec}
       ${klSec}
@@ -2687,6 +2788,25 @@
       return `<button type="button" class="ytd-per-btn${pMeta.key === ck ? ' on' : ''}" data-ye-per="${escAttr(ck)}">📌 ${esc(cm.btn)}${sv ? '<span class="sv-dot" title="Đã lưu D1"></span>' : ''}</button>`;
     }).join('');
 
+    const actBar = $('ytdYeActionBar');
+    if (actBar) {
+      actBar.style.display = 'flex';
+      actBar.innerHTML = `
+        <div class="ytd-ye-actbar-btns">
+          ${st.canEdit ? '<button type="button" id="yeBtnAutoSug" class="btn-ghost-light" style="padding:4px 9px; font-size:.74rem; border:1px solid #0ea5e9; color:#0369a1; font-weight:800;">🔄 Tự đề xuất xếp loại</button>' : ''}
+          ${st.canEdit ? '<button type="button" id="yeBtnSaveD1" class="btn btn-green" style="padding:4px 11px; font-size:.75rem; background:#16a34a;">💾 Lưu BB kỳ này (D1)</button>' : ''}
+          <button type="button" id="yeBtnExcel" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#0f766e;" title="Xuất Excel (.xlsx) tổng hợp điểm &amp; xếp loại riêng kỳ này">📊 Excel kỳ này</button>
+          <button type="button" id="yeBtnWord" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#0369a1;">📝 Xuất Word (NĐ 30)</button>
+          <button type="button" id="yeBtnPrint" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#334155;">🖨️ In A4 (NĐ 30)</button>
+          <button type="button" id="yeBtnAwardWord" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#7c3aed;" title="Xuất Word Phụ lục Danh sách đề nghị khen thưởng của kỳ này">🏅 Word DS Khen thưởng</button>
+          <button type="button" id="yeBtnAwardPrint" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#b45309;" title="In A4 ngang Phụ lục Danh sách đề nghị khen thưởng chuẩn NĐ 30">🖨️ In DS Khen thưởng</button>
+          ${st.canEdit && isSavedOnD1 ? '<button type="button" id="yeBtnDelD1" class="btn-ghost-light" style="padding:4px 9px; font-size:.74rem; border:1px solid #fca5a5; background:#fef2f2; color:#b91c1c; font-weight:800;" title="Xóa biên bản đã lưu của kỳ này trên D1">🗑️ Xóa BB</button>' : ''}
+        </div>`;
+    }
+
+    const sumBarHtml = buildYeSumBarHtml(ye, pMeta, sum);
+    if (!ye.s2TomTatCustom) ye.s2TomTat = buildYeAutoSummaryText(ye, pMeta, sum);
+
     wrap.innerHTML = `
       <div class="ytd-per-bar">
         <span style="font-size:.75rem;font-weight:800;color:#1e3a8a;">📆 Chọn kỳ biên bản:</span>
@@ -2704,16 +2824,6 @@
       <div class="ytd-ye-card">
         <h4>
           <span>📜 Biên bản họp bình xét thi đua ${esc(pMeta.shortName)} năm ${ye.year}${ye.updatedAt ? ` <span style="font-size:.71rem;color:#64748b;font-weight:600;">(Đã lưu ${esc(ye.updatedAt)}${ye.updatedBy ? ' · ' + esc(ye.updatedBy) : ''})</span>` : ' <span style="font-size:.71rem;color:#b45309;font-weight:700;">(Chưa lưu D1)</span>'}</span>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            ${st.canEdit ? '<button type="button" id="yeBtnAutoSug" class="btn-ghost-light" style="padding:4px 9px; font-size:.74rem; border:1px solid #0ea5e9; color:#0369a1; font-weight:800;">🔄 Tự đề xuất xếp loại</button>' : ''}
-            ${st.canEdit ? '<button type="button" id="yeBtnSaveD1" class="btn btn-green" style="padding:4px 11px; font-size:.75rem; background:#16a34a;">💾 Lưu BB kỳ này (D1)</button>' : ''}
-            <button type="button" id="yeBtnExcel" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#0f766e;" title="Xuất Excel (.xlsx) tổng hợp điểm &amp; xếp loại riêng kỳ này">📊 Excel kỳ này</button>
-            <button type="button" id="yeBtnWord" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#0369a1;">📝 Xuất Word (NĐ 30)</button>
-            <button type="button" id="yeBtnPrint" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#334155;">🖨️ In A4 (NĐ 30)</button>
-            <button type="button" id="yeBtnAwardWord" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#7c3aed;" title="Xuất Word Phụ lục Danh sách đề nghị khen thưởng của kỳ này">🏅 Word DS Khen thưởng</button>
-            <button type="button" id="yeBtnAwardPrint" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#b45309;" title="In A4 ngang Phụ lục Danh sách đề nghị khen thưởng chuẩn NĐ 30">🖨️ In DS Khen thưởng</button>
-            ${st.canEdit && isSavedOnD1 ? '<button type="button" id="yeBtnDelD1" class="btn-ghost-light" style="padding:4px 9px; font-size:.74rem; border:1px solid #fca5a5; background:#fef2f2; color:#b91c1c; font-weight:800;" title="Xóa biên bản đã lưu của kỳ này trên D1">🗑️ Xóa BB</button>' : ''}
-          </div>
         </h4>
         <div class="ytd-ye-grid">
           <label class="ytd-ye-f"><span>Số biên bản <input type="checkbox" id="yeShowSoBb"${ye.showSoBb ? ' checked' : ''}${dis} style="width:auto;vertical-align:middle;" title="Bật/tắt in số biên bản"></span><input type="text" data-yef="soBb" value="${escAttr(ye.soBb || '')}"${dis}></label>
@@ -2737,11 +2847,8 @@
 
       <div class="ytd-ye-card">
         <h4><span>2. Bảng tổng hợp điểm &amp; bình xét xếp loại ${esc(perPhrase)} (${ye.rows.length} viên chức, người lao động · Kỳ T${pMeta.mFrom}–T${pMeta.mTo})</span></h4>
-        <div id="yeSumBar" class="ytd-ye-sum">
-          ${isYeColOn(ye, 'xepLoaiABC') && sum.abcHasData ? `<div>• Xếp loại A/B/C (${esc(getYeAbcScopeShort(pMeta))}): ${sum.abcHtml}.</div>` : ''}
-          <div${isYeColOn(ye, 'xepLoaiABC') && sum.abcHasData ? ' style="margin-top:2px;"' : ''}>• Xếp loại ${esc(perPhrase)}: ${sum.xlHtml}.</div>
-          <div style="margin-top:2px;">• Đề nghị danh hiệu / khen thưởng: ${sum.dhHtml}.</div>
-          ${sum.quotaHtml}
+        <div id="yeSumBar" class="ytd-ye-sum"${sumBarHtml ? '' : ' style="display:none;"'}>
+          ${sumBarHtml}
         </div>
         ${(() => {
           const tCols = getYeToggleableCols(pMeta);
@@ -2790,6 +2897,13 @@
               ${isYeColOn(ye, 'ghiChu') ? `<td><input type="text" data-yer-gc="${idx}" value="${escAttr(r.ghiChu || '')}" placeholder="Ghi chú..."${dis}></td>` : ''}
             </tr>`).join('')}</tbody>
           </table>
+        </div>
+        <div class="ytd-ye-sum-edit">
+          <div class="ytd-ye-sum-edit-head">
+            <span>📝 Tóm tắt kết quả dưới bảng (tự bật/tắt theo cột phía trên · cho phép sửa trước khi in/xuất Word) <span id="yeSumModeBadge" style="font-size:.69rem;padding:1px 7px;border-radius:999px;${ye.s2TomTatCustom ? 'background:#fef3c7;color:#92400e;border:1px solid #fcd34d;' : 'background:#dcfce7;color:#166534;border:1px solid #86efac;'}">${ye.s2TomTatCustom ? '✏️ Đã chỉnh sửa tay' : '✨ Tự động theo cột'}</span></span>
+            ${st.canEdit ? '<button type="button" id="yeBtnAutoSum" class="btn-ghost-light" style="padding:2px 8px;font-size:.71rem;border:1px solid #60a5fa;color:#1d4ed8;background:#fff;font-weight:800;" title="Tạo lại nội dung tóm tắt tự động từ bảng và các cột đang bật">🔄 Tạo lại tự động</button>' : ''}
+          </div>
+          <textarea id="yeS2TomTat" data-yef="s2TomTat" placeholder="Nội dung tóm tắt dưới bảng (mỗi ý 1 dòng, tự ẩn mục tương ứng khi tắt cột). Để trống nếu không muốn in tóm tắt."${dis}>${esc(ye.s2TomTat || '')}</textarea>
         </div>
       </div>
 
@@ -2982,10 +3096,11 @@
   }
 
   function renderCurrentTab() {
-    const wrap = $('ytdContent'), info = $('ytdInfoBar'), detBar = $('ytdDetFilterBar');
+    const wrap = $('ytdContent'), info = $('ytdInfoBar'), detBar = $('ytdDetFilterBar'), yeActBar = $('ytdYeActionBar');
     if (!wrap) return;
     const d = st.data;
     if (detBar) detBar.style.display = (d && d.rows && d.rows.length && st.tab === 'details') ? 'flex' : 'none';
+    if (yeActBar && (st.tab !== 'yearend' || !d || !d.rows || !d.rows.length)) { yeActBar.style.display = 'none'; yeActBar.innerHTML = ''; }
     if (!d) return;
 
     const ms = d.monthsWithData || [];
@@ -3652,6 +3767,14 @@
     const f = e.target.dataset && e.target.dataset.yef;
     if (f) {
       st.ye[f] = ['tong', 'coMat', 'vang'].includes(f) ? (parseInt(e.target.value, 10) || 0) : e.target.value;
+      if (f === 's2TomTat') {
+        st.ye.s2TomTatCustom = true;
+        const bdg = $('yeSumModeBadge');
+        if (bdg) {
+          bdg.textContent = '✏️ Đã chỉnh sửa tay';
+          bdg.style.cssText = 'font-size:.69rem;padding:1px 7px;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;';
+        }
+      }
       if (f === 'sXinHd' && String(e.target.value || '').trim() && !st.ye.incXinHd) {
         st.ye.incXinHd = true;
         if ($('yeIncXinHd')) $('yeIncXinHd').checked = true;
@@ -3707,9 +3830,11 @@
     const colKey = e.target.dataset && e.target.dataset.yeCol;
     if (colKey && YE_VALID_COL_KEYS.has(colKey)) {
       st.ye.hiddenCols = normYeHiddenCols(st.ye.hiddenCols);
-      if (e.target.checked) delete st.ye.hiddenCols[colKey];
+      const isNowOn = !!e.target.checked;
+      if (isNowOn) delete st.ye.hiddenCols[colKey];
       else st.ye.hiddenCols[colKey] = true;
       saveDefaultYeHiddenCols(st.ye.hiddenCols);
+      syncYeSummaryOnColToggle(st.ye, getPeriodMeta(st.ye.period), colKey, isNowOn);
       const wrapEl = $('yeTblWrap');
       const sl = wrapEl ? wrapEl.scrollLeft : 0, stp = wrapEl ? wrapEl.scrollTop : 0;
       renderCurrentTab();
@@ -3747,11 +3872,30 @@
       refreshYeSumBar();
     }
   });
-  $('ytdContent')?.addEventListener('click', async (e) => {
+  async function handleYePanelClick(e) {
+    if (e.target.closest('#yeBtnAutoSum')) {
+      if (!st.canEdit || !st.ye) return;
+      st.ye.s2TomTatCustom = false;
+      st.ye.s2TomTat = buildYeAutoSummaryText(st.ye, getPeriodMeta(st.ye.period));
+      const ta = $('yeS2TomTat');
+      if (ta) ta.value = st.ye.s2TomTat;
+      const bdg = $('yeSumModeBadge');
+      if (bdg) {
+        bdg.textContent = '✨ Tự động theo cột';
+        bdg.style.cssText = 'font-size:.69rem;padding:1px 7px;border-radius:999px;background:#dcfce7;color:#166534;border:1px solid #86efac;';
+      }
+      say('✅ Đã tạo lại nội dung tóm tắt tự động khớp theo các cột đang bật!', false);
+      return;
+    }
     if (e.target.closest('#yeBtnShowAllCols')) {
       if (st.ye) {
+        const prevHid = Object.assign({}, st.ye.hiddenCols || {});
         st.ye.hiddenCols = {};
         saveDefaultYeHiddenCols({});
+        const pmNow = getPeriodMeta(st.ye.period);
+        ['xepLoaiABC', 'xepLoai', 'danhHieu'].forEach((ck) => {
+          if (prevHid[ck]) syncYeSummaryOnColToggle(st.ye, pmNow, ck, true);
+        });
         const wrapEl = $('yeTblWrap');
         const sl = wrapEl ? wrapEl.scrollLeft : 0, stp = wrapEl ? wrapEl.scrollTop : 0;
         renderCurrentTab();
@@ -3964,9 +4108,11 @@
         svBtn.disabled = false; svBtn.textContent = '💾 Lưu BB kỳ này (D1)';
       }
     }
-  });
+  }
+  $('ytdContent')?.addEventListener('click', handleYePanelClick);
+  $('ytdYeActionBar')?.addEventListener('click', handleYePanelClick);
 
-    $('bbhBtnYearTd')?.addEventListener('click', openYearTdModal);
+  $('bbhBtnYearTd')?.addEventListener('click', openYearTdModal);
   $('bbhBtnYearTdStep5')?.addEventListener('click', openYearTdModal);
   $('ytdBtnClose')?.addEventListener('click', () => {
     if (ytdEditMode && !confirm('Bạn đang chỉnh sửa bảng điểm chưa lưu lên D1. Vẫn đóng?')) return;
