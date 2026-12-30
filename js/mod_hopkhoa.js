@@ -1,5 +1,202 @@
 // ================= MODULE BIÊN BẢN HỌP KHOA HÀNG THÁNG (TỪNG BƯỚC · CHUẨN NĐ 30/2020/NĐ-CP · D1) =================
 (function () {
+  // ===== DÙNG CHUNG CĂN CỨ PHÁP LÝ TĐKT 2026 & TOOLTIP CHO CẢ BIÊN BẢN THÁNG (IIFE 1) VÀ TỔNG HỢP NĂM (IIFE 2) =====
+  const _tdktEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const _tdktNormDh = (v) => { const s = String(v || '').trim(); return s === 'Giấy khen' ? 'Giấy khen Giám đốc Sở Y tế' : s; };
+  let getBbhTdTipCtx = null;
+
+  // ===== CĂN CỨ PHÁP LÝ 2026 HIỂN THỊ KHI RÊ CHUỘT VÀO XẾP LOẠI / DANH HIỆU (v97.138) =====
+  const TDKT_XL_BASIS = {
+    'Hoàn thành xuất sắc nhiệm vụ': {
+      badge: '🏆 HTXSNV · Trần ≤ 20% HTTNV+',
+      cite: 'Đ.7.1a, Đ.13 QC TĐKT BV Phổi TP Đồng Nai 2026 · Đ.23.1a Luật 06/2026/QH16 · Đ.4.12d QĐ 127/2026/QĐ-UBND',
+      criteria: 'Điểm kỳ/năm ≥ 95đ, đủ số tháng xét (≥ 10T cả năm, tính cả nghỉ thai sản theo Đ.4.5 NĐ 368/2026), không có tháng loại B/C/D.',
+      note: 'Tỷ lệ HTXSNV không vượt quá 20% tổng số cá nhân đạt từ HTTNV trở lên (làm tròn xuống). Cá nhân đạt HTXSNV đủ chuẩn xét CSTĐCS điểm a và KHÔNG tính vào trần 10% CSTĐCS diện sáng kiến/NCKH.',
+    },
+    'Hoàn thành tốt nhiệm vụ': {
+      badge: '✅ HTTNV · Đủ chuẩn LĐTT',
+      cite: 'Đ.6, Đ.7.1b,c QC TĐKT BV Phổi 2026 · Đ.10 QĐ 127/2026/QĐ-UBND · Đ.5 NĐ 368/2026/NĐ-CP',
+      criteria: 'Điểm kỳ/năm từ 85đ trở lên (hoặc hạ từ HTXSNV để đảm bảo trần ≤ 20%), không có 3 tháng liên tiếp loại C/D.',
+      note: 'Đủ điều kiện xét danh hiệu “Lao động tiên tiến” (Đ.6 QC BV). Nếu có sáng kiến/NCKH được công nhận thì được xét CSTĐCS điểm b, c trong trần ≤ 10% tổng số LĐTT.',
+    },
+    'Hoàn thành nhiệm vụ': {
+      badge: '🔹 HTNV',
+      cite: 'Quy chế đánh giá viên chức & Bảng điểm thi đua BV Phổi TP Đồng Nai',
+      criteria: 'Điểm kỳ/năm từ 70đ đến dưới 85đ, HOẶC có từ 3 tháng liên tiếp xếp loại C/D trở lên.',
+      note: 'Chưa đủ chuẩn xét danh hiệu “Lao động tiên tiến” (yêu cầu từ HTTNV trở lên theo Đ.6 QC BV).',
+    },
+    'Không hoàn thành nhiệm vụ': {
+      badge: '🔴 KHTNV',
+      cite: 'Quy chế đánh giá viên chức & Đ.3 QC TĐKT BV Phổi 2026',
+      criteria: 'Điểm kỳ/năm dưới 70đ hoặc vi phạm kỷ luật, không hoàn thành chỉ tiêu nhiệm vụ được giao.',
+      note: 'Không xét danh hiệu thi đua, khen thưởng trong năm.',
+    },
+    'Không xét cuối năm': {
+      badge: '⚪ Không xét cuối năm',
+      cite: 'Đ.3, Đ.4.5 NĐ 368/2026/NĐ-CP · Quy chế đánh giá cuối năm',
+      criteria: 'Đã nghỉ việc / chuyển công tác hoặc chưa đủ 6 tháng công tác trong năm.',
+      note: 'Lưu ý Đ.4.5 NĐ 368/2026: Thời gian nghỉ thai sản theo quy định vẫn được tính là thời gian công tác để xét TĐKT (không xếp “Không xét” chỉ vì nghỉ thai sản).',
+    },
+    'Không xét kỳ này': {
+      badge: '⚪ Không xét kỳ này',
+      cite: 'Quy chế bình xét thi đua theo kỳ (3T / 6T / 9T)',
+      criteria: 'Chưa đủ số tháng công tác/chấm điểm tối thiểu trong kỳ hoặc đã nghỉ việc/chuyển công tác.',
+      note: 'Chỉ tổng hợp theo dõi, không tính vào mẫu số tỷ lệ bình xét kỳ này.',
+    },
+    'Xin HĐ xét': {
+      badge: '🏛️ Đề nghị Hội đồng TĐKT xem xét',
+      cite: 'Đ.17, Đ.20 QC TĐKT BV Phổi 2026 · Đ.4.5 NĐ 368/2026/NĐ-CP',
+      criteria: 'Trường hợp đặc thù cần Hội đồng TĐKT Bệnh viện xem xét (đi học dài hạn có tham gia trực, nghỉ thai sản trọn kỳ chưa có điểm tháng, chuyển khoa...).',
+      note: 'Cần ghi rõ lý do cụ thể trong Mục “Xin Hội đồng xét” của Biên bản họp khoa (biểu quyết Hội đồng ≥ 75%).',
+    },
+  };
+
+  const TDKT_DH_BASIS = {
+    'Chiến sĩ thi đua thành phố': {
+      badge: '🌟 CSTĐ Thành phố · Thưởng 3,0 × MLCS',
+      cite: 'Đ.10 QC TĐKT BV Phổi 2026 · Đ.8 QĐ 127/2026/QĐ-UBND · Đ.22 Luật 06/2026/QH16 · Đ.53.1b NĐ 368/2026',
+      criteria: '1) Xuất sắc tiêu biểu chọn trong số cá nhân có 03 lần liên tục đạt CSTĐCS; 2) Có sáng kiến áp dụng hiệu quả, có khả năng nhân rộng hoặc nhiệm vụ KH, CN & ĐMST có phạm vi ảnh hưởng cấp thành phố.',
+      note: 'Tỷ lệ phiếu đồng ý Hội đồng TĐKT ≥ 75%; nộp hồ sơ về Sở Nội vụ chậm nhất 30/4 hằng năm.',
+    },
+    'Bằng khen Chủ tịch UBND TP': {
+      badge: '🏅 Bằng khen UBND TP · Trần ≤ 20% · Thưởng 1,5 × MLCS',
+      cite: 'Đ.9 QC TĐKT BV Phổi 2026 · Đ.14.1 QĐ 127/2026/QĐ-UBND · Đ.74 Luật 06/2026/QH16 · Đ.57.1b NĐ 368/2026',
+      criteria: 'Có 02 lần liên tục đến thời điểm đề nghị đạt CSTĐCS HOẶC 02 năm liên tục đạt HTXSNV.',
+      note: 'Bệnh viện bình xét chọn không quá 20% tổng số cá nhân đủ điều kiện công trạng (làm tròn xuống theo Đ.4.12d QĐ 127/2026). Khen đột xuất TP thưởng 5,0 × MLCS.',
+    },
+    'Chiến sĩ thi đua cơ sở': {
+      badge: '🏆 CSTĐ Cơ sở · Thưởng 1,0 × MLCS',
+      cite: 'Đ.7 QC TĐKT BV Phổi 2026 · Đ.9 QĐ 127/2026 · Đ.5 & Đ.53.1c NĐ 368/2026 · Đ.23 Luật 06/2026/QH16',
+      criteria: '• Điểm a: Được đánh giá HTXSNV (KHÔNG tính vào trần 10%).\n• Điểm b, c: Đạt chuẩn LĐTT + có sáng kiến được cơ sở công nhận hoặc nhiệm vụ KH, CN & ĐMST hiệu quả (trần ≤ 10% tổng số LĐTT, làm tròn xuống).',
+      note: 'Kèm bằng, khung và thưởng 1,0 × MLCS; tỷ lệ phiếu đồng ý Hội đồng ≥ 75%.',
+    },
+    'Giấy khen Giám đốc Sở Y tế': {
+      badge: '📜 Giấy khen GĐ Sở Y tế · Thưởng 0,3 × MLCS',
+      cite: 'Đ.8 QC TĐKT BV Phổi 2026 · Đ.9 QĐ 1504/QĐ-SYT · Đ.16 QĐ 127/2026 · Đ.57.1e NĐ 368/2026',
+      criteria: 'Gương mẫu chấp hành chủ trương Đảng, pháp luật Nhà nước và đạt 1 trong 3 chuẩn: có thành tích bình xét trong phong trào thi đua; lập nhiều thành tích hoặc thành tích đột xuất (gồm cấp cứu cứu sống ca bệnh khó, hiếm gặp — Đ.9.3c QC SYT); hoặc đạt HTTNV trở lên.',
+      note: 'Khen chuyên đề: cán bộ lãnh đạo ≤ 30%, lao động trực tiếp ≥ 70%. Kèm bằng, khung và thưởng 0,3 × MLCS.',
+    },
+    'Lao động tiên tiến': {
+      badge: '✅ Lao động tiên tiến · Không trần % · Thưởng 0,3 × MLCS',
+      cite: 'Đ.6 QC TĐKT BV Phổi 2026 · Đ.10 QĐ 127/2026/QĐ-UBND · Đ.4.5 & Đ.53.1d NĐ 368/2026',
+      criteria: '1) Được đánh giá, xếp loại từ Hoàn thành tốt nhiệm vụ trở lên; 2) Có tinh thần tự lực, tự cường, đoàn kết, tương trợ, tích cực tham gia phong trào thi đua.',
+      note: 'Không khống chế trần tỷ lệ %. Thời gian nghỉ thai sản theo quy định vẫn tính là thời gian công tác. Tập thể khoa cần ≥ 80% cá nhân đạt LĐTT để xét Tập thể LĐTT/LĐXS.',
+    },
+    'Biểu dương cấp khoa': {
+      badge: '👏 Biểu dương cấp khoa (Sơ kết kỳ)',
+      cite: 'Đ.4.2 QC TĐKT BV Phổi 2026 · Bình xét sơ kết 3T/6T/9T cấp khoa',
+      criteria: 'Đạt kết quả xuất sắc trong kỳ sơ kết 3 tháng / 6 tháng / 9 tháng (điểm kỳ ≥ 95đ, không có tháng B/C/D).',
+      note: 'Hình thức động viên nội bộ khoa, làm cơ sở theo dõi bình xét cuối năm.',
+    },
+    'Không đề nghị': {
+      badge: '— Không đề nghị khen thưởng',
+      cite: 'Đ.3, Đ.6–Đ.10 QC TĐKT BV Phổi 2026',
+      criteria: 'Chưa đủ điều kiện, chưa đủ thời gian xét, hoặc thuộc diện tạm chưa xét khen thưởng theo Đ.3.3 QC BV & Đ.4.4 NĐ 368/2026.',
+      note: '',
+    },
+  };
+
+  const TDKT_ABC_BASIS = {
+    'A': { badge: 'Loại A · 91 – 100 điểm', cite: 'Bảng điểm Thi đua BV Phổi TP Đồng Nai', criteria: 'Đủ ngày công quy định (≥ 15 ngày/tháng), hoàn thành tốt/xuất sắc nhiệm vụ, tổng điểm từ 91 đến 100 điểm.' },
+    'B': { badge: 'Loại B · 81 – 90 điểm', cite: 'Bảng điểm Thi đua BV Phổi TP Đồng Nai', criteria: 'Tổng điểm từ 81 đến 90 điểm, hoặc ngày công 10–<15 ngày, hoặc đi học 7–<15 công, hoặc tháng nghỉ hậu sản có chấm 85đ.' },
+    'C': { badge: 'Loại C · 71 – 80 điểm', cite: 'Bảng điểm Thi đua BV Phổi TP Đồng Nai', criteria: 'Tổng điểm từ 71 đến 80 điểm, hoặc ngày công 7–<10 ngày, nghỉ bệnh > 6 ngày, hoặc bị hạ bậc do có 3 tháng liên tiếp loại C/D.' },
+    'D': { badge: 'Loại D · Dưới 71 điểm', cite: 'Bảng điểm Thi đua BV Phổi TP Đồng Nai', criteria: 'Tổng điểm dưới 71 điểm hoặc có vi phạm quy chế chuyên môn / kỷ luật nặng.' },
+    'K.xét': { badge: 'Không xét', cite: 'Bảng điểm Thi đua BV Phổi TP Đồng Nai & Đ.4.5 NĐ 368/2026', criteria: 'Nghỉ không lương, đi học tập trung (< 7 công), chưa đủ 6 tháng công tác hoặc đã nghỉ việc/chuyển công tác. Lưu ý: thời gian nghỉ thai sản vẫn tính là thời gian công tác xét TĐKT cuối năm.' },
+    'Không xét': { badge: 'Không xét thi đua tháng', cite: 'Bảng điểm Thi đua BV Phổi TP Đồng Nai & Đ.4.5 NĐ 368/2026', criteria: 'Nghỉ không lý do, nghỉ không hưởng lương, đi học (< 7 công) hoặc ngày công < 7 ngày. Lưu ý: nghỉ thai sản vẫn được tính thời gian công tác xét TĐKT cuối năm.' },
+    'Xin HĐ xét': { badge: 'Xin Hội đồng TĐKT xét', cite: 'Đ.17, Đ.20 QC TĐKT BV Phổi 2026 · Đ.4.5 NĐ 368/2026', criteria: 'Trường hợp đặc biệt (đi học dài hạn có tham gia trực, nghỉ thai sản trọn kỳ chưa có điểm tháng...) đề nghị Hội đồng TĐKT Bệnh viện xem xét quyết định.' },
+  };
+
+  function buildTdktBasisInfo(kind, val, rowCtx) {
+    const v = kind === 'dh' ? _tdktNormDh(val) : String(val || '').trim();
+    const map = kind === 'xl' ? TDKT_XL_BASIS : (kind === 'dh' ? TDKT_DH_BASIS : TDKT_ABC_BASIS);
+    const base = map[v];
+    if (!base) return null;
+    const extra = [];
+    if (rowCtx) {
+      const mParts = [];
+      if (rowCtx.diemTB) mParts.push(`Đ.TB: ${rowCtx.diemTB}`);
+      if (rowCtx.nckh) mParts.push('+5đ NCKH/SK');
+      if (rowCtx.diemNam) mParts.push(`Đ.Năm/Kỳ: ${rowCtx.diemNam}`);
+      if (rowCtx.soThangCoDiem != null) mParts.push(`${rowCtx.soThangCoDiem}T có điểm`);
+      if (rowCtx._cntMaternity > 0) mParts.push(`+${rowCtx._cntMaternity}T thai sản (Đ.4.5 NĐ 368)`);
+      if (rowCtx.soThangA != null && rowCtx.soThangA > 0) mParts.push(`${rowCtx.soThangA}T loại A`);
+      if (mParts.length) extra.push('📊 Hồ sơ: ' + mParts.join(' · '));
+      if (kind === 'dh' && v === 'Chiến sĩ thi đua cơ sở') {
+        if (rowCtx.xepLoaiNam === 'Hoàn thành xuất sắc nhiệm vụ') {
+          extra.push('🎯 Đang xét theo Điểm a (HTXSNV) → KHÔNG tính vào trần 10% LĐTT.');
+        } else {
+          extra.push(`🎯 Đang xét theo Điểm b, c (LĐTT + Sáng kiến/NCKH) → Tính vào trần ≤ 10% LĐTT${rowCtx.nckh ? ' (đã có tích +NCKH/SK)' : ' (⚠️ chưa tích +NCKH/SK)'}.`);
+        }
+      }
+      if (rowCtx._has3ConsecCD) extra.push('⚠️ Có ≥ 3 tháng liên tiếp loại C/D.');
+      if (rowCtx.xetNamMuc) extra.push('🗓️ Mốc xét: ' + rowCtx.xetNamMuc);
+      if (rowCtx.extraNote) extra.push('📝 ' + rowCtx.extraNote);
+    }
+    return {
+      title: base.badge || v,
+      cite: base.cite || '',
+      criteria: base.criteria || '',
+      note: base.note || '',
+      extra,
+    };
+  }
+
+  function buildTdktPlainTitle(kind, val, rowCtx) {
+    const info = buildTdktBasisInfo(kind, val, rowCtx);
+    if (!info) return '';
+    return [
+      info.title,
+      info.cite ? ('Căn cứ: ' + info.cite) : '',
+      info.criteria ? ('Tiêu chuẩn: ' + info.criteria) : '',
+      info.note || '',
+      ...(info.extra || []),
+    ].filter(Boolean).join('\n');
+  }
+
+  let tdktTipEl = null;
+  function ensureTdktTipEl() {
+    if (!tdktTipEl) {
+      tdktTipEl = document.getElementById('tdktBasisTip');
+      if (!tdktTipEl) {
+        tdktTipEl = document.createElement('div');
+        tdktTipEl.id = 'tdktBasisTip';
+        tdktTipEl.className = 'tdkt-basis-tip';
+        tdktTipEl.setAttribute('role', 'tooltip');
+        document.body.appendChild(tdktTipEl);
+      }
+    }
+    return tdktTipEl;
+  }
+  function hideTdktTip() {
+    if (tdktTipEl) tdktTipEl.style.display = 'none';
+  }
+  function posTdktTip(x, y) {
+    if (!tdktTipEl || tdktTipEl.style.display === 'none') return;
+    const pad = 14;
+    const vw = window.innerWidth || 1200;
+    const vh = window.innerHeight || 800;
+    const r = tdktTipEl.getBoundingClientRect();
+    let left = x + 14;
+    let top = y + 16;
+    if (left + r.width + pad > vw) left = Math.max(pad, x - r.width - 14);
+    if (top + r.height + pad > vh) top = Math.max(pad, y - r.height - 14);
+    tdktTipEl.style.left = left + 'px';
+    tdktTipEl.style.top = top + 'px';
+  }
+  function showTdktTip(info, x, y) {
+    if (!info) { hideTdktTip(); return; }
+    const el = ensureTdktTipEl();
+    el.innerHTML = `<div class="tbt-hd">${_tdktEsc(info.title)}</div>`
+      + (info.cite ? `<div class="tbt-cite">⚖️ <b>Căn cứ:</b> ${_tdktEsc(info.cite)}</div>` : '')
+      + (info.criteria ? `<div class="tbt-body">${_tdktEsc(info.criteria).replace(/\n/g, '<br>')}</div>` : '')
+      + (info.note ? `<div class="tbt-note">💡 ${_tdktEsc(info.note)}</div>` : '')
+      + (info.extra && info.extra.length ? `<div class="tbt-extra">${info.extra.map((s) => `<div>${_tdktEsc(s)}</div>`).join('')}</div>` : '');
+    el.style.display = 'block';
+    posTdktTip(x, y);
+  }
+
+
+(function () {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -313,6 +510,14 @@
   }
 
   let qaActiveIdx = -1;
+
+  getBbhTdTipCtx = (idx) => {
+    const rr = st.thiDua && st.thiDua[idx];
+    if (!rr) return null;
+    const autoS = getAutoStaffByName(rr.ten);
+    const note = [rr.diem ? ('Điểm tháng: ' + rr.diem) : '', autoS && autoS.rule ? autoS.rule : '', rr.ghiChu || ''].filter(Boolean).join(' · ');
+    return note ? { extraNote: note } : null;
+  };
 
   function renderThiDuaTable() {
     const tbody = $('bbhThiDuaBody'); if (!tbody) return;
@@ -1643,6 +1848,7 @@
         if (dIn) dIn.value = '';
       }
       syncThiDuaFromDom();
+      if (tr) e.target.title = buildTdktPlainTitle('abc', e.target.value, getBbhTdTipCtx(+tr.dataset.tdIdx));
       updateThiDuaSummary();
     }
   });
@@ -1659,7 +1865,10 @@
       if (gr && gr.xepLoai) {
         row.xepLoai = gr.xepLoai;
         const sel = tr.querySelector('.bbh-td-xl');
-        if (sel) sel.value = gr.xepLoai;
+        if (sel) {
+          sel.value = gr.xepLoai;
+          sel.title = buildTdktPlainTitle('abc', gr.xepLoai, getBbhTdTipCtx(i));
+        }
         updateThiDuaSummary();
       }
     }
@@ -1810,196 +2019,6 @@
     const s = String(v || '').trim();
     return s === 'Giấy khen' ? 'Giấy khen Giám đốc Sở Y tế' : s;
   };
-
-  // ===== CĂN CỨ PHÁP LÝ 2026 HIỂN THỊ KHI RÊ CHUỘT VÀO XẾP LOẠI / DANH HIỆU (v97.138) =====
-  const TDKT_XL_BASIS = {
-    'Hoàn thành xuất sắc nhiệm vụ': {
-      badge: '🏆 HTXSNV · Trần ≤ 20% HTTNV+',
-      cite: 'Đ.7.1a, Đ.13 QC TĐKT BV Phổi TP Đồng Nai 2026 · Đ.23.1a Luật 06/2026/QH16 · Đ.4.12d QĐ 127/2026/QĐ-UBND',
-      criteria: 'Điểm kỳ/năm ≥ 95đ, đủ số tháng xét (≥ 10T cả năm, tính cả nghỉ thai sản theo Đ.4.5 NĐ 368/2026), không có tháng loại B/C/D.',
-      note: 'Tỷ lệ HTXSNV không vượt quá 20% tổng số cá nhân đạt từ HTTNV trở lên (làm tròn xuống). Cá nhân đạt HTXSNV đủ chuẩn xét CSTĐCS điểm a và KHÔNG tính vào trần 10% CSTĐCS diện sáng kiến/NCKH.',
-    },
-    'Hoàn thành tốt nhiệm vụ': {
-      badge: '✅ HTTNV · Đủ chuẩn LĐTT',
-      cite: 'Đ.6, Đ.7.1b,c QC TĐKT BV Phổi 2026 · Đ.10 QĐ 127/2026/QĐ-UBND · Đ.5 NĐ 368/2026/NĐ-CP',
-      criteria: 'Điểm kỳ/năm từ 85đ trở lên (hoặc hạ từ HTXSNV để đảm bảo trần ≤ 20%), không có 3 tháng liên tiếp loại C/D.',
-      note: 'Đủ điều kiện xét danh hiệu “Lao động tiên tiến” (Đ.6 QC BV). Nếu có sáng kiến/NCKH được công nhận thì được xét CSTĐCS điểm b, c trong trần ≤ 10% tổng số LĐTT.',
-    },
-    'Hoàn thành nhiệm vụ': {
-      badge: '🔹 HTNV',
-      cite: 'Quy chế đánh giá viên chức & Bảng điểm thi đua BV Phổi TP Đồng Nai',
-      criteria: 'Điểm kỳ/năm từ 70đ đến dưới 85đ, HOẶC có từ 3 tháng liên tiếp xếp loại C/D trở lên.',
-      note: 'Chưa đủ chuẩn xét danh hiệu “Lao động tiên tiến” (yêu cầu từ HTTNV trở lên theo Đ.6 QC BV).',
-    },
-    'Không hoàn thành nhiệm vụ': {
-      badge: '🔴 KHTNV',
-      cite: 'Quy chế đánh giá viên chức & Đ.3 QC TĐKT BV Phổi 2026',
-      criteria: 'Điểm kỳ/năm dưới 70đ hoặc vi phạm kỷ luật, không hoàn thành chỉ tiêu nhiệm vụ được giao.',
-      note: 'Không xét danh hiệu thi đua, khen thưởng trong năm.',
-    },
-    'Không xét cuối năm': {
-      badge: '⚪ Không xét cuối năm',
-      cite: 'Đ.3, Đ.4.5 NĐ 368/2026/NĐ-CP · Quy chế đánh giá cuối năm',
-      criteria: 'Đã nghỉ việc / chuyển công tác hoặc chưa đủ 6 tháng công tác trong năm.',
-      note: 'Lưu ý Đ.4.5 NĐ 368/2026: Thời gian nghỉ thai sản theo quy định vẫn được tính là thời gian công tác để xét TĐKT (không xếp “Không xét” chỉ vì nghỉ thai sản).',
-    },
-    'Không xét kỳ này': {
-      badge: '⚪ Không xét kỳ này',
-      cite: 'Quy chế bình xét thi đua theo kỳ (3T / 6T / 9T)',
-      criteria: 'Chưa đủ số tháng công tác/chấm điểm tối thiểu trong kỳ hoặc đã nghỉ việc/chuyển công tác.',
-      note: 'Chỉ tổng hợp theo dõi, không tính vào mẫu số tỷ lệ bình xét kỳ này.',
-    },
-    'Xin HĐ xét': {
-      badge: '🏛️ Đề nghị Hội đồng TĐKT xem xét',
-      cite: 'Đ.17, Đ.20 QC TĐKT BV Phổi 2026 · Đ.4.5 NĐ 368/2026/NĐ-CP',
-      criteria: 'Trường hợp đặc thù cần Hội đồng TĐKT Bệnh viện xem xét (đi học dài hạn có tham gia trực, nghỉ thai sản trọn kỳ chưa có điểm tháng, chuyển khoa...).',
-      note: 'Cần ghi rõ lý do cụ thể trong Mục “Xin Hội đồng xét” của Biên bản họp khoa (biểu quyết Hội đồng ≥ 75%).',
-    },
-  };
-
-  const TDKT_DH_BASIS = {
-    'Chiến sĩ thi đua thành phố': {
-      badge: '🌟 CSTĐ Thành phố · Thưởng 3,0 × MLCS',
-      cite: 'Đ.10 QC TĐKT BV Phổi 2026 · Đ.8 QĐ 127/2026/QĐ-UBND · Đ.22 Luật 06/2026/QH16 · Đ.53.1b NĐ 368/2026',
-      criteria: '1) Xuất sắc tiêu biểu chọn trong số cá nhân có 03 lần liên tục đạt CSTĐCS; 2) Có sáng kiến áp dụng hiệu quả, có khả năng nhân rộng hoặc nhiệm vụ KH, CN & ĐMST có phạm vi ảnh hưởng cấp thành phố.',
-      note: 'Tỷ lệ phiếu đồng ý Hội đồng TĐKT ≥ 75%; nộp hồ sơ về Sở Nội vụ chậm nhất 30/4 hằng năm.',
-    },
-    'Bằng khen Chủ tịch UBND TP': {
-      badge: '🏅 Bằng khen UBND TP · Trần ≤ 20% · Thưởng 1,5 × MLCS',
-      cite: 'Đ.9 QC TĐKT BV Phổi 2026 · Đ.14.1 QĐ 127/2026/QĐ-UBND · Đ.74 Luật 06/2026/QH16 · Đ.57.1b NĐ 368/2026',
-      criteria: 'Có 02 lần liên tục đến thời điểm đề nghị đạt CSTĐCS HOẶC 02 năm liên tục đạt HTXSNV.',
-      note: 'Bệnh viện bình xét chọn không quá 20% tổng số cá nhân đủ điều kiện công trạng (làm tròn xuống theo Đ.4.12d QĐ 127/2026). Khen đột xuất TP thưởng 5,0 × MLCS.',
-    },
-    'Chiến sĩ thi đua cơ sở': {
-      badge: '🏆 CSTĐ Cơ sở · Thưởng 1,0 × MLCS',
-      cite: 'Đ.7 QC TĐKT BV Phổi 2026 · Đ.9 QĐ 127/2026 · Đ.5 & Đ.53.1c NĐ 368/2026 · Đ.23 Luật 06/2026/QH16',
-      criteria: '• Điểm a: Được đánh giá HTXSNV (KHÔNG tính vào trần 10%).\n• Điểm b, c: Đạt chuẩn LĐTT + có sáng kiến được cơ sở công nhận hoặc nhiệm vụ KH, CN & ĐMST hiệu quả (trần ≤ 10% tổng số LĐTT, làm tròn xuống).',
-      note: 'Kèm bằng, khung và thưởng 1,0 × MLCS; tỷ lệ phiếu đồng ý Hội đồng ≥ 75%.',
-    },
-    'Giấy khen Giám đốc Sở Y tế': {
-      badge: '📜 Giấy khen GĐ Sở Y tế · Thưởng 0,3 × MLCS',
-      cite: 'Đ.8 QC TĐKT BV Phổi 2026 · Đ.9 QĐ 1504/QĐ-SYT · Đ.16 QĐ 127/2026 · Đ.57.1e NĐ 368/2026',
-      criteria: 'Gương mẫu chấp hành chủ trương Đảng, pháp luật Nhà nước và đạt 1 trong 3 chuẩn: có thành tích bình xét trong phong trào thi đua; lập nhiều thành tích hoặc thành tích đột xuất (gồm cấp cứu cứu sống ca bệnh khó, hiếm gặp — Đ.9.3c QC SYT); hoặc đạt HTTNV trở lên.',
-      note: 'Khen chuyên đề: cán bộ lãnh đạo ≤ 30%, lao động trực tiếp ≥ 70%. Kèm bằng, khung và thưởng 0,3 × MLCS.',
-    },
-    'Lao động tiên tiến': {
-      badge: '✅ Lao động tiên tiến · Không trần % · Thưởng 0,3 × MLCS',
-      cite: 'Đ.6 QC TĐKT BV Phổi 2026 · Đ.10 QĐ 127/2026/QĐ-UBND · Đ.4.5 & Đ.53.1d NĐ 368/2026',
-      criteria: '1) Được đánh giá, xếp loại từ Hoàn thành tốt nhiệm vụ trở lên; 2) Có tinh thần tự lực, tự cường, đoàn kết, tương trợ, tích cực tham gia phong trào thi đua.',
-      note: 'Không khống chế trần tỷ lệ %. Thời gian nghỉ thai sản theo quy định vẫn tính là thời gian công tác. Tập thể khoa cần ≥ 80% cá nhân đạt LĐTT để xét Tập thể LĐTT/LĐXS.',
-    },
-    'Biểu dương cấp khoa': {
-      badge: '👏 Biểu dương cấp khoa (Sơ kết kỳ)',
-      cite: 'Đ.4.2 QC TĐKT BV Phổi 2026 · Bình xét sơ kết 3T/6T/9T cấp khoa',
-      criteria: 'Đạt kết quả xuất sắc trong kỳ sơ kết 3 tháng / 6 tháng / 9 tháng (điểm kỳ ≥ 95đ, không có tháng B/C/D).',
-      note: 'Hình thức động viên nội bộ khoa, làm cơ sở theo dõi bình xét cuối năm.',
-    },
-    'Không đề nghị': {
-      badge: '— Không đề nghị khen thưởng',
-      cite: 'Đ.3, Đ.6–Đ.10 QC TĐKT BV Phổi 2026',
-      criteria: 'Chưa đủ điều kiện, chưa đủ thời gian xét, hoặc thuộc diện tạm chưa xét khen thưởng theo Đ.3.3 QC BV & Đ.4.4 NĐ 368/2026.',
-      note: '',
-    },
-  };
-
-  const TDKT_ABC_BASIS = {
-    'A': { badge: 'Loại A · 91 – 100 điểm', cite: 'Bảng điểm Thi đua BV Phổi TP Đồng Nai', criteria: 'Đủ ngày công quy định (≥ 15 ngày/tháng), hoàn thành tốt/xuất sắc nhiệm vụ, tổng điểm từ 91 đến 100 điểm.' },
-    'B': { badge: 'Loại B · 81 – 90 điểm', cite: 'Bảng điểm Thi đua BV Phổi TP Đồng Nai', criteria: 'Tổng điểm từ 81 đến 90 điểm, hoặc ngày công 10–<15 ngày, hoặc đi học 7–<15 công, hoặc tháng nghỉ hậu sản có chấm 85đ.' },
-    'C': { badge: 'Loại C · 71 – 80 điểm', cite: 'Bảng điểm Thi đua BV Phổi TP Đồng Nai', criteria: 'Tổng điểm từ 71 đến 80 điểm, hoặc ngày công 7–<10 ngày, nghỉ bệnh > 6 ngày, hoặc bị hạ bậc do có 3 tháng liên tiếp loại C/D.' },
-    'D': { badge: 'Loại D · Dưới 71 điểm', cite: 'Bảng điểm Thi đua BV Phổi TP Đồng Nai', criteria: 'Tổng điểm dưới 71 điểm hoặc có vi phạm quy chế chuyên môn / kỷ luật nặng.' },
-    'K.xét': { badge: 'Không xét', cite: 'Bảng điểm Thi đua BV Phổi TP Đồng Nai & Đ.4.5 NĐ 368/2026', criteria: 'Nghỉ không lương, đi học tập trung (< 7 công), chưa đủ 6 tháng công tác hoặc đã nghỉ việc/chuyển công tác. Lưu ý: thời gian nghỉ thai sản vẫn tính là thời gian công tác xét TĐKT cuối năm.' },
-    'Không xét': { badge: 'Không xét thi đua tháng', cite: 'Bảng điểm Thi đua BV Phổi TP Đồng Nai & Đ.4.5 NĐ 368/2026', criteria: 'Nghỉ không lý do, nghỉ không hưởng lương, đi học (< 7 công) hoặc ngày công < 7 ngày. Lưu ý: nghỉ thai sản vẫn được tính thời gian công tác xét TĐKT cuối năm.' },
-    'Xin HĐ xét': { badge: 'Xin Hội đồng TĐKT xét', cite: 'Đ.17, Đ.20 QC TĐKT BV Phổi 2026 · Đ.4.5 NĐ 368/2026', criteria: 'Trường hợp đặc biệt (đi học dài hạn có tham gia trực, nghỉ thai sản trọn kỳ chưa có điểm tháng...) đề nghị Hội đồng TĐKT Bệnh viện xem xét quyết định.' },
-  };
-
-  function buildTdktBasisInfo(kind, val, rowCtx) {
-    const v = kind === 'dh' ? normYeDanhHieu(val) : String(val || '').trim();
-    const map = kind === 'xl' ? TDKT_XL_BASIS : (kind === 'dh' ? TDKT_DH_BASIS : TDKT_ABC_BASIS);
-    const base = map[v];
-    if (!base) return null;
-    const extra = [];
-    if (rowCtx) {
-      const mParts = [];
-      if (rowCtx.diemTB) mParts.push(`Đ.TB: ${rowCtx.diemTB}`);
-      if (rowCtx.nckh) mParts.push('+5đ NCKH/SK');
-      if (rowCtx.diemNam) mParts.push(`Đ.Năm/Kỳ: ${rowCtx.diemNam}`);
-      if (rowCtx.soThangCoDiem != null) mParts.push(`${rowCtx.soThangCoDiem}T có điểm`);
-      if (rowCtx._cntMaternity > 0) mParts.push(`+${rowCtx._cntMaternity}T thai sản (Đ.4.5 NĐ 368)`);
-      if (rowCtx.soThangA != null && rowCtx.soThangA > 0) mParts.push(`${rowCtx.soThangA}T loại A`);
-      if (mParts.length) extra.push('📊 Hồ sơ: ' + mParts.join(' · '));
-      if (kind === 'dh' && v === 'Chiến sĩ thi đua cơ sở') {
-        if (rowCtx.xepLoaiNam === 'Hoàn thành xuất sắc nhiệm vụ') {
-          extra.push('🎯 Đang xét theo Điểm a (HTXSNV) → KHÔNG tính vào trần 10% LĐTT.');
-        } else {
-          extra.push(`🎯 Đang xét theo Điểm b, c (LĐTT + Sáng kiến/NCKH) → Tính vào trần ≤ 10% LĐTT${rowCtx.nckh ? ' (đã có tích +NCKH/SK)' : ' (⚠️ chưa tích +NCKH/SK)'}.`);
-        }
-      }
-      if (rowCtx._has3ConsecCD) extra.push('⚠️ Có ≥ 3 tháng liên tiếp loại C/D.');
-      if (rowCtx.xetNamMuc) extra.push('🗓️ Mốc xét: ' + rowCtx.xetNamMuc);
-      if (rowCtx.extraNote) extra.push('📝 ' + rowCtx.extraNote);
-    }
-    return {
-      title: base.badge || v,
-      cite: base.cite || '',
-      criteria: base.criteria || '',
-      note: base.note || '',
-      extra,
-    };
-  }
-
-  function buildTdktPlainTitle(kind, val, rowCtx) {
-    const info = buildTdktBasisInfo(kind, val, rowCtx);
-    if (!info) return '';
-    return [
-      info.title,
-      info.cite ? ('Căn cứ: ' + info.cite) : '',
-      info.criteria ? ('Tiêu chuẩn: ' + info.criteria) : '',
-      info.note || '',
-      ...(info.extra || []),
-    ].filter(Boolean).join('\n');
-  }
-
-  let tdktTipEl = null;
-  function ensureTdktTipEl() {
-    if (!tdktTipEl) {
-      tdktTipEl = document.getElementById('tdktBasisTip');
-      if (!tdktTipEl) {
-        tdktTipEl = document.createElement('div');
-        tdktTipEl.id = 'tdktBasisTip';
-        tdktTipEl.className = 'tdkt-basis-tip';
-        tdktTipEl.setAttribute('role', 'tooltip');
-        document.body.appendChild(tdktTipEl);
-      }
-    }
-    return tdktTipEl;
-  }
-  function hideTdktTip() {
-    if (tdktTipEl) tdktTipEl.style.display = 'none';
-  }
-  function posTdktTip(x, y) {
-    if (!tdktTipEl || tdktTipEl.style.display === 'none') return;
-    const pad = 14;
-    const vw = window.innerWidth || 1200;
-    const vh = window.innerHeight || 800;
-    const r = tdktTipEl.getBoundingClientRect();
-    let left = x + 14;
-    let top = y + 16;
-    if (left + r.width + pad > vw) left = Math.max(pad, x - r.width - 14);
-    if (top + r.height + pad > vh) top = Math.max(pad, y - r.height - 14);
-    tdktTipEl.style.left = left + 'px';
-    tdktTipEl.style.top = top + 'px';
-  }
-  function showTdktTip(info, x, y) {
-    if (!info) { hideTdktTip(); return; }
-    const el = ensureTdktTipEl();
-    el.innerHTML = `<div class="tbt-hd">${esc(info.title)}</div>`
-      + (info.cite ? `<div class="tbt-cite">⚖️ <b>Căn cứ:</b> ${esc(info.cite)}</div>` : '')
-      + (info.criteria ? `<div class="tbt-body">${esc(info.criteria).replace(/\n/g, '<br>')}</div>` : '')
-      + (info.note ? `<div class="tbt-note">💡 ${esc(info.note)}</div>` : '')
-      + (info.extra && info.extra.length ? `<div class="tbt-extra">${info.extra.map((s) => `<div>${esc(s)}</div>`).join('')}</div>` : '');
-    el.style.display = 'block';
-    posTdktTip(x, y);
-  }
 
   const YE_ABC_OPTS = ['A', 'B', 'C', 'D', 'K.xét', 'Xin HĐ xét', ''];
   const YE_ABC_KY_OPTS = ['12T', '6T', ''];
@@ -4913,13 +4932,8 @@
     let rowCtx = null;
     if (t.dataset.tdktTipRow !== undefined && st.ye && Array.isArray(st.ye.rows)) {
       rowCtx = st.ye.rows[Number(t.dataset.tdktTipRow)] || null;
-    } else if (t.dataset.tdktBbhIdx !== undefined && Array.isArray(st.thiDua)) {
-      const rr = st.thiDua[Number(t.dataset.tdktBbhIdx)];
-      if (rr) {
-        const autoS = getAutoStaffByName(rr.ten);
-        const note = [rr.diem ? ('Điểm tháng: ' + rr.diem) : '', autoS && autoS.rule ? autoS.rule : '', rr.ghiChu || ''].filter(Boolean).join(' · ');
-        rowCtx = note ? { extraNote: note } : null;
-      }
+    } else if (t.dataset.tdktBbhIdx !== undefined && typeof getBbhTdTipCtx === 'function') {
+      rowCtx = getBbhTdTipCtx(Number(t.dataset.tdktBbhIdx));
     } else if (t.dataset.tdktTipExtra) {
       rowCtx = { extraNote: t.dataset.tdktTipExtra };
     }
@@ -4957,4 +4971,5 @@
   bindTdktHoverHost('bbhYearTdModal');
   bindTdktHoverHost('bbHopModal');
 
+})();
 })();
