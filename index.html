@@ -13401,37 +13401,43 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
   <option value="Khoa Kiểm soát nhiễm khuẩn">
 </datalist>
 
-<!-- Sub-modal Thêm / Sửa Tủ trực / Xe tiêm (Tên riêng & Mã check riêng) -->
+<!-- Sub-modal Thêm / Sửa Tủ trực / Xe tiêm (Tên riêng, Mã check & Phân công Tua trực / NV) -->
 <div id="eqTtCabModal" class="print-modal-overlay" style="display:none; z-index:424;" role="dialog" aria-modal="true">
-  <div class="print-modal" style="max-width:480px; width:96vw;">
+  <div class="print-modal" style="max-width:500px; width:96vw;">
     <h3 id="eqTtCabTitle" style="margin:0 0 10px; color:#1e40af;">🗄️ Thêm Tủ trực / Xe tiêm mới</h3>
     <input type="hidden" id="eqTtCId">
-    <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; font-size:.78rem;">
-      <label style="grid-column:1 / -1; font-weight:700;">Tên riêng của Tủ / Xe *
-        <input type="text" id="eqTtCTen" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;" placeholder="VD: Tủ trực cấp cứu, Xe tiêm buồng 1, Hộp chống sốc 1...">
+    <div class="eq-form-grid">
+      <label class="full">Tên riêng của Tủ / Xe *
+        <input type="text" id="eqTtCTen" placeholder="VD: Tủ trực phòng trực, Xe tiêm buồng 1, Hộp chống sốc 1...">
       </label>
-      <label style="font-weight:700;">Mã check riêng (tự sinh nếu trống)
-        <input type="text" id="eqTtCMa" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px; text-transform:uppercase; font-family:monospace; font-weight:800;" placeholder="VD: TT-01, XT-01, HCS-01">
+      <label>Mã check riêng (tự sinh nếu trống)
+        <input type="text" id="eqTtCMa" style="text-transform:uppercase; font-family:monospace; font-weight:800;" placeholder="VD: TT-01, XT-01, HCS-01">
       </label>
-      <label style="font-weight:700;">Phân loại
-        <select id="eqTtCLoai" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;">
+      <label>Phân loại
+        <select id="eqTtCLoai">
           <option value="Tủ trực">🗄️ Tủ trực</option>
           <option value="Xe tiêm">🛒 Xe tiêm</option>
           <option value="Hộp chống sốc">🧰 Hộp chống sốc</option>
           <option value="Khác">📦 Khác</option>
         </select>
       </label>
-      <label style="font-weight:700;">Vị trí đặt tủ / xe
-        <input type="text" id="eqTtCViTri" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;" placeholder="VD: Phòng cấp cứu, Buồng 2...">
+      <label>Vị trí đặt tủ / xe
+        <input type="text" id="eqTtCViTri" placeholder="VD: Phòng trực, Phòng cấp cứu...">
       </label>
-      <label style="font-weight:700;">Chu kỳ vệ sinh (ngày)
-        <input type="number" id="eqTtCChuKy" class="eq-ctrl" min="1" max="365" value="7" style="width:100%; box-sizing:border-box; margin-top:3px;">
+      <label>Chu kỳ vệ sinh (ngày)
+        <input type="number" id="eqTtCChuKy" min="1" max="365" value="7">
       </label>
-      <label style="grid-column:1 / -1; font-weight:700;">Người phụ trách (tùy chọn)
-        <input type="text" id="eqTtCPhuTrach" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;" placeholder="Họ tên điều dưỡng phụ trách">
+      <label class="full">🏷️ Hình thức phân công kiểm tra &amp; vệ sinh
+        <select id="eqTtCAssignMode">
+          <option value="tua_truc">🔥 Giao cho Tua trực (Tua trực kiểm tra &amp; vệ sinh theo ca / chu kỳ)</option>
+          <option value="person">👤 Giao cho Nhân viên phụ trách (Phân theo người quản lý)</option>
+        </select>
       </label>
-      <label style="grid-column:1 / -1; font-weight:700;">Ghi chú
-        <input type="text" id="eqTtCGhiChu" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;" placeholder="Ghi chú kiểm tra / niêm phong...">
+      <label class="full">👤 Người phụ trách / Nhãn Tua trực
+        <input type="text" id="eqTtCPhuTrach" list="eqStaffDatalist" placeholder="Chọn nhân viên trong khoa hoặc giữ Tua trực...">
+      </label>
+      <label class="full">Ghi chú
+        <input type="text" id="eqTtCGhiChu" placeholder="Ghi chú kiểm tra / niêm phong...">
       </label>
     </div>
     <div id="eqTtCabMsg" style="font-size:.76rem; font-weight:700; min-height:1.2em; margin-top:6px;"></div>
@@ -13481,7 +13487,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
             </select>
           </label>
           <label style="font-weight:700;">Người thực hiện
-            <input type="text" id="eqTtChkNguoi" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:2px;">
+            <input type="text" id="eqTtChkNguoi" list="eqStaffDatalist" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:2px;">
           </label>
           <label style="grid-column:1 / -1; font-weight:700;">Ghi chú / Xử lý thuốc cận hạn
             <input type="text" id="eqTtChkNote" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:2px;" placeholder="Ghi chú lau khử khuẩn, báo khoa Dược đổi thuốc cận date...">
@@ -13652,7 +13658,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
         </select>
       </label>
       <label style="font-weight:700;">Người thực hiện
-        <input type="text" id="eqTtVNguoi" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;" placeholder="Họ tên điều dưỡng">
+        <input type="text" id="eqTtVNguoi" list="eqStaffDatalist" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px;" placeholder="Họ tên điều dưỡng">
       </label>
       <label style="grid-column:1 / -1; font-weight:700;">Ghi chú / Xử lý thuốc cận date
         <textarea id="eqTtVGhiChu" rows="2" class="eq-ctrl" style="width:100%; box-sizing:border-box; margin-top:3px; resize:vertical;" placeholder="VD: Lau khử khuẩn tủ, đã báo khoa Dược đổi lô Adrenalin..."></textarea>
@@ -14327,7 +14333,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
     </div>
   </div>
 </div>
-<script src="./js/mod_thietbi.js?v=97.128"></script>
+<script src="./js/mod_thietbi.js?v=97.131"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
