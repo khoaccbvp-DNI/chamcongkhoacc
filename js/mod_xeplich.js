@@ -3014,24 +3014,22 @@
         let tg;
         if (pl.ranges.length === 1) {
             const r = pl.ranges[0];
-            tg = `<p class="ln">Thời gian xin nghỉ phép: <b>${gpNum(pl.total)} ngày</b>${bt(r.buoi)}, từ ngày ${dp(r.tu)} đến hết ngày ${dp(r.den)}.</p>`;
+            tg = `<p class="ln">Thời gian xin nghỉ phép : <b>${gpNum(pl.total)} ngày</b>${bt(r.buoi)}, từ ngày: ${dp(r.tu)}</p><p class="ln den">Đến hết ngày: ${dp(r.den)}</p>`;
         } else {
             tg = `<p class="ln">Thời gian xin nghỉ phép: <b>${gpNum(pl.total)} ngày</b>, gồm ${pl.ranges.length} đợt:</p>` + pl.ranges.map((r, i) => `<p class="ln ind2">- Đợt ${i + 1}: từ ngày ${ds(r.tu)} đến hết ngày ${ds(r.den)} (${gpNum(r.total)} ngày${bt(r.buoi).replace(' (', ', ').replace(')', '')}).</p>`).join('');
         }
-        return `<table class="hd"><tr><td class="l"><div class="op">${esc(orgParent)}</div><table class="ctr" align="center" cellspacing="0" cellpadding="0"><tr><td colspan="3" class="cq">${esc(orgUnit)}</td></tr><tr><td class="sp" style="width:29%">&nbsp;</td><td class="sh" style="width:42%">&nbsp;</td><td class="sp" style="width:29%">&nbsp;</td></tr></table></td><td class="r"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="ctr" align="center" cellspacing="0" cellpadding="0"><tr><td class="tn">Độc lập - Tự do - Hạnh phúc</td></tr></table></td></tr></table>
+        return `<table class="hd"><tr><td class="l"><div class="op">SỞ Y TẾ ĐỒNG NAI</div><table class="ctr" align="center" cellspacing="0" cellpadding="0"><tr><td colspan="3" class="cq">BỆNH VIỆN PHỔI</td></tr><tr><td class="sp" style="width:29%">&nbsp;</td><td class="sh" style="width:42%">&nbsp;</td><td class="sp" style="width:29%">&nbsp;</td></tr></table></td><td class="r"><div class="qh">CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="ctr" align="center" cellspacing="0" cellpadding="0"><tr><td class="tn">Độc lập – Tự do – Hạnh phúc</td></tr></table></td></tr></table>
 <h1>ĐƠN XIN NGHỈ PHÉP</h1>
-<p class="kg">Kính gửi: Ban Giám đốc ${esc(orgParent)}; Phụ trách ${esc(orgUnit)}.</p>
-<p class="ln">Họ và tên: <b>${esc(st.ten)}</b></p>
-<p class="ln">Chức vụ: ${esc(cv)}</p>
-<p class="ln">Đơn vị công tác: ${esc(orgUnit)}</p>
+<p class="ln">Họ và tên : <b>${esc(st.ten)}</b></p>
+<p class="ln">Chức vụ : ${esc(cv)}</p>
+<p class="ln">Đơn vị công tác : ${esc(orgUnit)}</p>
 ${tg}
-<p class="ln">Nơi xin nghỉ phép: ${(($('gpNoi') && $('gpNoi').value) || '').trim() ? esc($('gpNoi').value.trim()) : '………………………………………………'}</p>
-<p class="ln">Lý do xin nghỉ phép: ${esc(lyDo)}</p>
+<p class="ln">Nơi xin nghỉ phép : ${(($('gpNoi') && $('gpNoi').value) || '').trim() ? esc($('gpNoi').value.trim()) : '………………………………………………'}</p>
+<p class="ln">Lý do xin nghỉ phép : ${esc(lyDo)}</p>
 <p class="ln">Tổng số ngày đã nghỉ phép trong năm: ${soNgay} ngày.</p>
 <p class="dt">${esc(place)}, ngày ${nd}</p>
 <table class="sg">
-  <tr><td>GIÁM ĐỐC</td><td>TRƯỞNG PHÒNG TCHC</td><td>PHỤ TRÁCH KHOA</td><td>NGƯỜI LÀM ĐƠN</td></tr>
-  <tr class="sg-sub"><td><i>(Ký, ghi rõ họ tên)</i></td><td><i>(Ký, ghi rõ họ tên)</i></td><td><i>(Ký, ghi rõ họ tên)</i></td><td><i>(Ký, ghi rõ họ tên)</i></td></tr>
+  <tr><td>GIÁM ĐỐC</td><td>TRƯỞNG PHÒNG TCHC</td><td>TRƯỞNG KHOA</td><td>NGƯỜI XIN NGHỈ PHÉP</td></tr>
   <tr><td class="sp"></td><td></td><td></td><td></td></tr>
   <tr><td></td><td></td><td></td><td class="nm">${esc(st.ten)}</td></tr>
 </table>`;
@@ -3055,8 +3053,7 @@ body { font-family: "Times New Roman", Times, serif; font-size: ${fsBody}; line-
 .ctr .sp { font-size: 1pt; line-height: 1pt; height: 1pt; }
 .ctr .sh { border-top: 0.75pt solid #000; font-size: 1pt; line-height: 1pt; height: 1pt; }
 h1 { font-size: 14pt; font-weight: bold; text-transform: uppercase; text-align: center; margin: 10pt 0 4pt; }
-.kg { text-align: center; margin: 0 0 6pt; }
-.ln { margin: 2pt 0; text-indent: 1cm; } .ind2 { margin-left: 6mm; text-indent: 0; }
+.ln { margin: 2pt 0; } .den { padding-left: 38%; } .ind2 { margin-left: 6mm; text-indent: 0; }
 .dt { text-align: right; font-style: italic; margin: 6pt 0 8pt; }
 .sg { width: 100%; border-collapse: collapse; text-align: center; font-weight: bold; font-size: ${A4 ? '12pt' : '10pt'}; page-break-inside: avoid; }
 .sg td { width: 25%; vertical-align: top; padding: 0 2pt; white-space: nowrap; }

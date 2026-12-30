@@ -1,10 +1,10 @@
 // Service Worker — Khoa Cấp cứu (PWA v97.2)
 // Quy tắc: KHÔNG bao giờ lưu đệm API (chấm công, lịch trực, thiết bị luôn là dữ liệu thời gian thực)
-const CACHE_NAME = 'chamcong-cc-pwa-v233';
+const CACHE_NAME = 'chamcong-cc-pwa-v234';
 const STATIC_ASSETS = [
   './',
   './index.html',
-  './js/mod_xeplich.js?v=97.49',
+  './js/mod_xeplich.js?v=97.50',
   './js/mod_admin.js?v=97.89',
   './js/mod_thietbi.js?v=97.99',
   './js/mod_hopkhoa.js?v=97.98',
