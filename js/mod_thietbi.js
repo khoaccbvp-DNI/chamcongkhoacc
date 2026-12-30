@@ -1772,8 +1772,8 @@ function canActOnDev(d) {
       const isFromLink = viewingDevViewOnlyReason === 'link';
       dailyBannerHtml = `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#fef2f2; border:1.5px solid #fca5a5; color:#991b1b; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:.76rem;">
         <div style="flex:1 1 210px;">
-          <b>${isFromLink ? '🔒 Đã tắt Check-in / Check-out qua đường dẫn (link) để chống gian lận' : '🔒 Mã QR bản sao (chỉ xem thông tin) — KHÔNG dùng để Check-in / Check-out'}</b>
-          <div style="font-size:.71rem; color:#b91c1c; margin-top:2px;">${isFromLink ? 'Bạn chỉ xem được hồ sơ thiết bị khi mở từ link. Để Check-in / Check-out, vui lòng bấm nút bên cạnh để <b>quét trực tiếp tem QR bằng Camera tại máy</b>.' : 'Bạn vẫn xem được đầy đủ hồ sơ thiết bị này. Để Check-in / Check-out, vui lòng quét trực tiếp <b>tem QR chính (do Admin in)</b> dán trên thân máy.'}</div>
+          <b>${isFromLink ? '🔒 Đã tắt Check-in / Check-out qua đường dẫn (link) để chống gian lận' : '🔒 Vui lòng quét trực tiếp tem QR dán trên thân máy để Check-in / Check-out'}</b>
+          <div style="font-size:.71rem; color:#b91c1c; margin-top:2px;">${isFromLink ? 'Bạn chỉ xem được hồ sơ thiết bị khi mở từ link. Để Check-in / Check-out, vui lòng bấm nút bên cạnh để <b>quét trực tiếp tem QR bằng Camera tại máy</b>.' : 'Bạn vẫn xem được đầy đủ hồ sơ thiết bị này. Để Check-in / Check-out, vui lòng bấm nút bên cạnh để <b>quét trực tiếp tem QR dán trên thân máy</b>.'}</div>
         </div>
         <button type="button" class="btn btn-green" data-vw-open-qr="1" style="background:#0284c7; padding:6px 11px; font-size:.74rem; font-weight:800;">📷 Mở Camera Quét QR</button>
       </div>`;
@@ -1839,10 +1839,10 @@ function canActOnDev(d) {
     let html = dailyBannerHtml + quickHtml + `<div style="display:flex; align-items:center; gap:10px; background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:7px 10px; margin-bottom:8px;">
       ${devQrSrc ? `<img src="${devQrSrc}" alt="QR" style="width:68px; height:68px; border:1px solid #cbd5e1; border-radius:6px; background:#fff; flex-shrink:0;">` : ''}
       <div style="flex:1; min-width:0; font-size:.76rem; line-height:1.4;">
-        <b style="color:${canPrintOfficialQr() ? '#0369a1' : '#b45309'};">${canPrintOfficialQr() ? '📱 Mã QR CHÍNH thức của thiết bị (Admin)' : '🔒 Mã QR bản sao (chỉ xem thông tin)'}</b>
-        <div style="color:#475569;">${canPrintOfficialQr() ? 'Mã chính ổn định — dùng dán lên máy để nhân viên quét Check-in / Check-out, xem hồ sơ và kiểm kê.' : 'Tài khoản nhân viên chỉ in được mã QR bản sao (xem thông tin thiết bị, KHÔNG dùng Check-in/Check-out). Liên hệ Admin để in tem QR chính.'}</div>
+        <b style="color:#0369a1;">📱 Mã QR của thiết bị</b>
+        <div style="color:#475569;">Dùng quét mã QR để xem nhanh hồ sơ thiết bị, lịch vệ sinh, báo hỏng và kiểm kê.</div>
         <div style="margin-top:4px; display:flex; gap:5px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-green" data-vw-qr="${escAttr(d.id)}" style="background:${canPrintOfficialQr() ? '#0369a1' : '#b45309'}; padding:3px 9px; font-size:.72rem;">${canPrintOfficialQr() ? '🖨️ In tem QR chính dán máy' : '🖨️ In tem QR bản sao (chỉ xem)'}</button>
+          <button type="button" class="btn btn-green" data-vw-qr="${escAttr(d.id)}" style="background:#0369a1; padding:3px 9px; font-size:.72rem;">🖨️ In tem QR dán máy</button>
         </div>
       </div>
     </div>` + mkTbl(core);
@@ -3644,7 +3644,7 @@ $('eqAutoSave')?.addEventListener('click', async function () {
     const bDchk = e.target.closest('[data-vw-dcheck]');
     if (bDchk) {
       if (viewingDevViewOnlyQr) {
-        showToast('🔒 Mã QR bản sao chỉ dùng xem thông tin — không thể Check-in/Check-out! Vui lòng quét tem QR chính dán trên máy.', 'warn', 4000);
+        showToast('🔒 Vui lòng quét trực tiếp tem QR dán trên thân máy để Check-in / Check-out!', 'warn', 4000);
         return;
       }
       const d = state.list.find((x) => x.id === bDchk.dataset.vwDcheck);
@@ -4128,7 +4128,7 @@ $('eqAutoSave')?.addEventListener('click', async function () {
 
   // ==================== MÃ QR THIẾT BỊ · IN TEM DÁN MÁY · QUÉT QR MỞ THẲNG PHIẾU ====================
   function getNdOrgLabels() {
-    let p = 'BỆNH VIỆN PHỔI ĐỒNG NAI', u = 'KHOA CC – HSTC – CĐ';
+    let p = 'BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI', u = 'KHOA CC – HSTC – CĐ';
     try {
       const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
       if (c.orgParent) p = c.orgParent;
@@ -4194,8 +4194,7 @@ function openQrModalItems(items, modalTitle) {
     $('eqQrDownloadPng').style.display = isSingle ? '' : 'none';
     $('eqQrLinkBox').style.display = (isSingle && !isDeviceQr) ? '' : 'none';
     if (isSingle && !isDeviceQr) $('eqQrLinkBox').innerHTML = `<b>🔗 Liên kết trong mã QR:</b> ${esc(qrSingleLink)}`;
-    const hasViewOnly = qrBatchDevs.some((x) => x && x.isViewOnlyQr);
-    say(hasViewOnly ? '🔒 Chế độ nhân viên: mã QR bản sao chỉ dùng xem thông tin, KHÔNG dùng để Check-in/Check-out (chỉ Admin mới in được mã QR chính).' : '', hasViewOnly, 'eqQrMsg');
+    say('', false, 'eqQrMsg');
     renderQrModalCards();
     $('eqQrModal').style.display = 'flex';
   }
@@ -4212,7 +4211,7 @@ function openQrModalItems(items, modalTitle) {
       sub1: [d.model, d.serial ? 'S/N: ' + d.serial : ''].filter(Boolean).join(' · '),
       loc: d.vi_tri || '',
       mgr: d.nguoi_phu_trach || '',
-      foot: isOfficial ? 'Quét QR xem hồ sơ · Ký VS · Báo hỏng' : '⚠️ QR bản sao (chỉ xem · không Check-in/out)',
+      foot: 'Quét QR xem hồ sơ · Ký VS · Báo hỏng',
       fileSlug: (isOfficial ? 'QR_' : 'QR_Xem_') + (d.ma || d.ten || 'May').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 32),
     };
   }
@@ -4374,7 +4373,7 @@ function openQrModalItems(items, modalTitle) {
         pendingViewOnlyQr = true;
         showToast(
           isCopyQr
-            ? '🔒 Mã QR bản sao (chỉ xem thông tin) — không thể Check-in/Check-out bằng mã này!'
+            ? '🔒 Vui lòng quét trực tiếp tem QR dán trên thân máy để Check-in / Check-out!'
             : '🔒 Đã tắt Check-in/Check-out qua link để tránh gian lận — vui lòng quét trực tiếp tem QR bằng Camera!',
           'warn',
           4500
@@ -5183,7 +5182,7 @@ function openQrModalItems(items, modalTitle) {
       if (!kkLastScanMap['__view__'] || now - kkLastScanMap['__view__'] > 2500) {
         kkLastScanMap['__view__'] = now;
         beepKk(false);
-        setKkToast('🔒 Mã QR bản sao (chỉ xem) — vui lòng quét tem QR chính dán trên máy!', 'warn');
+        setKkToast('🔒 Vui lòng quét trực tiếp tem QR dán trên thân máy để kiểm kê!', 'warn');
       }
       return;
     }
@@ -5424,7 +5423,7 @@ function openQrModalItems(items, modalTitle) {
     const inp = $('eqKkQuickCode'); if (!inp) return;
     const raw = inp.value.trim(); if (!raw) return;
     const parsedQ = parseDeviceQrText(raw);
-    if (parsedQ.viewOnly) { say('🔒 Mã QR bản sao (chỉ xem) — không dùng để đánh dấu kiểm kê!', true); beepKk(false); return; }
+    if (parsedQ.viewOnly) { say('🔒 Vui lòng quét trực tiếp tem QR dán trên thân máy để đánh dấu kiểm kê!', true); beepKk(false); return; }
     const dev = parsedQ.dev;
     if (!dev) { say(`⚠️ Không tìm thấy thiết bị khớp "${raw}".`, true); beepKk(false); return; }
     const ok = await markDeviceInKk(dev, 'qr');
@@ -5749,7 +5748,7 @@ function openQrModalItems(items, modalTitle) {
         if (parsed.viewOnly) {
           qrTuaCooldown[dev.id] = nowTs;
           if (typeof beepKk === 'function') beepKk(false);
-          setQrScanStatus(`🔒 "${dev.ten}": đây là mã QR bản sao (chỉ xem) — vui lòng quét tem QR chính dán trên máy!`, 'err');
+          setQrScanStatus(`🔒 "${dev.ten}": vui lòng quét trực tiếp tem QR dán trên thân máy!`, 'err');
           return false;
         }
         if (!isLoggedIn() || !state.canLog) {
@@ -5795,7 +5794,7 @@ function openQrModalItems(items, modalTitle) {
       if (parsed.viewOnly) {
         pendingQrAutoCheckId = '';
         pendingViewOnlyQr = true;
-        showToast('🔒 Mã QR bản sao (chỉ xem thông tin) — không thể Check-in/Check-out bằng mã này!', 'warn', 4200);
+        showToast('🔒 Vui lòng quét trực tiếp tem QR dán trên thân máy để Check-in / Check-out!', 'warn', 4200);
       } else if (isLoggedIn() && state.canLog) {
         afterQrScan(dev);
       } else if (!isLoggedIn()) {
