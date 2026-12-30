@@ -298,7 +298,7 @@
       const tag = el.tagName.toUpperCase();
       if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'META' || tag === 'LINK' || tag === 'TITLE') return true;
       const cls = el.classList;
-      if (cls && (cls.contains('no-print') || cls.contains('nd-pr-bar') || cls.contains('mso-hdr-wrap'))) return true;
+      if (cls && (cls.contains('no-print') || cls.contains('nd-pr-bar') || cls.contains('nd-sec-panel') || cls.contains('nd-sec-badge') || cls.contains('mso-hdr-wrap'))) return true;
       const st = (el.getAttribute('style') || '').toLowerCase();
       if (/display\s*:\s*none/.test(st)) return true;
       return false;
@@ -730,18 +730,75 @@
       return xml;
     }
 
-    const rootEl = doc.querySelector('.WordSection1, .Section1, .page') || doc.body;
-    const baseFmt = { bold: false, italic: false, underline: false, sz: defaultSz, color: '000000', upper: false };
-    let bodyXml = rootEl ? convertChildren(rootEl, contentW, baseFmt, { jc: '', inTable: false }) : '';
-    if (!bodyXml) bodyXml = '<w:p/>';
+    // Hỗ trợ tự động chia phần Dọc/Ngang hỗn hợp hoặc tách Phụ lục đính kèm chuẩn NĐ 30 khi xuất .docx trực tiếp
+    if ((o.orient === 'mixed' || o.orient === 'appendix') && !doc.querySelector('.nd-sec')) {
+      ndTransformDocForLayout(doc, o.orient);
+    }
 
+    const baseFmt = { bold: false, italic: false, underline: false, sz: defaultSz, color: '000000', upper: false };
     const showPageNum = o.pageNumbers !== false && !isA5;
-    const sectPr = '<w:sectPr>'
-      + (showPageNum ? '<w:headerReference w:type="first" r:id="rIdHdr1"/><w:headerReference w:type="default" r:id="rIdHdr2"/>' : '')
-      + `<w:pgSz w:w="${pageW}" w:h="${pageH}"${isLandscape ? ' w:orient="landscape"' : ''}/>`
-      + `<w:pgMar w:top="${marTop}" w:right="${marRight}" w:bottom="${marBottom}" w:left="${marLeft}" w:header="567" w:footer="567" w:gutter="0"/>`
-      + (showPageNum ? '<w:titlePg/>' : '')
-      + '</w:sectPr>';
+    const buildSectPrXml = (secLand, isFirst, isApx, hasNextPageType) => {
+      const sW = isA5 ? (secLand ? 11906 : 8391) : (secLand ? 16838 : 11906);
+      const sH = isA5 ? (secLand ? 8391 : 11906) : (secLand ? 11906 : 16838);
+      const useTitlePg = showPageNum && (isFirst || isApx);
+      let hdrRefs = '';
+      if (showPageNum) {
+        hdrRefs = useTitlePg
+          ? '<w:headerReference w:type="first" r:id="rIdHdr1"/><w:headerReference w:type="default" r:id="rIdHdr2"/>'
+          : '<w:headerReference w:type="default" r:id="rIdHdr2"/>';
+      }
+      return '<w:sectPr>'
+        + hdrRefs
+        + (hasNextPageType ? '<w:type w:val="nextPage"/>' : '')
+        + `<w:pgSz w:w="${sW}" w:h="${sH}"${secLand ? ' w:orient="landscape"' : ''}/>`
+        + `<w:pgMar w:top="${marTop}" w:right="${marRight}" w:bottom="${marBottom}" w:left="${marLeft}" w:header="567" w:footer="567" w:gutter="0"/>`
+        + (showPageNum && isApx ? '<w:pgNumType w:start="1"/>' : '')
+        + (useTitlePg ? '<w:titlePg/>' : '')
+        + '</w:sectPr>';
+    };
+
+    const rawSecNodes = [...doc.querySelectorAll('.nd-sec')].filter((el) => !isSkippedEl(el));
+    let bodyXml = '';
+    let sectPr = buildSectPrXml(isLandscape, true, false, false);
+
+    if (rawSecNodes.length > 0) {
+      // Gom các .nd-sec cùng hướng giấy & không phải Phụ lục thành 1 Word Section; khác hướng hoặc Phụ lục sinh Section riêng (<w:sectPr>)
+      const wordGroups = [];
+      rawSecNodes.forEach((secEl) => {
+        const sOr = secEl.getAttribute('data-orient') === 'landscape' ? 'landscape' : 'portrait';
+        const isApx = secEl.getAttribute('data-appendix') === '1';
+        const hasBrk = secEl.getAttribute('data-break') === '1';
+        const prev = wordGroups[wordGroups.length - 1];
+        if (!prev || prev.orient !== sOr || isApx || prev.isApx) {
+          wordGroups.push({ orient: sOr, isApx, nodes: [{ el: secEl, brk: false }] });
+        } else {
+          prev.nodes.push({ el: secEl, brk: hasBrk });
+        }
+      });
+
+      wordGroups.forEach((grp, gIdx) => {
+        const secLand = grp.orient === 'landscape';
+        const sW = isA5 ? (secLand ? 11906 : 8391) : (secLand ? 16838 : 11906);
+        const secContentW = sW - marLeft - marRight;
+        let grpXml = '';
+        grp.nodes.forEach((item, nIdx) => {
+          if (nIdx > 0 && item.brk) grpXml += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+          grpXml += convertChildren(item.el, secContentW, baseFmt, { jc: '', inTable: false });
+        });
+        if (!grpXml) grpXml = '<w:p/>';
+        bodyXml += grpXml;
+        const grpSectPr = buildSectPrXml(secLand, gIdx === 0, grp.isApx, gIdx > 0);
+        if (gIdx < wordGroups.length - 1) {
+          bodyXml += `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>${grpSectPr}</w:pPr></w:p>`;
+        } else {
+          sectPr = grpSectPr;
+        }
+      });
+    } else {
+      const rootEl = doc.querySelector('.WordSection1, .Section1, .page') || doc.body;
+      bodyXml = rootEl ? convertChildren(rootEl, contentW, baseFmt, { jc: '', inTable: false }) : '';
+      if (!bodyXml) bodyXml = '<w:p/>';
+    }
 
     const documentXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
@@ -886,27 +943,271 @@
     }
   }
 
+  // ===== PHÂN TÁCH PHẦN / TRANG DỌC-NGANG & TÁCH PHỤ LỤC ĐÍNH KÈM CHUẨN NĐ 30/2020/NĐ-CP =====
+  const APX_SKIP_TBL_RE = /\b(nd-hdr|vb-nd-hdr|hdr|nd-ctr|pm-ctr|nd-sig|sign|sign-tbl|nd-qr-tbl)\b/i;
+  const APX_HEADING_CLS_RE = /\b(sec-h|sh|sec|nd-sec-title|nd-bb-sec|nd-week-title)\b/i;
+
+  function ndCountTblCols(tbl) {
+    let maxC = 0;
+    try {
+      const rows = tbl.querySelectorAll('tr');
+      const lim = Math.min(rows.length, 25);
+      for (let r = 0; r < lim; r++) {
+        let s = 0;
+        rows[r].querySelectorAll('th, td').forEach((cell) => {
+          s += Math.max(1, parseInt(cell.getAttribute('colspan') || '1', 10) || 1);
+        });
+        if (s > maxC) maxC = s;
+      }
+    } catch (e) {}
+    return maxC;
+  }
+
+  function ndIsDataTable(el) {
+    if (!el || el.nodeType !== 1 || el.tagName.toUpperCase() !== 'TABLE') return false;
+    const cls = String(el.className || '');
+    if (APX_SKIP_TBL_RE.test(cls)) return false;
+    const rows = el.querySelectorAll('tr');
+    if (!rows.length) return false;
+    const firstCells = rows[0].querySelectorAll('th, td');
+    if (rows.length <= 2 && firstCells.length <= 3 && !el.querySelector('th') && !/\b(nd-tbl|tbl|vb-tbl-md|td-tbl|dt|data-tbl|pm-tbl)\b/i.test(cls)) {
+      return false;
+    }
+    return true;
+  }
+
+  function ndIsHeadingEl(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const tg = el.tagName.toUpperCase();
+    const cls = String(el.className || '');
+    const txt = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!txt || txt.length > 200 || /^nội dung\s*:?$/i.test(txt)) return false;
+    if (tg === 'H2' || tg === 'H3' || tg === 'H4') return true;
+    if (APX_HEADING_CLS_RE.test(cls)) return true;
+    if ((tg === 'P' || tg === 'DIV') && /^(?:[IVX]+\.|[0-9]+\.|Điều\s+\d+|Phần\s+|Mục\s+|PHỤ LỤC)/i.test(txt) && txt.length <= 150) return true;
+    return false;
+  }
+
+  function ndCleanTitleFromHeading(raw) {
+    return String(raw || '').replace(/\s+/g, ' ').trim()
+      .replace(/^(?:[IVX]+\.|[0-9]+\.|Mục\s+\d+[.:]?)\s*/i, '')
+      .replace(/[:.]+$/, '').trim();
+  }
+
+  function ndExtractDocMetaFromRoot(root) {
+    const pick = (sel) => {
+      const el = root && root.querySelector ? root.querySelector(sel) : null;
+      return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    };
+    const orgUnit = pick('.org-u, .nd-org-u') || 'Khoa Cấp cứu - HSTC - CĐ';
+    const docMain = pick('.title-main, .nd-title') || 'Văn bản';
+    const docSub = pick('.title-sub-td, .nd-bb-sub-td, .title-sub, .nd-sub');
+    const soRaw = pick('.so, .nd-so');
+    const dtRaw = pick('.dt, .nd-date');
+    const fullTxt = String((root && root.textContent) || '').slice(0, 1800);
+    const mSo = soRaw ? soRaw.match(/Số\s*:\s*(.+)/i) : fullTxt.match(/Số\s*:\s*([^\n]{2,35})/i);
+    const mDt = dtRaw ? dtRaw.match(/ngày\s+.+/i) : fullTxt.match(/ngày\s+[\d….\s]{1,6}tháng\s+[\d….\s]{1,6}năm\s+[\d….]{2,6}/i);
+    let docLabel = docMain;
+    if (/^BIÊN BẢN$/i.test(docMain)) docLabel = docSub ? ('Biên bản ' + docSub.replace(/^\(|\)$/g, '')) : 'Biên bản';
+    else if (/^BÁO CÁO$/i.test(docMain)) docLabel = docSub ? ('Báo cáo ' + docSub.replace(/^\(|\)$/g, '')) : 'Báo cáo';
+    else if (docMain === docMain.toUpperCase() && docMain.length > 3) docLabel = docMain.charAt(0) + docMain.slice(1).toLowerCase();
+    const soClean = mSo ? mSo[1].trim().replace(/^[….\s/]+$/, '') : '';
+    const soPart = soClean ? ` số ${soClean}` : '';
+    const dtPart = mDt ? ` ${mDt[0].trim().replace(/\.$/, '')}` : '';
+    return { orgUnit, docLabel, soPart, dtPart };
+  }
+
+  function ndBuildAppendixHeaderHtml(apxIdx, totalApx, apxName, meta) {
+    const numStr = totalApx > 1 ? String(apxIdx + 1).padStart(2, '0') : '';
+    const nameUp = String(apxName || 'BẢNG TỔNG HỢP SỐ LIỆU').trim().toUpperCase();
+    const refLine = `(Kèm theo ${meta.docLabel}${meta.soPart}${meta.dtPart} của ${meta.orgUnit})`;
+    return `<div class="nd-apx-hdr" style="text-align:center;margin:0 0 10pt 0;">
+      <div class="nd-apx-title" style="font-size:14pt;font-weight:bold;text-transform:uppercase;line-height:1.3;text-align:center;">PHỤ LỤC${numStr ? ' ' + numStr : ''}</div>
+      <div class="nd-apx-name" style="font-size:13.5pt;font-weight:bold;text-transform:uppercase;line-height:1.3;text-align:center;margin-top:2pt;">${xmlEsc(nameUp)}</div>
+      <div class="nd-apx-ref" style="font-size:13pt;font-style:italic;line-height:1.3;text-align:center;margin-top:2pt;">${xmlEsc(refLine)}</div>
+      <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0" style="margin:3pt auto 6pt;border-collapse:collapse;width:auto;">
+        <tr><td style="width:29%;height:1pt;font-size:1pt;border:none;">&nbsp;</td><td style="width:42%;height:1pt;font-size:1pt;border:none;border-top:0.75pt solid #000;">&nbsp;</td><td style="width:29%;height:1pt;font-size:1pt;border:none;">&nbsp;</td></tr>
+      </table>
+    </div>`;
+  }
+
+  function ndBuildAppendixStubHtml(apxIdx, totalApx, apxName, meta) {
+    const numStr = totalApx > 1 ? (' ' + String(apxIdx + 1).padStart(2, '0')) : '';
+    const kindLow = String(meta.docLabel || 'văn bản').split(' ')[0].toLowerCase() === 'biên' ? 'biên bản' : 'văn bản';
+    return `<p class="nd-apx-stub" style="font-size:13pt;font-style:italic;text-indent:1.27cm;margin:4pt 0 8pt 0;text-align:justify;">(Chi tiết xem tại <b>Phụ lục${numStr}: ${xmlEsc(apxName || 'Bảng số liệu')}</b> đính kèm theo ${kindLow} này).</p>`;
+  }
+
+  function ndTransformDocForLayout(doc, mode) {
+    const root = doc.querySelector('.WordSection1, .Section1, .page') || doc.body;
+    if (!root) return;
+    const sheets = [...root.children].filter((el) => el.classList && (el.classList.contains('a4-sheet') || el.classList.contains('pm-page')));
+    if (sheets.length > 1) {
+      sheets.forEach((sh) => {
+        const det = ndDetectBestOrientFromDoc(sh);
+        const w = doc.createElement('div');
+        w.className = 'nd-sec';
+        w.setAttribute('data-orient', det.orient);
+        w.setAttribute('data-break', '1');
+        sh.parentNode.insertBefore(w, sh);
+        w.appendChild(sh);
+      });
+      return;
+    }
+
+    const meta = ndExtractDocMetaFromRoot(root);
+    const children = [...root.childNodes].filter((n) => {
+      if (n.nodeType === 3) return !!String(n.nodeValue || '').trim();
+      if (n.nodeType !== 1) return false;
+      const cls = n.classList;
+      if (cls && (cls.contains('no-print') || cls.contains('nd-pr-bar') || cls.contains('mso-hdr-wrap'))) return false;
+      return true;
+    });
+
+    // Phân nhóm các phần tử thành: văn bản (prose) và bảng số liệu (table)
+    const parts = [];
+    let curProse = [];
+    const flushProse = () => {
+      if (curProse.length) {
+        parts.push({ kind: 'prose', nodes: curProse, orient: 'portrait', appendix: false });
+        curProse = [];
+      }
+    };
+    children.forEach((node) => {
+      if (node.nodeType === 1 && node.classList && node.classList.contains('brk')) {
+        flushProse();
+        return;
+      }
+      if (ndIsDataTable(node)) {
+        let hEl = null, hTxt = '';
+        for (let k = curProse.length - 1; k >= 0; k--) {
+          if (curProse[k].nodeType === 3) continue;
+          if (ndIsHeadingEl(curProse[k])) {
+            hEl = curProse[k];
+            hTxt = ndCleanTitleFromHeading(hEl.textContent);
+          }
+          break;
+        }
+        const cols = ndCountTblCols(node);
+        flushProse();
+        parts.push({
+          kind: 'table',
+          cols,
+          headingEl: hEl,
+          title: hTxt || `Bảng số liệu (${cols} cột)`,
+          nodes: [node],
+          orient: cols >= 7 ? 'landscape' : 'portrait',
+          appendix: false,
+        });
+      } else {
+        curProse.push(node);
+      }
+    });
+    flushProse();
+
+    const tblParts = parts.filter((p) => p.kind === 'table');
+    if (!tblParts.length) return;
+    const hasWide = tblParts.some((p) => p.cols >= 7);
+    tblParts.forEach((p) => {
+      const target = hasWide ? (p.cols >= 7) : true;
+      if (mode === 'mixed') {
+        p.orient = target ? 'landscape' : 'portrait';
+        if (target && p.headingEl) {
+          // Chuyển tiêu đề mục đi cùng bảng sang trang ngang tránh mồ côi
+          const prevP = parts[parts.indexOf(p) - 1];
+          if (prevP && prevP.kind === 'prose') {
+            const hi = prevP.nodes.indexOf(p.headingEl);
+            if (hi >= 0) { prevP.nodes.splice(hi, 1); p.nodes.unshift(p.headingEl); }
+          }
+        }
+      } else if (mode === 'appendix') {
+        if (target) {
+          p.appendix = true;
+          p.orient = p.cols >= 6 ? 'landscape' : 'portrait';
+        }
+      }
+    });
+
+    const apxParts = parts.filter((p) => p.appendix);
+    const mainFrag = doc.createDocumentFragment();
+
+    if (mode === 'appendix' && apxParts.length) {
+      const mainSec = doc.createElement('div');
+      mainSec.className = 'nd-sec';
+      mainSec.setAttribute('data-orient', 'portrait');
+      parts.forEach((p) => {
+        if (p.appendix) {
+          const ai = apxParts.indexOf(p);
+          const tmp = doc.createElement('div');
+          tmp.innerHTML = ndBuildAppendixStubHtml(ai, apxParts.length, p.title, meta);
+          while (tmp.firstChild) mainSec.appendChild(tmp.firstChild);
+        } else {
+          p.nodes.forEach((n) => mainSec.appendChild(n));
+        }
+      });
+      mainFrag.appendChild(mainSec);
+
+      apxParts.forEach((p, ai) => {
+        const apxSec = doc.createElement('div');
+        apxSec.className = 'nd-sec nd-apx-sec';
+        apxSec.setAttribute('data-orient', p.orient);
+        apxSec.setAttribute('data-appendix', '1');
+        apxSec.setAttribute('data-break', '1');
+        const hdrTmp = doc.createElement('div');
+        hdrTmp.innerHTML = ndBuildAppendixHeaderHtml(ai, apxParts.length, p.title, meta);
+        while (hdrTmp.firstChild) apxSec.appendChild(hdrTmp.firstChild);
+        p.nodes.forEach((n) => apxSec.appendChild(n));
+        mainFrag.appendChild(apxSec);
+      });
+    } else {
+      parts.forEach((p) => {
+        if (!p.nodes.length) return;
+        const sec = doc.createElement('div');
+        sec.className = 'nd-sec';
+        sec.setAttribute('data-orient', p.orient);
+        p.nodes.forEach((n) => sec.appendChild(n));
+        mainFrag.appendChild(sec);
+      });
+    }
+
+    root.innerHTML = '';
+    root.appendChild(mainFrag);
+  }
+
   function ndOpenSmartPrint(docHtml, opts) {
     const o = opts || {};
     const rawHtml = String(docHtml || '');
     const paper = o.paper === 'A5' ? 'A5' : 'A4';
     const det = ndDetectBestOrient(rawHtml);
-    const isAuto = !o.orient || o.orient === 'auto';
-    const initOrient = isAuto ? det.orient : (o.orient === 'landscape' ? 'landscape' : 'portrait');
+    const reqOr = String(o.orient || 'auto');
+    const initMode = (reqOr === 'mixed' || reqOr === 'appendix') ? reqOr : 'uniform';
+    const isAuto = !o.orient || reqOr === 'auto';
+    const initOrient = initMode !== 'uniform'
+      ? 'portrait'
+      : (isAuto ? det.orient : (reqOr === 'landscape' ? 'landscape' : 'portrait'));
     const marginCss = o.marginCss || (paper === 'A5' ? '10mm 12.5mm 12mm 20mm' : '20mm 15mm 20mm 30mm');
     const showPageNum = o.pageNumbers !== false && paper !== 'A5';
     const initFit1 = !!o.fitOnePage;
     const titleTxt = String(o.title || 'Xem trước & In văn bản (NĐ 30)').replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
     const cleanFileName = String(o.fileName || '').trim();
-    const autoBaseHint = isAuto
-      ? `✨ Tự chọn: ${paper} ${initOrient === 'landscape' ? 'Ngang' : 'Dọc'} (${det.reason})`
-      : `Khổ giấy: ${paper} ${initOrient === 'landscape' ? 'Ngang' : 'Dọc'}`;
+    const autoBaseHint = initMode === 'mixed'
+      ? '📑 Hỗn hợp: Nội dung Dọc · Bảng rộng Ngang'
+      : (initMode === 'appendix'
+        ? '📎 Tách bảng rộng thành Phụ lục đính kèm (NĐ 30)'
+        : (isAuto
+          ? `✨ Tự chọn: ${paper} ${initOrient === 'landscape' ? 'Ngang' : 'Dọc'} (${det.reason})`
+          : `Khổ giấy: ${paper} ${initOrient === 'landscape' ? 'Ngang' : 'Dọc'}`));
 
     const buildPageRuleCss = (ornt) => {
       const pgNum = showPageNum
         ? '@top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; }'
         : '';
-      return `@page { size: ${paper} ${ornt}; margin: ${marginCss}; ${pgNum} }${showPageNum ? ' @page :first { @top-center { content: none; } }' : ''}`;
+      const firstNone = showPageNum
+        ? ' @page :first { @top-center { content: none; } } @page ndPort:first { @top-center { content: none; } } @page ndLand:first { @top-center { content: none; } }'
+        : '';
+      return `@page { size: ${paper} ${ornt}; margin: ${marginCss}; ${pgNum} }`
+        + ` @page ndPort { size: ${paper} portrait; margin: ${marginCss}; ${pgNum} }`
+        + ` @page ndLand { size: ${paper} landscape; margin: ${marginCss}; ${pgNum} }`
+        + firstNone;
     };
 
     const previewW = (ornt) => {
@@ -917,7 +1218,7 @@
     const hasCustomBar = /class="[^"]*\bno-print\b/.test(rawHtml);
     const barCss = `
       .nd-smart-sheet, .nd-smart-sheet * { box-sizing: border-box; }
-      .nd-pr-bar { position: sticky; top: 0; z-index: 9999; max-width: ${previewW(initOrient)}; margin: 0 auto 12px; background: linear-gradient(135deg, #1e3a8a, #0369a1); color: #fff; padding: 8px 12px; border-radius: 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 12.5px; box-shadow: 0 3px 10px rgba(15,23,42,.22); }
+      .nd-pr-bar { position: sticky; top: 0; z-index: 9999; max-width: 297mm; margin: 0 auto 10px; background: linear-gradient(135deg, #1e3a8a, #0369a1); color: #fff; padding: 8px 12px; border-radius: 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 12.5px; box-shadow: 0 3px 10px rgba(15,23,42,.22); }
       .nd-pr-bar .nd-pr-info { display: flex; flex-direction: column; gap: 2px; min-width: 190px; flex: 1 1 240px; }
       .nd-pr-bar .nd-pr-t { font-weight: 800; font-size: 13px; }
       .nd-pr-bar .nd-pr-h { font-size: 11.4px; opacity: .94; line-height: 1.3; }
@@ -927,14 +1228,49 @@
       .nd-pr-bar .nd-obtn.on { background: #fff; color: #1e3a8a; font-weight: 900; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
       .nd-pr-bar .nd-fbtn { border: 1px solid rgba(255,255,255,.38); background: rgba(255,255,255,.14); color: #fff; font-weight: 700; font-size: 11.8px; padding: 5px 9px; border-radius: 7px; cursor: pointer; }
       .nd-pr-bar .nd-fbtn.on { background: #10b981; border-color: #6ee7b7; color: #fff; font-weight: 900; }
+      .nd-pr-bar .nd-fbtn.sec-on { background: #f97316; border-color: #fed7aa; color: #fff; font-weight: 900; }
       .nd-pr-bar .nd-pbtn { border: none; border-radius: 7px; padding: 6px 12px; font-size: 12.5px; font-weight: 800; cursor: pointer; }
       .nd-pr-bar .nd-pbtn.pr { background: #facc15; color: #0f172a; }
       .nd-pr-bar .nd-pbtn.wd { background: #fff; color: #1d4ed8; }
+      /* Bảng điều khiển Dọc/Ngang từng trang & Phụ lục đính kèm */
+      .nd-sec-panel { max-width: 297mm; margin: 0 auto 12px; background: #fff; border: 1.5px solid #93c5fd; border-radius: 10px; padding: 10px 12px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 12.2px; color: #0f172a; box-shadow: 0 4px 14px rgba(15,23,42,.15); display: none; }
+      .nd-sec-panel.open { display: block; }
+      .nd-sp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; padding-bottom: 7px; margin-bottom: 8px; }
+      .nd-sp-presets { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+      .nd-sp-pbtn { border: 1px solid #cbd5e1; background: #f8fafc; color: #1e3a8a; border-radius: 6px; padding: 4px 9px; font-size: 11.8px; font-weight: 700; cursor: pointer; }
+      .nd-sp-pbtn:hover { background: #eff6ff; border-color: #60a5fa; }
+      .nd-sp-pbtn.hl { background: #eff6ff; border-color: #3b82f6; color: #1d4ed8; }
+      .nd-sp-pbtn.apx { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+      .nd-sp-list { display: flex; flex-direction: column; gap: 6px; }
+      .nd-sp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 9px; }
+      .nd-sp-row.is-apx { background: #fffbeb; border-color: #fcd34d; }
+      .nd-sp-lbl { display: flex; align-items: center; gap: 6px; flex: 1 1 220px; min-width: 180px; font-weight: 700; color: #0f172a; }
+      .nd-sp-tag { font-size: 10.5px; font-weight: 800; padding: 1.5px 6px; border-radius: 999px; background: #e0f2fe; color: #0369a1; white-space: nowrap; }
+      .nd-sp-tag.wide { background: #fee2e2; color: #b91c1c; }
+      .nd-sp-tag.apx { background: #fde68a; color: #92400e; }
+      .nd-sp-ctrl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .nd-sp-ctrl select, .nd-sp-ctrl input[type="text"] { border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 7px; font-size: 11.8px; background: #fff; color: #0f172a; }
+      .nd-sp-ctrl label { display: inline-flex; align-items: center; gap: 4px; font-size: 11.6px; font-weight: 700; color: #334155; cursor: pointer; }
+      .nd-sp-split { margin-top: 8px; padding-top: 7px; border-top: 1px dashed #cbd5e1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11.8px; }
+      .nd-sp-split select { border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 7px; font-size: 11.8px; max-width: 340px; }
+      .nd-sp-apxbar { margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: #fffbeb; border: 1px solid #f59e0b; display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+      .nd-sp-apxbar.show { display: flex; }
+      .nd-sp-apxbar button { border: none; border-radius: 6px; padding: 5px 10px; font-size: 11.8px; font-weight: 800; cursor: pointer; }
+      /* Khung giấy xem trước từng phần (Dọc 210mm / Ngang 297mm độc lập) */
       body.nd-smart-host { background: #cbd5e1 !important; padding: 12px !important; margin: 0 !important; }
       .nd-smart-sheet { width: ${previewW(initOrient)}; max-width: 100%; margin: 0 auto 16px; background: #fff; padding: ${marginCss}; box-shadow: 0 3px 16px rgba(15,23,42,.22); border-radius: 3px; }
-      .nd-smart-sheet.is-wrap-only { padding: 0; background: transparent; box-shadow: none; }
+      .nd-smart-sheet.is-wrap-only { padding: 0; background: transparent; box-shadow: none; width: auto !important; }
+      .nd-smart-sheet.has-nd-secs { padding: 0 !important; background: transparent !important; box-shadow: none !important; width: auto !important; }
+      .nd-smart-sheet.has-nd-secs > .page, .nd-smart-sheet.has-nd-secs > .WordSection1 { padding: 0 !important; background: transparent !important; box-shadow: none !important; width: auto !important; }
+      .nd-sec { position: relative; margin: 0 auto 16px; background: #fff; padding: ${marginCss}; box-shadow: 0 3px 16px rgba(15,23,42,.22); border-radius: 3px; max-width: 100%; }
+      .nd-sec[data-orient="portrait"] { width: ${previewW('portrait')}; page: ndPort; }
+      .nd-sec[data-orient="landscape"] { width: ${previewW('landscape')}; page: ndLand; }
+      .nd-sec.nd-sec-inner-sheet { padding: 0; background: transparent; box-shadow: none; }
+      .nd-sec-badge { max-width: 100%; margin: 0 auto 5px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 10px; border-radius: 6px; background: #1e293b; color: #f8fafc; font-family: system-ui, sans-serif; font-size: 11.4px; font-weight: 700; }
+      .nd-sec-badge.is-apx { background: #b45309; color: #fffbeb; }
+      .nd-sec-badge[data-orient="portrait"] { width: ${previewW('portrait')}; }
+      .nd-sec-badge[data-orient="landscape"] { width: ${previewW('landscape')}; }
       .nd-smart-sheet img, .nd-smart-sheet svg, .nd-smart-sheet canvas { max-width: 100%; height: auto; }
-      /* Tự căn chỉnh chuẩn NĐ 30 khi đổi Dọc / Ngang */
       table.nd-fit-tbl { width: 100% !important; max-width: 100% !important; border-collapse: collapse; }
       table.nd-fit-tbl th, table.nd-fit-tbl td { white-space: normal !important; word-break: break-word; overflow-wrap: anywhere; }
       table.nd-fit-tbl col { width: auto !important; }
@@ -943,24 +1279,26 @@
       table.nd-fit-hdr .nd-org-u, table.nd-fit-hdr .org-u, table.nd-fit-hdr .org-p { white-space: normal !important; }
       table.nd-fit-sig { width: 100% !important; max-width: 100% !important; page-break-inside: avoid; break-inside: avoid; }
       table.nd-fit-sig td { white-space: normal !important; word-break: break-word; }
-      body.nd-orient-landscape .qr-grid { grid-template-columns: repeat(3, 1fr) !important; }
-      body.nd-orient-portrait .qr-grid { grid-template-columns: repeat(2, 1fr) !important; }
-      /* Căn chỉnh bảng chấm công / chấm trực (.pm-page) chuẩn NĐ 30 ở cả A4 Dọc và A4 Ngang */
+      .nd-sec[data-orient="landscape"] .qr-grid, body.nd-orient-landscape .qr-grid { grid-template-columns: repeat(3, 1fr) !important; }
+      .nd-sec[data-orient="portrait"] .qr-grid, body.nd-orient-portrait .qr-grid { grid-template-columns: repeat(2, 1fr) !important; }
       body.nd-smart-host .pm-page { width: ${previewW(initOrient)}; max-width: 100%; margin: 0 auto 14px; background: #fff; padding: ${marginCss}; box-shadow: 0 3px 16px rgba(15,23,42,.22); border-radius: 3px; }
-      body.nd-orient-portrait .pm-head-nd { flex-wrap: wrap !important; row-gap: 2.5mm; }
-      body.nd-orient-portrait .pm-head-nd .pm-nd-l { order: 1; width: 43% !important; }
-      body.nd-orient-portrait .pm-head-nd .pm-nd-r { order: 2; width: 55% !important; }
-      body.nd-orient-portrait .pm-head-nd .pm-title { order: 3; flex: 0 0 100% !important; width: 100% !important; margin-top: 1mm; }
-      body.nd-orient-portrait .pm-head-nd .pm-nd-l .org-p, body.nd-orient-portrait table.pm-ctr td.org-u { white-space: normal !important; }
-      body.nd-orient-portrait .pm-legend-grid { grid-template-columns: repeat(3, 1fr) !important; }
-      body.nd-orient-portrait .pm-sign { gap: 2mm; }
-      body.nd-orient-portrait .pm-sign > div { min-width: 0 !important; flex: 1 1 0; font-size: 8pt !important; }
+      .nd-sec[data-orient="portrait"] .pm-head-nd, body.nd-orient-portrait .pm-head-nd { flex-wrap: wrap !important; row-gap: 2.5mm; }
+      .nd-sec[data-orient="portrait"] .pm-head-nd .pm-nd-l, body.nd-orient-portrait .pm-head-nd .pm-nd-l { order: 1; width: 43% !important; }
+      .nd-sec[data-orient="portrait"] .pm-head-nd .pm-nd-r, body.nd-orient-portrait .pm-head-nd .pm-nd-r { order: 2; width: 55% !important; }
+      .nd-sec[data-orient="portrait"] .pm-head-nd .pm-title, body.nd-orient-portrait .pm-head-nd .pm-title { order: 3; flex: 0 0 100% !important; width: 100% !important; margin-top: 1mm; }
+      .nd-sec[data-orient="portrait"] .pm-head-nd .pm-nd-l .org-p, .nd-sec[data-orient="portrait"] table.pm-ctr td.org-u, body.nd-orient-portrait .pm-head-nd .pm-nd-l .org-p, body.nd-orient-portrait table.pm-ctr td.org-u { white-space: normal !important; }
+      .nd-sec[data-orient="portrait"] .pm-legend-grid, body.nd-orient-portrait .pm-legend-grid { grid-template-columns: repeat(3, 1fr) !important; }
+      .nd-sec[data-orient="portrait"] .pm-sign, body.nd-orient-portrait .pm-sign { gap: 2mm; }
+      .nd-sec[data-orient="portrait"] .pm-sign > div, body.nd-orient-portrait .pm-sign > div { min-width: 0 !important; flex: 1 1 0; font-size: 8pt !important; }
       ${hasCustomBar ? '.no-print { display: none !important; }' : ''}
       @media print {
-        .nd-pr-bar, .no-print { display: none !important; }
+        .nd-pr-bar, .nd-sec-panel, .nd-sec-badge, .no-print { display: none !important; }
         body.nd-smart-host { background: #fff !important; padding: 0 !important; margin: 0 !important; }
-        .nd-smart-sheet { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
-        .page, .a4-sheet, body.nd-smart-host .pm-page { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+        .nd-smart-sheet, .page, .a4-sheet, body.nd-smart-host .pm-page, .nd-sec { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+        .nd-sec[data-break="1"], .nd-sec[data-appendix="1"] { break-before: page; page-break-before: always; }
+        body.nd-print-only-main .nd-sec[data-appendix="1"] { display: none !important; }
+        body.nd-print-only-appendix .nd-sec:not([data-appendix="1"]) { display: none !important; }
+        body.nd-print-only-appendix .nd-sec.nd-apx-first-print { break-before: auto !important; page-break-before: auto !important; }
       }
     `;
 
@@ -972,13 +1310,41 @@
         <div class="nd-pr-h" id="ndPrHint">${autoBaseHint}</div>
       </div>
       <div class="nd-pr-acts">
-        <div class="nd-ogrp" role="group" aria-label="Hướng giấy in">
-          <button type="button" class="nd-obtn${initOrient === 'portrait' ? ' on' : ''}" id="ndBtnPort">📄 ${paper} Dọc</button>
-          <button type="button" class="nd-obtn${initOrient === 'landscape' ? ' on' : ''}" id="ndBtnLand">📄 ${paper} Ngang</button>
+        <div class="nd-ogrp" role="group" aria-label="Hướng giấy chung">
+          <button type="button" class="nd-obtn${initMode === 'uniform' && initOrient === 'portrait' ? ' on' : ''}" id="ndBtnPort">📄 ${paper} Dọc</button>
+          <button type="button" class="nd-obtn${initMode === 'uniform' && initOrient === 'landscape' ? ' on' : ''}" id="ndBtnLand">📄 ${paper} Ngang</button>
         </div>
+        <button type="button" class="nd-fbtn${initMode !== 'uniform' ? ' sec-on' : ''}" id="ndBtnSecPanel" title="Chọn từng phần/trang Dọc hay Ngang hoặc tách bảng thành Phụ lục đính kèm chuẩn NĐ 30">📑 Từng trang &amp; Phụ lục</button>
         <button type="button" class="nd-fbtn${initFit1 ? ' on' : ''}" id="ndBtnFit1" title="Tự co vừa gọn trong 1 trang giấy khi cần">📐 Vừa 1 trang</button>
         ${cleanFileName ? `<button type="button" class="nd-pbtn wd" id="ndBtnDocx">📝 Tải Word (.docx)</button>` : ''}
         <button type="button" class="nd-pbtn pr" id="ndBtnDoPrint">🖨️ In ngay / Lưu PDF</button>
+      </div>
+    </div>
+    <div class="nd-sec-panel${initMode !== 'uniform' ? ' open' : ''}" id="ndSecPanel">
+      <div class="nd-sp-head">
+        <b style="color:#1e3a8a;">📑 Phân trang Dọc / Ngang từng phần &amp; Tách Phụ lục đính kèm (Chuẩn NĐ 30/2020/NĐ-CP)</b>
+        <div class="nd-sp-presets">
+          <button type="button" class="nd-sp-pbtn" id="ndPrePort">📄 Tất cả Dọc</button>
+          <button type="button" class="nd-sp-pbtn" id="ndPreLand">📄 Tất cả Ngang</button>
+          <button type="button" class="nd-sp-pbtn hl" id="ndPreMixed">✨ Hỗn hợp (Chữ Dọc · Bảng Ngang)</button>
+          <button type="button" class="nd-sp-pbtn apx" id="ndPreApx">📎 Tách bảng thành Phụ lục</button>
+        </div>
+      </div>
+      <div class="nd-sp-list" id="ndSecList"></div>
+      <div class="nd-sp-split" id="ndSplitBar" style="display:none;">
+        <b>✂️ Ngắt thêm trang riêng tại mục:</b>
+        <select id="ndSplitSel"></select>
+        <button type="button" class="nd-sp-pbtn hl" id="ndSplitAddBtn">➕ Tách thành phần mới</button>
+        <button type="button" class="nd-sp-pbtn" id="ndSplitResetBtn" style="display:none;">↺ Bỏ ngắt trang thủ công</button>
+      </div>
+      <div class="nd-sp-apxbar" id="ndApxBar">
+        <div style="font-size:11.6px;color:#78350f;"><b>📎 Đang có Phụ lục đính kèm:</b> Nút trên thanh xanh in/tải <b>gộp chung</b> (đúng khổ Dọc/Ngang từng phần); hoặc chọn tách riêng 2 bản:</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button type="button" id="ndPrintMainBtn" style="background:#1e3a8a;color:#fff;">🖨️ In Văn bản chính</button>
+          ${cleanFileName ? '<button type="button" id="ndDocxMainBtn" style="background:#2563eb;color:#fff;">📝 Word VB chính</button>' : ''}
+          <button type="button" id="ndPrintApxBtn" style="background:#b45309;color:#fff;">🖨️ In Phụ lục riêng</button>
+          ${cleanFileName ? '<button type="button" id="ndDocxApxBtn" style="background:#d97706;color:#fff;">📝 Word Phụ lục</button>' : ''}
+        </div>
       </div>
     </div>`;
 
@@ -990,16 +1356,21 @@
     const ctrlScript = `<script>
       (function(){
         var curOrient = ${safeJs(initOrient)};
+        var initMode = ${safeJs(initMode)};
         var paper = ${safeJs(paper)};
         var marginCss = ${safeJs(marginCss)};
         var marginLbl = ${safeJs(marginLabel)};
         var baseHint = ${safeJs(autoBaseHint)};
         var showPg = ${safeJs(showPageNum)};
         var fitOnePage = ${safeJs(initFit1)};
+        var baseFileName = ${safeJs(cleanFileName || 'VanBan_ND30')};
+
         var HDR_RE = /\\b(nd-hdr|vb-nd-hdr|hdr)\\b/i;
         var SIG_RE = /\\b(nd-sig|sign|sign-tbl)\\b/i;
         var SKIP_TBL_RE = /\\b(nd-hdr|vb-nd-hdr|hdr|nd-ctr|pm-ctr|nd-sig|sign|sign-tbl|nd-qr-tbl)\\b/i;
+        var HEAD_CLS_RE = /\\b(sec-h|sh|sec|nd-sec-title|nd-bb-sec|nd-week-title)\\b/i;
 
+        function escH(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];}); }
         function dimsMm(ornt){
           if (paper === 'A5') return ornt === 'landscape' ? { w: 210, h: 148 } : { w: 148, h: 210 };
           return ornt === 'landscape' ? { w: 297, h: 210 } : { w: 210, h: 297 };
@@ -1016,6 +1387,374 @@
           return { t: p[0] || 20, r: p[1] || 15, b: p[2] || 20, l: p[3] || 30 };
         }
         function mmToPx(mm){ return mm * (96 / 25.4); }
+        function countCols(tbl){
+          var maxC = 0, rows = tbl.querySelectorAll('tr');
+          for (var r = 0; r < Math.min(rows.length, 25); r++) {
+            var s = 0;
+            rows[r].querySelectorAll('th,td').forEach(function(c){ s += Math.max(1, parseInt(c.getAttribute('colspan') || '1', 10) || 1); });
+            if (s > maxC) maxC = s;
+          }
+          return maxC;
+        }
+        function isDataTbl(el){
+          if (!el || el.nodeType !== 1 || el.tagName.toUpperCase() !== 'TABLE') return false;
+          var cls = String(el.className || '');
+          if (SKIP_TBL_RE.test(cls)) return false;
+          var rows = el.querySelectorAll('tr');
+          if (!rows.length) return false;
+          var fc = rows[0].querySelectorAll('th,td');
+          if (rows.length <= 2 && fc.length <= 3 && !el.querySelector('th') && !/\\b(nd-tbl|tbl|vb-tbl-md|td-tbl|dt|data-tbl|pm-tbl)\\b/i.test(cls)) return false;
+          return true;
+        }
+        function isHeadEl(el){
+          if (!el || el.nodeType !== 1) return false;
+          var tg = el.tagName.toUpperCase(), cls = String(el.className || '');
+          var txt = String(el.textContent || '').replace(/\\s+/g, ' ').trim();
+          if (!txt || txt.length > 200 || /^nội dung\\s*:?$/i.test(txt)) return false;
+          if (tg === 'H2' || tg === 'H3' || tg === 'H4' || HEAD_CLS_RE.test(cls)) return true;
+          if ((tg === 'P' || tg === 'DIV') && /^(?:[IVX]+\\.|[0-9]+\\.|Điều\\s+\\d+|Phần\\s+|Mục\\s+|PHỤ LỤC)/i.test(txt) && txt.length <= 150) return true;
+          return false;
+        }
+        function cleanTitle(raw){
+          return String(raw || '').replace(/\\s+/g, ' ').trim().replace(/^(?:[IVX]+\\.|[0-9]+\\.|Mục\\s+\\d+[.:]?)\\s*/i, '').replace(/[:.]+$/, '').trim();
+        }
+
+        // Lưu bản gốc các phần tử nội dung để người dùng thoải mái đổi Dọc/Ngang, tách/gộp Phụ lục nhiều lần không mất dữ liệu
+        var smartSheet = document.getElementById('ndSmartSheet');
+        var contentHost = (smartSheet && (smartSheet.querySelector('.WordSection1, .Section1, .page') || smartSheet)) || document.body;
+        var origNodes = [];
+        var multiSheetMode = false;
+        var docMeta = { orgUnit: 'Khoa Cấp cứu - HSTC - CĐ', docLabel: 'Văn bản', soPart: '', dtPart: '' };
+        var customBreakIdxSet = {};
+        var partsState = []; // [{ id, kind, title, cols, orient, pageBreak, appendix, apxTitle, nodes, headingEl }]
+
+        function extractMeta(host){
+          function pick(sel){ var el = host.querySelector(sel); return el ? String(el.textContent || '').replace(/\\s+/g, ' ').trim() : ''; }
+          var orgUnit = pick('.org-u, .nd-org-u') || 'Khoa Cấp cứu - HSTC - CĐ';
+          var docMain = pick('.title-main, .nd-title') || 'Văn bản';
+          var docSub = pick('.title-sub-td, .nd-bb-sub-td, .title-sub, .nd-sub');
+          var soRaw = pick('.so, .nd-so'), dtRaw = pick('.dt, .nd-date');
+          var fullTxt = String(host.textContent || '').slice(0, 1800);
+          var mSo = soRaw ? soRaw.match(/Số\\s*:\\s*(.+)/i) : fullTxt.match(/Số\\s*:\\s*([^\\n]{2,35})/i);
+          var mDt = dtRaw ? dtRaw.match(/ngày\\s+.+/i) : fullTxt.match(/ngày\\s+[\\d….\\s]{1,6}tháng\\s+[\\d….\\s]{1,6}năm\\s+[\\d….]{2,6}/i);
+          var docLabel = docMain;
+          if (/^BIÊN BẢN$/i.test(docMain)) docLabel = docSub ? ('Biên bản ' + docSub.replace(/^\\(|\\)$/g, '')) : 'Biên bản';
+          else if (/^BÁO CÁO$/i.test(docMain)) docLabel = docSub ? ('Báo cáo ' + docSub.replace(/^\\(|\\)$/g, '')) : 'Báo cáo';
+          else if (docMain === docMain.toUpperCase() && docMain.length > 3) docLabel = docMain.charAt(0) + docMain.slice(1).toLowerCase();
+          var soClean = mSo ? mSo[1].trim().replace(/^[….\\s/]+$/, '') : '';
+          docMeta = {
+            orgUnit: orgUnit,
+            docLabel: docLabel,
+            soPart: soClean ? (' số ' + soClean) : '',
+            dtPart: mDt ? (' ' + mDt[0].trim().replace(/\\.$/, '')) : ''
+          };
+        }
+
+        function captureOriginalNodes(){
+          extractMeta(contentHost);
+          var directSheets = Array.prototype.slice.call(contentHost.children).filter(function(el){
+            return el.classList && (el.classList.contains('a4-sheet') || el.classList.contains('pm-page'));
+          });
+          if (directSheets.length > 1) {
+            multiSheetMode = true;
+            origNodes = directSheets;
+          } else {
+            multiSheetMode = false;
+            origNodes = Array.prototype.slice.call(contentHost.childNodes).filter(function(n){
+              if (n.nodeType === 3) return !!String(n.nodeValue || '').trim();
+              if (n.nodeType !== 1) return false;
+              var cls = n.classList;
+              if (cls && (cls.contains('no-print') || cls.contains('nd-pr-bar') || cls.contains('mso-hdr-wrap'))) return false;
+              return true;
+            });
+          }
+        }
+
+        function buildPartsFromOrig(preserveCfg){
+          var prevMap = {};
+          if (preserveCfg) partsState.forEach(function(p){ prevMap[p.key] = p; });
+          var next = [];
+          if (multiSheetMode) {
+            origNodes.forEach(function(sh, idx){
+              var txt = String((sh.querySelector('h1, .mgr-name, .doc-title, .title-main') || sh).textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 48);
+              var key = 'sh_' + idx;
+              var old = prevMap[key];
+              next.push({
+                key: key, kind: 'sheet', title: 'Trang ' + (idx + 1) + (txt ? ': ' + txt : ''),
+                cols: 0, orient: old ? old.orient : curOrient, pageBreak: idx > 0,
+                appendix: old ? old.appendix : false, apxTitle: old ? old.apxTitle : (txt || ('Trang ' + (idx + 1))),
+                canAppendix: idx > 0, nodes: [sh], headingEl: null
+              });
+            });
+            partsState = next;
+            return;
+          }
+
+          var curProse = [], proseIdx = 0, tblIdx = 0;
+          function flushProse(forcedTitle, forcedBrk){
+            if (!curProse.length) return;
+            proseIdx++;
+            var key = 'pr_' + proseIdx;
+            var old = prevMap[key];
+            var lbl = forcedTitle || (proseIdx === 1 ? 'Mở đầu & Nội dung chính' : ('Phần nội dung ' + proseIdx));
+            if (!forcedTitle && proseIdx > 1) {
+              for (var i = 0; i < curProse.length; i++) {
+                if (curProse[i].nodeType === 1) {
+                  var t0 = String(curProse[i].textContent || '').replace(/\\s+/g, ' ').trim();
+                  if (t0) { lbl = t0.slice(0, 56); break; }
+                }
+              }
+            }
+            next.push({
+              key: key, kind: 'prose', title: lbl, cols: 0,
+              orient: old ? old.orient : curOrient,
+              pageBreak: old ? old.pageBreak : !!forcedBrk,
+              appendix: old ? old.appendix : false,
+              apxTitle: old ? old.apxTitle : cleanTitle(lbl),
+              canAppendix: proseIdx > 1,
+              nodes: curProse.slice(), headingEl: null
+            });
+            curProse = [];
+          }
+
+          var nextProseBrk = false;
+          origNodes.forEach(function(node, nIdx){
+            if (node.nodeType === 1 && node.classList && node.classList.contains('brk')) {
+              flushProse(null, nextProseBrk);
+              nextProseBrk = true;
+              return;
+            }
+            if (customBreakIdxSet[nIdx] && curProse.length) {
+              flushProse(null, nextProseBrk);
+              nextProseBrk = true;
+            }
+            if (isDataTbl(node)) {
+              var hEl = null, hTxt = '';
+              for (var k = curProse.length - 1; k >= 0; k--) {
+                if (curProse[k].nodeType === 3) continue;
+                if (isHeadEl(curProse[k])) { hEl = curProse[k]; hTxt = cleanTitle(hEl.textContent); }
+                break;
+              }
+              var cols = countCols(node);
+              flushProse(null, nextProseBrk);
+              nextProseBrk = false;
+              tblIdx++;
+              var key = 'tb_' + tblIdx;
+              var old = prevMap[key];
+              var defTitle = hTxt || ('Bảng số liệu ' + tblIdx);
+              next.push({
+                key: key, kind: 'table', title: defTitle, cols: cols,
+                orient: old ? old.orient : curOrient,
+                pageBreak: old ? old.pageBreak : false,
+                appendix: old ? old.appendix : false,
+                apxTitle: old ? old.apxTitle : defTitle,
+                canAppendix: true, nodes: [node], headingEl: hEl
+              });
+            } else {
+              curProse.push(node);
+            }
+          });
+          flushProse(null, nextProseBrk);
+          partsState = next;
+        }
+
+        function applyPreset(mode){
+          var tbls = partsState.filter(function(p){ return p.kind === 'table'; });
+          var hasWide = tbls.some(function(p){ return p.cols >= 7; });
+          if (mode === 'portrait' || mode === 'landscape') {
+            curOrient = mode;
+            partsState.forEach(function(p, idx){ p.orient = mode; p.appendix = false; p.pageBreak = multiSheetMode ? (idx > 0) : false; });
+          } else if (mode === 'mixed') {
+            curOrient = 'portrait';
+            partsState.forEach(function(p){
+              p.appendix = false;
+              if (p.kind === 'table') {
+                var makeLand = hasWide ? (p.cols >= 7) : (p.cols >= 5 || tbls.length === 1);
+                p.orient = makeLand ? 'landscape' : 'portrait';
+              } else if (p.kind === 'sheet') {
+                p.orient = countCols(p.nodes[0].querySelector('table') || p.nodes[0]) >= 7 ? 'landscape' : 'portrait';
+              } else {
+                p.orient = 'portrait';
+              }
+            });
+          } else if (mode === 'appendix') {
+            curOrient = 'portrait';
+            partsState.forEach(function(p){
+              if (p.kind === 'table') {
+                var detach = hasWide ? (p.cols >= 7) : true;
+                p.appendix = detach;
+                p.orient = detach ? (p.cols >= 6 ? 'landscape' : 'portrait') : 'portrait';
+              } else {
+                p.appendix = false;
+                p.orient = 'portrait';
+              }
+            });
+          }
+          renderLayoutAndFit(false);
+        }
+
+        function buildApxHeaderNode(ai, totalApx, apxName){
+          var numStr = totalApx > 1 ? String(ai + 1).padStart(2, '0') : '';
+          var nameUp = String(apxName || 'BẢNG TỔNG HỢP SỐ LIỆU').trim().toUpperCase();
+          var refLine = '(Kèm theo ' + docMeta.docLabel + docMeta.soPart + docMeta.dtPart + ' của ' + docMeta.orgUnit + ')';
+          var d = document.createElement('div');
+          d.className = 'nd-apx-hdr';
+          d.style.cssText = 'text-align:center;margin:0 0 10pt 0;';
+          d.innerHTML = '<div class="nd-apx-title" style="font-size:14pt;font-weight:bold;text-transform:uppercase;line-height:1.3;text-align:center;">PHỤ LỤC' + (numStr ? ' ' + numStr : '') + '</div>'
+            + '<div class="nd-apx-name" style="font-size:13.5pt;font-weight:bold;text-transform:uppercase;line-height:1.3;text-align:center;margin-top:2pt;">' + escH(nameUp) + '</div>'
+            + '<div class="nd-apx-ref" style="font-size:13pt;font-style:italic;line-height:1.3;text-align:center;margin-top:2pt;">' + escH(refLine) + '</div>'
+            + '<table class="nd-ctr" align="center" cellspacing="0" cellpadding="0" style="margin:3pt auto 6pt;border-collapse:collapse;width:auto;"><tr><td style="width:29%;height:1pt;font-size:1pt;border:none;">&nbsp;</td><td style="width:42%;height:1pt;font-size:1pt;border:none;border-top:0.75pt solid #000;">&nbsp;</td><td style="width:29%;height:1pt;font-size:1pt;border:none;">&nbsp;</td></tr></table>';
+          return d;
+        }
+        function buildApxStubNode(ai, totalApx, apxName){
+          var numStr = totalApx > 1 ? (' ' + String(ai + 1).padStart(2, '0')) : '';
+          var kindLow = String(docMeta.docLabel || 'văn bản').split(' ')[0].toLowerCase() === 'biên' ? 'biên bản' : 'văn bản';
+          var p = document.createElement('p');
+          p.className = 'nd-apx-stub';
+          p.style.cssText = 'font-size:13pt;font-style:italic;text-indent:1.27cm;margin:4pt 0 8pt 0;text-align:justify;';
+          p.innerHTML = '(Chi tiết xem tại <b>Phụ lục' + numStr + ': ' + escH(apxName || 'Bảng số liệu') + '</b> đính kèm theo ' + kindLow + ' này).';
+          return p;
+        }
+
+        function updatePageCss(defOrient){
+          var pgNum = showPg ? '@top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; }' : '';
+          var firstNone = showPg ? ' @page :first { @top-center { content: none; } } @page ndPort:first { @top-center { content: none; } } @page ndLand:first { @top-center { content: none; } }' : '';
+          var st = document.getElementById('ndDynPageStyle');
+          if (st) st.textContent = '@page { size: ' + paper + ' ' + defOrient + '; margin: ' + marginCss + '; ' + pgNum + ' }'
+            + ' @page ndPort { size: ' + paper + ' portrait; margin: ' + marginCss + '; ' + pgNum + ' }'
+            + ' @page ndLand { size: ' + paper + ' landscape; margin: ' + marginCss + '; ' + pgNum + ' }'
+            + firstNone;
+        }
+
+        function rebuildDomSections(){
+          var apxList = partsState.filter(function(p){ return p.appendix; });
+          var hasMixedOrApx = apxList.length > 0 || partsState.some(function(p){ return p.orient !== partsState[0].orient || p.pageBreak; });
+
+          // Chuẩn bị danh sách section hiển thị (gộp các phần liên tiếp cùng hướng, không ngắt trang, không phải Phụ lục)
+          var mainGroups = [];
+          partsState.forEach(function(p, idx){
+            if (p.appendix) {
+              var ai = apxList.indexOf(p);
+              var stub = buildApxStubNode(ai, apxList.length, p.apxTitle || p.title);
+              if (mainGroups.length) mainGroups[mainGroups.length - 1].nodes.push(stub);
+              else mainGroups.push({ orient: curOrient, breakBefore: false, isApx: false, label: 'Nội dung chính', nodes: [stub] });
+              return;
+            }
+            // Nếu là bảng đổi hướng khác phần trước -> kéo tiêu đề mục đi cùng sang trang mới
+            var movedHead = null;
+            if (p.kind === 'table' && p.headingEl && mainGroups.length) {
+              var prevG = mainGroups[mainGroups.length - 1];
+              if (prevG.orient !== p.orient || p.pageBreak) {
+                var hi = prevG.nodes.indexOf(p.headingEl);
+                if (hi >= 0) { prevG.nodes.splice(hi, 1); movedHead = p.headingEl; }
+              }
+            }
+            var prev = mainGroups[mainGroups.length - 1];
+            var needNew = !prev || prev.orient !== p.orient || p.pageBreak || multiSheetMode;
+            if (needNew) {
+              mainGroups.push({
+                orient: p.orient,
+                breakBefore: mainGroups.length > 0,
+                isApx: false,
+                label: p.title,
+                nodes: (movedHead ? [movedHead] : []).concat(p.nodes)
+              });
+            } else {
+              prev.nodes = prev.nodes.concat(p.nodes);
+            }
+          });
+
+          var apxGroups = apxList.map(function(p, ai){
+            var hdr = buildApxHeaderNode(ai, apxList.length, p.apxTitle || p.title);
+            return {
+              orient: p.orient,
+              breakBefore: true,
+              isApx: true,
+              label: 'PHỤ LỤC' + (apxList.length > 1 ? ' ' + String(ai + 1).padStart(2, '0') : '') + ': ' + (p.apxTitle || p.title),
+              nodes: [hdr].concat(p.nodes)
+            };
+          });
+
+          var allGroups = mainGroups.filter(function(g){ return g.nodes.length > 0; }).concat(apxGroups);
+          contentHost.innerHTML = '';
+          if (smartSheet) smartSheet.classList.add('has-nd-secs');
+
+          allGroups.forEach(function(g, gi){
+            if (allGroups.length > 1 || g.isApx) {
+              var bdg = document.createElement('div');
+              bdg.className = 'nd-sec-badge' + (g.isApx ? ' is-apx' : '');
+              bdg.setAttribute('data-orient', g.orient);
+              bdg.innerHTML = '<span>' + (g.isApx ? '📎 ' : '📄 ') + escH(g.label) + '</span><span>' + paper + ' ' + (g.orient === 'landscape' ? 'Ngang' : 'Dọc') + (g.isApx ? ' · Phụ lục đính kèm' : (gi > 0 ? ' · Sang trang mới' : '')) + '</span>';
+              contentHost.appendChild(bdg);
+            }
+            var sec = document.createElement('div');
+            sec.className = 'nd-sec' + (multiSheetMode ? ' nd-sec-inner-sheet' : '');
+            sec.setAttribute('data-orient', g.orient);
+            if (g.isApx) sec.setAttribute('data-appendix', '1');
+            if (g.breakBefore) sec.setAttribute('data-break', '1');
+            g.nodes.forEach(function(n){ sec.appendChild(n); });
+            contentHost.appendChild(sec);
+          });
+
+          var firstOr = allGroups.length ? allGroups[0].orient : curOrient;
+          updatePageCss(firstOr);
+          document.body.classList.remove('nd-orient-portrait', 'nd-orient-landscape');
+          document.body.classList.add('nd-orient-' + firstOr);
+
+          var allSameOr = allGroups.length > 0 && allGroups.every(function(g){ return g.orient === firstOr && !g.isApx; });
+          var bp = document.getElementById('ndBtnPort'), bl = document.getElementById('ndBtnLand'), bs = document.getElementById('ndBtnSecPanel');
+          if (bp) bp.classList.toggle('on', allSameOr && firstOr === 'portrait');
+          if (bl) bl.classList.toggle('on', allSameOr && firstOr === 'landscape');
+          if (bs) {
+            bs.classList.toggle('sec-on', !allSameOr || apxList.length > 0);
+            bs.textContent = apxList.length
+              ? ('📑 ' + allGroups.length + ' phần · ' + apxList.length + ' Phụ lục')
+              : (!allSameOr ? ('📑 Hỗn hợp (' + allGroups.length + ' phần)') : '📑 Từng trang & Phụ lục');
+          }
+          var apxBar = document.getElementById('ndApxBar');
+          if (apxBar) apxBar.classList.toggle('show', apxList.length > 0);
+          return { allGroups: allGroups, apxCount: apxList.length, allSameOr: allSameOr, firstOr: firstOr };
+        }
+
+        function renderSecPanelUi(){
+          var box = document.getElementById('ndSecList');
+          if (!box) return;
+          box.innerHTML = partsState.map(function(p, idx){
+            var tagHtml = p.appendix
+              ? '<span class="nd-sp-tag apx">📎 Phụ lục</span>'
+              : (p.kind === 'table'
+                ? ('<span class="nd-sp-tag' + (p.cols >= 7 ? ' wide' : '') + '">Bảng ' + p.cols + ' cột</span>')
+                : ('<span class="nd-sp-tag">' + (p.kind === 'sheet' ? 'Trang in' : 'Văn bản') + '</span>'));
+            return '<div class="nd-sp-row' + (p.appendix ? ' is-apx' : '') + '" data-pidx="' + idx + '">'
+              + '<div class="nd-sp-lbl"><span>' + (idx + 1) + '. ' + escH(p.title) + '</span>' + tagHtml + '</div>'
+              + '<div class="nd-sp-ctrl">'
+              + '<select data-sp-or="' + idx + '" title="Hướng giấy riêng cho phần này">'
+              + '<option value="portrait"' + (p.orient === 'portrait' ? ' selected' : '') + '>📄 ' + paper + ' Dọc</option>'
+              + '<option value="landscape"' + (p.orient === 'landscape' ? ' selected' : '') + '>📄 ' + paper + ' Ngang</option>'
+              + '</select>'
+              + (idx > 0 && !p.appendix && !multiSheetMode ? '<label title="Bắt đầu phần này ở trang mới"><input type="checkbox" data-sp-brk="' + idx + '"' + (p.pageBreak ? ' checked' : '') + '> Sang trang mới</label>' : '')
+              + (p.canAppendix ? '<label title="Tách phần này thành Phụ lục đính kèm chuẩn NĐ 30"><input type="checkbox" data-sp-apx="' + idx + '"' + (p.appendix ? ' checked' : '') + '> 📎 Tách Phụ lục</label>' : '')
+              + (p.appendix ? '<input type="text" data-sp-apxt="' + idx + '" value="' + escH(p.apxTitle || p.title) + '" placeholder="Tên Phụ lục..." style="width:190px;">' : '')
+              + '</div></div>';
+          }).join('');
+
+          // Hiển thị hộp tách trang thủ công tại các tiêu đề mục (khi không ở chế độ multi-sheet)
+          var spBar = document.getElementById('ndSplitBar'), spSel = document.getElementById('ndSplitSel'), spRst = document.getElementById('ndSplitResetBtn');
+          if (spBar && spSel && !multiSheetMode) {
+            var cands = [];
+            origNodes.forEach(function(n, nIdx){
+              if (nIdx > 2 && isHeadEl(n) && !customBreakIdxSet[nIdx]) {
+                cands.push({ idx: nIdx, text: String(n.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 72) });
+              }
+            });
+            var hasCustom = Object.keys(customBreakIdxSet).length > 0;
+            spBar.style.display = (cands.length || hasCustom) ? 'flex' : 'none';
+            if (spRst) spRst.style.display = hasCustom ? '' : 'none';
+            spSel.innerHTML = cands.length
+              ? cands.map(function(c){ return '<option value="' + c.idx + '">' + escH(c.text) + '</option>'; }).join('')
+              : '<option value="">(Đã tách hết các mục)</option>';
+          }
+        }
 
         function resetAutoFit(){
           document.querySelectorAll('[data-nd-af]').forEach(function(el){
@@ -1026,69 +1765,54 @@
             el.classList.remove('nd-fit-tbl', 'nd-fit-tight', 'nd-fit-hdr', 'nd-fit-sig');
             el.removeAttribute('data-nd-af');
           });
-          document.querySelectorAll('.nd-smart-sheet, .page, .a4-sheet, .pm-page').forEach(function(el){
+          document.querySelectorAll('.nd-sec, .nd-smart-sheet, .page, .a4-sheet, .pm-page').forEach(function(el){
             el.style.removeProperty('zoom');
           });
         }
 
-        function getSheetNodes(){
-          var pages = Array.prototype.slice.call(document.querySelectorAll('.page, .a4-sheet, .pm-page'));
-          if (pages.length) return pages;
-          var sh = document.getElementById('ndSmartSheet');
-          return sh ? [sh] : [document.body];
-        }
-
-        function autoFitLayout(isInit){
+        function autoFitAllSections(isInit, metaInfo){
           resetAutoFit();
-          var dm = dimsMm(curOrient);
           var mg = parseMarginsMm(marginCss);
-          var availW = Math.max(220, Math.floor(mmToPx(dm.w - mg.l - mg.r)) - 2);
-          var availH = Math.max(220, Math.floor(mmToPx(dm.h - mg.t - mg.b)) - 2);
-          var sheets = getSheetNodes();
+          var secs = Array.prototype.slice.call(document.querySelectorAll('.nd-sec'));
+          if (!secs.length) secs = [smartSheet || document.body];
           var minTblPt = null, scaledPct = 100, didFit1 = false;
 
-          sheets.forEach(function(sheet){
-            var cs = window.getComputedStyle ? window.getComputedStyle(sheet) : null;
+          secs.forEach(function(sec){
+            var sOr = sec.getAttribute('data-orient') === 'landscape' ? 'landscape' : 'portrait';
+            var dm = dimsMm(sOr);
+            var availW = Math.max(220, Math.floor(mmToPx(dm.w - mg.l - mg.r)) - 2);
+            var availH = Math.max(220, Math.floor(mmToPx(dm.h - mg.t - mg.b)) - 2);
+            var innerSheet = sec.querySelector('.a4-sheet, .pm-page');
+            if (innerSheet) innerSheet.style.width = dm.w + 'mm';
+            var target = innerSheet || sec;
+            var cs = window.getComputedStyle ? window.getComputedStyle(target) : null;
             var padX = cs ? ((parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0)) : 0;
-            var sheetAvailW = (sheet.clientWidth && (sheet.clientWidth - padX) > 200)
-              ? Math.min(availW, Math.floor(sheet.clientWidth - padX) - 1)
+            var sheetAvailW = (target.clientWidth && (target.clientWidth - padX) > 200)
+              ? Math.min(availW, Math.floor(target.clientWidth - padX) - 1)
               : availW;
 
-            // 1) Căn chỉnh Quốc hiệu - Tiêu ngữ chuẩn NĐ 30 không tràn lề
-            sheet.querySelectorAll('table').forEach(function(tbl){
+            target.querySelectorAll('table').forEach(function(tbl){
               if (tbl.parentElement && tbl.parentElement.closest('table')) return;
               var cls = String(tbl.className || '');
               if (HDR_RE.test(cls)) {
                 if (tbl.scrollWidth > sheetAvailW + 1) {
-                  tbl.classList.add('nd-fit-hdr');
-                  tbl.setAttribute('data-nd-af', '1');
-                  if (tbl.scrollWidth > sheetAvailW + 1) {
-                    var rH = Math.max(0.68, Math.min(1, (sheetAvailW - 1) / tbl.scrollWidth));
-                    tbl.style.zoom = rH.toFixed(4);
-                  }
+                  tbl.classList.add('nd-fit-hdr'); tbl.setAttribute('data-nd-af', '1');
+                  if (tbl.scrollWidth > sheetAvailW + 1) tbl.style.zoom = Math.max(0.68, Math.min(1, (sheetAvailW - 1) / tbl.scrollWidth)).toFixed(4);
                 }
                 return;
               }
               if (SIG_RE.test(cls)) {
                 if (tbl.scrollWidth > sheetAvailW + 1) {
-                  tbl.classList.add('nd-fit-sig');
-                  tbl.setAttribute('data-nd-af', '1');
+                  tbl.classList.add('nd-fit-sig'); tbl.setAttribute('data-nd-af', '1');
                   var sSteps = [12, 11, 10, 9.5, 9];
-                  for (var si = 0; si < sSteps.length && tbl.scrollWidth > sheetAvailW + 1; si++) {
-                    tbl.style.fontSize = sSteps[si] + 'pt';
-                  }
-                  if (tbl.scrollWidth > sheetAvailW + 1) {
-                    var rS = Math.max(0.68, Math.min(1, (sheetAvailW - 1) / tbl.scrollWidth));
-                    tbl.style.zoom = rS.toFixed(4);
-                  }
+                  for (var si = 0; si < sSteps.length && tbl.scrollWidth > sheetAvailW + 1; si++) tbl.style.fontSize = sSteps[si] + 'pt';
+                  if (tbl.scrollWidth > sheetAvailW + 1) tbl.style.zoom = Math.max(0.68, Math.min(1, (sheetAvailW - 1) / tbl.scrollWidth)).toFixed(4);
                 }
                 return;
               }
               if (SKIP_TBL_RE.test(cls)) return;
-              // 2) Căn chỉnh bảng dữ liệu vừa khít chiều ngang trang in (giữ nguyên cỡ chữ 13pt của văn bản hành chính)
               if (tbl.scrollWidth > sheetAvailW + 1) {
-                tbl.classList.add('nd-fit-tbl');
-                tbl.setAttribute('data-nd-af', '1');
+                tbl.classList.add('nd-fit-tbl'); tbl.setAttribute('data-nd-af', '1');
                 if (tbl.scrollWidth > sheetAvailW + 1) {
                   var steps = [11, 10.5, 10, 9.5, 9, 8.5, 8, 7.5, 7];
                   for (var k = 0; k < steps.length && tbl.scrollWidth > sheetAvailW + 1; k++) {
@@ -1105,17 +1829,16 @@
               }
             });
 
-            // 3) Tùy chọn nén gọn vừa 1 trang giấy (bật mặc định cho bảng chấm công/chấm trực, tùy chọn cho văn bản)
             if (fitOnePage) {
               var padY = cs ? ((parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)) : 0;
-              var innerH = Math.max(0, sheet.scrollHeight - padY);
-              var innerW = Math.max(0, sheet.scrollWidth - padX);
+              var innerH = Math.max(0, target.scrollHeight - padY);
+              var innerW = Math.max(0, target.scrollWidth - padX);
               var rW = innerW > sheetAvailW + 2 ? ((sheetAvailW - 2) / innerW) : 1;
               var rH = innerH > availH + 2 ? ((availH - 4) / innerH) : 1;
               var r1 = Math.min(rW, rH);
               if (r1 < 0.995) {
                 r1 = Math.max(0.50, r1);
-                sheet.style.zoom = r1.toFixed(4);
+                target.style.zoom = r1.toFixed(4);
                 scaledPct = Math.min(scaledPct, Math.round(r1 * 100));
                 didFit1 = true;
               }
@@ -1128,65 +1851,147 @@
               ? ('✅ Đã căn vừa 1 trang (' + scaledPct + '%)')
               : (scaledPct < 100
                 ? ('✅ Tự căn vừa trang (' + (minTblPt ? (minTblPt + 'pt · ') : '') + scaledPct + '%)')
-                : (minTblPt
-                  ? ('✅ Tự căn bảng vừa trang (' + minTblPt + 'pt)')
-                  : '✅ Vừa khít trang'));
-            var prefix = isInit ? baseHint : ('Đang chọn: ' + paper + ' ' + (curOrient === 'landscape' ? 'Ngang' : 'Dọc'));
+                : (minTblPt ? ('✅ Tự căn bảng vừa trang (' + minTblPt + 'pt)') : '✅ Vừa khít trang'));
+            var prefix;
+            if (isInit) prefix = baseHint;
+            else if (metaInfo && metaInfo.apxCount > 0) prefix = '📎 Văn bản chính + ' + metaInfo.apxCount + ' Phụ lục đính kèm';
+            else if (metaInfo && !metaInfo.allSameOr) prefix = '📑 Bố cục hỗn hợp (' + metaInfo.allGroups.length + ' phần Dọc/Ngang)';
+            else prefix = 'Đang chọn: ' + paper + ' ' + ((metaInfo ? metaInfo.firstOr : curOrient) === 'landscape' ? 'Ngang' : 'Dọc');
             ht.textContent = prefix + ' · ' + marginLbl + ' · ' + fitNote;
           }
         }
 
-        function applyOrient(ornt, isInit){
-          curOrient = ornt === 'landscape' ? 'landscape' : 'portrait';
-          var pgNum = showPg ? '@top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; }' : '';
-          var st = document.getElementById('ndDynPageStyle');
-          if (st) st.textContent = '@page { size: ' + paper + ' ' + curOrient + '; margin: ' + marginCss + '; ' + pgNum + ' }' + (showPg ? ' @page :first { @top-center { content: none; } }' : '');
-          var dm = dimsMm(curOrient);
-          var w = dm.w + 'mm';
-          var bar = document.getElementById('ndPrBar'); if (bar) bar.style.maxWidth = w;
-          var sh = document.getElementById('ndSmartSheet'); if (sh) sh.style.width = w;
-          document.querySelectorAll('.page, .a4-sheet, .pm-page').forEach(function(el){ el.style.width = w; });
-          document.body.classList.remove('nd-orient-portrait', 'nd-orient-landscape');
-          document.body.classList.add('nd-orient-' + curOrient);
-          var bp = document.getElementById('ndBtnPort'), bl = document.getElementById('ndBtnLand'), bf1 = document.getElementById('ndBtnFit1');
-          if (bp) bp.classList.toggle('on', curOrient === 'portrait');
-          if (bl) bl.classList.toggle('on', curOrient === 'landscape');
-          if (bf1) bf1.classList.toggle('on', !!fitOnePage);
-          autoFitLayout(isInit);
+        function renderLayoutAndFit(isInit){
+          var info = rebuildDomSections();
+          renderSecPanelUi();
+          autoFitAllSections(isInit, info);
         }
 
-        window.__ndSetOrient = function(ornt){ applyOrient(ornt, false); };
-        var bp = document.getElementById('ndBtnPort'), bl = document.getElementById('ndBtnLand'), bf1 = document.getElementById('ndBtnFit1'), bpr = document.getElementById('ndBtnDoPrint'), bwd = document.getElementById('ndBtnDocx');
-        if (bp) bp.onclick = function(){ applyOrient('portrait', false); };
-        if (bl) bl.onclick = function(){ applyOrient('landscape', false); };
-        if (bf1) bf1.onclick = function(){ fitOnePage = !fitOnePage; bf1.classList.toggle('on', fitOnePage); autoFitLayout(false); };
-        if (bpr) bpr.onclick = function(){ autoFitLayout(false); window.focus(); window.print(); };
-        window.addEventListener('beforeprint', function(){ try { autoFitLayout(false); } catch(e) {} });
-        if (bwd) bwd.onclick = function(){
+        function exportDocxFiltered(filterMode){
           try {
-            if (window.opener && typeof window.opener.downloadHtmlAsDocx === 'function') {
-              var clone = document.documentElement.cloneNode(true);
-              ['#ndPrBar', '#ndSmartBarStyle', '#ndDynPageStyle'].forEach(function(sel){ var el = clone.querySelector(sel); if (el) el.remove(); });
-              clone.querySelectorAll('script').forEach(function(s){ s.remove(); });
-              clone.querySelectorAll('[data-nd-af]').forEach(function(el){
-                el.style.removeProperty('zoom');
-                el.classList.remove('nd-fit-tbl', 'nd-fit-tight', 'nd-fit-hdr', 'nd-fit-sig');
-                el.removeAttribute('data-nd-af');
-              });
-              clone.querySelectorAll('.nd-smart-sheet, .page, .a4-sheet, .pm-page').forEach(function(el){
-                el.style.removeProperty('zoom');
-                el.style.removeProperty('width');
-              });
-              if (clone.body) clone.body.classList.remove('nd-smart-host', 'nd-orient-portrait', 'nd-orient-landscape');
-              window.opener.downloadHtmlAsDocx('<!DOCTYPE html>' + clone.outerHTML, ${safeJs(cleanFileName || 'VanBan_ND30')}, { landscape: curOrient === 'landscape', paper: paper, pageNumbers: showPg });
-            } else { alert('Không kết nối được trình xuất .docx từ trang chính.'); }
+            if (!(window.opener && typeof window.opener.downloadHtmlAsDocx === 'function')) {
+              alert('Không kết nối được trình xuất .docx từ trang chính.');
+              return;
+            }
+            var clone = document.documentElement.cloneNode(true);
+            ['#ndPrBar', '#ndSecPanel', '#ndSmartBarStyle', '#ndDynPageStyle'].forEach(function(sel){ var el = clone.querySelector(sel); if (el) el.remove(); });
+            clone.querySelectorAll('.nd-sec-badge, script').forEach(function(s){ s.remove(); });
+            if (filterMode === 'main') {
+              clone.querySelectorAll('.nd-sec[data-appendix="1"]').forEach(function(el){ el.remove(); });
+            } else if (filterMode === 'appendix') {
+              clone.querySelectorAll('.nd-sec:not([data-appendix="1"])').forEach(function(el){ el.remove(); });
+            }
+            clone.querySelectorAll('[data-nd-af]').forEach(function(el){
+              el.style.removeProperty('zoom');
+              el.classList.remove('nd-fit-tbl', 'nd-fit-tight', 'nd-fit-hdr', 'nd-fit-sig');
+              el.removeAttribute('data-nd-af');
+            });
+            clone.querySelectorAll('.nd-sec, .nd-smart-sheet, .page, .a4-sheet, .pm-page').forEach(function(el){
+              el.style.removeProperty('zoom');
+              el.style.removeProperty('width');
+            });
+            if (clone.body) clone.body.classList.remove('nd-smart-host', 'nd-orient-portrait', 'nd-orient-landscape', 'nd-print-only-main', 'nd-print-only-appendix');
+            var cleanBase = String(baseFileName || 'VanBan_ND30').replace(/\\.docx?$/i, '');
+            var outName = filterMode === 'appendix' ? (cleanBase + '_PhuLuc.docx') : (filterMode === 'main' ? (cleanBase + '_VanBanChinh.docx') : (cleanBase + '.docx'));
+            var firstSec = clone.querySelector('.nd-sec');
+            var firstLand = firstSec ? (firstSec.getAttribute('data-orient') === 'landscape') : (curOrient === 'landscape');
+            window.opener.downloadHtmlAsDocx('<!DOCTYPE html>' + clone.outerHTML, outName, { landscape: firstLand, paper: paper, pageNumbers: showPg });
           } catch(e) { alert('Lỗi xuất Word: ' + (e && e.message || e)); }
-        };
-        applyOrient(curOrient, true);
-        if (document.fonts && document.fonts.ready) {
-          document.fonts.ready.then(function(){ autoFitLayout(true); }).catch(function(){});
         }
-        setTimeout(function(){ autoFitLayout(true); }, 180);
+
+        function doPrintFiltered(filterMode){
+          autoFitAllSections(false, null);
+          document.body.classList.remove('nd-print-only-main', 'nd-print-only-appendix');
+          if (filterMode === 'main') {
+            document.body.classList.add('nd-print-only-main');
+            var mSec = document.querySelector('.nd-sec:not([data-appendix="1"])');
+            if (mSec) updatePageCss(mSec.getAttribute('data-orient') || 'portrait');
+          } else if (filterMode === 'appendix') {
+            document.body.classList.add('nd-print-only-appendix');
+            var aSec = document.querySelector('.nd-sec[data-appendix="1"]');
+            if (aSec) {
+              aSec.classList.add('nd-apx-first-print');
+              updatePageCss(aSec.getAttribute('data-orient') || 'landscape');
+            }
+          }
+          var restore = function(){
+            document.body.classList.remove('nd-print-only-main', 'nd-print-only-appendix');
+            document.querySelectorAll('.nd-apx-first-print').forEach(function(el){ el.classList.remove('nd-apx-first-print'); });
+            var fSec = document.querySelector('.nd-sec');
+            if (fSec) updatePageCss(fSec.getAttribute('data-orient') || curOrient);
+          };
+          window.addEventListener('afterprint', restore, { once: true });
+          window.focus();
+          window.print();
+          setTimeout(restore, 2000);
+        }
+
+        // Gắn sự kiện thanh công cụ & bảng phân trang
+        var bp = document.getElementById('ndBtnPort'), bl = document.getElementById('ndBtnLand'), bs = document.getElementById('ndBtnSecPanel');
+        var bf1 = document.getElementById('ndBtnFit1'), bpr = document.getElementById('ndBtnDoPrint'), bwd = document.getElementById('ndBtnDocx');
+        var panel = document.getElementById('ndSecPanel');
+        if (bp) bp.onclick = function(){ applyPreset('portrait'); };
+        if (bl) bl.onclick = function(){ applyPreset('landscape'); };
+        if (bs && panel) bs.onclick = function(){ panel.classList.toggle('open'); };
+        if (bf1) bf1.onclick = function(){ fitOnePage = !fitOnePage; bf1.classList.toggle('on', fitOnePage); autoFitAllSections(false, null); };
+        if (bpr) bpr.onclick = function(){ doPrintFiltered('all'); };
+        if (bwd) bwd.onclick = function(){ exportDocxFiltered('all'); };
+
+        var pPort = document.getElementById('ndPrePort'), pLand = document.getElementById('ndPreLand'), pMix = document.getElementById('ndPreMixed'), pApx = document.getElementById('ndPreApx');
+        if (pPort) pPort.onclick = function(){ applyPreset('portrait'); };
+        if (pLand) pLand.onclick = function(){ applyPreset('landscape'); };
+        if (pMix) pMix.onclick = function(){ applyPreset('mixed'); };
+        if (pApx) pApx.onclick = function(){ applyPreset('appendix'); };
+
+        var bPm = document.getElementById('ndPrintMainBtn'), bDm = document.getElementById('ndDocxMainBtn'), bPa = document.getElementById('ndPrintApxBtn'), bDa = document.getElementById('ndDocxApxBtn');
+        if (bPm) bPm.onclick = function(){ doPrintFiltered('main'); };
+        if (bDm) bDm.onclick = function(){ exportDocxFiltered('main'); };
+        if (bPa) bPa.onclick = function(){ doPrintFiltered('appendix'); };
+        if (bDa) bDa.onclick = function(){ exportDocxFiltered('appendix'); };
+
+        var secList = document.getElementById('ndSecList');
+        if (secList) {
+          secList.addEventListener('change', function(e){
+            var t = e.target;
+            if (t.dataset.spOr !== undefined) {
+              var p = partsState[Number(t.dataset.spOr)];
+              if (p) { p.orient = t.value === 'landscape' ? 'landscape' : 'portrait'; renderLayoutAndFit(false); }
+            } else if (t.dataset.spBrk !== undefined) {
+              var p2 = partsState[Number(t.dataset.spBrk)];
+              if (p2) { p2.pageBreak = !!t.checked; renderLayoutAndFit(false); }
+            } else if (t.dataset.spApx !== undefined) {
+              var p3 = partsState[Number(t.dataset.spApx)];
+              if (p3) {
+                p3.appendix = !!t.checked;
+                if (p3.appendix && p3.cols >= 6) p3.orient = 'landscape';
+                renderLayoutAndFit(false);
+              }
+            } else if (t.dataset.spApxt !== undefined) {
+              var p4 = partsState[Number(t.dataset.spApxt)];
+              if (p4) { p4.apxTitle = t.value.trim() || p4.title; renderLayoutAndFit(false); }
+            }
+          });
+        }
+
+        var spAdd = document.getElementById('ndSplitAddBtn'), spRst = document.getElementById('ndSplitResetBtn'), spSel = document.getElementById('ndSplitSel');
+        if (spAdd && spSel) spAdd.onclick = function(){
+          var v = Number(spSel.value);
+          if (!isNaN(v) && v > 0) { customBreakIdxSet[v] = true; buildPartsFromOrig(true); renderLayoutAndFit(false); }
+        };
+        if (spRst) spRst.onclick = function(){ customBreakIdxSet = {}; buildPartsFromOrig(true); renderLayoutAndFit(false); };
+
+        window.__ndSetOrient = function(ornt){ applyPreset(ornt); };
+        window.addEventListener('beforeprint', function(){ try { autoFitAllSections(false, null); } catch(e) {} });
+
+        // Khởi tạo lần đầu
+        captureOriginalNodes();
+        buildPartsFromOrig(false);
+        if (initMode === 'mixed' || initMode === 'appendix') applyPreset(initMode);
+        else renderLayoutAndFit(true);
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(function(){ autoFitAllSections(true, null); }).catch(function(){});
+        }
+        setTimeout(function(){ autoFitAllSections(true, null); }, 200);
       })();
     <\/script>`;
 
@@ -1216,16 +2021,15 @@
       finalHtml = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${titleTxt}</title>${headInject}<body class="nd-smart-host nd-orient-${initOrient}">${barHtml}<div id="ndSmartSheet" class="nd-smart-sheet">${rawHtml}</div>${ctrlScript}</body></html>`;
     }
 
-    const winW = initOrient === 'landscape' ? 1220 : 980;
-    const win = o.preWin && !o.preWin.closed ? o.preWin : window.open('', '_blank', `width=${winW},height=820`);
+    const winW = (initOrient === 'landscape' || initMode !== 'uniform') ? 1240 : 1020;
+    const win = o.preWin && !o.preWin.closed ? o.preWin : window.open('', '_blank', `width=${winW},height=840`);
     if (win && !win.closed) {
       win.document.open();
       win.document.write(finalHtml);
       win.document.close();
       try { win.focus(); } catch (e) {}
-      return { ok: true, orient: initOrient, detected: det };
+      return { ok: true, orient: initOrient, mode: initMode, detected: det };
     }
-    // Popup bị chặn -> in trực tiếp qua iframe ẩn với tự căn chỉnh đúng hướng giấy
     const f = document.createElement('iframe');
     f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
     document.body.appendChild(f);
@@ -1238,8 +2042,8 @@
       try { f.contentWindow.addEventListener('afterprint', rm, { once: true }); } catch (e) {}
       try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {}
       setTimeout(rm, 60000);
-    }, 420);
-    return { ok: true, orient: initOrient, detected: det, viaIframe: true };
+    }, 450);
+    return { ok: true, orient: initOrient, mode: initMode, detected: det, viaIframe: true };
   }
 
   window.htmlToDocxBlob = htmlToDocxBlob;

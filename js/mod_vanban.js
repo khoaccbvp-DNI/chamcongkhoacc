@@ -1351,7 +1351,7 @@
 
   function getVbOrientPref(selId) {
     const v = ($(selId || 'vbDocOrient') && $(selId || 'vbDocOrient').value) || 'auto';
-    return (v === 'portrait' || v === 'landscape') ? v : 'auto';
+    return (v === 'portrait' || v === 'landscape' || v === 'mixed' || v === 'appendix') ? v : 'auto';
   }
 
   function printBbhSyncedDoc(doc, orientPref) {
@@ -1371,12 +1371,13 @@
   function exportBbhSyncedWord(doc, orientPref) {
     if (!doc || !doc.bbh_data || typeof window.buildBbhNd30Html !== 'function') return false;
     const pref = orientPref || getVbOrientPref('vbvOrient');
-    const effOrient = pref === 'landscape' ? 'landscape' : 'portrait';
+    const isMulti = pref === 'mixed' || pref === 'appendix';
+    const effOrient = isMulti ? 'portrait' : (pref === 'landscape' ? 'landscape' : 'portrait');
     const htmlStr = window.buildBbhNd30Html(doc.bbh_data, true, effOrient);
     const ym = String(doc.bbh_data.thang || doc.ngay_vb || '').slice(0, 7).replace('-', '_');
     const fname = `BienBan_HopKhoa_${ym || 'ND30'}.docx`;
     if (typeof window.downloadHtmlAsDocx === 'function') {
-      window.downloadHtmlAsDocx(htmlStr, fname, { landscape: effOrient === 'landscape' });
+      window.downloadHtmlAsDocx(htmlStr, fname, isMulti ? { orient: pref } : { landscape: effOrient === 'landscape' });
     } else say('⚠️ Trình xuất Word (.docx) chưa sẵn sàng.', true);
     return true;
   }
@@ -1401,13 +1402,15 @@
   function exportWordDoc(doc, orientPref) {
     const pref = orientPref || getVbOrientPref('vbDocOrient');
     if (doc && doc.bbh_data && exportBbhSyncedWord(doc, pref)) return;
-    const htmlStr = buildFullExportHtml(doc, true, pref);
-    const effOrient = resolveVbOrientForInner(htmlStr, pref);
+    const isMulti = pref === 'mixed' || pref === 'appendix';
+    const htmlStr = buildFullExportHtml(doc, true, isMulti ? 'portrait' : pref);
+    const effOrient = isMulti ? 'portrait' : resolveVbOrientForInner(htmlStr, pref);
     const slug = String(doc.tieu_de || 'VanBan').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'VanBan';
     const fname = `${slug}_${doc.ngay_vb || todayStr()}.docx`;
     if (typeof window.downloadHtmlAsDocx === 'function') {
-      window.downloadHtmlAsDocx(htmlStr, fname, { landscape: effOrient === 'landscape' });
-      say(`✅ Đã xuất tệp Word (.docx · A4 ${effOrient === 'landscape' ? 'ngang' : 'dọc'}) chuẩn Nghị định 30!`, false);
+      window.downloadHtmlAsDocx(htmlStr, fname, isMulti ? { orient: pref } : { landscape: effOrient === 'landscape' });
+      const lblM = pref === 'mixed' ? 'Hỗn hợp Dọc/Ngang' : (pref === 'appendix' ? 'Kèm Phụ lục đính kèm' : `A4 ${effOrient === 'landscape' ? 'ngang' : 'dọc'}`);
+      say(`✅ Đã xuất tệp Word (.docx · ${lblM}) chuẩn Nghị định 30!`, false);
     } else say('⚠️ Trình xuất Word (.docx) chưa sẵn sàng.', true);
   }
 

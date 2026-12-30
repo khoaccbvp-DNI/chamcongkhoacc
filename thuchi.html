@@ -199,7 +199,7 @@ body.embed #btnOut{display:none!important}
 .tc-u-flt select{flex:1 1 200px;margin:0}
 @media(max-width:640px){.tc-leg-row{grid-template-columns:1fr}}
 </style>
-<script src="./js/mod_docx.js?v=97.146" defer></script>
+<script src="./js/mod_docx.js?v=97.147" defer></script>
 </head>
 <body>
 <div class="app">
@@ -286,6 +286,8 @@ body.embed #btnOut{display:none!important}
         <option value="auto" selected>✨ Khổ: Tự động</option>
         <option value="portrait">📄 A4 Dọc</option>
         <option value="landscape">📄 A4 Ngang</option>
+        <option value="mixed">📑 Hỗn hợp (Chữ Dọc · Bảng Ngang)</option>
+        <option value="appendix">📎 Tách bảng thành Phụ lục (NĐ 30)</option>
       </select>
       <button class="pri" id="btnPrint" style="flex:1;background:transparent;border:1px solid var(--line)">🖨️ In hoặc lưu PDF (NĐ 30)</button>
       <button class="pri" id="btnWord" style="flex:1;background:#0284c7">📝 Xuất Word (.docx · NĐ 30)</button>
@@ -1306,7 +1308,7 @@ function getNd30OrgCfg(){
   return {orgParent,orgUnit,place};
 }
 
-function getTcOrientPref(){const v=($('tcOrient')&&$('tcOrient').value)||'auto';return (v==='portrait'||v==='landscape')?v:'auto';}
+function getTcOrientPref(){const v=($('tcOrient')&&$('tcOrient').value)||'auto';return (v==='portrait'||v==='landscape'||v==='mixed'||v==='appendix')?v:'auto';}
 function wrapNd30DocHtml(title,bodyHtml,forWord,orientOpt){
   const orient=orientOpt==='landscape'?'landscape':'portrait';
   const szWord=orient==='landscape'?'29.7cm 21cm':'21cm 29.7cm';
@@ -1366,8 +1368,9 @@ function wrapNd30DocHtml(title,bodyHtml,forWord,orientOpt){
 function downloadWordDoc(html,filename,orientOpt){
   const fnDocx=String(filename||'VanBan_ND30').replace(/\.docx?$/i,'')+'.docx';
   const pref=orientOpt||getTcOrientPref();
-  const eff=pref==='auto'?(typeof window.ndDetectBestOrient==='function'?window.ndDetectBestOrient(html).orient:'portrait'):pref;
-  if(typeof window.downloadHtmlAsDocx==='function'){window.downloadHtmlAsDocx(html,fnDocx,{landscape:eff==='landscape'});return;}
+  const isMulti=pref==='mixed'||pref==='appendix';
+  const eff=isMulti?'portrait':(pref==='auto'?(typeof window.ndDetectBestOrient==='function'?window.ndDetectBestOrient(html).orient:'portrait'):pref);
+  if(typeof window.downloadHtmlAsDocx==='function'){window.downloadHtmlAsDocx(html,fnDocx,isMulti?{orient:pref}:{landscape:eff==='landscape'});return;}
   alert('Trình xuất Word (.docx) chưa sẵn sàng, vui lòng tải lại trang.');
 }
 
@@ -1415,10 +1418,10 @@ $('btnWord').onclick=()=>{
   const f=repRows(),a=$('rFrom').value,b=$('rTo').value,op=openBal(a);
   if(!f.length&&!op){$('rMsg').className='msg';$('rMsg').textContent='Chưa có khoản nào trong khoảng ngày này.';return}
   const i=sumOf(f,'Thu'),o=sumOf(f,'Chi');
-  const pref=getTcOrientPref(),bodyH=buildTcReportBodyHtml(f,a,b,op,i,o),eff=pref==='auto'?(typeof window.ndDetectBestOrient==='function'?window.ndDetectBestOrient(bodyH).orient:'landscape'):pref;
+  const pref=getTcOrientPref(),bodyH=buildTcReportBodyHtml(f,a,b,op,i,o),isM=pref==='mixed'||pref==='appendix',eff=isM?'portrait':(pref==='auto'?(typeof window.ndDetectBestOrient==='function'?window.ndDetectBestOrient(bodyH).orient:'landscape'):pref);
   const html=wrapNd30DocHtml('Báo cáo thu chi nội bộ khoa',bodyH,true,eff);
   const k=x=>x?x.replace(/-/g,''):'';
-  downloadWordDoc(html,'BaoCao_ThuChi'+(a||b?'_'+(k(a)||'dau')+'_'+(k(b)||'nay'):'')+'_ChuanND30.docx',eff);
+  downloadWordDoc(html,'BaoCao_ThuChi'+(a||b?'_'+(k(a)||'dau')+'_'+(k(b)||'nay'):'')+'_ChuanND30.docx',isM?pref:eff);
   $('rMsg').className='msg ok';$('rMsg').textContent='✅ Đã xuất file Word (.docx) chuẩn Nghị định 30!';
 };
 
