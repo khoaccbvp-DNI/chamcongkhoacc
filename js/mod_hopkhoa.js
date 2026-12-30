@@ -548,7 +548,7 @@
         <td><b>${esc(r.ten)}</b>${subHtml}</td>
         <td style="text-align:center; font-size:.73rem; color:#475569;">${esc(r.chucdanh || '')}</td>
         <td>
-          <select class="bbh-td-xl" data-tdkt-tip-k="abc" data-tdkt-bbh-idx="${idx}" title="${escAttr(buildTdktPlainTitle('abc', r.xepLoai || '', { extraNote: [r.diem ? ('Điểm tháng: ' + r.diem) : '', autoS && autoS.rule ? autoS.rule : '', r.ghiChu || ''].filter(Boolean).join(' · ') }))}">
+          <select class="bbh-td-xl" data-tdkt-tip-k="abc" data-tdkt-bbh-idx="${idx}">
             ${xls.map((v) => `<option value="${escAttr(v)}" title="${escAttr(buildTdktPlainTitle('abc', v))}"${(r.xepLoai || '') === v ? ' selected' : ''}>${v ? (['A', 'B', 'C', 'D'].includes(v) ? 'Loại ' + v : v) : '— Chưa xếp —'}</option>`).join('')}
           </select>
         </td>
@@ -1848,7 +1848,6 @@
         if (dIn) dIn.value = '';
       }
       syncThiDuaFromDom();
-      if (tr) e.target.title = buildTdktPlainTitle('abc', e.target.value, getBbhTdTipCtx(+tr.dataset.tdIdx));
       updateThiDuaSummary();
     }
   });
@@ -1865,10 +1864,7 @@
       if (gr && gr.xepLoai) {
         row.xepLoai = gr.xepLoai;
         const sel = tr.querySelector('.bbh-td-xl');
-        if (sel) {
-          sel.value = gr.xepLoai;
-          sel.title = buildTdktPlainTitle('abc', gr.xepLoai, getBbhTdTipCtx(i));
-        }
+        if (sel) sel.value = gr.xepLoai;
         updateThiDuaSummary();
       }
     }
@@ -3192,9 +3188,9 @@
               ${pMeta.isFullYear && isYeColOn(ye, 'nckh') ? `<td style="color:#0f766e;font-weight:800;">${r.nckh ? '+5' : ''}</td>` : ''}
               ${(pMeta.isFullYear || !showMonthCols) && isYeColOn(ye, 'diemNam') ? `<td style="color:#0f766e;font-weight:800;">${esc(r.diemNam || '—')}</td>` : ''}
               ${isYeColOn(ye, 'soThangA') ? `<td><b>${r.soThangA || 0}</b></td>` : ''}
-              ${isYeColOn(ye, 'xepLoaiABC') ? `<td><div class="ytd-abc-cell"><select data-yer-abc="${idx}" data-tdkt-tip-k="abc" data-tdkt-tip-row="${idx}" title="${escAttr(buildTdktPlainTitle('abc', r.xepLoaiABC, r))}" class="ytd-abc-sel ${yeAbcCls(r.xepLoaiABC)}"${dis}>${YE_ABC_OPTS.map((o) => `<option value="${escAttr(o)}" title="${escAttr(buildTdktPlainTitle('abc', o))}"${String(r.xepLoaiABC || '') === o ? ' selected' : ''}>${o ? esc(o) : '—'}</option>`).join('')}</select>${pMeta.isFullYear ? `<select data-yer-abcky="${idx}" class="ytd-abcky-sel" title="Mức thời gian xét xếp loại A/B/C: 12 tháng hoặc 6 tháng (tính cả thời gian nghỉ thai sản theo Đ.4.5 NĐ 368/2026)"${dis}>${YE_ABC_KY_OPTS.map((k) => `<option value="${escAttr(k)}"${String(r.xepLoaiABCKy || '') === k ? ' selected' : ''}>${k === '12T' ? '12 th' : (k === '6T' ? '6 th' : '—')}</option>`).join('')}</select>` : ''}</div></td>` : ''}
-              ${isYeColOn(ye, 'xepLoai') ? `<td><select data-yer-xl="${idx}" data-tdkt-tip-k="xl" data-tdkt-tip-row="${idx}" title="${escAttr(buildTdktPlainTitle('xl', r.xepLoaiNam, r))}"${dis}>${YE_XL_OPTS.map((o) => `<option value="${escAttr(o)}" title="${escAttr(buildTdktPlainTitle('xl', o))}"${r.xepLoaiNam === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></td>` : ''}
-              ${isYeColOn(ye, 'danhHieu') ? `<td><select data-yer-dh="${idx}" data-tdkt-tip-k="dh" data-tdkt-tip-row="${idx}" title="${escAttr(buildTdktPlainTitle('dh', r.danhHieu, r))}"${dis}>${YE_DH_OPTS.map((o) => `<option value="${escAttr(o)}" title="${escAttr(buildTdktPlainTitle('dh', o))}"${r.danhHieu === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></td>` : ''}
+              ${isYeColOn(ye, 'xepLoaiABC') ? `<td><div class="ytd-abc-cell"><select data-yer-abc="${idx}" data-tdkt-tip-k="abc" data-tdkt-tip-row="${idx}" class="ytd-abc-sel ${yeAbcCls(r.xepLoaiABC)}"${dis}>${YE_ABC_OPTS.map((o) => `<option value="${escAttr(o)}" title="${escAttr(buildTdktPlainTitle('abc', o))}"${String(r.xepLoaiABC || '') === o ? ' selected' : ''}>${o ? esc(o) : '—'}</option>`).join('')}</select>${pMeta.isFullYear ? `<select data-yer-abcky="${idx}" class="ytd-abcky-sel" title="Mức thời gian xét xếp loại A/B/C: 12 tháng hoặc 6 tháng (tính cả thời gian nghỉ thai sản theo Đ.4.5 NĐ 368/2026)"${dis}>${YE_ABC_KY_OPTS.map((k) => `<option value="${escAttr(k)}"${String(r.xepLoaiABCKy || '') === k ? ' selected' : ''}>${k === '12T' ? '12 th' : (k === '6T' ? '6 th' : '—')}</option>`).join('')}</select>` : ''}</div></td>` : ''}
+              ${isYeColOn(ye, 'xepLoai') ? `<td><select data-yer-xl="${idx}" data-tdkt-tip-k="xl" data-tdkt-tip-row="${idx}"${dis}>${YE_XL_OPTS.map((o) => `<option value="${escAttr(o)}" title="${escAttr(buildTdktPlainTitle('xl', o))}"${r.xepLoaiNam === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></td>` : ''}
+              ${isYeColOn(ye, 'danhHieu') ? `<td><select data-yer-dh="${idx}" data-tdkt-tip-k="dh" data-tdkt-tip-row="${idx}"${dis}>${YE_DH_OPTS.map((o) => `<option value="${escAttr(o)}" title="${escAttr(buildTdktPlainTitle('dh', o))}"${r.danhHieu === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></td>` : ''}
               ${isYeColOn(ye, 'ghiChu') ? `<td><input type="text" data-yer-gc="${idx}" value="${escAttr(r.ghiChu || '')}" placeholder="Ghi chú..."${dis}></td>` : ''}
             </tr>`).join('')}</tbody>
           </table>
@@ -3539,7 +3535,7 @@
           const cell = r.months && r.months[m];
           const xl = cell ? (cell.xepLoai || '') : '';
           const cellDet = cell ? [cell.diemRaw ? cell.diemRaw + ' điểm' : '', cell.ghiChu || ''].filter(Boolean).join(' · ') : '';
-          const tipAttr = xl ? ` data-tdkt-tip-k="abc" data-tdkt-tip-v="${escAttr(xl)}" data-tdkt-tip-extra="${escAttr(cellDet)}" title="${escAttr(buildTdktPlainTitle('abc', xl, cellDet ? { extraNote: cellDet } : null))}"` : '';
+          const tipAttr = xl ? ` data-tdkt-tip-k="abc" data-tdkt-tip-v="${escAttr(xl)}" data-tdkt-tip-extra="${escAttr(cellDet)}"` : '';
           return `<td class="${cellGradeClass(xl)}"${tipAttr}>${esc(xl)}</td>`;
         }).join('')}
         <td><b>${r.soThangA || 0}</b></td>
@@ -4155,7 +4151,6 @@
       const row = st.ye.rows[Number(abcIdx)];
       row.xepLoaiABC = e.target.value;
       e.target.className = 'ytd-abc-sel ' + yeAbcCls(e.target.value);
-      e.target.title = buildTdktPlainTitle('abc', e.target.value, row);
       refreshYeSumBar();
       return;
     }
@@ -4167,19 +4162,13 @@
     }
     const xlIdx = e.target.dataset && e.target.dataset.yerXl;
     if (xlIdx !== undefined && st.ye.rows[Number(xlIdx)]) {
-      const row = st.ye.rows[Number(xlIdx)];
-      row.xepLoaiNam = e.target.value;
-      e.target.title = buildTdktPlainTitle('xl', e.target.value, row);
-      const dhSel = e.target.closest('tr')?.querySelector('select[data-yer-dh]');
-      if (dhSel) dhSel.title = buildTdktPlainTitle('dh', row.danhHieu, row);
+      st.ye.rows[Number(xlIdx)].xepLoaiNam = e.target.value;
       refreshYeSumBar();
       return;
     }
     const dhIdx = e.target.dataset && e.target.dataset.yerDh;
     if (dhIdx !== undefined && st.ye.rows[Number(dhIdx)]) {
-      const row = st.ye.rows[Number(dhIdx)];
-      row.danhHieu = e.target.value;
-      e.target.title = buildTdktPlainTitle('dh', e.target.value, row);
+      st.ye.rows[Number(dhIdx)].danhHieu = e.target.value;
       refreshYeSumBar();
     }
   });
@@ -4965,8 +4954,11 @@
         hideTdktTip();
       }
     });
-    host.addEventListener('mousedown', hideTdktTip);
-    host.addEventListener('scroll', hideTdktTip, true);
+    const clearTip = () => { activeTipTarget = null; hideTdktTip(); };
+    host.addEventListener('mousedown', clearTip);
+    host.addEventListener('change', clearTip);
+    host.addEventListener('mouseleave', clearTip);
+    host.addEventListener('scroll', clearTip, true);
   }
   bindTdktHoverHost('bbhYearTdModal');
   bindTdktHoverHost('bbHopModal');
