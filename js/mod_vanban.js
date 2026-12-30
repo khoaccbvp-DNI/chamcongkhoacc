@@ -1264,7 +1264,7 @@
   function buildFullExportHtml(doc, isWord) {
     const inner = buildDocInnerHtml(doc);
     const title = esc(doc.tieu_de || 'VanBan');
-    const css = `
+    const printPageCss = `
       @page {
         size: A4 portrait;
         margin: 20mm 15mm 20mm 30mm;
@@ -1273,6 +1273,8 @@
       @page :first {
         @top-center { content: none; }
       }
+    `;
+    const css = `
       body { font-family: 'Times New Roman', Times, serif; font-size: 13pt; line-height: 1.42; color: #000; margin: 0; padding: 0; }
       p { margin: 6pt 0; text-align: justify; overflow-wrap: break-word; word-wrap: break-word; }
       table.vb-nd-hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
@@ -1280,16 +1282,17 @@
       table.vb-tbl-md { width: 100%; border-collapse: collapse; margin: 8pt 0; font-size: 12pt; }
       table.vb-tbl-md thead { display: table-header-group; }
       table.vb-tbl-md tr { page-break-inside: avoid; break-inside: avoid; }
-      table.vb-tbl-md th, table.vb-tbl-md td { border: 0.75pt solid #000; padding: 4pt 5pt; text-align: left; vertical-align: middle; }
+      table.vb-tbl-md th, table.vb-tbl-md td { border: 0.75pt solid #000; mso-border-alt: solid windowtext .5pt; padding: 4pt 5pt; text-align: left; vertical-align: middle; }
       table.vb-tbl-md th { font-weight: bold; text-align: center; background: #f3f4f6; }
     `;
     if (isWord) {
       const wordHdrCss = `
         @page WordSection1 {
-          size: 210mm 297mm;
-          margin: 20mm 15mm 20mm 30mm;
-          mso-header-margin: 10mm;
-          mso-footer-margin: 10mm;
+          size: 21cm 29.7cm;
+          mso-page-orientation: portrait;
+          margin: 2cm 1.5cm 2cm 3cm;
+          mso-header-margin: 1cm;
+          mso-footer-margin: 1cm;
           mso-title-page: yes;
           mso-header: h1;
           mso-first-header: fh1;
@@ -1299,9 +1302,9 @@
         p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: 'Times New Roman', Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }
       `;
       const wordHdrEl = `<div style="mso-element:header" id="fh1"><p class="MsoHeader" style="margin:0;text-align:center;font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;">&nbsp;</p></div><div style="mso-element:header" id="h1"><p class="MsoHeader" style="margin:0;text-align:center;font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><!--[if supportFields]><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><span style="mso-element:field-begin"></span> PAGE <span style="mso-element:field-separator"></span></span><![endif]--><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;">2</span><!--[if supportFields]><span style="font-family:'Times New Roman',Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000;"><span style="mso-element:field-end"></span></span><![endif]--></p></div>`;
-      return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><title>${title}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]--><style>${css} ${wordHdrCss}</style></head><body><div class="WordSection1">${inner}</div><div class="mso-hdr-wrap">${wordHdrEl}</div></body></html>`;
+      return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><title>${title}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]--><style>${wordHdrCss} ${css}</style></head><body><div class="WordSection1">${inner}</div><div class="mso-hdr-wrap">${wordHdrEl}</div></body></html>`;
     }
-    return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${title}</title><style>${css}</style></head><body>${inner}</body></html>`;
+    return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${title}</title><style>${printPageCss} ${css}</style></head><body>${inner}</body></html>`;
   }
 
   let vbZoomMode = 'fit'; // 'fit' | 'manual'

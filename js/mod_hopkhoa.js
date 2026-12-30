@@ -943,31 +943,33 @@
       ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">`
       : `<html lang="vi">`;
 
-    return `<!DOCTYPE html>${wordHead}<head><meta charset="UTF-8"><title>Biên bản họp khoa tháng ${m}/${y}</title>
-    ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->' : ''}
-    <style>
-      @page WordSection1 { size: 210mm 297mm; margin: 20mm 15mm 20mm 30mm; mso-header-margin: 10mm; mso-footer-margin: 10mm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
-      @page { size: A4 portrait; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
-      @page :first { @top-center { content: none; } }
+    const pageRule = forWord
+      ? `@page WordSection1 { size: 21cm 29.7cm; mso-page-orientation: portrait; margin: 2cm 1.5cm 2cm 3cm; mso-header-margin: 1cm; mso-footer-margin: 1cm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
       div.WordSection1 { page: WordSection1; }
       div.mso-hdr-wrap { mso-element: header; display: none; }
-      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }
-      * { box-sizing: border-box; }
+      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }`
+      : `@page { size: A4 portrait; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
+      @page :first { @top-center { content: none; } }
+      * { box-sizing: border-box; }`;
+    return `${forWord ? '' : '<!DOCTYPE html>'}${wordHead}<head><meta charset="UTF-8"><title>Biên bản họp khoa tháng ${m}/${y}</title>
+    ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->' : ''}
+    <style>
+      ${pageRule}
       body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.4; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '14px'}; }
       .no-print { max-width: 210mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
       .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
       .page { width: ${forWord ? '100%' : '210mm'}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '20mm 15mm 20mm 30mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
       table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
-      table.hdr > tbody > tr > td, table.hdr > tr > td { vertical-align: top; text-align: center; padding: 0; border: none; }
+      table.hdr td { vertical-align: top; text-align: center; padding: 0; border: none; }
       table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
       table.nd-ctr td { border: none; padding: 0; text-align: center; vertical-align: top; }
-      .org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; }
+      .org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; text-align: center; }
       table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; white-space: nowrap; }
       table.nd-ctr td.nd-sp { height: 1pt; font-size: 1pt; line-height: 1pt; }
-      table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; height: 1pt; font-size: 1pt; line-height: 1pt; }
-      .so-bb { font-size: 13pt; font-weight: normal; margin-top: 5pt; }
-      .qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; }
-      table.nd-ctr td.dl { font-size: 13pt; font-weight: bold; line-height: 1.25; padding: 1pt 0 3pt; white-space: nowrap; border-bottom: 1pt solid #000; }
+      table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; mso-border-top-alt: solid windowtext .75pt; height: 1pt; font-size: 1pt; line-height: 1pt; }
+      .so-bb { font-size: 13pt; font-weight: normal; margin-top: 5pt; text-align: center; }
+      .qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; text-align: center; }
+      table.nd-ctr td.dl { font-size: 13pt; font-weight: bold; line-height: 1.25; padding: 1pt 0 3pt; white-space: nowrap; border-bottom: 1pt solid #000; mso-border-bottom-alt: solid windowtext 1pt; }
       .title-main { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 12pt 0 2pt; }
       table.nd-ctr td.title-sub-td { font-size: 13pt; font-weight: bold; line-height: 1.3; padding: 0 0 4pt; }
       .title-gap { height: 10pt; }
@@ -975,7 +977,7 @@
       p.sec-h { margin: 8pt 0 6pt 0; font-weight: bold; text-align: justify; text-indent: 1.27cm; }
       table.td-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 5pt 0 8pt; font-size: 11pt; line-height: 1.28; }
       table.td-tbl thead { display: table-header-group; }
-      table.td-tbl th, table.td-tbl td { border: 0.75pt solid #000; padding: 3.5pt 3.5pt; vertical-align: middle; }
+      table.td-tbl th, table.td-tbl td { border: 0.75pt solid #000; mso-border-alt: solid windowtext .5pt; padding: 3.5pt 3.5pt; vertical-align: middle; }
       table.td-tbl th { text-align: center; font-weight: bold; white-space: nowrap; background: #edf2f7; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 4.5pt 2.5pt; }
       table.td-tbl td.nm { padding-left: 4.5pt; padding-right: 3pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       table.td-tbl td.nt { padding-left: 4.5pt; padding-right: 4pt; text-align: left; overflow-wrap: break-word; word-wrap: break-word; }
@@ -989,11 +991,7 @@
       .sign-nm { font-weight: bold; font-size: 13pt; margin-top: 56pt; }
       .noi-nhan { margin-top: 14pt; font-size: 11pt; line-height: 1.3; page-break-inside: avoid; break-inside: avoid; }
       .noi-nhan-h { font-weight: bold; font-style: italic; font-size: 12pt; }
-      @media print {
-        body { background: #fff; padding: 0; }
-        .no-print { display: none !important; }
-        .page { width: auto; margin: 0; padding: 0; box-shadow: none; }
-      }
+      ${forWord ? '' : '@media print { body { background: #fff; padding: 0; } .no-print { display: none !important; } .page { width: auto; margin: 0; padding: 0; box-shadow: none; } }'}
     </style></head><body>
     ${forWord ? '' : `<div class="no-print"><span>📑 Biên bản họp khoa chuẩn Nghị định 30/2020/NĐ-CP (Khổ A4)</span><button type="button" onclick="window.print()">🖨️ In A4 / Lưu PDF</button></div>`}
     <div class="WordSection1 page">
@@ -2500,30 +2498,32 @@
     const wordHead = forWord
       ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">`
       : `<html lang="vi">`;
-    return `<!DOCTYPE html>${wordHead}<head><meta charset="UTF-8"><title>Danh sách đề nghị khen thưởng ${pMeta.shortName} năm ${ye.year}</title>
-    ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->' : ''}
-    <style>
-      @page WordSection1 { size: 297mm 210mm; mso-page-orientation: landscape; margin: 20mm 15mm 20mm 30mm; mso-header-margin: 10mm; mso-footer-margin: 10mm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
-      @page { size: A4 landscape; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
-      @page :first { @top-center { content: none; } }
+    const pageRule = forWord
+      ? `@page WordSection1 { size: 29.7cm 21cm; mso-page-orientation: landscape; margin: 2cm 1.5cm 2cm 3cm; mso-header-margin: 1cm; mso-footer-margin: 1cm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
       div.WordSection1 { page: WordSection1; }
       div.mso-hdr-wrap { mso-element: header; display: none; }
-      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }
-      * { box-sizing: border-box; }
+      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }`
+      : `@page { size: A4 landscape; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
+      @page :first { @top-center { content: none; } }
+      * { box-sizing: border-box; }`;
+    return `${forWord ? '' : '<!DOCTYPE html>'}${wordHead}<head><meta charset="UTF-8"><title>Danh sách đề nghị khen thưởng ${pMeta.shortName} năm ${ye.year}</title>
+    ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->' : ''}
+    <style>
+      ${pageRule}
       body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.4; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '14px'}; }
       .no-print { max-width: 297mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
       .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
       .page { width: ${forWord ? '100%' : '297mm'}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '20mm 15mm 20mm 30mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
       table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
-      table.hdr > tbody > tr > td, table.hdr > tr > td { vertical-align: top; text-align: center; padding: 0; border: none; }
+      table.hdr td { vertical-align: top; text-align: center; padding: 0; border: none; }
       table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
       table.nd-ctr td { border: none; padding: 0; text-align: center; vertical-align: top; }
-      .org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; }
+      .org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; text-align: center; }
       table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; white-space: nowrap; }
       table.nd-ctr td.nd-sp { height: 1pt; font-size: 1pt; line-height: 1pt; }
-      table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; height: 1pt; font-size: 1pt; line-height: 1pt; }
-      .qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; }
-      table.nd-ctr td.dl { font-size: 13pt; font-weight: bold; line-height: 1.25; padding: 1pt 0 3pt; white-space: nowrap; border-bottom: 1pt solid #000; }
+      table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; mso-border-top-alt: solid windowtext .75pt; height: 1pt; font-size: 1pt; line-height: 1pt; }
+      .qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; text-align: center; }
+      table.nd-ctr td.dl { font-size: 13pt; font-weight: bold; line-height: 1.25; padding: 1pt 0 3pt; white-space: nowrap; border-bottom: 1pt solid #000; mso-border-bottom-alt: solid windowtext 1pt; }
       .dt { font-size: 13pt; font-style: italic; margin-top: 4pt; }
       .title-main { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 12pt 0 2pt; }
       table.nd-ctr td.title-sub-td { font-size: 13pt; font-style: italic; line-height: 1.3; padding: 0 0 4pt; }
@@ -2532,7 +2532,7 @@
       p.bp { margin: 0 0 6pt; text-align: justify; text-indent: 1.27cm; }
       table.dt { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 4pt 0 10pt; font-size: 11.5pt; line-height: 1.3; }
       table.dt thead { display: table-header-group; }
-      table.dt th, table.dt td { border: 0.75pt solid #000; padding: 4pt 4.5pt; vertical-align: middle; overflow-wrap: break-word; }
+      table.dt th, table.dt td { border: 0.75pt solid #000; mso-border-alt: solid windowtext .5pt; padding: 4pt 4.5pt; vertical-align: middle; overflow-wrap: break-word; }
       table.dt th { background: #edf2f7; font-weight: bold; text-align: center; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       table.dt tr { page-break-inside: avoid; break-inside: avoid; }
       table.dt td.c { text-align: center; } table.dt td.l { text-align: left; }
@@ -2541,7 +2541,7 @@
       .sign-t { font-weight: bold; font-size: 13pt; text-transform: uppercase; }
       .sign-n { font-style: italic; font-size: 13pt; margin-top: 1pt; }
       .sign-nm { font-weight: bold; font-size: 13pt; margin-top: 54pt; }
-      @media print { body { background: #fff; padding: 0; } .page { width: auto; margin: 0; padding: 0; box-shadow: none; } .no-print { display: none !important; } }
+      ${forWord ? '' : '@media print { body { background: #fff; padding: 0; } .page { width: auto; margin: 0; padding: 0; box-shadow: none; } .no-print { display: none !important; } }'}
     </style></head><body>
     ${forWord ? '' : `<div class="no-print"><span>🏅 Danh sách đề nghị danh hiệu &amp; khen thưởng ${esc(pMeta.shortName)} năm ${ye.year} — Chuẩn NĐ 30/2020/NĐ-CP</span><button type="button" onclick="window.print()">🖨️ In A4 ngang / Lưu PDF</button></div>`}
     <div class="WordSection1 page">
@@ -2647,31 +2647,33 @@
       ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">`
       : `<html lang="vi">`;
 
-    return `<!DOCTYPE html>${wordHead}<head><meta charset="UTF-8"><title>Biên bản họp bình xét ${esc(pMeta.shortName)} năm ${ye.year}</title>
-    ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->' : ''}
-    <style>
-      @page WordSection1 { size: 297mm 210mm; mso-page-orientation: landscape; margin: 20mm 15mm 20mm 30mm; mso-header-margin: 10mm; mso-footer-margin: 10mm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
-      @page { size: A4 landscape; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
-      @page :first { @top-center { content: none; } }
+    const pageRule = forWord
+      ? `@page WordSection1 { size: 29.7cm 21cm; mso-page-orientation: landscape; margin: 2cm 1.5cm 2cm 3cm; mso-header-margin: 1cm; mso-footer-margin: 1cm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
       div.WordSection1 { page: WordSection1; }
       div.mso-hdr-wrap { mso-element: header; display: none; }
-      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }
-      * { box-sizing: border-box; }
+      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }`
+      : `@page { size: A4 landscape; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
+      @page :first { @top-center { content: none; } }
+      * { box-sizing: border-box; }`;
+    return `${forWord ? '' : '<!DOCTYPE html>'}${wordHead}<head><meta charset="UTF-8"><title>Biên bản họp bình xét ${esc(pMeta.shortName)} năm ${ye.year}</title>
+    ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->' : ''}
+    <style>
+      ${pageRule}
       body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.4; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '14px'}; }
       .no-print { max-width: 297mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
       .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
       .page { width: ${forWord ? '100%' : '297mm'}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '20mm 15mm 20mm 30mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
       table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
-      table.hdr > tbody > tr > td, table.hdr > tr > td { vertical-align: top; text-align: center; padding: 0; border: none; }
+      table.hdr td { vertical-align: top; text-align: center; padding: 0; border: none; }
       table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
       table.nd-ctr td { border: none; padding: 0; text-align: center; vertical-align: top; }
-      .org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; }
+      .org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; text-align: center; }
       table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; white-space: nowrap; }
       table.nd-ctr td.nd-sp { height: 1pt; font-size: 1pt; line-height: 1pt; }
-      table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; height: 1pt; font-size: 1pt; line-height: 1pt; }
-      .so-bb { font-size: 13pt; font-weight: normal; margin-top: 5pt; }
-      .qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; }
-      table.nd-ctr td.dl { font-size: 13pt; font-weight: bold; line-height: 1.25; padding: 1pt 0 3pt; white-space: nowrap; border-bottom: 1pt solid #000; }
+      table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; mso-border-top-alt: solid windowtext .75pt; height: 1pt; font-size: 1pt; line-height: 1pt; }
+      .so-bb { font-size: 13pt; font-weight: normal; margin-top: 5pt; text-align: center; }
+      .qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; text-align: center; }
+      table.nd-ctr td.dl { font-size: 13pt; font-weight: bold; line-height: 1.25; padding: 1pt 0 3pt; white-space: nowrap; border-bottom: 1pt solid #000; mso-border-bottom-alt: solid windowtext 1pt; }
       .title-main { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 12pt 0 2pt; }
       table.nd-ctr td.title-sub-td { font-size: 13pt; font-weight: bold; line-height: 1.3; padding: 0 0 4pt; }
       .title-gap { height: 10pt; }
@@ -2679,7 +2681,7 @@
       p.sh { margin: 8pt 0 6pt 0; font-weight: bold; font-size: 13pt; text-align: justify; text-indent: 1.27cm; }
       table.dt { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 6pt 0 8pt; font-size: 10.5pt; line-height: 1.3; }
       table.dt thead { display: table-header-group; }
-      table.dt th, table.dt td { border: 0.75pt solid #000; padding: 3.5pt 3.5pt; vertical-align: middle; overflow-wrap: break-word; }
+      table.dt th, table.dt td { border: 0.75pt solid #000; mso-border-alt: solid windowtext .5pt; padding: 3.5pt 3.5pt; vertical-align: middle; overflow-wrap: break-word; }
       table.dt th { background: #edf2f7; font-weight: bold; text-align: center; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 4.5pt 2.5pt; }
       table.dt tr { page-break-inside: avoid; break-inside: avoid; }
       table.dt td.c { text-align: center; }
@@ -2693,7 +2695,7 @@
       .sign-nm { font-weight: bold; font-size: 13pt; margin-top: 54pt; }
       .nn { margin-top: 14pt; font-size: 11pt; line-height: 1.32; page-break-inside: avoid; break-inside: avoid; }
       .nn-h { font-weight: bold; font-style: italic; font-size: 12pt; }
-      @media print { body { background: #fff; padding: 0; } .page { width: auto; margin: 0; padding: 0; box-shadow: none; } .no-print { display: none !important; } }
+      ${forWord ? '' : '@media print { body { background: #fff; padding: 0; } .page { width: auto; margin: 0; padding: 0; box-shadow: none; } .no-print { display: none !important; } }'}
     </style></head><body>
     ${forWord ? '' : `<div class="no-print"><span>📜 Biên bản họp bình xét thi đua ${esc(pMeta.shortName)} năm ${ye.year} — Chuẩn Nghị định 30/2020/NĐ-CP (Khổ A4 ngang)</span><button type="button" onclick="window.print()">🖨️ In A4 ngang / Lưu PDF</button></div>`}
     <div class="WordSection1 page">
@@ -3339,36 +3341,38 @@
       ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">`
       : `<html lang="vi">`;
 
-    return `<!DOCTYPE html>${wordHead}<head><meta charset="UTF-8"><title>Bảng tổng hợp điểm thi đua năm ${d.year}</title>
-    ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->' : ''}
-    <style>
-      @page WordSection1 { size: 297mm 210mm; mso-page-orientation: landscape; margin: 20mm 15mm 20mm 30mm; mso-header-margin: 10mm; mso-footer-margin: 10mm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
-      @page { size: A4 landscape; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
-      @page :first { @top-center { content: none; } }
+    const pageRule = forWord
+      ? `@page WordSection1 { size: 29.7cm 21cm; mso-page-orientation: landscape; margin: 2cm 1.5cm 2cm 3cm; mso-header-margin: 1cm; mso-footer-margin: 1cm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
       div.WordSection1 { page: WordSection1; }
       div.mso-hdr-wrap { mso-element: header; display: none; }
-      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }
-      * { box-sizing: border-box; }
+      p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }`
+      : `@page { size: A4 landscape; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
+      @page :first { @top-center { content: none; } }
+      * { box-sizing: border-box; }`;
+    return `${forWord ? '' : '<!DOCTYPE html>'}${wordHead}<head><meta charset="UTF-8"><title>Bảng tổng hợp điểm thi đua năm ${d.year}</title>
+    ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->' : ''}
+    <style>
+      ${pageRule}
       body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.3; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '12px'}; }
       .no-print { max-width: 297mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
       .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
       .page { width: ${forWord ? '100%' : '297mm'}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '18mm 15mm 18mm 25mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
       table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 8pt; }
-      table.hdr > tbody > tr > td, table.hdr > tr > td { vertical-align: top; text-align: center; padding: 0; border: none; }
+      table.hdr td { vertical-align: top; text-align: center; padding: 0; border: none; }
       table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
       table.nd-ctr td { border: none; padding: 0; text-align: center; vertical-align: top; }
-      .org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; }
+      .org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; text-align: center; }
       table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; white-space: nowrap; }
       table.nd-ctr td.nd-sp { height: 1pt; font-size: 1pt; line-height: 1pt; }
-      table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; height: 1pt; font-size: 1pt; line-height: 1pt; }
-      .qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; }
-      table.nd-ctr td.dl { font-size: 13pt; font-weight: bold; line-height: 1.25; padding: 1pt 0 3pt; white-space: nowrap; border-bottom: 1pt solid #000; }
+      table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; mso-border-top-alt: solid windowtext .75pt; height: 1pt; font-size: 1pt; line-height: 1pt; }
+      .qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; text-align: center; }
+      table.nd-ctr td.dl { font-size: 13pt; font-weight: bold; line-height: 1.25; padding: 1pt 0 3pt; white-space: nowrap; border-bottom: 1pt solid #000; mso-border-bottom-alt: solid windowtext 1pt; }
       .dt { font-size: 13pt; font-style: italic; margin-top: 4pt; }
       .title-main { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 10pt 0 2pt; }
       .title-sub { text-align: center; font-size: 13pt; font-style: italic; margin: 0 0 8pt; }
       .sec-t { font-size: 13pt; font-weight: bold; margin: 12pt 0 5pt; text-transform: uppercase; }
       table.data-tbl { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 6pt; }
-      table.data-tbl th, table.data-tbl td { border: 0.5pt solid #000; padding: 3pt 3.5pt; vertical-align: middle; }
+      table.data-tbl th, table.data-tbl td { border: 0.5pt solid #000; mso-border-alt: solid windowtext .5pt; padding: 3pt 3.5pt; vertical-align: middle; }
       table.data-tbl thead { display: table-header-group; }
       table.data-tbl th { text-align: center; font-weight: bold; white-space: nowrap; background: #ddebf7; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       table.data-tbl tr { page-break-inside: avoid; break-inside: avoid; }
@@ -3381,11 +3385,7 @@
       .sign-t { font-weight: bold; font-size: 13pt; text-transform: uppercase; }
       .sign-n { font-style: italic; font-size: 13pt; margin-top: 1pt; }
       .sign-nm { font-weight: bold; font-size: 13pt; margin-top: 52pt; }
-      @media print {
-        body { background: #fff; padding: 0; }
-        .no-print { display: none !important; }
-        .page { width: auto; margin: 0; padding: 0; box-shadow: none; }
-      }
+      ${forWord ? '' : '@media print { body { background: #fff; padding: 0; } .no-print { display: none !important; } .page { width: auto; margin: 0; padding: 0; box-shadow: none; } }'}
     </style></head><body>
     ${forWord ? '' : `<div class="no-print"><span>🏆 Bảng tổng hợp điểm thi đua năm ${d.year} — Chuẩn Nghị định 30/2020/NĐ-CP (Khổ A4 ngang)</span><button type="button" onclick="window.print()">🖨️ In A4 ngang / Lưu PDF</button></div>`}
     <div class="WordSection1 page">
