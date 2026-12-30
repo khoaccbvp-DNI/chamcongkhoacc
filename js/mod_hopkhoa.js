@@ -120,7 +120,7 @@
   }
 
   function getOrgCfg() {
-    let orgParent = 'BỆNH VIỆN PHỔI ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ';
+    let orgParent = 'BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ';
     try {
       const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
       if (c.orgParent) orgParent = c.orgParent;
@@ -348,7 +348,7 @@
           </select>
         </td>
         <td><input type="text" class="bbh-td-diem" value="${escAttr(r.diem || '')}" placeholder="95" style="text-align:center;"></td>
-        <td style="text-align:center;"><button type="button" class="bbh-td-qa-open" data-qa-idx="${idx}"${st.canEdit ? '' : ' disabled'} title="Cộng / trừ nhanh theo Bảng điểm BV Phổi Đồng Nai" style="padding:2px 6px; border:1px solid #93c5fd; background:#eff6ff; color:#0369a1; border-radius:5px; font-size:.72rem; font-weight:900; cursor:pointer;${st.canEdit ? '' : ' opacity:.4;'}">±</button></td>
+        <td style="text-align:center;"><button type="button" class="bbh-td-qa-open" data-qa-idx="${idx}"${st.canEdit ? '' : ' disabled'} title="Cộng / trừ nhanh theo Bảng điểm BV Phổi thành phố Đồng Nai" style="padding:2px 6px; border:1px solid #93c5fd; background:#eff6ff; color:#0369a1; border-radius:5px; font-size:.72rem; font-weight:900; cursor:pointer;${st.canEdit ? '' : ' opacity:.4;'}">±</button></td>
         <td><input type="text" class="bbh-td-note" value="${escAttr(r.ghiChu || '')}" placeholder="Nghỉ phép, nghỉ bệnh, đi học..."></td>
       </tr>`;
     }).join('');
@@ -532,7 +532,7 @@
     $('bbhGioBd').value = '14:00';
     $('bbhGioKt').value = '15:30';
     $('bbhTieuDe').value = `Họp khoa thường kỳ tháng ${m} năm ${y}`;
-    $('bbhDiaDiem').value = 'Phòng giao ban Khoa Cấp cứu - Hồi sức tích cực - Chống độc, Bệnh viện Phổi Đồng Nai.';
+    $('bbhDiaDiem').value = 'Phòng giao ban Khoa Cấp cứu - Hồi sức tích cực - Chống độc, Bệnh viện Phổi thành phố Đồng Nai.';
     $('bbhChuTri').value = ''; $('bbhChuTriCv').value = '';
     $('bbhThuKy').value = ''; $('bbhThuKyCv').value = '';
     ['bbhS1ChuyenMon', 'bbhS1HoSo', 'bbhS1DieuDuong', 'bbhS1KyLuat', 'bbhS1TonTai', 'bbhS2VanBan', 'bbhS2TrongTam', 'bbhS2PhanCong'].forEach((id) => { if ($(id)) $(id).value = ''; });
@@ -601,7 +601,7 @@
     $('bbhGioBd').value = d.gioBd || '14:00';
     $('bbhGioKt').value = d.gioKt || '15:30';
     $('bbhTieuDe').value = item.tieu_de || d.tieuDe || '';
-    $('bbhDiaDiem').value = d.diaDiem || 'Phòng giao ban Khoa Cấp cứu - Hồi sức tích cực - Chống độc, Bệnh viện Phổi Đồng Nai.';
+    $('bbhDiaDiem').value = d.diaDiem || 'Phòng giao ban Khoa Cấp cứu - Hồi sức tích cực - Chống độc, Bệnh viện Phổi thành phố Đồng Nai.';
     $('bbhTong').value = String(d.tong ?? 0);
     $('bbhCoMat').value = String(d.coMat ?? 0);
     $('bbhVang').value = String(d.vang ?? 0);
@@ -1022,7 +1022,7 @@
       <div class="title-gap"></div>
 
       <p class="body-p"><b>Thời gian bắt đầu:</b> ${esc(hBd || '…')} giờ ${esc(mBd || '…')} phút, ngày ${esc(ngDay)} tháng ${esc(ngMon)} năm ${esc(ngYear)}.</p>
-      <p class="body-p"><b>Địa điểm:</b> ${esc(d.diaDiem || 'Phòng giao ban Khoa Cấp cứu - Hồi sức tích cực - Chống độc, Bệnh viện Phổi Đồng Nai.')}</p>
+      <p class="body-p"><b>Địa điểm:</b> ${esc(d.diaDiem || 'Phòng giao ban Khoa Cấp cứu - Hồi sức tích cực - Chống độc, Bệnh viện Phổi thành phố Đồng Nai.')}</p>
       <p class="body-p"><b>Thành phần tham dự:</b></p>
       <p class="body-p">- Tổng số viên chức, người lao động: <b>${d.tong}</b> người.</p>
       <p class="body-p">- Có mặt: <b>${d.coMat}/${d.tong}</b> người.</p>
@@ -1492,7 +1492,7 @@
       const r = await fetchAutoSnapshot({ applyAttendance: false, applyRoles: false, applyThiDua: true, autoScore: true, resetGrades: true });
       if (r && r.success) {
         if ($('bbhTdQuickAdj')) $('bbhTdQuickAdj').style.display = 'none';
-        say('✅ Đã tự chấm Điểm thi đua & Xếp loại từ dữ liệu Chấm công theo Bảng điểm BV Phổi Đồng Nai!', false);
+        say('✅ Đã tự chấm Điểm thi đua & Xếp loại từ dữ liệu Chấm công theo Bảng điểm BV Phổi thành phố Đồng Nai!', false);
       }
     } finally {
       this.disabled = false; this.textContent = oldTxt;
@@ -1738,7 +1738,7 @@
   }
 
   function getOrgCfg() {
-    let orgParent = 'BỆNH VIỆN PHỔI ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ', place = 'Đồng Nai';
+    let orgParent = 'BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ', place = 'Đồng Nai';
     try {
       const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
       if (c.orgParent) orgParent = c.orgParent;
@@ -1799,10 +1799,13 @@
     'Chiến sĩ thi đua cơ sở',
     'Giấy khen Giám đốc Sở Y tế',
     'Lao động tiên tiến',
-    'Giấy khen',
     'Biểu dương cấp khoa',
     'Không đề nghị',
   ];
+  const normYeDanhHieu = (v) => {
+    const s = String(v || '').trim();
+    return s === 'Giấy khen' ? 'Giấy khen Giám đốc Sở Y tế' : s;
+  };
   const YE_ABC_OPTS = ['A', 'B', 'C', 'D', 'K.xét', 'Xin HĐ xét', ''];
   const YE_ABC_KY_OPTS = ['12T', '6T', ''];
   function getYeAbcColLabel(pMeta, htmlBr) {
@@ -1900,16 +1903,21 @@
   }
 
   function computePeriodRowStats(r, pMeta) {
-    let cntScore = 0, sumScore = 0, cntA = 0, cntB = 0, cntC = 0, cntD = 0;
+    let cntScore = 0, cntMaternity = 0, sumScore = 0, cntA = 0, cntB = 0, cntC = 0, cntD = 0;
     let consecCD = 0, maxConsecCD = 0;
     const monthVals = {};
     for (let m = pMeta.mFrom; m <= pMeta.mTo; m++) {
       const cell = r.months && r.months[m];
       if (!cell) { consecCD = 0; continue; }
       monthVals[m] = cell;
-      if (cell.score !== null && cell.score !== undefined) {
+      const hasNum = cell.score !== null && cell.score !== undefined;
+      if (hasNum) {
         cntScore++;
         sumScore += Number(cell.score);
+      } else {
+        // Khoản 5 Điều 4 NĐ 368/2026/NĐ-CP: Thời gian nghỉ thai sản vẫn được tính là thời gian công tác xét thi đua, khen thưởng
+        const mTxt = norm([cell.xepLoai, cell.lyDo, cell.ghiChu, cell.diemRaw].join(' '));
+        if (/thai\s*san|hau\s*san|ts/.test(mTxt)) cntMaternity++;
       }
       const xlUp = String(cell.xepLoai || '').trim().toUpperCase();
       if (xlUp === 'A') { cntA++; consecCD = 0; }
@@ -1918,6 +1926,7 @@
       else if (xlUp === 'D') { cntD++; consecCD++; if (consecCD > maxConsecCD) maxConsecCD = consecCD; }
       else { consecCD = 0; }
     }
+    const effWorkMonths = cntScore + cntMaternity;
     const diemTB = cntScore > 0 ? Math.round((sumScore / cntScore) * 100) / 100 : null;
     const nckh = pMeta.isFullYear && !r.isDepartedYear && !!st.nckhMap[norm(r.ten)];
     const finalScore = (diemTB !== null && !r.isDepartedYear) ? Math.min(100, Math.round((diemTB + (nckh ? 5 : 0)) * 100) / 100) : null;
@@ -1926,10 +1935,10 @@
     const xetMuc = r.isDepartedYear
       ? (pMeta.isFullYear ? (r.xetNamMuc || 'Không xét cuối năm') : ('Không xét (' + (r.departedReason || 'Đã nghỉ') + ')'))
       : (pMeta.isFullYear
-          ? (cntScore >= 10 ? 'Xét cả năm' : (cntScore >= 6 ? 'Xét 6 tháng' : 'Chưa đủ 6 tháng'))
-          : (cntScore >= minReq ? `Đủ xét ${pMeta.count}T (${cntScore}/${pMeta.count}T)` : `Chưa đủ tháng (${cntScore}/${pMeta.count}T)`));
+          ? (effWorkMonths >= 10 ? (cntMaternity > 0 ? `Xét cả năm (+${cntMaternity}T thai sản)` : 'Xét cả năm') : (effWorkMonths >= 6 ? (cntMaternity > 0 ? `Xét 6T (+${cntMaternity}T thai sản)` : 'Xét 6 tháng') : 'Chưa đủ 6 tháng'))
+          : (effWorkMonths >= minReq ? `Đủ xét ${pMeta.count}T (${effWorkMonths}/${pMeta.count}T)` : `Chưa đủ tháng (${effWorkMonths}/${pMeta.count}T)`));
     return {
-      cntScore, diemTB, nckh, finalScore,
+      cntScore, cntMaternity, effWorkMonths, diemTB, nckh, finalScore,
       cntA, cntB, cntC, cntD,
       has3ConsecCD: maxConsecCD >= 3,
       minReq, fullReq, xetMuc, monthVals,
@@ -1942,21 +1951,23 @@
       return { xl: noRateLbl, dh: 'Không đề nghị', abc: 'K.xét', abcKy: '', note: r.departedReason || 'Đã nghỉ việc / chuyển công tác' };
     }
     const fScore = pStats.finalScore;
-    const cnt = pStats.cntScore || 0;
+    const cnt = pStats.effWorkMonths || pStats.cntScore || 0;
     const prevMonthsInRange = (r.prevDeptInfo && Array.isArray(r.prevDeptInfo.monthsFromPrev))
       ? r.prevDeptInfo.monthsFromPrev.filter((m) => m >= pMeta.mFrom && m <= pMeta.mTo)
       : [];
     const prevTxt = (r.prevDeptInfo && (pMeta.isFullYear || prevMonthsInRange.length > 0))
       ? (`Chuyển từ ${r.prevDeptInfo.khoa}` + (r.prevDeptInfo.phepDaNghi && pMeta.isFullYear ? ` (phép khoa cũ: ${r.prevDeptInfo.phepDaNghi}đ)` : '') + (prevMonthsInRange.length ? ` · điểm T${prevMonthsInRange.join(',T')}` : ''))
       : '';
+    const matTxt = pStats.cntMaternity > 0 ? `Nghỉ thai sản ${pStats.cntMaternity} tháng (tính thời gian công tác theo Đ.4.5 NĐ 368/2026)` : '';
+    const baseNote = [prevTxt, matTxt].filter(Boolean).join('; ');
     if (cnt < pStats.minReq) {
       const reason = pMeta.isFullYear ? 'Chưa đủ 6 tháng công tác/chấm điểm trong năm' : `Chưa đủ ${pStats.minReq} tháng chấm điểm trong kỳ ${pMeta.shortName}`;
-      return { xl: noRateLbl, dh: 'Không đề nghị', abc: 'K.xét', abcKy: '', note: [prevTxt, reason].filter(Boolean).join('; ') };
+      return { xl: noRateLbl, dh: 'Không đề nghị', abc: 'K.xét', abcKy: '', note: [baseNote, reason].filter(Boolean).join('; ') };
     }
     if (pStats.has3ConsecCD) {
       const abcCap = calcYeAbcFromScore(fScore, true) || 'C';
       const abcKy3 = pMeta.isFullYear ? (cnt >= 10 ? '12T' : (cnt >= 6 ? '6T' : '')) : (pMeta.count === 6 ? '6T' : `${pMeta.count}T`);
-      return { xl: 'Hoàn thành nhiệm vụ', dh: 'Không đề nghị', abc: abcCap, abcKy: abcKy3, note: [prevTxt, 'Có 3 tháng liên tiếp loại C/D'].filter(Boolean).join('; ') };
+      return { xl: 'Hoàn thành nhiệm vụ', dh: 'Không đề nghị', abc: abcCap, abcKy: abcKy3, note: [baseNote, 'Có 3 tháng liên tiếp loại C/D'].filter(Boolean).join('; ') };
     }
     const hasCD = (pStats.cntC || 0) > 0 || (pStats.cntD || 0) > 0;
     const abc = calcYeAbcFromScore(fScore, false) || '';
@@ -1964,16 +1975,17 @@
     if (fScore !== null && fScore >= 95 && cnt >= pStats.fullReq && !hasCD && (pStats.cntB || 0) === 0) {
       // Điều 7.1a Quy chế TĐKT BV Phổi 2026 & Điều 23.1a Luật 06/2026/QH16: HTXSNV đủ chuẩn CSTĐCS (không tính vào trần 10% sáng kiến)
       const dh = pMeta.isFullYear ? 'Chiến sĩ thi đua cơ sở' : 'Biểu dương cấp khoa';
-      return { xl: 'Hoàn thành xuất sắc nhiệm vụ', dh, abc, abcKy, note: prevTxt };
+      return { xl: 'Hoàn thành xuất sắc nhiệm vụ', dh, abc, abcKy, note: baseNote };
     }
     if (fScore !== null && fScore >= 85) {
-      const dh = (pMeta.isFullYear && cnt >= 10) ? 'Lao động tiên tiến' : 'Không đề nghị';
-      return { xl: 'Hoàn thành tốt nhiệm vụ', dh, abc, abcKy, note: prevTxt };
+      // Điều 6 Quy chế TĐKT BV Phổi 2026 & Điều 10 QĐ 127/2026: đạt HTTNV trở lên (đủ điều kiện xét năm, gồm cả thời gian nghỉ thai sản) -> LĐTT
+      const dh = pMeta.isFullYear ? 'Lao động tiên tiến' : 'Không đề nghị';
+      return { xl: 'Hoàn thành tốt nhiệm vụ', dh, abc, abcKy, note: baseNote };
     }
     if (fScore !== null && fScore >= 70) {
-      return { xl: 'Hoàn thành nhiệm vụ', dh: 'Không đề nghị', abc, abcKy, note: prevTxt };
+      return { xl: 'Hoàn thành nhiệm vụ', dh: 'Không đề nghị', abc, abcKy, note: baseNote };
     }
-    return { xl: 'Không hoàn thành nhiệm vụ', dh: 'Không đề nghị', abc, abcKy, note: prevTxt };
+    return { xl: 'Không hoàn thành nhiệm vụ', dh: 'Không đề nghị', abc, abcKy, note: baseNote };
   }
 
   const YE_COL_STORAGE_KEY = 'bbh_ye_hidden_cols_v1';
@@ -2061,7 +2073,7 @@
       ngayHop: (saved && saved.ngayHop) || `${d.year}-${defMonthStr}-28`,
       gioBd: (saved && saved.gioBd) || '14:00',
       gioKt: (saved && saved.gioKt) || '16:30',
-      diaDiem: (saved && saved.diaDiem) || 'Phòng giao ban Khoa Cấp cứu - Hồi sức tích cực - Chống độc, Bệnh viện Phổi Đồng Nai.',
+      diaDiem: (saved && saved.diaDiem) || 'Phòng giao ban Khoa Cấp cứu - Hồi sức tích cực - Chống độc, Bệnh viện Phổi thành phố Đồng Nai.',
       tieuDe: (saved && saved.tieuDe) || (pMeta.isFullYear
         ? `Về việc họp bình xét thi đua, đánh giá xếp loại viên chức, người lao động năm ${d.year}`
         : `Về việc họp sơ kết, bình xét thi đua ${pMeta.label} năm ${d.year}`),
@@ -2078,7 +2090,7 @@
       s3YKien: (saved && saved.s3YKien) || `- Tập thể viên chức, người lao động khoa thống nhất với bảng tổng hợp điểm thi đua ${perPhrase} (bao gồm điểm chuyển từ khoa cũ đối với nhân sự chuyển khoa đến${pMeta.isFullYear ? ' và điểm cộng NCKH/sáng kiến' : ''}).\n- Nhất trí kết quả bình xét, xếp loại chất lượng ${perPhrase}.`,
       incXinHd: (saved && typeof saved.incXinHd === 'boolean') ? saved.incXinHd : !!String((saved && saved.sXinHd) || '').trim(),
       sXinHd: (saved && saved.sXinHd) || '',
-      s4KetLuan: (saved && saved.s4KetLuan) || `- Thống nhất thông qua kết quả bình xét thi đua ${perPhrase} và gửi Phòng Tổ chức cán bộ, Hội đồng Thi đua - Khen thưởng Bệnh viện xem xét, tổng hợp.`,
+      s4KetLuan: (saved && saved.s4KetLuan) || `- Thống nhất thông qua kết quả bình xét thi đua ${perPhrase} và gửi Phòng Tổ chức hành chính, Hội đồng Thi đua - Khen thưởng Bệnh viện xem xét, tổng hợp.`,
       showNoiNhan: saved ? (saved.showNoiNhan !== false) : true,
       noiNhan: (saved && saved.noiNhan) || 'Ban Giám đốc (để báo cáo);\nHội đồng Thi đua - Khen thưởng Bệnh viện;\nLưu: Khoa CC-HSTC-CĐ.',
       hiddenCols: keptHiddenCols,
@@ -2112,12 +2124,12 @@
         _autoAbcKy: sug.abcKy,
         _has3ConsecCD: !!ps.has3ConsecCD,
         _isDeparted: !!r.isDepartedYear,
-        _underMinReq: ps.cntScore < ps.minReq,
+        _underMinReq: (ps.effWorkMonths || ps.cntScore) < ps.minReq,
         xepLoaiABC: (prev && prev.xepLoaiABC !== undefined) ? String(prev.xepLoaiABC) : sug.abc,
         xepLoaiABCKy: (prev && prev.xepLoaiABCKy !== undefined) ? String(prev.xepLoaiABCKy) : sug.abcKy,
         xetNamMuc: ps.xetMuc,
         xepLoaiNam: (prev && prev.xepLoaiNam) || sug.xl,
-        danhHieu: (prev && prev.danhHieu) || sug.dh,
+        danhHieu: normYeDanhHieu((prev && prev.danhHieu) || sug.dh),
         ghiChu: (prev && prev.ghiChu !== undefined) ? prev.ghiChu : sug.note,
       };
     });
@@ -2141,13 +2153,12 @@
       // Kỳ cả năm: xét thêm diện CSTĐCS theo điểm b, c Điều 7 (LĐTT + sáng kiến/NCKH) trong trần <= 10% tổng số LĐTT (làm tròn xuống theo QĐ 127/2026)
       if (pMeta.isFullYear) {
         const ldttEligible = base.rows.filter((x) =>
-          (x.xepLoaiNam === 'Hoàn thành xuất sắc nhiệm vụ' || x.xepLoaiNam === 'Hoàn thành tốt nhiệm vụ')
-          && (x.soThangCoDiem || 0) >= 10
+          !x._underMinReq && (x.xepLoaiNam === 'Hoàn thành xuất sắc nhiệm vụ' || x.xepLoaiNam === 'Hoàn thành tốt nhiệm vụ')
         );
         const maxCstdSk = Math.floor(ldttEligible.length * 0.1);
         if (maxCstdSk > 0) {
           const skCands = base.rows
-            .filter((x) => x.xepLoaiNam === 'Hoàn thành tốt nhiệm vụ' && x.nckh && (x.soThangCoDiem || 0) >= 10)
+            .filter((x) => !x._underMinReq && x.xepLoaiNam === 'Hoàn thành tốt nhiệm vụ' && x.nckh)
             .sort((a, b) => (b._numFinal - a._numFinal) || (b.soThangA - a.soThangA));
           skCands.slice(0, maxCstdSk).forEach((x) => {
             x.danhHieu = 'Chiến sĩ thi đua cơ sở';
@@ -2176,11 +2187,11 @@
     const cXl = {}, cDh = {}, cAbc = {};
     let cntXs = 0, cntGoodPlus = 0, cntRated = 0, cnt12T = 0, cnt6T = 0;
     let cntLdttPool = 0, cntCstdTotal = 0, cntCstdXs = 0, cntCstdSk = 0;
-    const LDTT_EQUIV = new Set(['Lao động tiên tiến', 'Chiến sĩ thi đua cơ sở', 'Bằng khen Chủ tịch UBND TP', 'Chiến sĩ thi đua thành phố', 'Giấy khen Giám đốc Sở Y tế', 'Giấy khen']);
+    const LDTT_EQUIV = new Set(['Lao động tiên tiến', 'Chiến sĩ thi đua cơ sở', 'Bằng khen Chủ tịch UBND TP', 'Chiến sĩ thi đua thành phố', 'Giấy khen Giám đốc Sở Y tế']);
     const CSTD_EQUIV = new Set(['Chiến sĩ thi đua cơ sở', 'Bằng khen Chủ tịch UBND TP', 'Chiến sĩ thi đua thành phố']);
     (yeRows || []).forEach((r) => {
       const xl = String(r.xepLoaiNam || '').trim();
-      const dh = String(r.danhHieu || '').trim();
+      const dh = normYeDanhHieu(r.danhHieu);
       const abc = String(r.xepLoaiABC || '').trim();
       const ky = String(r.xepLoaiABCKy || '').trim();
       if (xl) {
@@ -2222,7 +2233,7 @@
     if (pMeta && pMeta.isFullYear && cntRated > 0) {
       quotaHtml += overCstdSk
         ? `<div style="margin-top:4px;padding:5px 8px;border-radius:6px;background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;font-weight:800;">⚠️ VƯỢT TRẦN 10% CSTĐCS DIỆN SÁNG KIẾN/NCKH (Đ.5 NĐ 368/2026 &amp; Đ.7.2 QC BV): đang chọn <b>${cntCstdSk}</b> người HTTNV+SK/NCKH (trần tối đa <b>${maxCstdSk}</b> trên ${cntLdttPool} LĐTT; không tính ${cntCstdXs} người điểm a HTXSNV).</div>`
-        : `<div style="margin-top:4px;padding:4px 8px;border-radius:6px;background:#eff6ff;border:1px solid #93c5fd;color:#1e3a8a;font-weight:700;">🏅 Chuẩn Quy chế TĐKT 2026 (Luật 06/2026 · NĐ 368 · QĐ 127): CSTĐCS điểm a (HTXSNV): <b>${cntCstdXs}</b> · CSTĐCS điểm b,c (LĐTT+SK/NCKH): <b>${cntCstdSk}/${maxCstdSk}</b> (≤10% của ${cntLdttPool} LĐTT) · Tập thể: <b>${qualTtLdxs ? '🏆 Đủ chuẩn Tập thể LĐXS (100% HTTNV+, ' + pctLdtt + '% LĐTT, có CSTĐCS)' : (qualTtLdtt ? '✅ Đủ chuẩn Tập thể LĐTT (' + pctLdtt + '% ≥ 80% LĐTT)' : '⚠️ Chưa đạt ngưỡng 80% LĐTT (' + pctLdtt + '%)')}</b>.</div>`;
+        : `<div style="margin-top:4px;padding:4px 8px;border-radius:6px;background:#eff6ff;border:1px solid #93c5fd;color:#1e3a8a;font-weight:700;">🏅 Chuẩn Quy chế TĐKT 2026 (Luật 06/2026 · NĐ 368 · QĐ 127): CSTĐCS điểm a (HTXSNV): <b>${cntCstdXs}</b> · CSTĐCS điểm b,c (LĐTT+SK/NCKH): <b>${cntCstdSk}/${maxCstdSk}</b> (≤10% của ${cntLdttPool} LĐTT) · Tập thể: <b>${qualTtLdxs ? '🏆 Đủ tỷ lệ Tập thể LĐXS (100% HTTNV+, ' + pctLdtt + '% LĐTT, có CSTĐCS — ĐK kèm: không ai bị kỷ luật trong năm &amp; tổ chức Đảng HTTNV+)' : (qualTtLdtt ? '✅ Đủ tỷ lệ Tập thể LĐTT (' + pctLdtt + '% ≥ 80% LĐTT — ĐK kèm: không bị kỷ luật từ cảnh cáo trở lên &amp; tổ chức Đảng HTTNV+)' : '⚠️ Chưa đạt ngưỡng 80% LĐTT (' + pctLdtt + '%)')}</b>.</div>`;
     }
     const xlTxt = YE_XL_OPTS.filter((k) => cXl[k] > 0).map((k) => `<b>${cXl[k]}</b> ${esc(k)}`).join('; ');
     const dhTxt = YE_DH_OPTS.filter((k) => cDh[k] > 0).map((k) => `<b>${cDh[k]}</b> ${esc(k)}`).join('; ');
@@ -2498,14 +2509,14 @@
     const { orgParent, orgUnit, place } = getOrgCfg();
     const pNg = String(ye.ngayHop || '').split('-');
     const ngD = pNg[2] || '…', ngM = pNg[1] || String(pMeta.mTo).padStart(2, '0'), ngY = pNg[0] || String(ye.year);
-    const groups = ['Chiến sĩ thi đua thành phố', 'Bằng khen Chủ tịch UBND TP', 'Chiến sĩ thi đua cơ sở', 'Giấy khen Giám đốc Sở Y tế', 'Lao động tiên tiến', 'Giấy khen', 'Biểu dương cấp khoa'];
-    const awarded = (ye.rows || []).filter((r) => groups.includes(String(r.danhHieu || '').trim()));
+    const groups = ['Chiến sĩ thi đua thành phố', 'Bằng khen Chủ tịch UBND TP', 'Chiến sĩ thi đua cơ sở', 'Giấy khen Giám đốc Sở Y tế', 'Lao động tiên tiến', 'Biểu dương cấp khoa'];
+    const awarded = (ye.rows || []).filter((r) => groups.includes(normYeDanhHieu(r.danhHieu)));
     const scoreLbl = pMeta.isFullYear ? 'Điểm năm' : 'Điểm kỳ';
     const xlLbl = pMeta.isFullYear ? 'Xếp loại cuối năm' : 'Xếp loại kỳ';
     let bodyTables = '';
     let grpSeq = 0;
     groups.forEach((gName) => {
-      const list = awarded.filter((r) => String(r.danhHieu || '').trim() === gName);
+      const list = awarded.filter((r) => normYeDanhHieu(r.danhHieu) === gName);
       if (!list.length) return;
       grpSeq++;
       bodyTables += `<p class="sh">${grpSeq}. Đề nghị danh hiệu / hình thức: ${esc(gName)} (${list.length} cá nhân)</p>
@@ -3256,7 +3267,7 @@
         <div class="ytd-legend">
           <b>Ghi chú:</b><br>
           • <b>Ô trống:</b> người đó không có tên trong biên bản bình xét tháng đó (chưa vào khoa / chưa luân chuyển đến hoặc đã không còn trong danh sách).<br>
-          • <b>“Không xét”:</b> nghỉ không lương, hậu sản, đi học tập trung… · <b>“Xin HĐ xét”:</b> khoa đề nghị Hội đồng thi đua xem xét.<br>
+          • <b>“Không xét”:</b> nghỉ không lương, đi học tập trung… (lưu ý: thời gian <b>nghỉ thai sản</b> theo quy định vẫn được tính là thời gian công tác xét thi đua, khen thưởng theo Đ.4.5 NĐ 368/2026) · <b>“Xin HĐ xét”:</b> khoa đề nghị Hội đồng thi đua xem xét.<br>
           • <b>Màu sắc:</b> <span style="background:#fef3c7; color:#92400e; padding:0 5px; border-radius:4px; font-weight:700;">vàng = 90–94 điểm</span> · <span style="background:#fed7aa; color:#9a3412; padding:0 5px; border-radius:4px; font-weight:700;">cam = dưới 90 điểm</span> · <span style="background:#e2e8f0; color:#475569; padding:0 5px; border-radius:4px; font-weight:700;">xám = không xét / xin HĐ xét</span>. Điểm trung bình chỉ tính các tháng có điểm số.<br>
           • <b>Ô tím có dấu (*):</b> điểm bình xét chuyển từ khoa cũ của nhân sự chuyển khoa đến (kèm số ngày phép đã nghỉ ở khoa cũ <code>P:...</code>).<br>
           • <b>Ô xanh dương có dấu (<sup>xl</sup>):</b> điểm nhập từ <b>file Excel mẫu</b> (không ghi đè biên bản họp tháng gốc; có thể xóa lớp Excel bất kỳ lúc nào).
@@ -3474,7 +3485,7 @@
       </table>
 
       <div class="note-blk">
-        <b>Ghi chú:</b> Ô trống: không có tên trong biên bản bình xét tháng đó; “Không xét”: nghỉ không lương, hậu sản, đi học tập trung…; “Xin HĐ xét”: khoa đề nghị Hội đồng thi đua xem xét. Màu vàng = 90–94 điểm; cam = dưới 90 điểm; xám = không xét / xin Hội đồng xét. Điểm trung bình chỉ tính các tháng có điểm số.
+        <b>Ghi chú:</b> Ô trống: không có tên trong biên bản bình xét tháng đó; “Không xét”: nghỉ không lương, đi học tập trung… (thời gian nghỉ thai sản theo quy định vẫn tính là thời gian công tác xét TĐKT theo Đ.4.5 NĐ 368/2026); “Xin HĐ xét”: khoa đề nghị Hội đồng thi đua xem xét. Màu vàng = 90–94 điểm; cam = dưới 90 điểm; xám = không xét / xin Hội đồng xét. Điểm trung bình chỉ tính các tháng có điểm số.
       </div>
 
       <table class="sign">
@@ -3620,7 +3631,7 @@
     const notes = [
       'Ghi chú:',
       '• Ô trống: người đó không có tên trong biên bản bình xét tháng đó (chưa vào khoa / chưa luân chuyển đến hoặc đã không còn trong danh sách).',
-      '• “Không xét”: nghỉ không lương, hậu sản, đi học tập trung…; “Xin HĐ xét”: khoa đề nghị Hội đồng thi đua xem xét.',
+      '• “Không xét”: nghỉ không lương, đi học tập trung… (thời gian nghỉ thai sản theo quy định vẫn tính là thời gian công tác xét TĐKT theo Đ.4.5 NĐ 368/2026); “Xin HĐ xét”: khoa đề nghị Hội đồng thi đua xem xét.',
       '• Màu: vàng = 90–94 điểm; cam = dưới 90 điểm; xám = không xét / xin Hội đồng xét. Điểm trung bình chỉ tính các tháng có điểm số.',
       '• Chi tiết xếp loại, lý do trừ điểm và ghi chú từng tháng xem ở sheet “Xếp loại” và “Chi tiết & ghi chú”.',
     ];

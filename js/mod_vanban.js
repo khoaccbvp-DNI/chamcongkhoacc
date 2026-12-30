@@ -420,8 +420,8 @@
     }
     if (m === 'bv') {
       return {
-        org_parent: 'SỞ Y TẾ TỈNH ĐỒNG NAI',
-        org_unit: org.orgParent || 'BỆNH VIỆN PHỔI ĐỒNG NAI',
+        org_parent: 'SỞ Y TẾ THÀNH PHỐ ĐỒNG NAI',
+        org_unit: org.orgParent || 'BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI',
         org_place: org.orgPlace,
         quoc_hieu: DEF_QUOC_HIEU,
         tieu_ngu: DEF_TIEU_NGU,
@@ -431,7 +431,7 @@
     if (m === 'cong_doan') {
       return {
         org_parent: 'CÔNG ĐOÀN NGÀNH Y TẾ ĐỒNG NAI',
-        org_unit: 'CÔNG ĐOÀN CƠ SỞ ' + (org.orgParent || 'BỆNH VIỆN PHỔI ĐỒNG NAI'),
+        org_unit: 'CÔNG ĐOÀN CƠ SỞ ' + (org.orgParent || 'BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI'),
         org_place: org.orgPlace,
         quoc_hieu: DEF_QUOC_HIEU,
         tieu_ngu: DEF_TIEU_NGU,
@@ -440,7 +440,7 @@
     }
     if (m === 'chi_bo') {
       return {
-        org_parent: 'ĐẢNG BỘ ' + (org.orgParent || 'BỆNH VIỆN PHỔI ĐỒNG NAI'),
+        org_parent: 'ĐẢNG BỘ ' + (org.orgParent || 'BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI'),
         org_unit: 'CHI BỘ ' + (org.orgUnit || 'KHOA CẤP CỨU - HSTC - CĐ'),
         org_place: org.orgPlace,
         quoc_hieu: 'ĐẢNG CỘNG SẢN VIỆT NAM',
@@ -575,7 +575,7 @@
   }
 
   function getOrgMeta() {
-    let p = (typeof orgParentKhoa !== 'undefined' && orgParentKhoa) ? orgParentKhoa : 'BỆNH VIỆN PHỔI ĐỒNG NAI';
+    let p = (typeof orgParentKhoa !== 'undefined' && orgParentKhoa) ? orgParentKhoa : 'BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI';
     let u = (typeof orgUnitKhoa !== 'undefined' && orgUnitKhoa) ? orgUnitKhoa : 'KHOA CẤP CỨU - HSTC - CĐ';
     let pl = (typeof orgPlaceKhoa !== 'undefined' && orgPlaceKhoa) ? orgPlaceKhoa : 'Đồng Nai';
     try {
