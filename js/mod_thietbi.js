@@ -221,7 +221,6 @@ function canActOnDev(d) {
     return m;
   }
 
-  const isActiveForDailyCheck = (d) => !!(d && d.tinh_trang !== 'Ngưng sử dụng' && d.tinh_trang !== 'Điều chuyển');
   const fmtDailyTime = (at) => {
     const m = String(at || '').match(/(\d{2}:\d{2})/);
     return m ? m[1] : String(at || '');
@@ -1541,7 +1540,7 @@ function canActOnDev(d) {
     $('eqAssignInput').focus();
   }
 
-  let viewingDevId = '', viewingDevViewOnlyQr = false, pendingTbLink = null, pendingViewDevId = '', pendingViewOnlyQr = false, pendingQrAutoCheckId = '', reopenScanAfterLogin = false;
+  let viewingDevId = '', viewingDevViewOnlyQr = false, viewingDevViewOnlyReason = '', pendingTbLink = null, pendingViewDevId = '', pendingViewOnlyQr = false, pendingQrAutoCheckId = '', reopenScanAfterLogin = false;
 
   function openQrLoginPrompt(reasonText) {
     const t = $('loginModalTitle');
@@ -1561,6 +1560,7 @@ function canActOnDev(d) {
     const o = opts || {};
     viewingDevId = d.id;
     viewingDevViewOnlyQr = !!o.viewOnlyQr;
+    viewingDevViewOnlyReason = o.viewOnlyReason || '';
     $('eqViewTitle').textContent = '📋 ' + d.ten + (d.ma ? ' (' + d.ma + ')' : '');
     const core = [
       ['Mã máy', d.ma], ['Tên thiết bị', d.ten], ['👤 Người quản lý', d.nguoi_phu_trach || '⚠️ Chưa phân người quản lý'],
@@ -1689,8 +1689,13 @@ function canActOnDev(d) {
 
     let dailyBannerHtml = '';
     if (viewingDevViewOnlyQr) {
+      const isFromLink = viewingDevViewOnlyReason === 'link';
       dailyBannerHtml = `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#fef2f2; border:1.5px solid #fca5a5; color:#991b1b; border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:.76rem;">
-        <div><b>🔒 Mã QR bản sao (chỉ xem thông tin) — KHÔNG dùng để Check-in / Check-out</b><div style="font-size:.71rem; color:#b91c1c; margin-top:2px;">Bạn vẫn xem được đầy đủ hồ sơ thiết bị này. Để Check-in / Check-out, vui lòng quét trực tiếp <b>tem QR chính (do Admin in)</b> dán trên thân máy.</div></div>
+        <div style="flex:1 1 210px;">
+          <b>${isFromLink ? '🔒 Đã tắt Check-in / Check-out qua đường dẫn (link) để chống gian lận' : '🔒 Mã QR bản sao (chỉ xem thông tin) — KHÔNG dùng để Check-in / Check-out'}</b>
+          <div style="font-size:.71rem; color:#b91c1c; margin-top:2px;">${isFromLink ? 'Bạn chỉ xem được hồ sơ thiết bị khi mở từ link. Để Check-in / Check-out, vui lòng bấm nút bên cạnh để <b>quét trực tiếp tem QR bằng Camera tại máy</b>.' : 'Bạn vẫn xem được đầy đủ hồ sơ thiết bị này. Để Check-in / Check-out, vui lòng quét trực tiếp <b>tem QR chính (do Admin in)</b> dán trên thân máy.'}</div>
+        </div>
+        <button type="button" class="btn btn-green" data-vw-open-qr="1" style="background:#0284c7; padding:6px 11px; font-size:.74rem; font-weight:800;">📷 Mở Camera Quét QR</button>
       </div>`;
     } else if (exInfo.reason === 'broken') {
       dailyBannerHtml = `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; background:#f1f5f9; border:1.5px solid #cbd5e1; color:#475569; border-radius:8px; padding:7px 10px; margin-bottom:8px; font-size:.76rem;">
@@ -2211,7 +2216,7 @@ function canActOnDev(d) {
   // ==================== EVENTS ====================
   $('btnShowThietBi')?.addEventListener('click', openModal);
   $('eqClose')?.addEventListener('click', () => { if (typeof stopKkCamera === 'function') stopKkCamera(); $('eqModal').style.display = 'none'; });
-  $('eqViewClose')?.addEventListener('click', () => { viewingDevId = ''; $('eqViewModal').style.display = 'none'; });
+  $('eqViewClose')?.addEventListener('click', () => { viewingDevId = ''; $('eqViewModal').style.display = 'none'; syncQrShortcutHome(); });
   $('eqBtnReload')?.addEventListener('click', () => loadAll());
   document.querySelectorAll('#eqTabs .eq-tab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.t)));
   ['eqSearch', 'eqFilterMgr', 'eqFilterTT', 'eqFilterDue', 'eqFilterDaily'].forEach((id) => $(id)?.addEventListener(id === 'eqSearch' ? 'input' : 'change', renderList));
@@ -3521,6 +3526,7 @@ $('eqAutoSave')?.addEventListener('click', async function () {
 
   // Quick actions inside Hồ sơ thiết bị
   $('eqViewBody')?.addEventListener('click', (e) => {
+    if (e.target.closest('[data-vw-open-qr]')) { if ($('eqViewModal')) $('eqViewModal').style.display = 'none'; openDevQrScanner(); return; }
     const bQr = e.target.closest('[data-vw-qr]'); if (bQr) { const d = state.list.find((x) => x.id === bQr.dataset.vwQr); if (d) openQrForDevices([d]); return; }
     const bSnap = e.target.closest('[data-vw-snap]');
     if (bSnap) {
@@ -4079,10 +4085,11 @@ function openQrModalItems(items, modalTitle) {
     const isSingle = qrBatchDevs.length === 1;
     qrSingleLink = isSingle ? qrBatchDevs[0].url : '';
     qrSingleName = isSingle ? (qrBatchDevs[0].fileSlug || 'TemQR') : 'TemQR_HangLoat';
-    $('eqQrCopyLink').style.display = isSingle ? '' : 'none';
+    const isDeviceQr = isSingle && !!qrBatchDevs[0].isDevice;
+    $('eqQrCopyLink').style.display = (isSingle && !isDeviceQr) ? '' : 'none';
     $('eqQrDownloadPng').style.display = isSingle ? '' : 'none';
-    $('eqQrLinkBox').style.display = isSingle ? '' : 'none';
-    if (isSingle) $('eqQrLinkBox').innerHTML = `<b>🔗 Liên kết trong mã QR:</b> ${esc(qrSingleLink)}`;
+    $('eqQrLinkBox').style.display = (isSingle && !isDeviceQr) ? '' : 'none';
+    if (isSingle && !isDeviceQr) $('eqQrLinkBox').innerHTML = `<b>🔗 Liên kết trong mã QR:</b> ${esc(qrSingleLink)}`;
     const hasViewOnly = qrBatchDevs.some((x) => x && x.isViewOnlyQr);
     say(hasViewOnly ? '🔒 Chế độ nhân viên: mã QR bản sao chỉ dùng xem thông tin, KHÔNG dùng để Check-in/Check-out (chỉ Admin mới in được mã QR chính).' : '', hasViewOnly, 'eqQrMsg');
     renderQrModalCards();
@@ -4249,21 +4256,21 @@ function openQrModalItems(items, modalTitle) {
       if (['list', 'repair', 'transfer', 'sched', 'inv', 'log'].includes(val)) showTab(val);
     } else if (kind === 'dev' || kind === 'view') {
       showTab('list');
-      const isViewOnly = kind === 'view';
-      const cleanVal = isViewOnly ? String(val || '').split('~')[0] : val;
+      const isCopyQr = kind === 'view';
+      const cleanVal = isCopyQr ? String(val || '').split('~')[0] : val;
       const dev = state.list.find((x) => x.id === cleanVal || (x.ma && x.ma.toLowerCase() === cleanVal.toLowerCase()));
       if (dev) {
-        openViewModal(dev, { viewOnlyQr: isViewOnly });
-        if (isViewOnly) {
-          pendingQrAutoCheckId = '';
-          pendingViewOnlyQr = true;
-          showToast('🔒 Mã QR bản sao (chỉ xem thông tin) — không thể Check-in/Check-out bằng mã này!', 'warn', 4200);
-        } else if (isLoggedIn() && state.canLog) {
-          afterQrScan(dev);
-        } else if (!isLoggedIn()) {
-          pendingQrAutoCheckId = dev.id;
-          pendingViewOnlyQr = false;
-        }
+        // Đã tắt check-in/check-out qua đường dẫn (link) để chống gian lận — bắt buộc quét trực tiếp bằng Camera Quét QR trong app
+        openViewModal(dev, { viewOnlyQr: true, viewOnlyReason: isCopyQr ? 'copy_qr' : 'link' });
+        pendingQrAutoCheckId = '';
+        pendingViewOnlyQr = true;
+        showToast(
+          isCopyQr
+            ? '🔒 Mã QR bản sao (chỉ xem thông tin) — không thể Check-in/Check-out bằng mã này!'
+            : '🔒 Đã tắt Check-in/Check-out qua link để tránh gian lận — vui lòng quét trực tiếp tem QR bằng Camera!',
+          'warn',
+          4500
+        );
       } else say('⚠️ Không tìm thấy thiết bị có mã "' + cleanVal + '".', true);
     } else if (kind === 'dc') {
       showTab('transfer');
@@ -5519,6 +5526,19 @@ function openQrModalItems(items, modalTitle) {
     if (tb) { tb.style.display = 'none'; tb.textContent = '🔦 Đèn pin'; }
   }
 
+  function isQrShortcutMode() {
+    return document.documentElement.classList.contains('qr-shortcut-mode');
+  }
+  function syncQrShortcutHome() {
+    const hm = $('qrShortcutHome');
+    if (!hm) return;
+    if (!isQrShortcutMode()) { hm.classList.remove('show'); return; }
+    const anyOpen = ['eqQrScanModal', 'eqViewModal', 'eqLiveCamModal', 'qrBcModal', 'loginModal', 'eqModal'].some((id) => {
+      const el = $(id);
+      return el && el.style.display && el.style.display !== 'none';
+    });
+    hm.classList.toggle('show', !anyOpen);
+  }
   function closeDevQrScanner() {
     stopDevQrCamera();
     qrTuaLoopMode = false;
@@ -5527,6 +5547,7 @@ function openQrModalItems(items, modalTitle) {
     if ($('eqQrTuaBar')) $('eqQrTuaBar').style.display = 'none';
     if ($('eqQrTuaCard')) { $('eqQrTuaCard').style.display = 'none'; $('eqQrTuaCard').innerHTML = ''; }
     if ($('eqQrScanModal')) $('eqQrScanModal').style.display = 'none';
+    setTimeout(syncQrShortcutHome, 25);
   }
 
   async function resolveAndOpenQrText(rawText) {
@@ -5600,8 +5621,10 @@ function openQrModalItems(items, modalTitle) {
       }
       closeDevQrScanner();
       if (typeof beepKk === 'function') beepKk(!parsed.viewOnly);
-      $('eqModal').style.display = 'flex';
-      showTab('list');
+      if (!isQrShortcutMode()) {
+        $('eqModal').style.display = 'flex';
+        showTab('list');
+      }
       openViewModal(dev, { viewOnlyQr: parsed.viewOnly });
       if (parsed.viewOnly) {
         pendingQrAutoCheckId = '';
@@ -5620,7 +5643,7 @@ function openQrModalItems(items, modalTitle) {
     if (qrLastBad.txt !== raw || now - qrLastBad.at > 2200) {
       qrLastBad = { txt: raw, at: now };
       if (typeof beepKk === 'function') beepKk(false);
-      setQrScanStatus(`⚠️ Không tìm thấy thiết bị khớp mã "${raw.slice(0, 60)}" — thử đưa lại gần tem QR hoặc nhập mã máy bên dưới.`, 'err');
+      setQrScanStatus(`⚠️ Không tìm thấy thiết bị khớp mã "${raw.slice(0, 60)}" — vui lòng đưa camera lại gần tem QR dán trên máy.`, 'err');
     }
     return false;
   }
@@ -5630,7 +5653,7 @@ function openQrModalItems(items, modalTitle) {
     if ($('eqQrScanStage')) $('eqQrScanStage').style.display = 'flex';
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       if ($('eqQrScanStage')) $('eqQrScanStage').style.display = 'none';
-      setQrScanStatus('⚠️ Trình duyệt không hỗ trợ mở camera trực tiếp (cần chạy qua HTTPS). Hãy dùng nút "🖼️ Quét từ ảnh" hoặc nhập mã máy bên dưới.', 'err');
+      setQrScanStatus('⚠️ Trình duyệt chưa hỗ trợ Camera trực tiếp (cần mở qua HTTPS bằng Safari/Chrome và cấp quyền Camera). Đã tắt quét từ ảnh & dán link để chống gian lận.', 'err');
       return;
     }
     setQrScanStatus('⏳ Đang khởi động camera...');
@@ -5689,7 +5712,7 @@ function openQrModalItems(items, modalTitle) {
       qrRaf = requestAnimationFrame(tick);
     } catch (e) {
       stopDevQrCamera();
-      setQrScanStatus('⚠️ Không mở được camera: ' + ((e && e.message) || 'Vui lòng cấp quyền Camera cho trình duyệt, hoặc dùng nút "🖼️ Quét từ ảnh".'), 'err');
+      setQrScanStatus('⚠️ Không mở được Camera: ' + ((e && e.message) || 'Vui lòng cấp quyền Camera cho trình duyệt') + '. Bắt buộc quét trực tiếp bằng Camera tại máy!', 'err');
     }
   }
 
@@ -5697,22 +5720,24 @@ function openQrModalItems(items, modalTitle) {
     const o = opts || {};
     if (typeof stopKkCamera === 'function') stopKkCamera();
     if ($('eqViewModal')) $('eqViewModal').style.display = 'none';
-    if ($('eqQrManualIn')) $('eqQrManualIn').value = '';
+    if ($('qrShortcutHome')) $('qrShortcutHome').classList.remove('show');
     qrTuaLoopMode = !!o.tuaLoop;
     qrTuaPaused = false;
     qrTuaActiveDev = null;
     qrTuaCooldown = {};
     if ($('eqQrTuaCard')) { $('eqQrTuaCard').style.display = 'none'; $('eqQrTuaCard').innerHTML = ''; }
+    if ($('eqQrBtnGoHome')) $('eqQrBtnGoHome').style.display = isQrShortcutMode() ? '' : 'none';
     $('eqQrScanModal').style.display = 'flex';
     syncQrLoginUI();
+    renderQrShortcutTip();
+    renderTuaLoopBar();
+    // Mở Camera ngay lập tức (không chờ tải danh sách mạng mới bật camera)
+    startDevQrCamera();
     if (!state.list || !state.list.length) {
-      await loadAll().catch(() => {});
+      loadAll().then(() => { if (qrTuaLoopMode) renderTuaLoopBar(); }).catch(() => {});
     } else if (qrTuaLoopMode && (!grp.groups || !grp.groups.length)) {
       loadGroupInfo().catch(() => {});
     }
-    renderTuaLoopBar();
-    renderQrShortcutTip();
-    startDevQrCamera();
   }
 
   const QR_SHORTCUT_TIP_KEY = 'kcc_qr_shortcut_tip_dismiss_v1';
@@ -5821,51 +5846,10 @@ function openQrModalItems(items, modalTitle) {
       setQrScanStatus('ℹ️ Thiết bị này không hỗ trợ bật đèn pin từ trình duyệt.', '');
     }
   });
-  $('eqQrBtnImg')?.addEventListener('click', () => { const f = $('eqQrFileIn'); if (f) { f.value = ''; f.click(); } });
-  $('eqQrFileIn')?.addEventListener('change', async function () {
-    const file = this.files && this.files[0]; if (!file) return;
-    setQrScanStatus('⏳ Đang đọc mã QR từ ảnh...');
-    try {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
-      let decoded = '';
-      if ('BarcodeDetector' in window) {
-        try {
-          const det = new window.BarcodeDetector({ formats: ['qr_code'] });
-          const codes = await det.detect(img);
-          if (codes && codes.length && codes[0].rawValue) decoded = codes[0].rawValue;
-        } catch (e) {}
-      }
-      if (!decoded && typeof window.jsQR === 'function') {
-        const cv = $('eqQrScanCanvas');
-        const maxSide = 1200;
-        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
-        const w = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
-        const h = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
-        cv.width = w; cv.height = h;
-        const ctx = cv.getContext('2d', { willReadFrequently: true });
-        ctx.drawImage(img, 0, 0, w, h);
-        const imgData = ctx.getImageData(0, 0, w, h);
-        const res = window.jsQR(imgData.data, w, h, { inversionAttempts: 'attemptBoth' });
-        if (res && res.data) decoded = res.data;
-      }
-      URL.revokeObjectURL(url);
-      if (!decoded) {
-        setQrScanStatus('⚠️ Không đọc được mã QR trong ảnh này. Hãy chụp rõ và thẳng góc với tem QR hơn.', 'err');
-        return;
-      }
-      await resolveAndOpenQrText(decoded);
-    } catch (e) {
-      setQrScanStatus('⚠️ Lỗi đọc ảnh QR: ' + ((e && e.message) || e), 'err');
-    }
-  });
-  $('eqQrBtnManual')?.addEventListener('click', async () => {
-    const v = ($('eqQrManualIn')?.value || '').trim();
-    if (!v) return setQrScanStatus('⚠️ Vui lòng nhập mã máy, số Serial hoặc dán đường dẫn QR.', 'err');
-    await resolveAndOpenQrText(v);
-  });
-  $('eqQrManualIn')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('eqQrBtnManual')?.click(); });
+  $('eqQrBtnGoHome')?.addEventListener('click', () => { closeDevQrScanner(); window.location.href = './'; });
+  $('qrShortcutHomeOpen')?.addEventListener('click', () => openDevQrScanner());
+  $('qrShortcutHomeTua')?.addEventListener('click', () => openDevQrScanner({ tuaLoop: true }));
+  $('qrShortcutHomeMain')?.addEventListener('click', () => { window.location.href = './'; });
   document.addEventListener('visibilitychange', () => { if (document.hidden && qrScanning) stopDevQrCamera(); });
 
   function checkScanHash() {
@@ -5878,14 +5862,21 @@ function openQrModalItems(items, modalTitle) {
     const h = String(location.hash || '');
     const isQrEntry = viewParam === 'quetqr' || /^#(quetqr|scanqr)\b/i.test(h);
     if (!isQrEntry) return;
+    document.documentElement.classList.add('qr-shortcut-mode');
     const wantTua = modeParam === 'tua' || /^#(quetqr|scanqr)-tua\b/i.test(h);
     const ld = $('appLoading');
-    if (ld && viewParam === 'quetqr') ld.style.display = 'none';
+    if (ld) ld.style.display = 'none';
     openDevQrScanner(wantTua ? { tuaLoop: true } : undefined);
   }
-  window.addEventListener('hashchange', checkScanHash);
-  setTimeout(checkScanHash, (new URLSearchParams(location.search || '').get('view') === 'quetqr') ? 80 : 510);
-
-  window.addEventListener('hashchange', tbOpenFromLink);
-  setTimeout(tbOpenFromLink, 450);
+  function onTbHashChange() {
+    checkScanHash();
+    tbOpenFromLink();
+  }
+  window.addEventListener('hashchange', onTbHashChange);
+  if ((new URLSearchParams(location.search || '').get('view') || '').toLowerCase() === 'quetqr' || /^#(quetqr|scanqr)\b/i.test(String(location.hash || ''))) {
+    checkScanHash();
+  } else {
+    setTimeout(tbOpenFromLink, 450);
+    setTimeout(checkScanHash, 510);
+  }
 })();

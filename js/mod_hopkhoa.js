@@ -3412,45 +3412,6 @@
 
   window.openYearThiDuaModal = openYearTdModal;
 
-  $('ytdContent')?.addEventListener('change', async (e) => {
-    const cb = e.target.closest('.ytd-nckh-chk[data-nk]');
-    if (!cb) return;
-    if (!st.canEdit) {
-      cb.checked = !!st.nckhMap[cb.dataset.nk];
-      return say('🔒 Tài khoản chỉ xem không được chỉnh sửa +5đ NCKH.', true);
-    }
-    const k = cb.dataset.nk;
-    const tenRaw = cb.dataset.ten || k;
-    const nextVal = !!cb.checked;
-    const prevVal = !!st.nckhMap[k];
-    if (nextVal) st.nckhMap[k] = true; else delete st.nckhMap[k];
-    renderCurrentTab();
-    say(`⏳ Đang lưu +5đ NCKH (${tenRaw}) lên Cloudflare D1...`, false);
-    try {
-      const r = await apiFetch('POST', 'bb_hop_year_nckh_save', {
-        user: loggedUser || '',
-        token: loggedToken || '',
-        nam: st.year,
-        ten: tenRaw,
-        checked: nextVal ? '1' : '0',
-      });
-      if (r && r.success) {
-        if (r.nckhMap && typeof r.nckhMap === 'object') st.nckhMap = Object.assign({}, r.nckhMap);
-        if (r.nckhMeta) st.nckhMeta = r.nckhMeta;
-        clearLegacyLocalNckh(st.year);
-        renderCurrentTab();
-        say(`✅ Đã đồng bộ +5đ NCKH năm ${st.year} lên D1 cho toàn khoa!`, false);
-      } else {
-        if (prevVal) st.nckhMap[k] = true; else delete st.nckhMap[k];
-        renderCurrentTab();
-        say('⚠️ ' + ((r && r.message) || 'Lưu +5đ NCKH lên D1 thất bại.'), true);
-      }
-    } catch (err) {
-      if (prevVal) st.nckhMap[k] = true; else delete st.nckhMap[k];
-      renderCurrentTab();
-      say('❌ Lỗi mạng khi lưu +5đ NCKH: ' + ((err && err.message) || err), true);
-    }
-  });
   $('ytdContent')?.addEventListener('input', (e) => {
     if (st.tab !== 'yearend' || !st.ye) return;
     const f = e.target.dataset && e.target.dataset.yef;
@@ -3467,7 +3428,46 @@
       st.ye.rows[Number(gcIdx)].ghiChu = e.target.value;
     }
   });
-  $('ytdContent')?.addEventListener('change', (e) => {
+  $('ytdContent')?.addEventListener('change', async (e) => {
+    const cb = e.target.closest('.ytd-nckh-chk[data-nk]');
+    if (cb) {
+      if (!st.canEdit) {
+        cb.checked = !!st.nckhMap[cb.dataset.nk];
+        return say('🔒 Tài khoản chỉ xem không được chỉnh sửa +5đ NCKH.', true);
+      }
+      const k = cb.dataset.nk;
+      const tenRaw = cb.dataset.ten || k;
+      const nextVal = !!cb.checked;
+      const prevVal = !!st.nckhMap[k];
+      if (nextVal) st.nckhMap[k] = true; else delete st.nckhMap[k];
+      renderCurrentTab();
+      say(`⏳ Đang lưu +5đ NCKH (${tenRaw}) lên Cloudflare D1...`, false);
+      try {
+        const r = await apiFetch('POST', 'bb_hop_year_nckh_save', {
+          user: loggedUser || '',
+          token: loggedToken || '',
+          nam: st.year,
+          ten: tenRaw,
+          checked: nextVal ? '1' : '0',
+        });
+        if (r && r.success) {
+          if (r.nckhMap && typeof r.nckhMap === 'object') st.nckhMap = Object.assign({}, r.nckhMap);
+          if (r.nckhMeta) st.nckhMeta = r.nckhMeta;
+          clearLegacyLocalNckh(st.year);
+          renderCurrentTab();
+          say(`✅ Đã đồng bộ +5đ NCKH năm ${st.year} lên D1 cho toàn khoa!`, false);
+        } else {
+          if (prevVal) st.nckhMap[k] = true; else delete st.nckhMap[k];
+          renderCurrentTab();
+          say('⚠️ ' + ((r && r.message) || 'Lưu +5đ NCKH lên D1 thất bại.'), true);
+        }
+      } catch (err) {
+        if (prevVal) st.nckhMap[k] = true; else delete st.nckhMap[k];
+        renderCurrentTab();
+        say('❌ Lỗi mạng khi lưu +5đ NCKH: ' + ((err && err.message) || err), true);
+      }
+      return;
+    }
     if (st.tab !== 'yearend' || !st.ye) return;
     const colKey = e.target.dataset && e.target.dataset.yeCol;
     if (colKey && YE_VALID_COL_KEYS.has(colKey)) {

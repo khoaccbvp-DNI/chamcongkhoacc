@@ -4778,7 +4778,7 @@ document.getElementById('btnLogout')?.addEventListener('click', () => {
     checkLoginUI(); ['adminPanelModal', 'vanBanModal'].forEach((mid) => { const el = document.getElementById(mid); if (el) el.style.display = 'none'; });
     if (requireLoginReadKhoa) {
         loadedDay = ''; currentData = [];
-        const listEl = document.getElementById('staffList');
+        const listEl = document.getElementById('gridChamCong');
         if (listEl) listEl.innerHTML = '<div style="padding:36px 12px;text-align:center;color:#991b1b;font-weight:700;">🔒 Hệ thống yêu cầu đăng nhập để xem dữ liệu khoa.</div>';
         const lModal = document.getElementById('loginModal');
         if (lModal) lModal.style.display = 'flex';
@@ -6941,11 +6941,6 @@ const dutyW = v => {
     if (DUTY_W[u] !== undefined) return DUTY_W[u];
     return isDuty12Sym(u) ? 0.5 : 1;
 };
-function dutyBuDays(sym, isHoliday) {
-    if (!isDutySym(sym)) return 0;
-    const base = dutyW(sym);
-    return (isHoliday || isLeSym(sym)) ? base * 2 : base;
-}
 const fmtT = n => { const r = Math.round(n * 100) / 100; return String(r).replace('.', ','); };
 let _dutyRef = null, _dutyCache = null, _dutyWarned = false;
 function getDutyRules() {
@@ -6961,7 +6956,6 @@ function getDutyRules() {
 function isLeSym(v) { return getDutyRules().le.has(String(v || '').trim().toUpperCase()); }
 function isDutySym(v) { return getDutyRules().duty.has(String(v || '').trim().toUpperCase()); }
 function getDutySyms() { return getDutyRules().dutyList; }
-function getLeSyms() { return getDutyRules().leList; }
 const qf = k => String(k).replace(/"/g, '""');
 function warnDutyFallbackOnce() {
     if (_dutyWarned || getDutyRules().fromSheet) return; _dutyWarned = true;
@@ -7132,10 +7126,6 @@ function conHtml(ten, st) {
     const asOfDay = (loadedDay || ngayInput.value || '').split('-').reverse().join('/');
     if (n < 0) return `<span class="bu-neg" title="Đang âm nghỉ bù tính đến ngày ${asOfDay} (không tính ngày chấm trước) — bấm để xem chi tiết">Âm: ${fmtSo(Math.abs(n))}</span>`;
     return `<span class="${n === 0 ? 'bu-low' : 'bu-ok'}" title="Số ngày nghỉ bù còn lại tính đến ngày ${asOfDay} (không tính ngày chấm trước) — bấm để xem chi tiết">Còn: ${fmtSo(n)}</span>`;
-}
-function buHtml(ten) {
-    const st = liveEmpStats(ten);
-    return [duHtml(ten, st), conHtml(ten, st)].filter(Boolean).join('<span class="truc-sep"> · </span>');
 }
 function trucHtml(ten) {
     const st = liveEmpStats(ten); const parts = [];
@@ -7829,14 +7819,6 @@ function trucCodeOf(ma) {
     }
     return '';
 }   // ký hiệu lịch -> ký hiệu có trong bảng KyHieu (chuẩn hóa NFC & hỗ trợ TĐ/TD)
-function dtLoai(S, F, ten) {   // S = ký hiệu theo lịch ('' = không có trong lịch), F = ký hiệu đang chấm
-    F = String(F || '').trim(); S = String(S || '').trim();
-    if (!F) return '';
-    const fDuty = isDutySym(F);
-    if (S) { const sDuty = S.toUpperCase() === 'T' || isDutySym(S); if (sDuty) return fDuty ? '' : 'Nghỉ trực / đổi trực'; return F.toUpperCase() === S.toUpperCase() ? '' : 'Khác lịch xếp'; }
-    if (fDuty) return (ten && isTrucRieng(ten)) ? '' : 'Trực ngoài lịch';
-    return '';
-}
 function trucBar(html, cls) {
     let bar = document.getElementById('doiTrucBar');
     if (!bar) { bar = document.createElement('div'); bar.id = 'doiTrucBar'; gridCC.parentNode.insertBefore(bar, gridCC); }
@@ -9263,7 +9245,6 @@ document.getElementById('btnCopyLichTrucLink')?.addEventListener('click', () => 
 
 function formatNgayInput(dateObj) { return `${dateObj.getFullYear()}-${pad(dateObj.getMonth()+1)}-${pad(dateObj.getDate())}`; }
 
-function ltShortName(name) { const p = String(name || '').trim().split(/\s+/); const l = p[p.length - 1] || ''; return l.charAt(0).toUpperCase() + l.slice(1).toLowerCase(); }
 
 async function loadLichTrucData() {
     if (window.__ltViewMode === 'month' && typeof window.loadLichTrucMonthView === 'function') {
@@ -13500,7 +13481,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
     </div>
   </div>
 </div>
-<script src="./js/mod_thietbi.js?v=97.96"></script>
+<script src="./js/mod_thietbi.js?v=97.99"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
@@ -15775,7 +15756,7 @@ table.ytd-tbl td.c-d    { background: #fecaca !important; color: #b91c1c; font-w
   </div>
 </div>
 
-<script src="./js/mod_hopkhoa.js?v=97.97"></script>
+<script src="./js/mod_hopkhoa.js?v=97.98"></script>
 
 
 
