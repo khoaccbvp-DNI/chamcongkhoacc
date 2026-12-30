@@ -238,6 +238,14 @@ p.sm{margin:4px 0 0}
 .dup-btn-allow:hover{background:#f0fdf4}
 @media(max-width:600px){.dup-grid{grid-template-columns:1fr}}
 body.bcb-ro button[onclick="saveRec()"],body.bcb-ro button[onclick="newForm()"],body.bcb-ro button[onclick="cloneRec()"],body.bcb-ro button[onclick="$('imp').click()"],body.bcb-ro button[onclick="$('gsd').showModal()"],body.bcb-ro #bs,body.bcb-ro .bcb-edit-only{display:none!important}
+body.bcb-sent-locked button[onclick="saveRec()"]{display:none!important}
+.bcb-lock-bar{display:none;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:6px 0 0;padding:7px 11px;border-radius:8px;background:#fef3c7;border:1.5px solid #f59e0b;color:#92400e;font-size:12.5px;font-weight:700;line-height:1.4}
+.bcb-lock-bar.show{display:flex}
+.bcb-sent-badge{display:inline-flex;align-items:center;gap:3px;padding:3px 7px;border-radius:6px;background:#dcfce7;color:#166534;border:1px solid #86efac;font-size:11.5px;font-weight:800;white-space:nowrap}
+[data-theme="dark"] .bcb-lock-bar{background:#451a03;border-color:#d97706;color:#fde68a}
+[data-theme="dark"] .bcb-sent-badge{background:#052e16;border-color:#15803d;color:#86efac}
+body.bcb-sent-locked #f :disabled,body.bcb-sent-locked .sign :disabled{opacity:.86;cursor:not-allowed}
+@media print{.bcb-lock-bar{display:none!important}body.bcb-sent-locked #f :disabled,body.bcb-sent-locked .sign :disabled{opacity:1!important;color:#000!important;-webkit-text-fill-color:#000!important}}
 </style>
 </head>
 <body>
@@ -248,6 +256,7 @@ body.bcb-ro button[onclick="saveRec()"],body.bcb-ro button[onclick="newForm()"],
 <input type="file" id="imp" accept=".xlsx,.xls,.csv" hidden>
 <div id="msg" class="msg" role="status"></div>
 <div id="dupInlineBar" class="dup-inline-bar" role="alert"><span id="dupInlineTxt"></span><button type="button" onclick="openDupModalFromCurrent()">🔍 Xem chi tiết BN trùng</button></div>
+<div id="bcbLockBar" class="bcb-lock-bar" role="status"><span id="bcbLockTxt"></span><span style="display:inline-flex;gap:6px;flex-wrap:wrap;"><button type="button" class="alt" onclick="newForm()">＋ Nhập hồ sơ mới</button><button type="button" class="alt" onclick="cloneRec()">⧉ Nhân bản</button></span></div>
 </div>
 <dialog id="dupWarnDlg">
  <div class="dup-head">
@@ -382,7 +391,7 @@ body.bcb-ro button[onclick="saveRec()"],body.bcb-ro button[onclick="newForm()"],
  <div class="r">Ngày <input class="inl" style="width:50px" form="f" name="d"> tháng <input class="inl" style="width:50px" form="f" name="m"> năm <input class="inl" style="width:60px" form="f" name="y"><br><b>THỦ TRƯỞNG ĐƠN VỊ</b><br><br><br><br></div>
 </div>
 <p class="sm src"><b>Nguồn</b>: Thông tư 54/2015/TT-BYT</p>
-<section class="list"><div class="bar"><b>Danh sách hồ sơ (<span id="cnt">0</span>)</b><span class="btns"><button onclick="expXlsx()">💾 Lưu file Excel</button><button class="alt" onclick="clearAll(this)">Xóa tất cả</button></span></div><div class="scroll"><table id="tb"></table></div></section>
+<section class="list"><div class="bar"><b>Danh sách hồ sơ (<span id="cnt">0</span>)</b><span class="btns"><button onclick="expXlsx()">💾 Lưu file Excel</button><button class="alt bcb-edit-only" id="btnClearAll" onclick="clearAll(this)">Xóa tất cả</button></span></div><div class="scroll"><table id="tb"></table></div></section>
 <p class="hint">Dữ liệu hồ sơ được lưu trực tiếp trên cơ sở dữ liệu <b>Cloudflare D1</b> của khoa; có thể xuất Excel, Word, PDF (2 trang A4 chuẩn TT 54/2015/TT-BYT) hoặc in trực tiếp.</p>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
@@ -608,19 +617,48 @@ function checkLiveDuplicate(triggerPopup){
  }
 }
 
+const BCB_SENT_LOCK_MSG='🔒 Báo cáo bệnh này đã ấn Gửi nên bị khóa — chỉ Admin mới sửa, bỏ gửi hoặc xóa được.';
+let bcbCanEdit=true,bcbIsAdmin=false;
+const isRecSentLocked=r=>!!(r&&r.gui&&!bcbIsAdmin);
+const getCurRec=()=>cur?recs.find(x=>x.id===cur)||null:null;
+const isCurSentLocked=()=>isRecSentLocked(getCurRec());
+function syncCurLockUi(){
+ const r=getCurRec(),lk=isRecSentLocked(r);
+ document.body.classList.toggle('bcb-sent-locked',lk);
+ const bar=$('bcbLockBar'),txt=$('bcbLockTxt');
+ if(bar&&txt){
+  if(lk){
+   txt.textContent='🔒 Hồ sơ '+(r.hoten||r.ma)+' đã ấn Gửi ('+dmy(r.gui)+') — chỉ Admin mới sửa, bỏ gửi hoặc xóa được. Bạn vẫn có thể xem, in, xuất PDF/Word hoặc Nhân bản.';
+   bar.classList.add('show');
+  }else{
+   bar.classList.remove('show');
+  }
+ }
+ [...F.elements].forEach(el=>{if(el&&el.name)el.disabled=lk;});
+ const qb=$('qb');if(qb)qb.disabled=lk;
+ const cl=$('btnClearAll');if(cl)cl.style.display=(bcbCanEdit&&(bcbIsAdmin||!recs.some(x=>x.gui)))?'':'none';
+}
+function applyBcbReadOnly(canEd,isAdm){
+ bcbCanEdit=canEd!==false;
+ if(typeof isAdm==='boolean')bcbIsAdmin=isAdm;
+ document.body.classList.toggle('bcb-ro',!bcbCanEdit);
+ syncCurLockUi();
+}
+
 function doSaveRecConfirmed(d,forceNew){
+ if(isCurSentLocked()){msg(BCB_SENT_LOCK_MSG,1);return}
  const old=recs.find(r=>r.id!==cur&&dk(r)&&dk(r)===dk(d));
+ if(!forceNew&&old&&isRecSentLocked(old)){msg(BCB_SENT_LOCK_MSG,1);return}
  d.id=cur||uid();
  if(forceNew&&old){d._forceNew=true;d.skey='id:'+d.id;}
- const st=upsert(d);cur=d.id;rememberDefaults(d);persist();render();
+ const st=upsert(d);if(st==='locked'){msg(BCB_SENT_LOCK_MSG,1);return}
+ cur=d.id;rememberDefaults(d);persist();render();
  updateDupInlineBar([]);
  const note=forceNew&&old?'✅ Đã xác nhận không trùng — đã lưu thành hồ sơ mới riêng biệt (không ghi đè hồ sơ cũ).':(st==='dup'?`⚠ Mã bệnh nhân ${d.ma} đã có${old&&old.hoten?' ('+old.hoten+')':''} – đã GHI ĐÈ lên hồ sơ cũ.`:st==='upd'?'Đã cập nhật hồ sơ.':'Đã lưu hồ sơ.');
  msg(note,st==='dup');exportOnSave(d,note,st);
 }
 
-let bcbCanEdit=true;
-function applyBcbReadOnly(canEd){bcbCanEdit=canEd!==false;document.body.classList.toggle('bcb-ro',!bcbCanEdit);}
-function saveRec(){if(!bcbCanEdit){msg('👁️ Tài khoản chỉ có quyền xem, không chỉnh sửa được.',1);return}const bad=[...document.querySelectorAll('.dt')].find(e=>T(e.value)&&!pdEl(e));if(bad){bad.focus();msg(bad.classList.contains('dt-birth')?'Ngày/năm sinh không hợp lệ – hãy nhập dd/mm/yyyy (vd 15/03/1990) hoặc chỉ năm sinh (vd 1990).':'Ngày không hợp lệ – hãy nhập dạng dd/mm/yyyy (hoặc gõ liền 150390).',1);return}
+function saveRec(){if(!bcbCanEdit){msg('👁️ Tài khoản chỉ có quyền xem, không chỉnh sửa được.',1);return}if(isCurSentLocked()){msg(BCB_SENT_LOCK_MSG,1);return}const bad=[...document.querySelectorAll('.dt')].find(e=>T(e.value)&&!pdEl(e));if(bad){bad.focus();msg(bad.classList.contains('dt-birth')?'Ngày/năm sinh không hợp lệ – hãy nhập dd/mm/yyyy (vd 15/03/1990) hoặc chỉ năm sinh (vd 1990).':'Ngày không hợp lệ – hãy nhập dạng dd/mm/yyyy (hoặc gõ liền 150390).',1);return}
  const d=getData();if(!d.hoten.trim()){msg('Vui lòng nhập họ tên bệnh nhân.',1);return}
  if(!T(d.ma)){const e0=document.querySelector('[name=ma0]');if(e0){e0.scrollIntoView({block:'center'});e0.focus()}msg('Chưa có mã bệnh nhân – hãy nhập mã bệnh nhân rồi mới lưu được.',1);return}
  const matches=findDuplicatePatients(d,cur);
@@ -643,11 +681,14 @@ function renderList(){const q=nq($('lq').value),th=r=>/^\d{4}-\d{2}$/.test(r.tha
  let last=null,h='';
  rows.forEach(([r,i])=>{const k=r.nhap||'';
   if(k!==last){last=k;h+=`<tr class="gh"><td colspan="8">📅 ${k?'Ngày nhập '+dmy(k):'Chưa rõ ngày nhập'} – ${cn[k]} hồ sơ</td></tr>`}
-  h+=`<tr${r.id===cur?' class="on"':''}><td><input type="checkbox" ${sel.has(r.id)?'checked':''} onchange="selTog('${r.id}',this.checked)" aria-label="Chọn hồ sơ"></td><td>${i+1}</td><td>${esc(r.hoten)}${r.gui?`<br><span class="sm">✓ Đã gửi ${dmy(r.gui)}</span>`:''}</td><td>${esc(r.ma)}</td><td>${esc((r.benh||[]).join('; '))}</td><td>${dmy(r.nhap)}</td><td>${th(r)}</td><td class="a">${bcbCanEdit?`<button class="${r.gui?'alt':''}" onclick="sendRec('${r.id}',this)" title="${r.gui?'Bấm để bỏ đánh dấu đã gửi':'Đánh dấu đã gửi báo cáo'}">${r.gui?'✓ Đã gửi':'✉ Gửi'}</button> `:''}<button class="alt" onclick="listOpen('${r.id}')">${bcbCanEdit?'Sửa':'Xem'}</button> <button class="alt" onclick="listPrint('${r.id}')">In</button>${bcbCanEdit?` <button class="alt" onclick="$('lst').close();cloneRec('${r.id}')">Nhân bản</button> <button class="alt" onclick="delRec('${r.id}',this)">Xóa</button>`:''}</td></tr>`});
+  const lk=isRecSentLocked(r);
+  const sendBtn=bcbCanEdit?(r.gui?(bcbIsAdmin?`<button class="alt" onclick="sendRec('${r.id}',this)" title="Bấm để bỏ đánh dấu đã gửi (Admin)">✓ Đã gửi</button> `:`<span class="bcb-sent-badge" title="Hồ sơ đã ấn Gửi — chỉ Admin mới sửa, bỏ gửi hoặc xóa được">🔒 Đã gửi</span> `):`<button onclick="sendRec('${r.id}',this)" title="Đánh dấu đã gửi báo cáo (sau khi gửi sẽ khóa — chỉ Admin sửa được)">✉ Gửi</button> `):'';
+  const delBtn=(bcbCanEdit&&!lk)?` <button class="alt" onclick="delRec('${r.id}',this)">Xóa</button>`:'';
+  h+=`<tr${r.id===cur?' class="on"':''}><td><input type="checkbox" ${sel.has(r.id)?'checked':''} onchange="selTog('${r.id}',this.checked)" aria-label="Chọn hồ sơ"></td><td>${i+1}</td><td>${esc(r.hoten)}${r.gui?`<br><span class="sm">${lk?'🔒':'✓'} Đã gửi ${dmy(r.gui)}</span>`:''}</td><td>${esc(r.ma)}</td><td>${esc((r.benh||[]).join('; '))}</td><td>${dmy(r.nhap)}</td><td>${th(r)}</td><td class="a">${sendBtn}<button class="alt" onclick="listOpen('${r.id}')">${(bcbCanEdit&&!lk)?'Sửa':'Xem'}</button> <button class="alt" onclick="listPrint('${r.id}')">In</button>${bcbCanEdit?` <button class="alt" onclick="$('lst').close();cloneRec('${r.id}')">Nhân bản</button>`:''}${delBtn}</td></tr>`});
  $('lt').innerHTML='<tr><th><input type="checkbox" id="ska" onchange="selAll(this.checked)" aria-label="Chọn tất cả"></th><th>#</th><th>Họ tên</th><th>Mã BN</th><th>Bệnh</th><th>Ngày nhập</th><th>Tháng</th><th></th></tr>'+(rows.length?h:'<tr><td colspan="8">'+(recs.length?'Không có hồ sơ khớp.':'Chưa có hồ sơ nào.')+'</td></tr>');
  $('st').textContent='Thống kê gửi báo cáo: đã gửi '+ns+' – chưa gửi '+(base.length-ns)+' (tổng '+base.length+' hồ sơ'+(f?' của ngày '+dmy(f):'')+')';
  updSel();
- $('ln').textContent='Hiển thị '+rows.length+'/'+recs.length+' hồ sơ, nhóm theo ngày nhập (mới nhất ở trên). "✉ Gửi" đánh dấu bệnh nhân đã được gửi báo cáo (bấm lại để bỏ); "Sửa" nạp hồ sơ vào biểu mẫu; "In" mở hộp thoại in.'}
+ $('ln').textContent='Hiển thị '+rows.length+'/'+recs.length+' hồ sơ, nhóm theo ngày nhập (mới nhất ở trên). "✉ Gửi" đánh dấu đã gửi báo cáo (sau khi ấn Gửi hồ sơ sẽ khóa — chỉ Admin mới sửa, bỏ gửi hoặc xóa được); "Sửa/Xem" nạp hồ sơ vào biểu mẫu; "In" mở hộp thoại in.'}
 
 function toggleMenu(){$('menu').classList.toggle('open')}
 function closeMenu(){$('menu').classList.remove('open')}
@@ -822,6 +863,7 @@ async function curWord(){
 async function batchSend(){if(!bcbCanEdit){msg("👁️ Tài khoản chỉ có quyền xem, không được đánh dấu gửi.",1);return}const L=selRecs();if(!L.length)return;
  const todo=L.filter(r=>!r.gui),skip=L.length-todo.length;
  if(!todo.length){msg('Cả '+L.length+' hồ sơ đã chọn đều đã được đánh dấu ĐÃ GỬI từ trước.',1);return}
+ if(!bcbIsAdmin&&!confirm('Đánh dấu ĐÃ GỬI cho '+todo.length+' hồ sơ?\n\nLưu ý: Sau khi ấn Gửi, các hồ sơ này sẽ bị khóa — chỉ Admin mới sửa hoặc xóa được.'))return;
  if(!askLoginIfNeeded())return;
  const day=todayISO(),prevGui=todo.map(r=>r.gui||'');
  const syn=todo.filter(r=>r.skey),unsyn=todo.filter(r=>!r.skey);
@@ -840,9 +882,11 @@ async function batchSend(){if(!bcbCanEdit){msg("👁️ Tài khoản chỉ có q
   const base='Đã đánh dấu ĐÃ GỬI '+todo.length+' hồ sơ ('+dmy(day)+')'+(skip?', bỏ qua '+skip+' hồ sơ đã gửi trước đó':'')+'.';
   msg(base+' Đã đồng bộ lên Cloudflare D1.')}
  catch(e){todo.forEach((r,i)=>{if(!r.skey||!r.gui)r.gui=prevGui[i]});persist();render();msg('Chưa kết nối được Cloudflare D1: '+e.message,1)}}
-async function sendRec(id,b){const r=recs.find(x=>x.id===id);if(!r)return;
- if(!askLoginIfNeeded())return;
+async function sendRec(id,b){if(!bcbCanEdit){msg('👁️ Tài khoản chỉ có quyền xem, không được đánh dấu gửi.',1);return}const r=recs.find(x=>x.id===id);if(!r)return;
  const was=!!r.gui,oldGui=r.gui||'',nextGui=was?'':todayISO(),who=r.hoten||r.ma;
+ if(was&&!bcbIsAdmin){msg(BCB_SENT_LOCK_MSG,1);lmsg(BCB_SENT_LOCK_MSG,1);return}
+ if(!was&&!bcbIsAdmin&&!confirm('Đánh dấu hồ sơ "'+who+'" là ĐÃ GỬI?\n\nLưu ý: Sau khi ấn Gửi, hồ sơ sẽ bị khóa — chỉ Admin mới sửa, bỏ gửi hoặc xóa được.'))return;
+ if(!askLoginIfNeeded())return;
  msg((was?'Đang bỏ đánh dấu gửi của ':'Đang đánh dấu ĐÃ GỬI cho ')+who+' trên Cloudflare D1…');
  try{
   const res=r.skey
@@ -892,9 +936,9 @@ async function syncDelete(list){
   const t=`Đã xóa ${who}`+(j.deleted?` (${j.deleted} bản ghi trên Cloudflare D1).`:' (không thấy bản ghi cũ trên D1).');
   msg(t);lmsg(t);return true}
  catch(e){const t='Không kết nối được Cloudflare D1 nên chưa xóa hồ sơ.';msg(t,1);lmsg(t,1);return false}}
-function delRec(id,b){two(b,async()=>{const r=recs.find(x=>x.id===id);if(!r)return;if(!(await syncDelete([r])))return;recs=recs.filter(x=>x.id!==id);if(cur===id)cur=null;persist();render()})}
-function clearAll(b){if(!recs.length)return;if(b.dataset.s!=='1')msg('Xóa tất cả sẽ xóa toàn bộ các hồ sơ này trên Cloudflare D1 – bấm lần nữa để xác nhận.',1);two(b,async()=>{const all=recs.slice();b.dataset.s='';b.textContent='Xóa tất cả';if(!(await syncDelete(all)))return;recs=[];cur=null;persist();render()})}
-function render(){$('cnt').textContent=recs.length;$('cnt2').textContent=recs.length;renderList();$('tb').innerHTML='<tr><th>#</th><th>Họ tên</th><th>Mã BN</th><th>Bệnh</th><th>Ngày nhập</th><th></th></tr>'+(recs.length?recs.map((r,i)=>`<tr${r.id===cur?' class="on"':''}><td>${i+1}</td><td>${esc(r.hoten)}</td><td>${esc(r.ma)}</td><td>${esc((r.benh||[]).join('; '))}</td><td>${dmy(r.nhap)}</td><td class="a"><button class="${r.gui?'alt':''}" onclick="sendRec('${r.id}',this)" title="${r.gui?'Bấm để bỏ đánh dấu đã gửi':'Đánh dấu đã gửi báo cáo'}">${r.gui?'✓ Đã gửi':'✉ Gửi'}</button> <button class="alt" onclick="openRec('${r.id}')">Mở</button> <button class="alt" onclick="delRec('${r.id}',this)">Xóa</button></td></tr>`).join(''):'<tr><td colspan="6">Chưa có hồ sơ. Nhập tay rồi bấm "Lưu hồ sơ", hoặc nhập từ file Excel.</td></tr>')}
+function delRec(id,b){if(!bcbCanEdit){msg('👁️ Tài khoản chỉ có quyền xem, không được xóa hồ sơ.',1);return}const r0=recs.find(x=>x.id===id);if(!r0)return;if(isRecSentLocked(r0)){msg(BCB_SENT_LOCK_MSG,1);lmsg(BCB_SENT_LOCK_MSG,1);return}two(b,async()=>{const r=recs.find(x=>x.id===id);if(!r)return;if(isRecSentLocked(r)){msg(BCB_SENT_LOCK_MSG,1);lmsg(BCB_SENT_LOCK_MSG,1);return}if(!(await syncDelete([r])))return;recs=recs.filter(x=>x.id!==id);if(cur===id)cur=null;persist();render()})}
+function clearAll(b){if(!bcbCanEdit){msg('👁️ Tài khoản chỉ có quyền xem, không được xóa hồ sơ.',1);return}if(!recs.length)return;if(!bcbIsAdmin&&recs.some(r=>r.gui)){msg(BCB_SENT_LOCK_MSG,1);return}if(b.dataset.s!=='1')msg('Xóa tất cả sẽ xóa toàn bộ các hồ sơ này trên Cloudflare D1 – bấm lần nữa để xác nhận.',1);two(b,async()=>{const all=recs.slice();b.dataset.s='';b.textContent='Xóa tất cả';if(!(await syncDelete(all)))return;recs=[];cur=null;persist();render()})}
+function render(){$('cnt').textContent=recs.length;$('cnt2').textContent=recs.length;renderList();$('tb').innerHTML='<tr><th>#</th><th>Họ tên</th><th>Mã BN</th><th>Bệnh</th><th>Ngày nhập</th><th></th></tr>'+(recs.length?recs.map((r,i)=>{const lk=isRecSentLocked(r);const sb=bcbCanEdit?(r.gui?(bcbIsAdmin?`<button class="alt" onclick="sendRec('${r.id}',this)" title="Bấm để bỏ đánh dấu đã gửi (Admin)">✓ Đã gửi</button> `:`<span class="bcb-sent-badge" title="Hồ sơ đã ấn Gửi — chỉ Admin mới sửa, bỏ gửi hoặc xóa được">🔒 Đã gửi</span> `):`<button onclick="sendRec('${r.id}',this)" title="Đánh dấu đã gửi báo cáo (sau khi gửi sẽ khóa — chỉ Admin sửa được)">✉ Gửi</button> `):'';const db=(bcbCanEdit&&!lk)?` <button class="alt" onclick="delRec('${r.id}',this)">Xóa</button>`:'';return`<tr${r.id===cur?' class="on"':''}><td>${i+1}</td><td>${esc(r.hoten)}${r.gui?`<br><span class="sm">${lk?'🔒':'✓'} Đã gửi ${dmy(r.gui)}</span>`:''}</td><td>${esc(r.ma)}</td><td>${esc((r.benh||[]).join('; '))}</td><td>${dmy(r.nhap)}</td><td class="a">${sb}<button class="alt" onclick="openRec('${r.id}')">${(bcbCanEdit&&!lk)?'Mở':'Xem'}</button>${db}</td></tr>`}).join(''):'<tr><td colspan="6">Chưa có hồ sơ. Nhập tay rồi bấm "Lưu hồ sơ", hoặc nhập từ file Excel.</td></tr>');syncCurLockUi()}
 /* ---- Excel ---- */
 const split=v=>T(v).split(/[;\n]+/).flatMap(t=>/^[\d\s,]+$/.test(t)?t.split(','):[t]).map(T).filter(Boolean);
 const pick=(v,o)=>{const t=T(v).toLowerCase();return o.find(x=>x.toLowerCase()===t)||''};
@@ -944,8 +988,8 @@ function byMonth(L=recs){const g={};L.forEach(r=>{const k=/^\d{4}-\d{2}$/.test(r
 const dk=r=>T(r.ma)?'m'+T(r.ma):(T(r.ngaysinh)?'t'+slug(r.hoten)+'|'+r.ngaysinh:'');
 const monthOf=(d,fb)=>/^\d{4}-\d{2}-\d{2}$/.test(T(d.ngaynv))?d.ngaynv.slice(0,7):(/^\d{4}-\d{2}$/.test(fb||'')?fb:nowYM());
 function upsert(d){const oid=d.id,i=recs.findIndex(r=>r.id===oid),k=dk(d),j=(!d._forceNew&&k)?recs.findIndex(r=>r.id!==oid&&dk(r)===k):-1;
- if(j>=0){const o=recs[j],prevKeys=[o.skey,i>=0?recs[i].skey:'',d.skey].filter(Boolean);d.id=o.id;d.skey=o.skey||(i>=0?recs[i].skey:'')||d.skey||'';if(prevKeys.length)d._prevKeys=prevKeys;d.thang=monthOf(d,o.thang);d.nhap=d.nhap||o.nhap||todayISO();d.gui=d.gui||o.gui;recs[j]=d;if(i>=0)recs.splice(i,1);return'dup'}
- if(i>=0){const prev=recs[i];d.skey=prev.skey||d.skey||'';if(prev.skey)d._prevKeys=[prev.skey];d.thang=monthOf(d,prev.thang);d.nhap=d.nhap||prev.nhap||todayISO();d.gui=d.gui||prev.gui;recs[i]=d;return'upd'}
+ if(j>=0){const o=recs[j];if(isRecSentLocked(o)||(i>=0&&isRecSentLocked(recs[i])))return'locked';const prevKeys=[o.skey,i>=0?recs[i].skey:'',d.skey].filter(Boolean);d.id=o.id;d.skey=o.skey||(i>=0?recs[i].skey:'')||d.skey||'';if(prevKeys.length)d._prevKeys=prevKeys;d.thang=monthOf(d,o.thang);d.nhap=d.nhap||o.nhap||todayISO();d.gui=d.gui||o.gui;recs[j]=d;if(i>=0)recs.splice(i,1);return'dup'}
+ if(i>=0){const prev=recs[i];if(isRecSentLocked(prev))return'locked';d.skey=prev.skey||d.skey||'';if(prev.skey)d._prevKeys=[prev.skey];d.thang=monthOf(d,prev.thang);d.nhap=d.nhap||prev.nhap||todayISO();d.gui=d.gui||prev.gui;recs[i]=d;return'upd'}
  d.thang=monthOf(d,d.thang);d.nhap=d.nhap||todayISO();recs.push(d);return'new'}
 const XM='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',WM='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 async function saveFile(name,buf,mime){
@@ -1081,12 +1125,12 @@ function tplXlsx(){saveBook(book([COLS.map(c=>c[0]),['(VÍ DỤ) NGUYỄN VĂN A
 function expXlsx(){if(!recs.length){msg('Chưa có hồ sơ nào để lưu.',1);return}
  saveBook(book(null,byMonth()),'bao-cao-benh-tong-hop.xlsx')}
 /* ---- Nhập dữ liệu: dùng chung cho Excel, dán từ Google Sheet, link Google Sheet ---- */
-function ingest(rows,th,w){let n=0,u=0,skip=0,nomc=0;const list=[];
+function ingest(rows,th,w){let n=0,u=0,lk=0,skip=0,nomc=0;const list=[];
  rows.forEach((r,i)=>{if(r.every(c=>T(c)===''))return;if(i===0&&/^họ và tên/.test(T(r[0]).toLowerCase()))return;
   const o=fromRow(r,w);if(/^\(VÍ DỤ\)/.test(o.hoten))return;if(!o.hoten){skip++;return}
   if(!T(o.ma)){nomc++;return}
-  o.nhap=d8(r[COLS.length])||d8(r[COLS.length+1])||todayISO();o.gui=d8(r[COLS.length+2]);o.id=uid();o.thang=th||nowYM();upsert(o)==='new'?n++:u++;list.push(o)});return{n,u,skip,nomc,list}}
-function sumTxt(t,w){return `Đã nhập ${t.n} hồ sơ mới`+(t.u?`, ⚠ GHI ĐÈ ${t.u} hồ sơ cùng mã bệnh nhân`:'')+(t.skip?`, bỏ qua ${t.skip} dòng thiếu họ tên`:'')+(t.nomc?`, bỏ qua ${t.nomc} dòng chưa có mã bệnh nhân`:'')+(w.length?`, ${w.length} ô ngày không hợp lệ đã để trống`:'')+'.'}
+  o.nhap=d8(r[COLS.length])||d8(r[COLS.length+1])||todayISO();o.gui=d8(r[COLS.length+2]);o.id=uid();o.thang=th||nowYM();const st=upsert(o);if(st==='locked'){lk++;return}st==='new'?n++:u++;list.push(o)});return{n,u,lk,skip,nomc,list}}
+function sumTxt(t,w){return `Đã nhập ${t.n} hồ sơ mới`+(t.u?`, ⚠ GHI ĐÈ ${t.u} hồ sơ cùng mã bệnh nhân`:'')+(t.lk?`, 🔒 bỏ qua ${t.lk} hồ sơ đã gửi (chỉ Admin sửa được)`:'')+(t.skip?`, bỏ qua ${t.skip} dòng thiếu họ tên`:'')+(t.nomc?`, bỏ qua ${t.nomc} dòng chưa có mã bệnh nhân`:'')+(w.length?`, ${w.length} ô ngày không hợp lệ đã để trống`:'')+'.'}
 function report(t,w){persist();render();msg(sumTxt(t,w),t.u||t.skip||t.nomc||w.length)}
 function parseDSV(t,d){const rows=[];let r=[],c='',q=false;t=t.replace(/\r\n?/g,'\n');
  for(let i=0;i<t.length;i++){const ch=t[i];
@@ -1105,7 +1149,7 @@ async function loadDrive(auto){
  try{j=await cfApi('POST','bcb_list',{limit:2000})}
  catch(e){msg('Không kết nối được máy chủ Cloudflare D1: '+e.message,1);return false}
  if(!j||!j.success||!Array.isArray(j.list)){msg('Cloudflare D1 báo: '+((j&&j.message)||'không đọc được dữ liệu.'),1);return false}
- applyBcbReadOnly(j.canEdit !== false);
+ applyBcbReadOnly(j.canEdit !== false, !!j.isAdmin);
  const unsynced=bcbCanEdit?recs.filter(r=>!r.skey):[];
  const serverList=j.list.map(x=>({...x,skey:x.skey||dk(x)||('id:'+x.id)}));
  const sKeys=new Set(serverList.map(x=>dk(x)).filter(Boolean));
@@ -1114,11 +1158,11 @@ async function loadDrive(auto){
  msg((auto?'☁ Cloudflare D1: ':'✅ Đã tải ')+serverList.length+' hồ sơ từ Cloudflare D1'+(bcbCanEdit?'':' · 👁️ Chế độ chỉ xem')+(unsynced.length?` (+${unsynced.length} hồ sơ cục bộ chưa đồng bộ)`:'')+'.');
  if(!auto)openList();return true}
 function ingestTable(all,defTh,w,t){const H=(all[0]||[]).map(T);
- if(!H.includes(COLS[0][0])){const x=ingest(all.slice(1),defTh,w);t.n+=x.n;t.u+=x.u;t.skip+=x.skip;t.nomc+=x.nomc;t.list.push(...x.list);return}
+ if(!H.includes(COLS[0][0])){const x=ingest(all.slice(1),defTh,w);t.n+=x.n;t.u+=x.u;t.lk=(t.lk||0)+(x.lk||0);t.skip+=x.skip;t.nomc+=x.nomc;t.list.push(...x.list);return}
  const ix=COLS.map(c=>H.indexOf(c[0])),im=H.indexOf('Tháng'),ie=[H.indexOf('Ngày nhập'),H.indexOf('Cập nhật lúc'),H.indexOf('Ngày gửi')],grp={};
  all.slice(1).forEach(r=>{const th=/^\d{4}-\d{2}$/.test(T(r[im]))?T(r[im]):defTh;(grp[th]=grp[th]||[]).push([...ix.map(k=>k<0?'':r[k]),...ie.map(k=>k<0?'':r[k])])});
- Object.keys(grp).sort().forEach(th=>{const x=ingest(grp[th],th,w);t.n+=x.n;t.u+=x.u;t.skip+=x.skip;t.nomc+=x.nomc;t.list.push(...x.list)})}
-function importWb(wb){const w=[],t={n:0,u:0,skip:0,nomc:0,list:[]};
+ Object.keys(grp).sort().forEach(th=>{const x=ingest(grp[th],th,w);t.n+=x.n;t.u+=x.u;t.lk=(t.lk||0)+(x.lk||0);t.skip+=x.skip;t.nomc+=x.nomc;t.list.push(...x.list)})}
+function importWb(wb){const w=[],t={n:0,u:0,lk:0,skip:0,nomc:0,list:[]};
  wb.SheetNames.filter(x=>x!=='Hướng dẫn').forEach(sn=>{const m=/^(\d{2})-(\d{4})$/.exec(sn);
   ingestTable(XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''}),m?m[2]+'-'+m[1]:nowYM(),w,t)});
  report(t,w);return{t,w}}
