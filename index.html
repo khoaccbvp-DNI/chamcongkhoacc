@@ -11460,10 +11460,25 @@ document.getElementById('btnPrintMonth')?.addEventListener('click', async functi
         const unk = findUnknownSymbols(monthsData);
         if (unk.length && !(await showUnknownSymbolsDialog(unk))) return;
         let html = ''; monthsData.forEach(m => { html += buildChamCongPrintHtml(m.year, m.month, m.daysInMonth, m.employees); });
-        document.getElementById('printMonthArea').innerHTML = html;
-        const emOr = (document.getElementById('emPrintOrient')?.value === 'portrait') ? 'portrait' : 'landscape'; document.getElementById('pmPageRule').textContent = emOr === 'portrait' ? '@page { size: A4 portrait; margin: 6mm 5mm; } .pm-page { width: 198mm !important; } .pm-page table.pm-tbl { width: 100% !important; table-layout: auto !important; } .pm-page .pm-tbl col { width: auto !important; } .pm-page .pm-tbl th, .pm-page .pm-tbl td { font-size: 5.5pt !important; padding: 0 0.3mm !important; } .pm-page .pm-head-nd .pm-nd-l, .pm-page .pm-head-nd .pm-nd-r { width: auto !important; flex: 1; } .pm-page .pm-legend-grid { grid-template-columns: repeat(4, 1fr) !important; }' : '@page { size: A4 landscape; margin: 5mm 6mm; }';
-        document.documentElement.classList.add('printing-month');
+        const emOr = (document.getElementById('emPrintOrient')?.value === 'portrait') ? 'portrait' : 'landscape';
         document.getElementById('exportMonthModal').style.display = 'none';
+        if (typeof window.ndOpenSmartPrint === 'function') {
+            const pmCss = (document.getElementById('pmStyle')?.textContent || '').replace(/#printMonthArea\s*\{[^}]*\}/g, '');
+            const docHtml = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Bảng chấm công ${from} đến ${to}</title><style>${pmCss}</style></head><body>${html}</body></html>`;
+            window.ndOpenSmartPrint(docHtml, {
+                orient: emOr,
+                paper: 'A4',
+                marginCss: '20mm 15mm 20mm 30mm',
+                pageNumbers: false,
+                fitOnePage: true,
+                title: `Bảng chấm công (${from} → ${to})`,
+                fileName: `BangChamCong_${from}_${to}.docx`,
+            });
+            return;
+        }
+        document.getElementById('printMonthArea').innerHTML = html;
+        document.getElementById('pmPageRule').textContent = emOr === 'portrait' ? '@page { size: A4 portrait; margin: 20mm 15mm 20mm 30mm; } .pm-page { width: 165mm !important; } .pm-page table.pm-tbl { width: 100% !important; table-layout: auto !important; } .pm-page .pm-tbl col { width: auto !important; } .pm-page .pm-tbl th, .pm-page .pm-tbl td { font-size: 5pt !important; padding: 0 0.25mm !important; } .pm-page .pm-head-nd { flex-wrap: wrap !important; } .pm-page .pm-head-nd .pm-nd-l { width: 43% !important; } .pm-page .pm-head-nd .pm-nd-r { width: 55% !important; } .pm-page .pm-head-nd .pm-title { flex: 0 0 100% !important; } .pm-page .pm-legend-grid { grid-template-columns: repeat(3, 1fr) !important; }' : '@page { size: A4 landscape; margin: 20mm 15mm 20mm 30mm; } .pm-page { width: 252mm !important; }';
+        document.documentElement.classList.add('printing-month');
         const cleanup = () => {
             document.documentElement.classList.remove('printing-month');
             document.getElementById('pmPageRule').textContent = '';
@@ -12516,10 +12531,25 @@ document.getElementById('btnPrintTruc')?.addEventListener('click', async functio
             if (h) html += h;
         }
         if (!html) { showToast('ℹ️ Không có dữ liệu trực.', 'warn', 2800); return; }
-        document.getElementById('printMonthArea').innerHTML = html;
-        const xtOr = (document.getElementById('xtPrintOrient')?.value === 'portrait') ? 'portrait' : 'landscape'; document.getElementById('pmPageRule').textContent = xtOr === 'portrait' ? '@page { size: A4 portrait; margin: 6mm 5mm; } .pm-page { width: 198mm !important; } .pm-page table.pm-tbl { width: 100% !important; table-layout: auto !important; } .pm-page .pm-tbl col { width: auto !important; } .pm-page .pm-tbl th, .pm-page .pm-tbl td { font-size: 5.5pt !important; padding: 0 0.3mm !important; } .pm-page .pm-head-nd .pm-nd-l, .pm-page .pm-head-nd .pm-nd-r { width: auto !important; flex: 1; } .pm-page .pm-legend-grid { grid-template-columns: repeat(4, 1fr) !important; }' : '@page { size: A4 landscape; margin: 6mm; }';
-        document.documentElement.classList.add('printing-month');
+        const xtOr = (document.getElementById('xtPrintOrient')?.value === 'portrait') ? 'portrait' : 'landscape';
         document.getElementById('exportTrucModal').style.display = 'none';
+        if (typeof window.ndOpenSmartPrint === 'function') {
+            const pmCss = (document.getElementById('pmStyle')?.textContent || '').replace(/#printMonthArea\s*\{[^}]*\}/g, '');
+            const docHtml = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Bảng chấm trực ${from} đến ${to}</title><style>${pmCss}</style></head><body>${html}</body></html>`;
+            window.ndOpenSmartPrint(docHtml, {
+                orient: xtOr,
+                paper: 'A4',
+                marginCss: '20mm 15mm 20mm 30mm',
+                pageNumbers: false,
+                fitOnePage: true,
+                title: `Bảng tổng hợp trực (${from} → ${to})`,
+                fileName: `BangChamTruc_${from}_${to}.docx`,
+            });
+            return;
+        }
+        document.getElementById('printMonthArea').innerHTML = html;
+        document.getElementById('pmPageRule').textContent = xtOr === 'portrait' ? '@page { size: A4 portrait; margin: 20mm 15mm 20mm 30mm; } .pm-page { width: 165mm !important; } .pm-page table.pm-tbl { width: 100% !important; table-layout: auto !important; } .pm-page .pm-tbl col { width: auto !important; } .pm-page .pm-tbl th, .pm-page .pm-tbl td { font-size: 5pt !important; padding: 0 0.25mm !important; } .pm-page .pm-head-nd { flex-wrap: wrap !important; } .pm-page .pm-head-nd .pm-nd-l { width: 43% !important; } .pm-page .pm-head-nd .pm-nd-r { width: 55% !important; } .pm-page .pm-head-nd .pm-title { flex: 0 0 100% !important; }' : '@page { size: A4 landscape; margin: 20mm 15mm 20mm 30mm; } .pm-page { width: 252mm !important; }';
+        document.documentElement.classList.add('printing-month');
         const cleanup = () => {
             document.documentElement.classList.remove('printing-month');
             document.getElementById('pmPageRule').textContent = '';
@@ -12572,7 +12602,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
 });
 
 </script>
-<script src="./js/mod_docx.js?v=97.142"></script>
+<script src="./js/mod_docx.js?v=97.146"></script>
 <script src="./js/mod_xeplich.js?v=97.142"></script>
 <style>
 .phep-tag{margin-top:1px;font-size:.63rem;line-height:1.2;font-weight:700;color:#0e7490;padding-left:4px}.phep-tag.over{color:#dc2626}
@@ -14615,6 +14645,13 @@ window.openStdQrPrintWindow = function (items, opts) {
 
   const docHtml = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${e(docTitle)}</title><style>
     @page { size: A4 portrait; margin: 10mm; }
+    body[data-or="landscape"] .no-print { max-width: 277mm; }
+    body[data-or="landscape"] .sheet { width: 277mm; }
+    body[data-or="landscape"][data-sz="s"] .grid { grid-template-columns: repeat(4, 1fr); }
+    body[data-or="landscape"][data-sz="m"] .grid { grid-template-columns: repeat(3, 1fr); }
+    body[data-or="landscape"][data-sz="l"] .grid { grid-template-columns: repeat(3, 1fr); }
+    body[data-or="landscape"][data-sz="a4"] .std-qr-card { min-height: 175mm; }
+    body[data-or="landscape"][data-sz="a4"] .std-qr-body { flex-direction: row; text-align: left; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; margin: 0; padding: 12px; color: #0f172a; background: #e2e8f0; }
     .no-print { max-width: 196mm; margin: 0 auto 10px; background: #0369a1; color: #fff; padding: 8px 12px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; }
@@ -14679,10 +14716,14 @@ window.openStdQrPrintWindow = function (items, opts) {
       .no-print { display: none !important; }
       .sheet { width: auto; padding: 0; box-shadow: none; border-radius: 0; }
     }
-  </style></head><body data-sz="${e(initSz)}" data-may="${list.every((it) => it.isDevice) ? '1' : '0'}">
+  </style><style id="qrOrRule">@page { size: A4 portrait; margin: 10mm; }</style></head><body data-sz="${e(initSz)}" data-or="portrait" data-may="${list.every((it) => it.isDevice) ? '1' : '0'}">
     <div class="no-print">
       <span>📱 ${e(docTitle)} (${list.length} tem QR chuẩn chung)</span>
       <div class="np-acts">
+        <select id="orSel" onchange="document.body.setAttribute('data-or', this.value); var s=document.getElementById('qrOrRule'); if(s) s.textContent='@page { size: A4 '+this.value+'; margin: 10mm; }';" title="Đổi hướng giấy in tem QR">
+          <option value="portrait" selected>📄 A4 Dọc</option>
+          <option value="landscape">📄 A4 Ngang</option>
+        </select>
         <select id="szSel" onchange="document.body.setAttribute('data-sz', this.value)" title="Đổi khổ tem in">
           <option value="s"${initSz === 's' ? ' selected' : ''}>Tem nhỏ (3×7 / A4)</option>
           <option value="m"${initSz === 'm' ? ' selected' : ''}>Tem vừa (2×5 / A4)</option>
