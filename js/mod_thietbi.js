@@ -2053,6 +2053,19 @@ function canActOnDev(d) {
     if (t === 'inv') renderInventory();
   }
   function openModal() { $('eqModal').style.display = 'flex'; loadAll(); }
+  window.openEqTab = async function (tab, opts) {
+    const t = ['list', 'repair', 'transfer', 'sched', 'inv', 'log'].includes(tab) ? tab : 'list';
+    $('eqModal').style.display = 'flex';
+    if (t === 'repair' && opts && (opts.repairView === 'stats' || opts.repairView === 'tickets')) {
+      state.repairView = opts.repairView;
+      document.querySelectorAll('#eqRepairSubTabs .eq-rtab').forEach((b) => b.classList.toggle('active', b.dataset.rv === state.repairView));
+      if ($('eqRepairTicketsBox')) $('eqRepairTicketsBox').style.display = state.repairView === 'tickets' ? 'flex' : 'none';
+      if ($('eqRepairStatsBox')) $('eqRepairStatsBox').style.display = state.repairView === 'stats' ? 'flex' : 'none';
+    }
+    showTab(t);
+    await loadAll();
+    showTab(t);
+  };
 
   function openDevForm(dev) {
     fillStaffDatalist();
