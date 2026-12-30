@@ -1607,6 +1607,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
                             <button type="button" class="zsc-preset-btn" data-zpreset="ev_bc_sot" style="border-color:#fca5a5; background:#fef2f2; color:#b91c1c;">⚡ Báo công sót (tức thì)</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="ev_gb_err" style="border-color:#fcd34d; background:#fffbeb; color:#b45309;">⚡ Giao ban sai/thiếu (tức thì)</button>
                             <button type="button" class="zsc-preset-btn" data-zpreset="ev_doi_truc" style="border-color:#c4b5fd; background:#f5f3ff; color:#6d28d9;">⚡ Đổi trực ngoài lịch (tức thì)</button>
+                            <button type="button" class="zsc-preset-btn" data-zpreset="ev_tutruc_alert" style="border-color:#fca5a5; background:#fef2f2; color:#b91c1c; font-weight:800;">💊 Tủ trực hết hạn / thiếu cơ số (tức thì)</button>
                         </div>
                         <div id="admZaloSchedFormWrap" style="display:none; margin-bottom:7px;"></div>
                         <div id="admZaloSchedList" style="display:flex; flex-direction:column; gap:5px; max-height:42vh; overflow-y:auto;"></div>
@@ -21460,6 +21461,7 @@ html.night-mode .modal-x-btn:active {
       ev_equip_broken: '🛠️ Ngay khi có Báo hỏng thiết bị mới',
     ev_equip_low: '⚠️ Khi nhóm thiết bị xuống dưới cơ số',
     ev_equip_pk: '🧩 Khi check-in phát hiện thiếu phụ kiện',
+      ev_tutruc_alert: '💊 Khi bàn giao Tủ trực / Xe tiêm phát hiện thuốc/VTYT hết hạn hoặc thiếu cơ số',
       ev_swap_my: '👤 Khi lịch trực của tôi vừa đổi / được duyệt',
     };
     const ZSC_DOW_NAMES = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
@@ -21558,7 +21560,7 @@ html.night-mode .modal-x-btn:active {
         : ['img_lich_truc', 'img_lich_truc_next', 'img_phan_giuong', 'img_giao_ban', 'img_custom_card', 'img_url', 'custom', 'morning', 'giaoban', 'remind', 'equip', 'fri_lock_bs', 'fri_lock_dd', 'fri_lock', 'sun_week', 'my_duty_today', 'my_duty_tomorrow', 'my_duty_week', 'my_duty_week_next'];
       const evKeys = isPersonal
         ? ['ev_swap_my', 'ev_xl_saved']
-        : ['ev_bc_sot', 'ev_qr_bc', 'ev_gb_err', 'ev_doi_truc', 'ev_chot_bs', 'ev_chot_dd', 'ev_bc_any', 'ev_gb_any', 'ev_pg_saved', 'ev_xl_saved', 'ev_swap_new', 'ev_leave_new', 'ev_equip_broken', 'ev_equip_low', 'ev_equip_pk'];
+        : ['ev_bc_sot', 'ev_qr_bc', 'ev_gb_err', 'ev_doi_truc', 'ev_chot_bs', 'ev_chot_dd', 'ev_bc_any', 'ev_gb_any', 'ev_pg_saved', 'ev_xl_saved', 'ev_swap_new', 'ev_leave_new', 'ev_equip_broken', 'ev_equip_low', 'ev_equip_pk', 'ev_tutruc_alert'];
       const isEvInit = it.repeat === 'event';
       const evChecked = Array.isArray(it.eventTriggers) ? it.eventTriggers : [];
 
@@ -21868,6 +21870,7 @@ html.night-mode .modal-x-btn:active {
       ev_bc_sot: { title: 'Cảnh báo Báo công sót / âm nghỉ bù (tức thì)', template: 'event_auto', targetType: 'admin', repeat: 'event', eventTriggers: ['ev_bc_sot'], times: [] },
       ev_gb_err: { title: 'Cảnh báo Giao ban sai / thiếu / quá tải (tức thì)', template: 'event_auto', targetType: 'admin', repeat: 'event', eventTriggers: ['ev_gb_err'], times: [] },
       ev_doi_truc: { title: 'Cảnh báo Đổi trực ngoài lịch (tức thì)', template: 'event_auto', targetType: 'admin', repeat: 'event', eventTriggers: ['ev_doi_truc'], times: [] },
+      ev_tutruc_alert: { title: 'Cảnh báo Bàn giao Tủ trực / Xe tiêm (hết hạn / thiếu cơ số)', template: 'event_auto', targetType: 'admin', repeat: 'event', eventTriggers: ['ev_tutruc_alert'], times: [] },
     };
     $('admZaloQuickPresets')?.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-zpreset]');
