@@ -1609,7 +1609,14 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
                         <div id="admZaloSchedList" style="display:flex; flex-direction:column; gap:5px; max-height:42vh; overflow-y:auto;"></div>
                     </div>
 
-                    <div id="admZaloLastInfo" style="font-size:0.7rem; color:#475569; line-height:1.45;">Để chạy lịch tự động hằng ngày, thêm <code>[triggers] crons = ["*/15 * * * *"]</code> vào <code>worker/wrangler.toml</code>. Bot Token luôn ẩn khỏi trình duyệt và tự loại khỏi mọi file sao lưu.</div>
+                    <div id="admZaloCronBox" style="padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; font-size:0.72rem; color:#334155; display:flex; flex-direction:column; gap:5px;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+                            <b style="color:#0369a1;">⏱️ Trạng thái chạy tự động (Cloudflare Cron · mỗi 5 phút)</b>
+                            <button type="button" id="btnAdmZaloRunCron" class="btn-ghost-light" style="border:1px solid #0284c7; color:#0369a1; background:#f0f9ff; padding:3px 9px; font-size:0.71rem; font-weight:800;">⚡ Chạy kiểm tra lịch Cron ngay</button>
+                        </div>
+                        <div id="admZaloCronInfo" style="line-height:1.45; color:#475569;">Đang kiểm tra trạng thái Cron…</div>
+                    </div>
+                    <div id="admZaloLastInfo" style="font-size:0.7rem; color:#475569; line-height:1.45;">Cron chạy tự động mỗi 5 phút (<code>*/5 * * * *</code> trong <code>worker/wrangler.toml</code>). Bot Token luôn ẩn khỏi trình duyệt và tự loại khỏi mọi file sao lưu.</div>
                     <div id="admZaloMsg" style="font-size:0.74rem; font-weight:800; min-height:1.1em; word-break:break-word;"></div>
                 </div>
             </div>
@@ -20623,8 +20630,30 @@ html.night-mode .modal-x-btn:active {
       if (Array.isArray(knownChats)) renderKnownChatsList(knownChats);
       if (lastEl && last && last.last) {
         const it = last.last;
-        lastEl.innerHTML = `${it.ok ? '✅' : '⚠️'} Lần gửi gần nhất (${esc(it.at || '')} · <b>${esc(it.kind || '')}</b>): ${esc(it.message || '')}<br><span style="opacity:.85;">Để chạy lịch tự động hằng ngày, thêm <code>[triggers] crons = ["*/15 * * * *"]</code> vào <code>worker/wrangler.toml</code>.</span>`;
+        lastEl.innerHTML = `${it.ok ? '✅' : '⚠️'} Lần gửi gần nhất (${esc(it.at || '')} · <b>${esc(it.kind || '')}</b>): ${esc(it.message || '')}`;
       }
+    }
+
+    function renderZaloCronDebug(dbg, cfg) {
+      const el = $('admZaloCronInfo');
+      if (!el) return;
+      const warnOff = cfg && !cfg.enabled
+        ? '<div style="color:#b91c1c; font-weight:800; background:#fef2f2; border:1px solid #fca5a5; border-radius:6px; padding:4px 7px; margin-bottom:4px;">🚫 Công tắc tổng "Bật tự động gửi tin nhắn" ở trên ĐANG TẮT → Các lịch hẹn giờ sẽ KHÔNG tự chạy cho đến khi bạn tích bật và bấm "💾 Lưu cài đặt Zalo Bot"!</div>'
+        : '';
+      if (!dbg || !dbg.at) {
+        el.innerHTML = warnOff + '<span style="color:#b45309; font-weight:700;">⚠️ Chưa ghi nhận lượt Cloudflare Cron nào chạy sau lần triển khai này.</span> Hãy đợi tối đa 5 phút rồi tải lại, hoặc bấm <b>⚡ Chạy kiểm tra lịch Cron ngay</b> (và kiểm tra Cloudflare Dashboard → Worker <code>chamcong</code> → Settings → Triggers → Cron Triggers đã có <code>*/5 * * * *</code>).';
+        return;
+      }
+      const icon = dbg.skipped ? '🟡' : (dbg.ok === false || (dbg.failed || 0) > 0 ? '⚠️' : '🟢');
+      const itemsHtml = Array.isArray(dbg.items) && dbg.items.length
+        ? '<div style="margin-top:3px; padding-left:6px; border-left:2px solid #bae6fd;">' + dbg.items.map((x) => {
+            const ic = x.status === 'sent' ? '✅' : (x.status === 'error' ? '❌' : 'ℹ️');
+            return `<div>${ic} <b>${esc(x.title || '')}</b>${x.time ? ` (${esc(x.time)})` : ''}: ${esc(x.note || x.status || '')}</div>`;
+          }).join('') + '</div>'
+        : '';
+      el.innerHTML = warnOff
+        + `<div>${icon} Lần Cron chạy gần nhất: <b>${esc(dbg.at)}</b> (<code>${esc(dbg.cron || '')}</code>) · Lịch hẹn giờ đang bật: <b>${Number(dbg.activeTimed || 0)}</b> · Đã gửi: <b>${Number(dbg.sent || 0)}</b>${dbg.failed ? ` · <b style="color:#dc2626;">Lỗi: ${dbg.failed}</b>` : ''}${dbg.reason ? ` · <span style="color:#b45309;">${esc(dbg.reason)}</span>` : ''}${dbg.error ? ` · <span style="color:#dc2626;">${esc(dbg.error)}</span>` : ''}</div>`
+        + itemsHtml;
     }
 
     async function loadZaloAdminCfg() {
@@ -20636,6 +20665,7 @@ html.night-mode .modal-x-btn:active {
         if (r && r.success && r.cfg) {
           lastKnownChatsCache = Array.isArray(r.knownChats) ? r.knownChats : [];
           renderZaloCfg(r.cfg, r.last, r.knownChats);
+          renderZaloCronDebug(r.cronDebug, r.cfg);
           if (whInfoEl && r.whDebug && r.whDebug.at) {
             const dbg = r.whDebug;
             whInfoEl.innerHTML += `<br><span style="font-size:0.67rem; color:${dbg.ok ? '#0369a1' : '#dc2626'};">📡 Webhook nhận gần nhất (${esc(dbg.at)}): ${dbg.ok ? `✅ ${esc(dbg.title || dbg.chatId || 'OK')} (${esc(dbg.text || '')})` : esc(dbg.note || 'Lỗi')}</span>`;
@@ -20687,6 +20717,30 @@ html.night-mode .modal-x-btn:active {
     }
 
     $('btnAdmZaloSave')?.addEventListener('click', () => saveZaloCfg());
+    $('btnAdmZaloRunCron')?.addEventListener('click', async function () {
+      if (!isAdminActive()) return;
+      const oldTxt = this.textContent;
+      this.disabled = true; this.textContent = '⏳ Đang kiểm tra…';
+      sayZ('⏳ Đang chạy kiểm tra toàn bộ lịch Cron Zalo Bot…');
+      try {
+        const r = await apiFetch('POST', 'zalo_cron_run', { user: loggedUser || '', token: loggedToken || '' });
+        if (r && r.success) {
+          if (r.cronDebug) renderZaloCronDebug(r.cronDebug, { enabled: !r.skipped });
+          if (r.last && r.last.last && lastEl) {
+            const it = r.last.last;
+            lastEl.innerHTML = `${it.ok ? '✅' : '⚠️'} Lần gửi gần nhất (${esc(it.at || '')} · <b>${esc(it.kind || '')}</b>): ${esc(it.message || '')}`;
+          }
+          sayZ(r.message || '✅ Đã kiểm tra xong.', !!(r.skipped || r.failed));
+          loadAdminCustomSchedules();
+        } else {
+          sayZ('⚠️ ' + ((r && r.message) || 'Không chạy được kiểm tra Cron.'), true);
+        }
+      } catch (e) {
+        sayZ('❌ Lỗi kiểm tra Cron: ' + e.message, true);
+      } finally {
+        this.disabled = false; this.textContent = oldTxt;
+      }
+    });
     $('btnAdmZaloClearToken')?.addEventListener('click', () => {
       if (!confirm('Xóa Bot Token Zalo đang lưu trên máy chủ?')) return;
       saveZaloCfg({ clearToken: true });
@@ -21188,8 +21242,27 @@ html.night-mode .modal-x-btn:active {
         }
       });
 
+      let timeInputDirty = false, dateInputDirty = false;
+      form.querySelector('.zsc-f-time-in')?.addEventListener('change', () => { timeInputDirty = true; });
+      form.querySelector('.zsc-f-date-in')?.addEventListener('change', () => { dateInputDirty = true; });
       form.querySelector('.zsc-f-save')?.addEventListener('click', async function () {
         const rep = form.querySelector('.zsc-f-rep')?.value || 'once';
+        if (rep !== 'event' && timeInputDirty) {
+          const tv = (form.querySelector('.zsc-f-time-in')?.value || '').trim();
+          if (tv && !st.times.includes(tv)) {
+            if (!it.id && st.times.length === 1 && st.times[0] === '07:00') st.times = [tv];
+            else st.times.push(tv);
+            st.times.sort();
+          }
+        }
+        if (rep === 'once' && dateInputDirty) {
+          const dv = (form.querySelector('.zsc-f-date-in')?.value || '').trim();
+          if (dv && !st.dates.includes(dv)) {
+            if (!it.id && st.dates.length === 1 && st.dates[0] === todayStr()) st.dates = [dv];
+            else st.dates.push(dv);
+            st.dates.sort();
+          }
+        }
         const isEv = rep === 'event';
         const tpl = isEv ? 'event_auto' : (form.querySelector('.zsc-f-tpl')?.value || 'custom');
         const dows = [...form.querySelectorAll('.zsc-f-dow:checked')].map((x) => parseInt(x.value, 10));
