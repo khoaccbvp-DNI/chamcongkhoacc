@@ -3350,13 +3350,13 @@ $('eqAutoSave')?.addEventListener('click', async function () {
     }).join('');
 
     return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Danh sách phân công thiết bị kèm mã QR (A4)</title><style>
-      @page { size: A4 portrait; margin: 15mm 15mm 15mm 20mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 5pt; } }
+      @page { size: A4 portrait; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 5pt; } }
       @page :first { @top-center { content: none; } }
       * { box-sizing: border-box; }
       body { font-family: "Times New Roman", Times, serif; font-size: 11.5pt; color: #000; background: #e2e8f0; margin: 0; padding: 12px; }
       .no-print { max-width: 210mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 12px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: system-ui, sans-serif; font-size: 13px; }
       .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
-      .a4-sheet { width: 210mm; max-width: 100%; margin: 0 auto 14px; background: #fff; padding: 15mm 15mm 15mm 20mm; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+      .a4-sheet { width: 210mm; max-width: 100%; margin: 0 auto 14px; background: #fff; padding: 20mm 15mm 20mm 30mm; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
       .nd-hdr { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
       .nd-hdr td { text-align: center; vertical-align: top; padding: 0; border: none; }
       table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
@@ -3403,10 +3403,14 @@ $('eqAutoSave')?.addEventListener('click', async function () {
   }
 
   function printA4HtmlDoc(docHtml) {
+    if (typeof window.ndOpenSmartPrint === 'function') {
+      window.ndOpenSmartPrint(docHtml, { orient: 'portrait', paper: 'A4', title: 'Danh sách phân công trang thiết bị kèm mã QR', fileName: `PhanCong_ThietBi_QR_${todayStr()}.docx` });
+      return;
+    }
     const win = window.open('', '_blank', 'width=1024,height=780');
     if (win && !win.closed) {
       win.document.open();
-      win.document.write(docHtml.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},350);};<\/script></body>'));
+      win.document.write(docHtml);
       win.document.close();
       return;
     }
@@ -6597,7 +6601,7 @@ function openQrModalItems(items, modalTitle) {
     window.ndOpenPrint({
       title: 'BÁO CÁO CHECK-IN / CHECK-OUT THIẾT BỊ Y TẾ ĐÃ PHÂN CÔNG',
       subtitle: sub,
-      landscape: true,
+      orient: 'landscape',
       bodyHtml: `<table class="nd-tbl"><thead><tr><th>STT</th><th>Mã máy</th><th>Tên thiết bị</th><th>Phụ trách</th><th>Trạng thái</th><th>Ngày TH</th><th>Check-in</th><th>Check-out</th><th>Thời lượng</th><th>Ghi chú</th></tr></thead><tbody>${tbody}</tbody></table>`,
       fileName: `BaoCao_CheckInOut_ThietBi_${crState.data.tu || todayStr()}`,
     });
@@ -7491,7 +7495,7 @@ function openQrModalItems(items, modalTitle) {
     if (!ttState.data) return showToast('Chưa có dữ liệu Tủ trực để xuất Word.');
     if (typeof window.downloadHtmlAsDocx !== 'function') return openPrintTuTruc();
     const spec = buildTuTrucNd30Body();
-    let orgParent = 'BỆNH VIỆN PHỔI ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ', place = 'Đồng Nai';
+    let orgParent = 'BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ', place = 'Đồng Nai';
     try {
       const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
       if (c.orgParent) orgParent = c.orgParent;
@@ -7534,7 +7538,8 @@ function openQrModalItems(items, modalTitle) {
         <td><div class="sign-t">PHỤ TRÁCH KHOA</div><div class="sign-n">(Ký, ghi rõ họ tên)</div></td>
       </tr></table>
     </div></body></html>`;
-    window.downloadHtmlAsDocx(html, spec.fileName + '.docx', { landscape: true });
+    const ttOr = typeof window.ndDetectBestOrient === 'function' ? window.ndDetectBestOrient(spec.bodyHtml).orient : 'landscape';
+    window.downloadHtmlAsDocx(html, spec.fileName + '.docx', { landscape: ttOr === 'landscape' });
     showToast(`📝 Đã xuất file Word "${spec.fileName}.docx" chuẩn NĐ 30!`, 'ok', 3200);
   }
 

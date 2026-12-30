@@ -825,7 +825,10 @@
     bar.classList.add('on');
   }
 
-  function buildNd30DocumentHtml(d, forWord) {
+  function buildNd30DocumentHtml(d, forWord, orientOpt) {
+    const orient = orientOpt === 'landscape' ? 'landscape' : 'portrait';
+    const pgSzWord = orient === 'landscape' ? '29.7cm 21cm' : '21cm 29.7cm';
+    const pgWPrint = orient === 'landscape' ? '297mm' : '210mm';
     const { orgParent, orgUnit } = getOrgCfg();
     const ym = d.thang || todayStr().slice(0, 7);
     const y = +ym.slice(0, 4) || new Date().getFullYear();
@@ -944,11 +947,11 @@
       : `<html lang="vi">`;
 
     const pageRule = forWord
-      ? `@page WordSection1 { size: 21cm 29.7cm; mso-page-orientation: portrait; margin: 2cm 1.5cm 2cm 3cm; mso-header-margin: 1cm; mso-footer-margin: 1cm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
+      ? `@page WordSection1 { size: ${pgSzWord}; mso-page-orientation: ${orient}; margin: 2cm 1.5cm 2cm 3cm; mso-header-margin: 1cm; mso-footer-margin: 1cm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
       div.WordSection1 { page: WordSection1; }
       div.mso-hdr-wrap { mso-element: header; display: none; }
       p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }`
-      : `@page { size: A4 portrait; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
+      : `@page { size: A4 ${orient}; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
       @page :first { @top-center { content: none; } }
       * { box-sizing: border-box; }`;
     return `${forWord ? '' : '<!DOCTYPE html>'}${wordHead}<head><meta charset="UTF-8"><title>Biên bản họp khoa tháng ${m}/${y}</title>
@@ -956,9 +959,9 @@
     <style>
       ${pageRule}
       body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.4; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '14px'}; }
-      .no-print { max-width: 210mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
+      .no-print { max-width: ${pgWPrint}; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
       .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
-      .page { width: ${forWord ? '100%' : '210mm'}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '20mm 15mm 20mm 30mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
+      .page { width: ${forWord ? '100%' : pgWPrint}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '20mm 15mm 20mm 30mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
       table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
       table.hdr td { vertical-align: top; text-align: center; padding: 0; border: none; }
       table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
@@ -1132,40 +1135,38 @@
     }
   }
 
+  function resolveBbhOrient(selId, fallbackOrient) {
+    const v = ($(selId) && $(selId).value) || 'auto';
+    if (v === 'portrait' || v === 'landscape') return v;
+    return fallbackOrient || 'auto';
+  }
+
   function printCurrentMinute() {
-    const docHtml = buildNd30DocumentHtml(collectFormPayload(), false);
-    const win = window.open('', '_blank', 'width=1024,height=780');
-    if (win && !win.closed) {
-      win.document.open();
-      win.document.write(docHtml.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>'));
-      win.document.close();
+    const d = collectFormPayload();
+    const pref = resolveBbhOrient('bbhOrient', 'auto');
+    const effOrient = pref === 'landscape' ? 'landscape' : 'portrait';
+    const docHtml = buildNd30DocumentHtml(d, false, effOrient);
+    const fname = `BienBan_HopKhoa_${d.thang || todayStr().slice(0, 7)}_${d.ngayHop || todayStr()}.docx`;
+    if (typeof window.ndOpenSmartPrint === 'function') {
+      window.ndOpenSmartPrint(docHtml, { orient: pref, paper: 'A4', title: `Biên bản họp khoa tháng ${d.thang || ''}`, fileName: fname });
       return;
     }
-    const f = document.createElement('iframe');
-    f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
-    document.body.appendChild(f);
-    f.contentDocument.open(); f.contentDocument.write(docHtml); f.contentDocument.close();
-    setTimeout(() => {
-      const rm = () => { try { f.remove(); } catch (e) {} };
-      try { f.contentWindow.addEventListener('afterprint', rm, { once: true }); } catch (e) {}
-      f.contentWindow.focus(); f.contentWindow.print();
-      setTimeout(rm, 60000);
-    }, 300);
+    const win = window.open('', '_blank', 'width=1024,height=780');
+    if (win && !win.closed) { win.document.open(); win.document.write(docHtml); win.document.close(); }
   }
 
   function exportWordCurrentMinute() {
     const d = collectFormPayload();
-    const docHtml = buildNd30DocumentHtml(d, true);
+    const pref = resolveBbhOrient('bbhOrient', 'portrait');
+    const effOrient = pref === 'auto' ? 'portrait' : pref;
+    const docHtml = buildNd30DocumentHtml(d, true, effOrient);
     const fname = `BienBan_HopKhoa_${d.thang || todayStr().slice(0, 7)}_${d.ngayHop || todayStr()}.docx`;
     if (typeof window.downloadHtmlAsDocx === 'function') {
-      window.downloadHtmlAsDocx(docHtml, fname, { landscape: false });
+      window.downloadHtmlAsDocx(docHtml, fname, { landscape: effOrient === 'landscape' });
+      say(`✅ Đã xuất file Word (.docx · A4 ${effOrient === 'landscape' ? 'ngang' : 'dọc'}) đúng chuẩn Nghị định 30!`, false);
     } else {
-      const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = fname.replace(/\.docx$/, '.doc');
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      say('⚠️ Trình xuất Word (.docx) chưa sẵn sàng, vui lòng tải lại trang.', true);
     }
-    say('✅ Đã xuất file Word (.docx) đúng chuẩn Nghị định 30!', false);
   }
 
   async function openBienBanHopModal() {
@@ -2716,7 +2717,10 @@
     say(`✅ Đã xuất Excel tổng hợp & bình xét ${pMeta.shortName} năm ${ye.year}!`, false);
   }
 
-  function buildYearEndAwardListNd30Html(forWord) {
+  function buildYearEndAwardListNd30Html(forWord, orientOpt) {
+    const orient = orientOpt === 'portrait' ? 'portrait' : 'landscape';
+    const pgSzWord = orient === 'landscape' ? '29.7cm 21cm' : '21cm 29.7cm';
+    const pgWPrint = orient === 'landscape' ? '297mm' : '210mm';
     const ye = ensureYearEndModel(false);
     if (!ye) return '';
     const pMeta = getPeriodMeta(ye.period);
@@ -2767,11 +2771,11 @@
       ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">`
       : `<html lang="vi">`;
     const pageRule = forWord
-      ? `@page WordSection1 { size: 29.7cm 21cm; mso-page-orientation: landscape; margin: 2cm 1.5cm 2cm 3cm; mso-header-margin: 1cm; mso-footer-margin: 1cm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
+      ? `@page WordSection1 { size: ${pgSzWord}; mso-page-orientation: ${orient}; margin: 2cm 1.5cm 2cm 3cm; mso-header-margin: 1cm; mso-footer-margin: 1cm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
       div.WordSection1 { page: WordSection1; }
       div.mso-hdr-wrap { mso-element: header; display: none; }
       p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }`
-      : `@page { size: A4 landscape; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
+      : `@page { size: A4 ${orient}; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
       @page :first { @top-center { content: none; } }
       * { box-sizing: border-box; }`;
     return `${forWord ? '' : '<!DOCTYPE html>'}${wordHead}<head><meta charset="UTF-8"><title>Danh sách đề nghị khen thưởng ${pMeta.shortName} năm ${ye.year}</title>
@@ -2779,9 +2783,9 @@
     <style>
       ${pageRule}
       body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.4; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '14px'}; }
-      .no-print { max-width: 297mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
+      .no-print { max-width: ${pgWPrint}; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
       .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
-      .page { width: ${forWord ? '100%' : '297mm'}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '20mm 15mm 20mm 30mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
+      .page { width: ${forWord ? '100%' : pgWPrint}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '20mm 15mm 20mm 30mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
       table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
       table.hdr td { vertical-align: top; text-align: center; padding: 0; border: none; }
       table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
@@ -2846,7 +2850,10 @@
     </body></html>`;
   }
 
-  function buildYearEndBbNd30Html(forWord) {
+  function buildYearEndBbNd30Html(forWord, orientOpt) {
+    const orient = orientOpt === 'portrait' ? 'portrait' : 'landscape';
+    const pgSzWord = orient === 'landscape' ? '29.7cm 21cm' : '21cm 29.7cm';
+    const pgWPrint = orient === 'landscape' ? '297mm' : '210mm';
     const ye = ensureYearEndModel(false);
     if (!ye) return '';
     const pMeta = getPeriodMeta(ye.period);
@@ -2916,11 +2923,11 @@
       : `<html lang="vi">`;
 
     const pageRule = forWord
-      ? `@page WordSection1 { size: 29.7cm 21cm; mso-page-orientation: landscape; margin: 2cm 1.5cm 2cm 3cm; mso-header-margin: 1cm; mso-footer-margin: 1cm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
+      ? `@page WordSection1 { size: ${pgSzWord}; mso-page-orientation: ${orient}; margin: 2cm 1.5cm 2cm 3cm; mso-header-margin: 1cm; mso-footer-margin: 1cm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
       div.WordSection1 { page: WordSection1; }
       div.mso-hdr-wrap { mso-element: header; display: none; }
       p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }`
-      : `@page { size: A4 landscape; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
+      : `@page { size: A4 ${orient}; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
       @page :first { @top-center { content: none; } }
       * { box-sizing: border-box; }`;
     return `${forWord ? '' : '<!DOCTYPE html>'}${wordHead}<head><meta charset="UTF-8"><title>Biên bản họp bình xét ${esc(pMeta.shortName)} năm ${ye.year}</title>
@@ -2928,9 +2935,9 @@
     <style>
       ${pageRule}
       body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.4; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '14px'}; }
-      .no-print { max-width: 297mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
+      .no-print { max-width: ${pgWPrint}; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
       .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
-      .page { width: ${forWord ? '100%' : '297mm'}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '20mm 15mm 20mm 30mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
+      .page { width: ${forWord ? '100%' : pgWPrint}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '20mm 15mm 20mm 30mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
       table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
       table.hdr td { vertical-align: top; text-align: center; padding: 0; border: none; }
       table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
@@ -3067,7 +3074,8 @@
           ${st.canEdit ? '<button type="button" id="yeBtnAutoSug" class="btn-ghost-light" style="padding:4px 9px; font-size:.74rem; border:1px solid #0ea5e9; color:#0369a1; font-weight:800;">🔄 Tự đề xuất xếp loại</button>' : ''}
           ${st.canEdit ? '<button type="button" id="yeBtnSaveD1" class="btn btn-green" style="padding:4px 11px; font-size:.75rem; background:#16a34a;">💾 Lưu BB kỳ này (D1)</button>' : ''}
           <button type="button" id="yeBtnExcel" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#0f766e;" title="Xuất Excel (.xlsx) tổng hợp điểm &amp; xếp loại riêng kỳ này">📊 Excel kỳ này</button>
-          <button type="button" id="yeBtnWord" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#0369a1;">📝 Xuất Word (NĐ 30)</button>
+          <select id="yeOrient" title="Hướng giấy In &amp; Xuất Word (.docx) — Tự động chọn Ngang nếu nhiều cột, Dọc nếu ít cột" style="border:1px solid #93c5fd;border-radius:7px;padding:3px 7px;font-size:.74rem;font-weight:800;color:#1e3a8a;background:#eff6ff;cursor:pointer;"><option value="auto">✨ Khổ: Tự động</option><option value="landscape">📄 A4 Ngang</option><option value="portrait">📄 A4 Dọc</option></select>
+          <button type="button" id="yeBtnWord" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#0369a1;">📝 Xuất Word (.docx)</button>
           <button type="button" id="yeBtnPrint" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#334155;">🖨️ In A4 (NĐ 30)</button>
           <button type="button" id="yeBtnAwardWord" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#7c3aed;" title="Xuất Word Phụ lục Danh sách đề nghị khen thưởng của kỳ này">🏅 Word DS Khen thưởng</button>
           <button type="button" id="yeBtnAwardPrint" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#b45309;" title="In A4 ngang Phụ lục Danh sách đề nghị khen thưởng chuẩn NĐ 30">🖨️ In DS Khen thưởng</button>
@@ -3556,7 +3564,10 @@
     wrap.innerHTML = `<div class="ytd-tbl-wrap"><table class="ytd-tbl">${thead}<tbody>${bodyRows}</tbody></table></div>`;
   }
 
-  function buildYearTdNd30Html(forWord) {
+  function buildYearTdNd30Html(forWord, orientOpt) {
+    const orient = orientOpt === 'portrait' ? 'portrait' : 'landscape';
+    const pgSzWord = orient === 'landscape' ? '29.7cm 21cm' : '21cm 29.7cm';
+    const pgWPrint = orient === 'landscape' ? '297mm' : '210mm';
     const d = st.data;
     if (!d || !d.rows || !d.rows.length) return '';
     const { orgParent, orgUnit, place } = getOrgCfg();
@@ -3612,11 +3623,11 @@
       : `<html lang="vi">`;
 
     const pageRule = forWord
-      ? `@page WordSection1 { size: 29.7cm 21cm; mso-page-orientation: landscape; margin: 2cm 1.5cm 2cm 3cm; mso-header-margin: 1cm; mso-footer-margin: 1cm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
+      ? `@page WordSection1 { size: ${pgSzWord}; mso-page-orientation: ${orient}; margin: 2cm 1.5cm 2cm 3cm; mso-header-margin: 1cm; mso-footer-margin: 1cm; mso-title-page: yes; mso-header: h1; mso-first-header: fh1; }
       div.WordSection1 { page: WordSection1; }
       div.mso-hdr-wrap { mso-element: header; display: none; }
       p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }`
-      : `@page { size: A4 landscape; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
+      : `@page { size: A4 ${orient}; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
       @page :first { @top-center { content: none; } }
       * { box-sizing: border-box; }`;
     return `${forWord ? '' : '<!DOCTYPE html>'}${wordHead}<head><meta charset="UTF-8"><title>Bảng tổng hợp điểm thi đua năm ${d.year}</title>
@@ -3624,9 +3635,9 @@
     <style>
       ${pageRule}
       body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.3; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '12px'}; }
-      .no-print { max-width: 297mm; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
+      .no-print { max-width: ${pgWPrint}; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
       .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
-      .page { width: ${forWord ? '100%' : '297mm'}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '18mm 15mm 18mm 25mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
+      .page { width: ${forWord ? '100%' : pgWPrint}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '20mm 15mm 20mm 30mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
       table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 8pt; }
       table.hdr td { vertical-align: top; text-align: center; padding: 0; border: none; }
       table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
@@ -4244,68 +4255,65 @@
       say(`✅ Đã tự động đề xuất xếp loại &amp; danh hiệu ${getPeriodMeta(st.period).shortName} theo Quy chế TĐKT 2026 (trần ≤ 20% HTXSNV · CSTĐCS điểm a HTXSNV &amp; điểm b,c ≤ 10% LĐTT)!`, false);
       return;
     }
+    const getYeOrientPref = () => (($('yeOrient') && $('yeOrient').value) || 'auto');
     if (e.target.closest('#yeBtnWord')) {
       const pMeta = getPeriodMeta(st.period);
-      const docHtml = buildYearEndBbNd30Html(true);
-      if (!docHtml) return say('⚠️ Chưa có dữ liệu biên bản kỳ này.', true);
+      const pref = getYeOrientPref();
+      const probeHtml = buildYearEndBbNd30Html(true, pref === 'portrait' ? 'portrait' : 'landscape');
+      if (!probeHtml) return say('⚠️ Chưa có dữ liệu biên bản kỳ này.', true);
+      const effOrient = pref === 'auto'
+        ? (typeof window.ndDetectBestOrient === 'function' ? window.ndDetectBestOrient(probeHtml).orient : 'landscape')
+        : pref;
+      const docHtml = buildYearEndBbNd30Html(true, effOrient);
       const fname = `BienBan_BinhXet_${pMeta.fileTag}_${st.year}_ChuanND30.docx`;
-      if (typeof window.downloadHtmlAsDocx === 'function') window.downloadHtmlAsDocx(docHtml, fname, { landscape: true });
-      else { const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword;charset=utf-8' }); const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = fname.replace(/\.docx$/, '.doc'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
-      say(`✅ Đã xuất Word (.docx) Biên bản họp bình xét ${pMeta.shortName} năm ${st.year}!`, false);
+      if (typeof window.downloadHtmlAsDocx === 'function') {
+        window.downloadHtmlAsDocx(docHtml, fname, { landscape: effOrient === 'landscape' });
+        say(`✅ Đã xuất Word (.docx · A4 ${effOrient === 'landscape' ? 'ngang' : 'dọc'}) Biên bản họp bình xét ${pMeta.shortName} năm ${st.year}!`, false);
+      } else say('⚠️ Trình xuất Word (.docx) chưa sẵn sàng.', true);
       return;
     }
     if (e.target.closest('#yeBtnAwardWord')) {
       const pMeta = getPeriodMeta(st.period);
-      const docHtml = buildYearEndAwardListNd30Html(true);
-      if (!docHtml) return say('⚠️ Chưa có dữ liệu danh sách khen thưởng.', true);
+      const pref = getYeOrientPref();
+      const probeHtml = buildYearEndAwardListNd30Html(true, pref === 'portrait' ? 'portrait' : 'landscape');
+      if (!probeHtml) return say('⚠️ Chưa có dữ liệu danh sách khen thưởng.', true);
+      const effOrient = pref === 'auto'
+        ? (typeof window.ndDetectBestOrient === 'function' ? window.ndDetectBestOrient(probeHtml).orient : 'portrait')
+        : pref;
+      const docHtml = buildYearEndAwardListNd30Html(true, effOrient);
       const fname = `DS_DeNghi_KhenThuong_${pMeta.fileTag}_${st.year}_ChuanND30.docx`;
-      if (typeof window.downloadHtmlAsDocx === 'function') window.downloadHtmlAsDocx(docHtml, fname, { landscape: true });
-      else { const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword;charset=utf-8' }); const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = fname.replace(/\.docx$/, '.doc'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
-      say(`✅ Đã xuất Word (.docx) Danh sách đề nghị khen thưởng ${pMeta.shortName} năm ${st.year}!`, false);
+      if (typeof window.downloadHtmlAsDocx === 'function') {
+        window.downloadHtmlAsDocx(docHtml, fname, { landscape: effOrient === 'landscape' });
+        say(`✅ Đã xuất Word (.docx · A4 ${effOrient === 'landscape' ? 'ngang' : 'dọc'}) Danh sách đề nghị khen thưởng ${pMeta.shortName} năm ${st.year}!`, false);
+      } else say('⚠️ Trình xuất Word (.docx) chưa sẵn sàng.', true);
       return;
     }
     if (e.target.closest('#yeBtnAwardPrint')) {
-      const docHtml = buildYearEndAwardListNd30Html(false);
+      const pMeta = getPeriodMeta(st.period);
+      const pref = getYeOrientPref();
+      const docHtml = buildYearEndAwardListNd30Html(false, pref === 'portrait' ? 'portrait' : 'landscape');
       if (!docHtml) return say('⚠️ Chưa có dữ liệu danh sách khen thưởng để in.', true);
-      const win = window.open('', '_blank', 'width=1180,height=780');
-      if (win && !win.closed) {
-        win.document.open();
-        win.document.write(docHtml.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>'));
-        win.document.close();
+      const fname = `DS_DeNghi_KhenThuong_${pMeta.fileTag}_${st.year}_ChuanND30.docx`;
+      if (typeof window.ndOpenSmartPrint === 'function') {
+        window.ndOpenSmartPrint(docHtml, { orient: pref, paper: 'A4', title: `Danh sách đề nghị khen thưởng ${pMeta.shortName} năm ${st.year}`, fileName: fname });
         return;
       }
-      const f = document.createElement('iframe');
-      f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
-      document.body.appendChild(f);
-      f.contentDocument.open(); f.contentDocument.write(docHtml); f.contentDocument.close();
-      setTimeout(() => {
-        const rm = () => { try { f.remove(); } catch (err) {} };
-        try { f.contentWindow.addEventListener('afterprint', rm, { once: true }); } catch (err) {}
-        f.contentWindow.focus(); f.contentWindow.print();
-        setTimeout(rm, 60000);
-      }, 300);
+      const win = window.open('', '_blank', 'width=1180,height=780');
+      if (win && !win.closed) { win.document.open(); win.document.write(docHtml); win.document.close(); }
       return;
     }
-        if (e.target.closest('#yeBtnPrint')) {
-      const docHtml = buildYearEndBbNd30Html(false);
+    if (e.target.closest('#yeBtnPrint')) {
+      const pMeta = getPeriodMeta(st.period);
+      const pref = getYeOrientPref();
+      const docHtml = buildYearEndBbNd30Html(false, pref === 'portrait' ? 'portrait' : 'landscape');
       if (!docHtml) return say('⚠️ Chưa có dữ liệu biên bản cuối năm để in.', true);
-      const win = window.open('', '_blank', 'width=1180,height=780');
-      if (win && !win.closed) {
-        win.document.open();
-        win.document.write(docHtml.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>'));
-        win.document.close();
+      const fname = `BienBan_BinhXet_${pMeta.fileTag}_${st.year}_ChuanND30.docx`;
+      if (typeof window.ndOpenSmartPrint === 'function') {
+        window.ndOpenSmartPrint(docHtml, { orient: pref, paper: 'A4', title: `Biên bản bình xét ${pMeta.shortName} năm ${st.year}`, fileName: fname });
         return;
       }
-      const f = document.createElement('iframe');
-      f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
-      document.body.appendChild(f);
-      f.contentDocument.open(); f.contentDocument.write(docHtml); f.contentDocument.close();
-      setTimeout(() => {
-        const rm = () => { try { f.remove(); } catch (err) {} };
-        try { f.contentWindow.addEventListener('afterprint', rm, { once: true }); } catch (err) {}
-        f.contentWindow.focus(); f.contentWindow.print();
-        setTimeout(rm, 60000);
-      }, 300);
+      const win = window.open('', '_blank', 'width=1180,height=780');
+      if (win && !win.closed) { win.document.open(); win.document.write(docHtml); win.document.close(); }
       return;
     }
     const delBtn = e.target.closest('#yeBtnDelD1');
@@ -4869,33 +4877,27 @@
 
     $('ytdBtnXlsx')?.addEventListener('click', exportYearTdExcel);
   $('ytdBtnWord')?.addEventListener('click', () => {
-    const docHtml = buildYearTdNd30Html(true);
+    const pref = ($('ytdOrient') && $('ytdOrient').value) || 'auto';
+    const effOrient = pref === 'portrait' ? 'portrait' : 'landscape';
+    const docHtml = buildYearTdNd30Html(true, effOrient);
     if (!docHtml) return say('⚠️ Chưa có dữ liệu thi đua năm để xuất Word.', true);
     const fname = `TongHop_DiemThiDua_${st.year}_ChuanND30.docx`;
-    if (typeof window.downloadHtmlAsDocx === 'function') window.downloadHtmlAsDocx(docHtml, fname, { landscape: true });
-    else { const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword;charset=utf-8' }); const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = fname.replace(/\.docx$/, '.doc'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
-    say(`✅ Đã xuất Word (.docx) chuẩn NĐ 30 năm ${st.year}!`, false);
+    if (typeof window.downloadHtmlAsDocx === 'function') {
+      window.downloadHtmlAsDocx(docHtml, fname, { landscape: effOrient === 'landscape' });
+      say(`✅ Đã xuất Word (.docx · A4 ${effOrient === 'landscape' ? 'ngang' : 'dọc'}) chuẩn NĐ 30 năm ${st.year}!`, false);
+    } else say('⚠️ Trình xuất Word (.docx) chưa sẵn sàng.', true);
   });
   $('ytdBtnPrint')?.addEventListener('click', () => {
-    const docHtml = buildYearTdNd30Html(false);
+    const pref = ($('ytdOrient') && $('ytdOrient').value) || 'auto';
+    const docHtml = buildYearTdNd30Html(false, pref === 'portrait' ? 'portrait' : 'landscape');
     if (!docHtml) return say('⚠️ Chưa có dữ liệu thi đua năm để in.', true);
-    const win = window.open('', '_blank', 'width=1180,height=780');
-    if (win && !win.closed) {
-      win.document.open();
-      win.document.write(docHtml.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>'));
-      win.document.close();
+    const fname = `TongHop_DiemThiDua_${st.year}_ChuanND30.docx`;
+    if (typeof window.ndOpenSmartPrint === 'function') {
+      window.ndOpenSmartPrint(docHtml, { orient: pref, paper: 'A4', title: `Tổng hợp điểm thi đua năm ${st.year}`, fileName: fname });
       return;
     }
-    const f = document.createElement('iframe');
-    f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
-    document.body.appendChild(f);
-    f.contentDocument.open(); f.contentDocument.write(docHtml); f.contentDocument.close();
-    setTimeout(() => {
-      const rm = () => { try { f.remove(); } catch (e) {} };
-      try { f.contentWindow.addEventListener('afterprint', rm, { once: true }); } catch (e) {}
-      f.contentWindow.focus(); f.contentWindow.print();
-      setTimeout(rm, 60000);
-    }, 300);
+    const win = window.open('', '_blank', 'width=1180,height=780');
+    if (win && !win.closed) { win.document.open(); win.document.write(docHtml); win.document.close(); }
   });
 
   // ---- Bật tooltip rê chuột hiển thị căn cứ pháp lý cho các xếp loại & danh hiệu (v97.138) ----

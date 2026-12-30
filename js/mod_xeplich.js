@@ -3011,9 +3011,17 @@
         msg.textContent = '';
         gpSetCv(gpCur()); gpResetForm();
     }
-    // ----- Mẫu "ĐƠN XIN NGHỈ PHÉP" theo mẫu của bệnh viện (A5/A4 ngang, Times New Roman) -----
-    function gpForm(st, cv, pl, lyDo, daNghi, A4, noiOpt) {
-        let orgParent = 'BỆNH VIỆN PHỔI ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ', place = 'Đồng Nai';
+    // ----- Mẫu "ĐƠN XIN NGHỈ PHÉP" chuẩn NĐ 30/2020/NĐ-CP (hỗ trợ A5/A4 · Dọc/Ngang · Times New Roman) -----
+    function gpParseKho(raw) {
+        const s = String(raw || 'A5_landscape');
+        if (s === 'A4') return { paper: 'A4', orient: 'landscape' };
+        if (s === 'A5') return { paper: 'A5', orient: 'landscape' };
+        const [p, o] = s.split('_');
+        return { paper: p === 'A4' ? 'A4' : 'A5', orient: o === 'portrait' ? 'portrait' : 'landscape' };
+    }
+    function gpForm(st, cv, pl, lyDo, daNghi, spec, noiOpt) {
+        const A4 = spec.paper === 'A4', isPort = spec.orient === 'portrait';
+        let orgParent = 'BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ', place = 'Đồng Nai';
         try {
             const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
             if (c.orgParent) orgParent = c.orgParent;
@@ -3022,53 +3030,87 @@
         } catch (e) {}
         const dp = iso => { const [y, m, d] = iso.split('-'); return `${d} tháng ${m} năm ${y}`; };
         const ds = iso => xlDmy(iso);
-        const now = new Date(), nd = `….. tháng ….. năm ${now.getFullYear()}`   // ngày, tháng để trống cho người ký tự ghi;
+        const now = new Date(), nd = `….. tháng ….. năm ${now.getFullYear()}`;
         const bt = b => b === 'am' ? ' (nghỉ buổi sáng)' : b === 'pm' ? ' (nghỉ buổi chiều)' : '';
         const soNgay = daNghi === '' || daNghi == null || isNaN(daNghi) ? '' : gpNum(daNghi) + ' ngày';
-        // Định dạng ghi thẳng vào từng dòng để bản in, PDF và Word giống nhau
-        const W = A4 ? 750 : 503, fs = A4 ? 12 : 11;   // bề rộng vùng in (pt)
-        const P = (txt, css) => `<p style="margin-left:0cm; margin-right:0cm; margin-top:0cm; margin-bottom:0cm; ${css || ''}">${txt}</p>`;
-        const C = (pct, txt) => `<td valign="top" width="${Math.round(W * pct / 100 * 4 / 3)}" style="width:${Math.round(W * pct / 100)}pt; padding:0; vertical-align:top;">${txt}</td>`;
-        const T = cells => `<table border="0" cellspacing="0" cellpadding="0" width="${Math.round(W * 4 / 3)}" style="width:${W}pt; border-collapse:collapse;"><tr>${cells}</tr></table>`;
-        const mid = `text-align:center; font-size:${fs}pt; white-space:nowrap;`, sig = `text-align:center; font-weight:bold; font-size:${A4 ? 12 : 10}pt;`;
+        const fs = A4 ? 12 : (isPort ? 10 : 11);
+        const P = (txt, css) => `<p style="margin:0 0 ${A4 ? 5 : 3}pt 0; ${css || ''}">${txt}</p>`;
+        const sigFs = A4 ? 12 : (isPort ? 9.5 : 10);
+        const sig = `text-align:center; font-weight:bold; font-size:${sigFs}pt; text-transform:uppercase;`;
         let tg;
         if (pl.ranges.length === 1) {
             const r = pl.ranges[0];
-            tg = P(`Thời gian xin nghỉ phép : ${gpNum(pl.total)} ngày${bt(r.buoi)}, từ ngày: ${dp(r.tu)}`) + P(`Đến hết ngày: ${dp(r.den)}`, `margin-left:${Math.round(W * 0.34)}pt;`);
+            tg = P(`Thời gian xin nghỉ phép: ${gpNum(pl.total)} ngày${bt(r.buoi)}, từ ngày ${dp(r.tu)} đến hết ngày ${dp(r.den)}.`);
         } else {
             tg = P(`Thời gian xin nghỉ phép: ${gpNum(pl.total)} ngày, gồm ${pl.ranges.length} đợt:`) + pl.ranges.map((r, i) => P(`- Đợt ${i + 1}: từ ngày ${ds(r.tu)} đến hết ngày ${ds(r.den)} (${gpNum(r.total)} ngày${bt(r.buoi).replace(' (', ', ').replace(')', '')}).`, 'margin-left:17pt;')).join('');
         }
         const noi = String(noiOpt !== undefined ? noiOpt : (($('gpNoi') && $('gpNoi').value) || '')).trim();
-        return T(C(35, P('SỞ Y TẾ ĐỒNG NAI', mid) + P('<b>BỆ<u>NH VIỆN PH</u>ỔI</b>', mid)) + C(65, P('<b>CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</b>', mid) + P('<b><u>Độc lập – Tự do – Hạnh phú</u>c</b>', `text-align:center; font-size:${fs + 1}pt;`)))
-            + P('<b>ĐƠN XIN NGHỈ PHÉP</b>', 'text-align:center; font-size:14pt; margin-top:20pt; margin-bottom:4pt;')
-            + P(`Họ và tên : <b>${esc(st.ten)}</b>`) + P(`Chức vụ : ${esc(cv)}`) + P(`Đơn vị công tác : ${esc(orgUnit)}`)
+        const hdrTbl = `<table class="nd-hdr" style="width:100%; border-collapse:collapse; margin-bottom:${A4 ? 12 : 8}pt;"><tr>
+            <td style="width:42%; vertical-align:top; text-align:center; padding:0;">
+                <div style="font-size:${fs}pt; font-weight:normal; text-transform:uppercase; line-height:1.25;">SỞ Y TẾ THÀNH PHỐ ĐỒNG NAI</div>
+                <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0" style="margin:1pt auto 0; border-collapse:collapse; width:auto;">
+                    <tr><td colspan="3" style="font-size:${fs}pt; font-weight:bold; text-transform:uppercase; line-height:1.25; padding:0 0 2.5pt; text-align:center; border:none;">${esc(orgParent)}</td></tr>
+                    <tr><td style="width:29%; height:1pt; font-size:1pt; border:none;">&nbsp;</td><td style="width:42%; height:1pt; font-size:1pt; border:none; border-top:0.75pt solid #000;">&nbsp;</td><td style="width:29%; height:1pt; font-size:1pt; border:none;">&nbsp;</td></tr>
+                </table>
+            </td>
+            <td style="width:58%; vertical-align:top; text-align:center; padding:0;">
+                <div style="font-size:${fs}pt; font-weight:bold; text-transform:uppercase; line-height:1.25; white-space:nowrap;">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+                <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0" style="margin:1pt auto 0; border-collapse:collapse; width:auto;">
+                    <tr><td style="font-size:${fs + 1}pt; font-weight:bold; line-height:1.25; padding:0 0 3pt; white-space:nowrap; border:none; border-bottom:1pt solid #000;">Độc lập - Tự do - Hạnh phúc</td></tr>
+                </table>
+                <div style="font-size:${fs + 0.5}pt; font-style:italic; margin-top:4pt;">${esc(place)}, ngày ${nd}</div>
+            </td>
+        </tr></table>`;
+        const sigTbl = `<table class="nd-sig" style="width:100%; border-collapse:collapse; margin-top:${A4 ? 14 : 10}pt;"><tr>
+            <td style="width:20%; vertical-align:top; text-align:center; padding:0 2pt;">${P('GIÁM ĐỐC', sig)}</td>
+            <td style="width:29%; vertical-align:top; text-align:center; padding:0 2pt;">${P('TRƯỞNG PHÒNG TCHC', sig)}</td>
+            <td style="width:23%; vertical-align:top; text-align:center; padding:0 2pt;">${P('TRƯỞNG KHOA', sig)}</td>
+            <td style="width:28%; vertical-align:top; text-align:center; padding:0 2pt;">${P('NGƯỜI XIN NGHỈ PHÉP', sig)}<div style="height:${A4 ? 22 : 16}mm;"></div>${P(esc(st.ten), sig)}</td>
+        </tr></table>`;
+        return hdrTbl
+            + P('<b>ĐƠN XIN NGHỈ PHÉP</b>', `text-align:center; font-size:${A4 ? 14 : 13}pt; margin-top:${A4 ? 14 : 8}pt; margin-bottom:${A4 ? 10 : 6}pt;`)
+            + P(`Họ và tên: <b>${esc(st.ten)}</b>`) + P(`Chức vụ: ${esc(cv)}`) + P(`Đơn vị công tác: ${esc(orgUnit)}`)
             + tg
-            + P(`Nơi xin nghỉ phép : ${esc(noi)}`) + P(`Lý do xin nghỉ phép : ${esc(lyDo)}`) + P(`Tổng số ngày đã nghỉ phép trong năm: ${soNgay}`)
-            + P(`<i>${esc(place)}, ngày ${nd}</i>`, 'text-align:right; margin-top:2pt; margin-bottom:14pt;')
-            + T(C(18, P('GIÁM ĐỐC', sig)) + C(30, P('TRƯỞNG PHÒNG TCHC', sig)) + C(23, P('TRƯỞNG KHOA', sig))
-                + C(29, P('NGƯỜI XIN NGHỈ PHÉP', sig) + P('&nbsp;') + P('&nbsp;') + P('&nbsp;') + P(esc(st.ten), sig)));
+            + P(`Nơi xin nghỉ phép: ${esc(noi)}`) + P(`Lý do xin nghỉ phép: ${esc(lyDo)}`) + P(`Tổng số ngày đã nghỉ phép trong năm: ${soNgay}`)
+            + sigTbl;
     }
-    const gpPx = kho => kho === 'A4' ? { w: 297, h: 210, pw: 1123, ph: 794 } : { w: 210, h: 148, pw: 794, ph: 559 };
+    const gpPx = kho => {
+        const sp = gpParseKho(kho);
+        if (sp.paper === 'A4') return sp.orient === 'portrait' ? { w: 210, h: 297, pw: 794, ph: 1123 } : { w: 297, h: 210, pw: 1123, ph: 794 };
+        return sp.orient === 'portrait' ? { w: 148, h: 210, pw: 559, ph: 794 } : { w: 210, h: 148, pw: 794, ph: 559 };
+    };
     // mode: print (in), pdf (dựng ảnh -> PDF), doc (Word)
     function gpBuildHtml(mode, st, cv, pl, lyDo, daNghi, kho, noiOpt) {
-        const A4 = kho === 'A4', px = gpPx(kho);
+        const sp = gpParseKho(kho), A4 = sp.paper === 'A4', isPort = sp.orient === 'portrait', px = gpPx(kho);
         const fsBody = A4 ? '13pt' : '11.5pt';
+        const marCss = A4 ? '20mm 15mm 20mm 30mm' : '10mm 12.5mm 12mm 20mm';
+        const marWord = A4 ? '2cm 1.5cm 2cm 3cm' : '1cm 1.25cm 1.2cm 2cm';
+        const szWord = A4 ? (isPort ? '21cm 29.7cm' : '29.7cm 21cm') : (isPort ? '14.8cm 21cm' : '21cm 14.8cm');
         const base = `* { box-sizing: border-box; }
-body { font-family: "Times New Roman", Times, serif; font-size: ${fsBody}; line-height: 1.3; color: #000; margin: 0; }
+body { font-family: "Times New Roman", Times, serif; font-size: ${fsBody}; line-height: 1.38; color: #000; margin: 0; }
 table { page-break-inside: avoid; }`;
-        const title = `Đơn xin nghỉ phép - ${esc(st.ten)}`, body = gpForm(st, cv, pl, lyDo, daNghi, A4, noiOpt);
+        const title = `Đơn xin nghỉ phép - ${esc(st.ten)}`, body = gpForm(st, cv, pl, lyDo, daNghi, sp, noiOpt);
         if (mode === 'doc') {
-            return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><title>${title}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>@page Section1 { size: ${A4 ? '29.7cm 21cm' : '21cm 14.8cm'}; mso-page-orientation: landscape; margin: 1cm 1.25cm 1.2cm 2cm; } div.Section1 { page: Section1; }\n${base}</style></head><body><div class="Section1">${body}</div></body></html>`;
+            return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8"><title>${title}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>@page Section1 { size: ${szWord}; mso-page-orientation: ${sp.orient}; margin: ${marWord}; } div.Section1 { page: Section1; }\n${base}</style></head><body><div class="Section1">${body}</div></body></html>`;
         }
-        const mode_css = mode === 'pdf' ? `html, body { background:#fff; } body { width: ${px.pw}px; padding: 10mm 12.5mm 12mm 20mm; }` : `@page { size: ${A4 ? 'A4' : 'A5'} landscape; margin: 10mm 12.5mm 12mm 20mm; }`;
+        const mode_css = mode === 'pdf' ? `html, body { background:#fff; } body { width: ${px.pw}px; padding: ${marCss}; }` : `@page { size: ${sp.paper} ${sp.orient}; margin: ${marCss}; }`;
         return `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${title}</title><style>\n${mode_css}\n${base}</style></head><body>${body}</body></html>`;
     }
-    function gpPrint(html, win) {
-        if (win && !win.closed) {
-            win.document.open(); win.document.write(html.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>')); win.document.close();
+    function gpPrint(html, win, sp, fname, titleTxt) {
+        if (typeof window.ndOpenSmartPrint === 'function') {
+            window.ndOpenSmartPrint(html, {
+                orient: (sp && sp.orient) || 'landscape',
+                paper: (sp && sp.paper) || 'A5',
+                marginCss: (sp && sp.paper === 'A4') ? '20mm 15mm 20mm 30mm' : '10mm 12.5mm 12mm 20mm',
+                pageNumbers: false,
+                title: titleTxt || 'Đơn xin nghỉ phép',
+                fileName: fname || 'Don_xin_nghi_phep.docx',
+                preWin: win,
+            });
             return;
         }
-        const f = document.createElement('iframe');   // trình duyệt chặn cửa sổ mới -> in qua iframe ẩn
+        if (win && !win.closed) { win.document.open(); win.document.write(html); win.document.close(); return; }
+        const f = document.createElement('iframe');
         f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
         document.body.appendChild(f);
         const d = f.contentWindow.document; d.open(); d.write(html); d.close();
@@ -3081,7 +3123,7 @@ table { page-break-inside: avoid; }`;
     }
     async function gpMakePdf(html, kho, name) {
         if (!window.html2canvas || !window.jspdf) throw new Error('Chưa tải được thư viện tạo PDF (cần kết nối mạng). Thử lại hoặc dùng "In" rồi chọn Lưu thành PDF.');
-        const px = gpPx(kho), SC = 3;
+        const sp = gpParseKho(kho), px = gpPx(kho), SC = 3;
         const f = document.createElement('iframe');
         f.style.cssText = `position:fixed; left:-10000px; top:0; width:${px.pw}px; height:${px.ph}px; border:0; background:#fff;`;
         document.body.appendChild(f);
@@ -3091,7 +3133,7 @@ table { page-break-inside: avoid; }`;
             const full = Math.max(d.body.scrollHeight, px.ph);
             f.style.height = full + 'px';
             const cv = await html2canvas(d.body, { scale: SC, backgroundColor: '#fff', width: px.pw, height: full, windowWidth: px.pw, windowHeight: full });
-            const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: kho === 'A4' ? 'a4' : 'a5' });
+            const pdf = new window.jspdf.jsPDF({ orientation: sp.orient, unit: 'mm', format: sp.paper === 'A4' ? 'a4' : 'a5' });
             const pageH = px.ph * SC, pages = Math.max(1, Math.ceil(cv.height / pageH - 0.02));
             for (let p = 0; p < pages; p++) {
                 const part = document.createElement('canvas'); part.width = cv.width; part.height = Math.min(pageH, cv.height - p * pageH);
@@ -3103,9 +3145,15 @@ table { page-break-inside: avoid; }`;
         } finally { f.remove(); }
     }
     async function gpOutput(mode, st, cv, pl, lyDo, daNghi, win, noiOpt) {
-        const kho = $('gpKho').value;
-        if (mode === 'print') return gpPrint(gpBuildHtml('print', st, cv, pl, lyDo, daNghi, kho, noiOpt), win);
-        if (mode === 'doc') { const h = gpBuildHtml('doc', st, cv, pl, lyDo, daNghi, kho, noiOpt); if (typeof window.downloadHtmlAsDocx === 'function') return window.downloadHtmlAsDocx(h, gpFile(st, 'docx'), { landscape: true, paper: kho === 'A4' ? 'A4' : 'A5', pageNumbers: false }); return gpDownload(new Blob(['\ufeff' + h], { type: 'application/msword' }), gpFile(st, 'doc')); }
+        const kho = $('gpKho').value, sp = gpParseKho(kho);
+        if (mode === 'print') return gpPrint(gpBuildHtml('print', st, cv, pl, lyDo, daNghi, kho, noiOpt), win, sp, gpFile(st, 'docx'), `Đơn xin nghỉ phép - ${st.ten}`);
+        if (mode === 'doc') {
+            const h = gpBuildHtml('doc', st, cv, pl, lyDo, daNghi, kho, noiOpt);
+            if (typeof window.downloadHtmlAsDocx === 'function') {
+                return window.downloadHtmlAsDocx(h, gpFile(st, 'docx'), { landscape: sp.orient === 'landscape', paper: sp.paper, pageNumbers: false });
+            }
+            throw new Error('Trình xuất Word (.docx) chưa sẵn sàng, vui lòng tải lại trang.');
+        }
         return gpMakePdf(gpBuildHtml('pdf', st, cv, pl, lyDo, daNghi, kho, noiOpt), kho, gpFile(st, 'pdf'));
     }
     const gpOutTxt = { print: 'đang mở bản in…', pdf: 'đã tải file PDF.', doc: 'đã tải file Word.' };

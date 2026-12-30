@@ -199,7 +199,7 @@ body.embed #btnOut{display:none!important}
 .tc-u-flt select{flex:1 1 200px;margin:0}
 @media(max-width:640px){.tc-leg-row{grid-template-columns:1fr}}
 </style>
-<script src="./js/mod_docx.js?v=97.127" defer></script>
+<script src="./js/mod_docx.js?v=97.141" defer></script>
 </head>
 <body>
 <div class="app">
@@ -281,9 +281,14 @@ body.embed #btnOut{display:none!important}
     </div>
     <div class="msg" id="rMsg" role="alert"></div>
     <button class="pri" id="btnXlsx">Tải file Excel (.xlsx)</button>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <select id="tcOrient" aria-label="Hướng giấy in và xuất Word" style="padding:10px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-weight:700;font-size:13px">
+        <option value="auto" selected>✨ Khổ: Tự động</option>
+        <option value="portrait">📄 A4 Dọc</option>
+        <option value="landscape">📄 A4 Ngang</option>
+      </select>
       <button class="pri" id="btnPrint" style="flex:1;background:transparent;border:1px solid var(--line)">🖨️ In hoặc lưu PDF (NĐ 30)</button>
-      <button class="pri" id="btnWord" style="flex:1;background:#0284c7">📝 Xuất Word (.doc · NĐ 30)</button>
+      <button class="pri" id="btnWord" style="flex:1;background:#0284c7">📝 Xuất Word (.docx · NĐ 30)</button>
     </div>
     <div class="status">File Excel gồm 2 trang tính: "Báo cáo" (tồn quỹ, các khoản thu, các khoản chi) và "Sổ quỹ" (thu chi theo ngày kèm tồn quỹ sau mỗi khoản). Lần đầu xuất cần có mạng để tải thư viện tạo file.</div>
   </section>
@@ -1253,13 +1258,27 @@ $('btnXlsx').onclick=async()=>{
     l.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
     l.download='bao-cao-thu-chi'+(a||b?'_'+(k(a)||'dau')+'_'+(k(b)||'nay'):'')+'.xlsx';document.body.appendChild(l);l.click();l.remove();
     $('rMsg').className='msg ok';$('rMsg').textContent='Đã tạo file Excel.'}
-  catch(e){csvExport(f);$('rMsg').textContent='Chưa tạo được file .xlsx (cần kết nối mạng để tải thư viện). Đã tải file .csv thay thế.'}
+  catch(e){
+    try{
+      if(typeof window.XLSX==='undefined'){
+        await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+      }
+      const op=openBal(a),iSum=sumOf(f,'Thu'),oSum=sumOf(f,'Chi'),wb=window.XLSX.utils.book_new();
+      const aoa=[['STT','Ngày','Loại','Danh mục','Nội dung / Lý do','Số tiền (đ)','Hóa đơn','Người TH','Ghi chú'],
+        ...f.map((r,idx)=>[idx+1,dmy(r.date),r.type,r.cat,r.reason,Number(r.amount)||0,r.invoice||'',r.by||'',r.note||'']),
+        [],['','','','','Tồn đầu kỳ',op],['','','','','Tổng thu',iSum],['','','','','Tổng chi',oSum],['','','','','Tồn cuối kỳ',op+iSum-oSum]];
+      window.XLSX.utils.book_append_sheet(wb,window.XLSX.utils.aoa_to_sheet(aoa),'BaoCao_ThuChi');
+      const k=x=>x?x.replace(/-/g,''):'';
+      window.XLSX.writeFile(wb,'bao-cao-thu-chi'+(a||b?'_'+(k(a)||'dau')+'_'+(k(b)||'nay'):'')+'.xlsx');
+      $('rMsg').className='msg ok';$('rMsg').textContent='Đã tạo file Excel (.xlsx).';
+    }catch(e2){$('rMsg').className='msg err';$('rMsg').textContent='Chưa tạo được file .xlsx — vui lòng kiểm tra kết nối mạng để tải thư viện Excel và thử lại.'}
+  }
   finally{btn.disabled=false;btn.textContent='Tải file Excel (.xlsx)'}};
 $('btnPrint').onclick=()=>{
   const f=repRows(),a=$('rFrom').value,b=$('rTo').value,op=openBal(a);
   if(!f.length&&!op){$('rMsg').className='msg err';$('rMsg').textContent='Chưa có khoản nào trong khoảng ngày này.';return}
   const i=sumOf(f,'Thu'),o=sumOf(f,'Chi');
-  openPrintDoc(wrapNd30DocHtml('Báo cáo thu chi nội bộ khoa',buildTcReportBodyHtml(f,a,b,op,i,o),false));
+  const pref=getTcOrientPref(),bodyH=buildTcReportBodyHtml(f,a,b,op,i,o),eff=pref==='auto'?(typeof window.ndDetectBestOrient==='function'?window.ndDetectBestOrient(bodyH).orient:'landscape'):pref;openPrintDoc(wrapNd30DocHtml('Báo cáo thu chi nội bộ khoa',bodyH,false,eff),{orient:pref,title:'Báo cáo thu chi nội bộ khoa',fileName:'BaoCao_ThuChi_ChuanND30.docx'});
 };
 
 function docTienVN(so){
@@ -1288,18 +1307,22 @@ function docTienVN(so){
 }
 
 function getNd30OrgCfg(){
-  let orgParent='BỆNH VIỆN PHỔI ĐỒNG NAI',orgUnit='KHOA CẤP CỨU - HSTC - CĐ',place='Đồng Nai';
+  let orgParent='BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI',orgUnit='KHOA CẤP CỨU - HSTC - CĐ',place='Đồng Nai';
   try{const c=JSON.parse(localStorage.getItem('nd30_print_cfg_v1')||'{}');if(c.orgParent)orgParent=c.orgParent;if(c.orgUnit)orgUnit=c.orgUnit;if(c.place)place=c.place}catch(e){}
   return {orgParent,orgUnit,place};
 }
 
-function wrapNd30DocHtml(title,bodyHtml,forWord){
+function getTcOrientPref(){const v=($('tcOrient')&&$('tcOrient').value)||'auto';return (v==='portrait'||v==='landscape')?v:'auto';}
+function wrapNd30DocHtml(title,bodyHtml,forWord,orientOpt){
+  const orient=orientOpt==='landscape'?'landscape':'portrait';
+  const szWord=orient==='landscape'?'29.7cm 21cm':'21cm 29.7cm';
+  const pgW=orient==='landscape'?'297mm':'210mm';
   const wordHead=forWord?'<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">':'<html lang="vi">';
   const pageRule=forWord
-    ?`@page WordSection1{size:21cm 29.7cm;mso-page-orientation:portrait;margin:2cm 1.5cm 2cm 3cm;mso-header-margin:1cm;mso-footer-margin:1cm;mso-title-page:yes;mso-header:h1;mso-first-header:fh1}
+    ?`@page WordSection1{size:${szWord};mso-page-orientation:${orient};margin:2cm 1.5cm 2cm 3cm;mso-header-margin:1cm;mso-footer-margin:1cm;mso-title-page:yes;mso-header:h1;mso-first-header:fh1}
     div.WordSection1{page:WordSection1}
     div.mso-hdr-wrap{mso-element:header;display:none}p.MsoHeader,div.MsoHeader{margin:0;text-align:center;font-family:"Times New Roman",Times,serif;font-size:13pt;mso-bidi-font-size:13.0pt;font-weight:normal;font-style:normal;color:#000}`
-    :`@page{size:A4 portrait;margin:20mm 15mm 20mm 30mm;@top-center{content:counter(page);font-family:"Times New Roman",Times,serif;font-size:13pt;font-weight:normal;font-style:normal;color:#000;vertical-align:bottom;padding-bottom:6pt}}
+    :`@page{size:A4 ${orient};margin:20mm 15mm 20mm 30mm;@top-center{content:counter(page);font-family:"Times New Roman",Times,serif;font-size:13pt;font-weight:normal;font-style:normal;color:#000;vertical-align:bottom;padding-bottom:6pt}}
     @page :first{@top-center{content:none}}
     *{box-sizing:border-box}`;
   return `${forWord?'':'<!DOCTYPE html>'}${wordHead}<head><meta charset="UTF-8"><title>${esc(title)}</title>
@@ -1307,9 +1330,9 @@ function wrapNd30DocHtml(title,bodyHtml,forWord){
   <style>
     ${pageRule}
     body{font-family:"Times New Roman",Times,serif;font-size:13pt;line-height:1.4;color:#000;background:${forWord?'#fff':'#e2e8f0'};margin:0;padding:${forWord?'0':'14px'}}
-    .no-print{max-width:210mm;margin:0 auto 10px;background:#1e3a8a;color:#fff;padding:8px 14px;border-radius:8px;display:flex;align-items:center;justify-content:space-between;font-family:system-ui,sans-serif;font-size:13px}
+    .no-print{max-width:${pgW};margin:0 auto 10px;background:#1e3a8a;color:#fff;padding:8px 14px;border-radius:8px;display:flex;align-items:center;justify-content:space-between;font-family:system-ui,sans-serif;font-size:13px}
     .no-print button{border:none;background:#fff;color:#1e3a8a;font-weight:800;padding:6px 14px;border-radius:6px;cursor:pointer}
-    .page{width:${forWord?'100%':'210mm'};max-width:100%;margin:0 auto;background:#fff;padding:${forWord?'0':'20mm 15mm 20mm 30mm'};${forWord?'':'box-shadow:0 2px 12px rgba(0,0,0,.16)'}}
+    .page{width:${forWord?'100%':pgW};max-width:100%;margin:0 auto;background:#fff;padding:${forWord?'0':'20mm 15mm 20mm 30mm'};${forWord?'':'box-shadow:0 2px 12px rgba(0,0,0,.16)'}}
     table.hdr{width:100%;border-collapse:collapse;margin-bottom:10pt}
     table.hdr td{vertical-align:top;text-align:center;padding:0;border:none}
     table.nd-ctr{margin:0 auto;border-collapse:collapse;width:auto}
@@ -1346,20 +1369,23 @@ function wrapNd30DocHtml(title,bodyHtml,forWord){
   </body></html>`;
 }
 
-function downloadWordDoc(html,filename){
+function downloadWordDoc(html,filename,orientOpt){
   const fnDocx=String(filename||'VanBan_ND30').replace(/\.docx?$/i,'')+'.docx';
-  if(typeof window.downloadHtmlAsDocx==='function'){window.downloadHtmlAsDocx(html,fnDocx,{landscape:false});return;}
-  const blob=new Blob(['\ufeff'+html],{type:'application/msword;charset=utf-8'});
-  const u=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=u;a.download=fnDocx.replace(/\.docx$/,'.doc');document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(u),60000);
+  const pref=orientOpt||getTcOrientPref();
+  const eff=pref==='auto'?(typeof window.ndDetectBestOrient==='function'?window.ndDetectBestOrient(html).orient:'portrait'):pref;
+  if(typeof window.downloadHtmlAsDocx==='function'){window.downloadHtmlAsDocx(html,fnDocx,{landscape:eff==='landscape'});return;}
+  alert('Trình xuất Word (.docx) chưa sẵn sàng, vui lòng tải lại trang.');
 }
 
-function openPrintDoc(html){
-  const win=window.open('','_blank','width=1000,height=760');
-  if(win&&!win.closed){
-    win.document.open();win.document.write(html.replace('</body>','<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>'));win.document.close();return;
+function openPrintDoc(html,opts){
+  const o=opts||{};
+  const pref=o.orient||getTcOrientPref();
+  if(typeof window.ndOpenSmartPrint==='function'){
+    window.ndOpenSmartPrint(html,{orient:pref,paper:'A4',title:o.title||'Văn bản Thu chi (NĐ 30)',fileName:o.fileName||'BaoCao_ThuChi_ND30.docx'});
+    return;
   }
+  const win=window.open('','_blank','width=1000,height=760');
+  if(win&&!win.closed){win.document.open();win.document.write(html);win.document.close();return;}
   const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';document.body.appendChild(f);
   f.contentDocument.open();f.contentDocument.write(html);f.contentDocument.close();
   setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>{try{f.remove()}catch(e){}},60000)},300);
@@ -1395,9 +1421,10 @@ $('btnWord').onclick=()=>{
   const f=repRows(),a=$('rFrom').value,b=$('rTo').value,op=openBal(a);
   if(!f.length&&!op){$('rMsg').className='msg';$('rMsg').textContent='Chưa có khoản nào trong khoảng ngày này.';return}
   const i=sumOf(f,'Thu'),o=sumOf(f,'Chi');
-  const html=wrapNd30DocHtml('Báo cáo thu chi nội bộ khoa',buildTcReportBodyHtml(f,a,b,op,i,o),true);
+  const pref=getTcOrientPref(),bodyH=buildTcReportBodyHtml(f,a,b,op,i,o),eff=pref==='auto'?(typeof window.ndDetectBestOrient==='function'?window.ndDetectBestOrient(bodyH).orient:'landscape'):pref;
+  const html=wrapNd30DocHtml('Báo cáo thu chi nội bộ khoa',bodyH,true,eff);
   const k=x=>x?x.replace(/-/g,''):'';
-  downloadWordDoc(html,'BaoCao_ThuChi'+(a||b?'_'+(k(a)||'dau')+'_'+(k(b)||'nay'):'')+'_ChuanND30.docx');
+  downloadWordDoc(html,'BaoCao_ThuChi'+(a||b?'_'+(k(a)||'dau')+'_'+(k(b)||'nay'):'')+'_ChuanND30.docx',eff);
   $('rMsg').className='msg ok';$('rMsg').textContent='✅ Đã xuất file Word (.docx) chuẩn Nghị định 30!';
 };
 
@@ -1440,10 +1467,10 @@ function buildHandoverBodyHtml(x){
 }
 
 function printHandoverNd30(x){
-  openPrintDoc(wrapNd30DocHtml('Biên bản bàn giao quỹ nội bộ khoa',buildHandoverBodyHtml(x),false));
+  openPrintDoc(wrapNd30DocHtml('Biên bản bàn giao quỹ nội bộ khoa',buildHandoverBodyHtml(x),false,'portrait'),{orient:'portrait',title:'Biên bản bàn giao quỹ nội bộ khoa',fileName:`BienBan_BanGiaoQuy_${d10(x.date)||'quy'}_ChuanND30.docx`});
 }
 function exportHandoverWordNd30(x){
-  downloadWordDoc(wrapNd30DocHtml('Biên bản bàn giao quỹ nội bộ khoa',buildHandoverBodyHtml(x),true),`BienBan_BanGiaoQuy_${d10(x.date)||'quy'}_ChuanND30.docx`);
+  downloadWordDoc(wrapNd30DocHtml('Biên bản bàn giao quỹ nội bộ khoa',buildHandoverBodyHtml(x),true,'portrait'),`BienBan_BanGiaoQuy_${d10(x.date)||'quy'}_ChuanND30.docx`,'portrait');
   $('hMsg').className='msg ok';$('hMsg').textContent='✅ Đã xuất Word Biên bản bàn giao quỹ chuẩn NĐ 30!';
 }
 

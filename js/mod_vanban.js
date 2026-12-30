@@ -1261,12 +1261,20 @@
     return headerHtml + titleHtml + kgHtml + bodyHtml + footHtml;
   }
 
-  function buildFullExportHtml(doc, isWord) {
+  function resolveVbOrientForInner(innerHtml, orientOpt) {
+    if (orientOpt === 'portrait' || orientOpt === 'landscape') return orientOpt;
+    if (typeof window.ndDetectBestOrient === 'function') return window.ndDetectBestOrient(innerHtml).orient;
+    return 'portrait';
+  }
+
+  function buildFullExportHtml(doc, isWord, orientOpt) {
     const inner = buildDocInnerHtml(doc);
     const title = esc(doc.tieu_de || 'VanBan');
+    const effOrient = resolveVbOrientForInner(inner, orientOpt || (doc && doc.page_orient) || 'auto');
+    const pgSzWord = effOrient === 'landscape' ? '29.7cm 21cm' : '21cm 29.7cm';
     const printPageCss = `
       @page {
-        size: A4 portrait;
+        size: A4 ${effOrient};
         margin: 20mm 15mm 20mm 30mm;
         @top-center { content: counter(page); font-family: 'Times New Roman', Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; }
       }
@@ -1288,8 +1296,8 @@
     if (isWord) {
       const wordHdrCss = `
         @page WordSection1 {
-          size: 21cm 29.7cm;
-          mso-page-orientation: portrait;
+          size: ${pgSzWord};
+          mso-page-orientation: ${effOrient};
           margin: 2cm 1.5cm 2cm 3cm;
           mso-header-margin: 1cm;
           mso-footer-margin: 1cm;
@@ -1341,62 +1349,66 @@
     requestAnimationFrame(fitVbPreviewZoom);
   }
 
-  function printBbhSyncedDoc(doc) {
+  function getVbOrientPref(selId) {
+    const v = ($(selId || 'vbDocOrient') && $(selId || 'vbDocOrient').value) || 'auto';
+    return (v === 'portrait' || v === 'landscape') ? v : 'auto';
+  }
+
+  function printBbhSyncedDoc(doc, orientPref) {
     if (!doc || !doc.bbh_data || typeof window.buildBbhNd30Html !== 'function') return false;
-    const htmlStr = window.buildBbhNd30Html(doc.bbh_data, false);
-    const win = window.open('', '_blank', 'width=1024,height=780');
-    if (win && !win.closed) {
-      win.document.open();
-      win.document.write(htmlStr.replace('</body>', '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},300);};<\/script></body>'));
-      win.document.close();
+    const pref = orientPref || getVbOrientPref('vbvOrient');
+    const htmlStr = window.buildBbhNd30Html(doc.bbh_data, false, pref === 'landscape' ? 'landscape' : 'portrait');
+    const ym = String(doc.bbh_data.thang || doc.ngay_vb || '').slice(0, 7).replace('-', '_');
+    if (typeof window.ndOpenSmartPrint === 'function') {
+      window.ndOpenSmartPrint(htmlStr, { orient: pref, paper: 'A4', title: doc.tieu_de || 'Biên bản họp khoa', fileName: `BienBan_HopKhoa_${ym || 'ND30'}.docx` });
       return true;
     }
-    const f = document.createElement('iframe');
-    f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
-    document.body.appendChild(f);
-    f.contentDocument.open(); f.contentDocument.write(htmlStr); f.contentDocument.close();
-    setTimeout(() => {
-      const rm = () => { try { f.remove(); } catch (e) {} };
-      try { f.contentWindow.addEventListener('afterprint', rm, { once: true }); } catch (e) {}
-      f.contentWindow.focus(); f.contentWindow.print();
-      setTimeout(rm, 60000);
-    }, 300);
+    const win = window.open('', '_blank', 'width=1024,height=780');
+    if (win && !win.closed) { win.document.open(); win.document.write(htmlStr); win.document.close(); }
     return true;
   }
 
-  function exportBbhSyncedWord(doc) {
+  function exportBbhSyncedWord(doc, orientPref) {
     if (!doc || !doc.bbh_data || typeof window.buildBbhNd30Html !== 'function') return false;
-    const htmlStr = window.buildBbhNd30Html(doc.bbh_data, true);
+    const pref = orientPref || getVbOrientPref('vbvOrient');
+    const effOrient = pref === 'landscape' ? 'landscape' : 'portrait';
+    const htmlStr = window.buildBbhNd30Html(doc.bbh_data, true, effOrient);
     const ym = String(doc.bbh_data.thang || doc.ngay_vb || '').slice(0, 7).replace('-', '_');
     const fname = `BienBan_HopKhoa_${ym || 'ND30'}.docx`;
-    if (typeof window.downloadHtmlAsDocx === 'function') window.downloadHtmlAsDocx(htmlStr, fname, { landscape: false });
-    else { const blob = new Blob(['\ufeff' + htmlStr], { type: 'application/msword;charset=utf-8' }); const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = fname.replace(/\.docx$/, '.doc'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
+    if (typeof window.downloadHtmlAsDocx === 'function') {
+      window.downloadHtmlAsDocx(htmlStr, fname, { landscape: effOrient === 'landscape' });
+    } else say('⚠️ Trình xuất Word (.docx) chưa sẵn sàng.', true);
     return true;
   }
 
-  function printDoc(doc) {
-    if (doc && doc.bbh_data && printBbhSyncedDoc(doc)) return;
-    const htmlStr = buildFullExportHtml(doc, false);
+  function printDoc(doc, orientPref) {
+    const pref = orientPref || getVbOrientPref('vbDocOrient');
+    if (doc && doc.bbh_data && printBbhSyncedDoc(doc, pref)) return;
+    const htmlStr = buildFullExportHtml(doc, false, pref);
+    const slug = String((doc && doc.tieu_de) || 'VanBan').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'VanBan';
+    const fname = `${slug}_${(doc && doc.ngay_vb) || todayStr()}.docx`;
+    if (typeof window.ndOpenSmartPrint === 'function') {
+      window.ndOpenSmartPrint(htmlStr, { orient: pref, paper: 'A4', title: (doc && doc.tieu_de) || 'Văn bản NĐ 30', fileName: fname });
+      return;
+    }
     const f = document.createElement('iframe');
     f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
     document.body.appendChild(f);
-    f.contentDocument.open();
-    f.contentDocument.write(htmlStr);
-    f.contentDocument.close();
-    setTimeout(() => {
-      try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {}
-      setTimeout(() => { try { f.remove(); } catch (e) {} }, 60000);
-    }, 280);
+    f.contentDocument.open(); f.contentDocument.write(htmlStr); f.contentDocument.close();
+    setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} setTimeout(() => { try { f.remove(); } catch (e) {} }, 60000); }, 280);
   }
 
-  function exportWordDoc(doc) {
-    if (doc && doc.bbh_data && exportBbhSyncedWord(doc)) return;
-    const htmlStr = buildFullExportHtml(doc, true);
+  function exportWordDoc(doc, orientPref) {
+    const pref = orientPref || getVbOrientPref('vbDocOrient');
+    if (doc && doc.bbh_data && exportBbhSyncedWord(doc, pref)) return;
+    const htmlStr = buildFullExportHtml(doc, true, pref);
+    const effOrient = resolveVbOrientForInner(htmlStr, pref);
     const slug = String(doc.tieu_de || 'VanBan').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'VanBan';
     const fname = `${slug}_${doc.ngay_vb || todayStr()}.docx`;
-    if (typeof window.downloadHtmlAsDocx === 'function') window.downloadHtmlAsDocx(htmlStr, fname, { landscape: false });
-    else { const blob = new Blob(['\ufeff' + htmlStr], { type: 'application/msword;charset=utf-8' }); const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = fname.replace(/\.docx$/, '.doc'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
-    say('✅ Đã xuất tệp Word (.docx) chuẩn Nghị định 30!', false);
+    if (typeof window.downloadHtmlAsDocx === 'function') {
+      window.downloadHtmlAsDocx(htmlStr, fname, { landscape: effOrient === 'landscape' });
+      say(`✅ Đã xuất tệp Word (.docx · A4 ${effOrient === 'landscape' ? 'ngang' : 'dọc'}) chuẩn Nghị định 30!`, false);
+    } else say('⚠️ Trình xuất Word (.docx) chưa sẵn sàng.', true);
   }
 
   function exportExcelDoc(doc) {
@@ -4701,16 +4713,19 @@
         noi_dung: normalizeTextNd30(effBody, true),
         noi_nhan: normalizeNoiNhanNd30(viewerState.doc.noi_nhan || ''),
       });
-      printDoc(viewerState.mode === 'nd30' ? ndDoc : viewerState.doc);
+      printDoc(viewerState.mode === 'nd30' ? ndDoc : viewerState.doc, getVbOrientPref('vbvOrient'));
       return;
     }
     const f = viewerState.file;
+    const vPref = getVbOrientPref('vbvOrient');
     if (f.kind === 'excel' && Array.isArray(f.sheets) && f.sheets.length) {
       const sh = getActiveXlSheet();
-      const prHtml = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(f.name || sh.name)}</title><style>@page{size:A4 landscape;margin:10mm;}body{font-family:Calibri,Arial,sans-serif;font-size:11pt;margin:0;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #334155;padding:3px 6px;vertical-align:middle;}thead,th.rn,td.rn{display:none;}</style></head><body><h3 style="margin:0 0 6px;font-size:12pt;">${esc(f.name || '')} — ${esc(sh.name)}</h3>${renderExcelSheetHtml(sh, false)}</body></html>`;
-      const fr = document.createElement('iframe');
-      fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
-      document.body.appendChild(fr);
+      const prHtml = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(f.name || sh.name)}</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;margin:0;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #334155;padding:3px 6px;vertical-align:middle;}thead,th.rn,td.rn{display:none;}</style></head><body><h3 style="margin:0 0 6px;font-size:12pt;">${esc(f.name || '')} — ${esc(sh.name)}</h3>${renderExcelSheetHtml(sh, false)}</body></html>`;
+      if (typeof window.ndOpenSmartPrint === 'function') {
+        window.ndOpenSmartPrint(prHtml, { orient: vPref, paper: 'A4', marginCss: '10mm', pageNumbers: false, title: `${f.name || 'Bảng tính'} — ${sh.name}` });
+        return;
+      }
+      const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;'; document.body.appendChild(fr);
       fr.contentDocument.open(); fr.contentDocument.write(prHtml); fr.contentDocument.close();
       setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {} setTimeout(() => { try { fr.remove(); } catch (e) {} }, 60000); }, 250);
       return;
@@ -4722,15 +4737,17 @@
     if ((f.kind === 'docx' || f.kind === 'html') && f.preview_html) {
       const safePreview = sanitizePreviewHtml(f.preview_html);
       const isV2Pr = safePreview.includes('data-docx-v="2"') || safePreview.includes('data-docx-v="3"');
-      const prHtml = f.kind === 'html' ? `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(f.name || '')}</title></head><body>${safePreview}</body></html>` : `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(f.name || '')}</title><style>@page{size:A4;margin:20mm 15mm 20mm 30mm;}body{font-family:'Times New Roman',serif;font-size:13.5pt;line-height:1.45;color:#000;}table{width:100%;border-collapse:collapse;margin:6pt 0;}td,th{border:${isV2Pr ? 'none' : '1px solid #000'};padding:4pt 6pt;vertical-align:top;}</style></head><body>${safePreview}</body></html>`;
-      const fr = document.createElement('iframe');
-      fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
-      document.body.appendChild(fr);
+      const prHtml = f.kind === 'html' ? `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(f.name || '')}</title></head><body>${safePreview}</body></html>` : `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(f.name || '')}</title><style>body{font-family:'Times New Roman',serif;font-size:13.5pt;line-height:1.45;color:#000;}table{width:100%;border-collapse:collapse;margin:6pt 0;}td,th{border:${isV2Pr ? 'none' : '1px solid #000'};padding:4pt 6pt;vertical-align:top;}</style></head><body>${safePreview}</body></html>`;
+      if (typeof window.ndOpenSmartPrint === 'function') {
+        window.ndOpenSmartPrint(prHtml, { orient: vPref, paper: 'A4', title: f.name || 'Tài liệu Word' });
+        return;
+      }
+      const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;'; document.body.appendChild(fr);
       fr.contentDocument.open(); fr.contentDocument.write(prHtml); fr.contentDocument.close();
       setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) {} setTimeout(() => { try { fr.remove(); } catch (e) {} }, 60000); }, 250);
       return;
     }
-    printDoc(viewerState.doc);
+    printDoc(viewerState.doc, vPref);
   }
 
   // ---- Gắn sự kiện Tab 3 (Upload, Drag-Drop, Bộ lọc ngày/tháng/nhóm/định dạng, Đổi nhóm nhanh, Viewer) ----
@@ -4938,7 +4955,7 @@
       noi_dung: viewerState.mode === 'nd30' ? normalizeTextNd30(effBody, true) : effBody,
       noi_nhan: viewerState.mode === 'nd30' ? normalizeNoiNhanNd30(viewerState.doc.noi_nhan || '') : viewerState.doc.noi_nhan,
     });
-    exportWordDoc(d);
+    exportWordDoc(d, getVbOrientPref('vbvOrient'));
   });
   $('vbvBtnExcel')?.addEventListener('click', exportCurrentViewerExcel);
   $('vbvBtnEditCompose')?.addEventListener('click', () => {

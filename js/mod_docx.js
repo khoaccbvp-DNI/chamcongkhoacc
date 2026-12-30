@@ -244,10 +244,19 @@
     const cssRules = parseCssRules(styleText);
 
     // Tự nhận diện khổ giấy (A4 / A5) và hướng giấy (Dọc / Ngang)
-    const isA5 = o.paper === 'A5' || /21cm\s+14\.8cm|size:\s*A5/i.test(styleText);
-    const isLandscape = typeof o.landscape === 'boolean'
-      ? o.landscape
-      : (/landscape|297mm\s+210mm|29\.7cm\s+21cm|21cm\s+14\.8cm/i.test(styleText));
+    const isA5 = o.paper === 'A5' || /21cm\s+14\.8cm|14\.8cm\s+21cm|size:\s*A5/i.test(styleText);
+    let isLandscape;
+    if (o.orient === 'landscape' || o.landscape === true) isLandscape = true;
+    else if (o.orient === 'portrait' || o.landscape === false) isLandscape = false;
+    else if (o.orient === 'auto' || o.landscape === 'auto') {
+      isLandscape = ndDetectBestOrientFromDoc(doc).orient === 'landscape';
+    } else if (/landscape|297mm\s+210mm|29\.7cm\s+21cm|21cm\s+14\.8cm/i.test(styleText)) {
+      isLandscape = true;
+    } else if (/portrait|210mm\s+297mm|21cm\s+29\.7cm|14\.8cm\s+21cm/i.test(styleText)) {
+      isLandscape = false;
+    } else {
+      isLandscape = ndDetectBestOrientFromDoc(doc).orient === 'landscape';
+    }
     const pageW = isA5 ? (isLandscape ? 11906 : 8391) : (isLandscape ? 16838 : 11906);
     const pageH = isA5 ? (isLandscape ? 8391 : 11906) : (isLandscape ? 11906 : 16838);
     const marTop = isA5 ? 567 : 1134;
@@ -289,7 +298,7 @@
       const tag = el.tagName.toUpperCase();
       if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'META' || tag === 'LINK' || tag === 'TITLE') return true;
       const cls = el.classList;
-      if (cls && (cls.contains('no-print') || cls.contains('mso-hdr-wrap'))) return true;
+      if (cls && (cls.contains('no-print') || cls.contains('nd-pr-bar') || cls.contains('mso-hdr-wrap'))) return true;
       const st = (el.getAttribute('style') || '').toLowerCase();
       if (/display\s*:\s*none/.test(st)) return true;
       return false;
@@ -801,6 +810,214 @@
     return cleanName;
   }
 
+  // ===== TỰ ĐỘNG NHẬN DIỆN KHỔ GIẤY (DỌC / NGANG) & CỬA SỔ XEM TRƯỚC IN THÔNG MINH (CHUẨN NĐ 30/2020/NĐ-CP) =====
+  const LAYOUT_TBL_RE = /\b(nd-hdr|vb-nd-hdr|hdr|nd-ctr|nd-sig|sign|sign-tbl|nd-qr-tbl)\b/i;
+
+  function ndDetectBestOrientFromDoc(doc) {
+    let maxCols = 0;
+    let wideTable = false;
+    try {
+      const tables = doc ? doc.querySelectorAll('table') : [];
+      tables.forEach((tbl) => {
+        const cls = String(tbl.className || '');
+        if (LAYOUT_TBL_RE.test(cls)) return;
+        const rows = tbl.querySelectorAll('tr');
+        if (!rows.length) return;
+        // Bỏ qua bảng bố cục 2 cột không viền (Quốc hiệu / chữ ký)
+        const firstCells = rows[0].querySelectorAll('th, td');
+        if (rows.length <= 2 && firstCells.length <= 3) {
+          const hasBorderAttr = tbl.querySelector('th') || /\b(nd-tbl|tbl|vb-tbl-md|td-tbl|pm-tbl)\b/i.test(cls);
+          if (!hasBorderAttr) return;
+        }
+        let tblMax = 0;
+        const lim = Math.min(rows.length, 25);
+        for (let r = 0; r < lim; r++) {
+          let cSum = 0;
+          rows[r].querySelectorAll('th, td').forEach((cell) => {
+            cSum += Math.max(1, parseInt(cell.getAttribute('colspan') || '1', 10) || 1);
+          });
+          if (cSum > tblMax) tblMax = cSum;
+        }
+        if (tblMax > maxCols) maxCols = tblMax;
+        if (tblMax >= 7 || cls.includes('nd-compact')) wideTable = true;
+      });
+    } catch (e) {}
+    const orient = (wideTable || maxCols >= 7) ? 'landscape' : 'portrait';
+    const reason = orient === 'landscape'
+      ? (maxCols >= 7 ? `Bảng rộng ${maxCols} cột` : 'Bảng biểu dàn ngang')
+      : (maxCols > 0 ? `Văn bản / bảng ${maxCols} cột` : 'Văn bản hành chính tiêu chuẩn');
+    return { orient, maxCols, reason };
+  }
+
+  function ndDetectBestOrient(htmlStr) {
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(String(htmlStr || ''), 'text/html');
+      return ndDetectBestOrientFromDoc(doc);
+    } catch (e) {
+      return { orient: 'portrait', maxCols: 0, reason: 'Văn bản hành chính tiêu chuẩn' };
+    }
+  }
+
+  function ndOpenSmartPrint(docHtml, opts) {
+    const o = opts || {};
+    const rawHtml = String(docHtml || '');
+    const paper = o.paper === 'A5' ? 'A5' : 'A4';
+    const det = ndDetectBestOrient(rawHtml);
+    const isAuto = !o.orient || o.orient === 'auto';
+    const initOrient = isAuto ? det.orient : (o.orient === 'landscape' ? 'landscape' : 'portrait');
+    const marginCss = o.marginCss || (paper === 'A5' ? '10mm 12.5mm 12mm 20mm' : '20mm 15mm 20mm 30mm');
+    const showPageNum = o.pageNumbers !== false && paper !== 'A5';
+    const titleTxt = String(o.title || 'Xem trước & In văn bản (NĐ 30)').replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
+    const cleanFileName = String(o.fileName || '').trim();
+    const hintTxt = isAuto
+      ? `✨ Tự chọn: ${paper} ${initOrient === 'landscape' ? 'Ngang' : 'Dọc'} (${det.reason})`
+      : `Khổ giấy: ${paper} ${initOrient === 'landscape' ? 'Ngang' : 'Dọc'} · có thể đổi ngay bên phải`;
+
+    const buildPageRuleCss = (ornt) => {
+      const pgNum = showPageNum
+        ? '@top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; }'
+        : '';
+      return `@page { size: ${paper} ${ornt}; margin: ${marginCss}; ${pgNum} }${showPageNum ? ' @page :first { @top-center { content: none; } }' : ''}`;
+    };
+
+    const previewW = (ornt) => {
+      if (paper === 'A5') return ornt === 'landscape' ? '210mm' : '148mm';
+      return ornt === 'landscape' ? '297mm' : '210mm';
+    };
+
+    // Chèn thanh điều khiển Dọc / Ngang + Tải Word (.docx) + In ngay vào tài liệu xem trước
+    const hasCustomBar = /class="[^"]*\bno-print\b/.test(rawHtml);
+    const barCss = `
+      .nd-pr-bar { position: sticky; top: 0; z-index: 9999; max-width: ${previewW(initOrient)}; margin: 0 auto 12px; background: linear-gradient(135deg, #1e3a8a, #0369a1); color: #fff; padding: 8px 12px; border-radius: 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 12.5px; box-shadow: 0 3px 10px rgba(15,23,42,.22); }
+      .nd-pr-bar .nd-pr-info { display: flex; flex-direction: column; gap: 2px; min-width: 180px; }
+      .nd-pr-bar .nd-pr-t { font-weight: 800; font-size: 13px; }
+      .nd-pr-bar .nd-pr-h { font-size: 11.5px; opacity: .92; }
+      .nd-pr-bar .nd-pr-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .nd-pr-bar .nd-ogrp { display: inline-flex; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.32); border-radius: 7px; padding: 2px; gap: 2px; }
+      .nd-pr-bar .nd-obtn { border: none; background: transparent; color: #e0f2fe; font-weight: 700; font-size: 12px; padding: 4px 9px; border-radius: 5px; cursor: pointer; }
+      .nd-pr-bar .nd-obtn.on { background: #fff; color: #1e3a8a; font-weight: 900; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+      .nd-pr-bar .nd-pbtn { border: none; border-radius: 7px; padding: 6px 12px; font-size: 12.5px; font-weight: 800; cursor: pointer; }
+      .nd-pr-bar .nd-pbtn.pr { background: #facc15; color: #0f172a; }
+      .nd-pr-bar .nd-pbtn.wd { background: #fff; color: #1d4ed8; }
+      body.nd-smart-host { background: #cbd5e1 !important; padding: 12px !important; margin: 0 !important; }
+      .nd-smart-sheet { width: ${previewW(initOrient)}; max-width: 100%; margin: 0 auto 16px; background: #fff; padding: ${marginCss}; box-shadow: 0 3px 16px rgba(15,23,42,.22); border-radius: 3px; }
+      .nd-smart-sheet.is-wrap-only { padding: 0; background: transparent; box-shadow: none; }
+      body.nd-orient-landscape .qr-grid { grid-template-columns: repeat(3, 1fr) !important; }
+      body.nd-orient-portrait .qr-grid { grid-template-columns: repeat(2, 1fr) !important; }
+      ${hasCustomBar ? '.no-print { display: none !important; }' : ''}
+      @media print {
+        .nd-pr-bar, .no-print { display: none !important; }
+        body.nd-smart-host { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+        .nd-smart-sheet { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+        .page, .a4-sheet { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; }
+      }
+    `;
+
+    // Tách thân nội dung trong <body> để bọc khung xem trước A4/A5 nếu chưa có .page/.a4-sheet
+    const bodyMatch = rawHtml.match(/<body([^>]*)>([\s\S]*)<\/body>/i);
+    const hasInnerPage = /class="[^"]*\b(page|a4-sheet)\b/.test(rawHtml);
+    const barHtml = `<div class="nd-pr-bar" id="ndPrBar">
+      <div class="nd-pr-info">
+        <div class="nd-pr-t">🖨️ ${titleTxt}</div>
+        <div class="nd-pr-h" id="ndPrHint">${hintTxt}</div>
+      </div>
+      <div class="nd-pr-acts">
+        <div class="nd-ogrp" role="group" aria-label="Hướng giấy in">
+          <button type="button" class="nd-obtn${initOrient === 'portrait' ? ' on' : ''}" id="ndBtnPort">📄 ${paper} Dọc</button>
+          <button type="button" class="nd-obtn${initOrient === 'landscape' ? ' on' : ''}" id="ndBtnLand">📄 ${paper} Ngang</button>
+        </div>
+        ${cleanFileName ? `<button type="button" class="nd-pbtn wd" id="ndBtnDocx">📝 Tải Word (.docx)</button>` : ''}
+        <button type="button" class="nd-pbtn pr" id="ndBtnDoPrint">🖨️ In ngay / Lưu PDF</button>
+      </div>
+    </div>`;
+
+    const ctrlScript = `<script>
+      (function(){
+        var curOrient = ${JSON.stringify(initOrient)};
+        var paper = ${JSON.stringify(paper)};
+        var marginCss = ${JSON.stringify(marginCss)};
+        var showPg = ${JSON.stringify(showPageNum)};
+        function pw(ornt){ return paper==='A5' ? (ornt==='landscape'?'210mm':'148mm') : (ornt==='landscape'?'297mm':'210mm'); }
+        function applyOrient(ornt){
+          curOrient = ornt === 'landscape' ? 'landscape' : 'portrait';
+          var pgNum = showPg ? '@top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; }' : '';
+          var st = document.getElementById('ndDynPageStyle');
+          if (st) st.textContent = '@page { size: ' + paper + ' ' + curOrient + '; margin: ' + marginCss + '; ' + pgNum + ' }' + (showPg ? ' @page :first { @top-center { content: none; } }' : '');
+          var w = pw(curOrient);
+          var bar = document.getElementById('ndPrBar'); if (bar) bar.style.maxWidth = w;
+          var sh = document.getElementById('ndSmartSheet'); if (sh) sh.style.width = w;
+          document.querySelectorAll('.page, .a4-sheet').forEach(function(el){ el.style.width = w; });
+          document.body.classList.remove('nd-orient-portrait', 'nd-orient-landscape');
+          document.body.classList.add('nd-orient-' + curOrient);
+          var bp = document.getElementById('ndBtnPort'), bl = document.getElementById('ndBtnLand');
+          if (bp) bp.classList.toggle('on', curOrient === 'portrait');
+          if (bl) bl.classList.toggle('on', curOrient === 'landscape');
+          var ht = document.getElementById('ndPrHint');
+          if (ht) ht.textContent = 'Đang chọn: ' + paper + ' ' + (curOrient === 'landscape' ? 'Ngang' : 'Dọc') + ' · Lề chuẩn NĐ 30 (Trên 20 · Dưới 20 · Trái 30 · Phải 15mm)';
+        }
+        window.__ndSetOrient = applyOrient;
+        var bp = document.getElementById('ndBtnPort'), bl = document.getElementById('ndBtnLand'), bpr = document.getElementById('ndBtnDoPrint'), bwd = document.getElementById('ndBtnDocx');
+        if (bp) bp.onclick = function(){ applyOrient('portrait'); };
+        if (bl) bl.onclick = function(){ applyOrient('landscape'); };
+        if (bpr) bpr.onclick = function(){ window.focus(); window.print(); };
+        if (bwd) bwd.onclick = function(){
+          try {
+            if (window.opener && typeof window.opener.downloadHtmlAsDocx === 'function') {
+              var clone = document.documentElement.cloneNode(true);
+              var rb = clone.querySelector('#ndPrBar'); if (rb) rb.remove();
+              clone.querySelectorAll('script').forEach(function(s){ s.remove(); });
+              window.opener.downloadHtmlAsDocx('<!DOCTYPE html>' + clone.outerHTML, ${JSON.stringify(cleanFileName || 'VanBan_ND30')}, { landscape: curOrient === 'landscape', paper: paper, pageNumbers: showPg });
+            } else { alert('Không kết nối được trình xuất .docx từ trang chính.'); }
+          } catch(e) { alert('Lỗi xuất Word: ' + (e && e.message || e)); }
+        };
+        applyOrient(curOrient);
+      })();
+    <\/script>`;
+
+    let finalHtml;
+    const headInject = `<style>${barCss}</style><style id="ndDynPageStyle">${buildPageRuleCss(initOrient)}</style></head>`;
+    if (bodyMatch) {
+      const bAttrs = bodyMatch[1] || '';
+      const bInner = bodyMatch[2] || '';
+      const wrappedBody = hasInnerPage
+        ? `${barHtml}<div id="ndSmartSheet" class="nd-smart-sheet is-wrap-only">${bInner}</div>`
+        : `${barHtml}<div id="ndSmartSheet" class="nd-smart-sheet">${bInner}</div>`;
+      finalHtml = rawHtml
+        .replace(/<\/head>/i, headInject)
+        .replace(/<body[^>]*>[\s\S]*<\/body>/i, `<body${bAttrs} class="nd-smart-host nd-orient-${initOrient}">${wrappedBody}${ctrlScript}</body>`);
+    } else {
+      finalHtml = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${titleTxt}</title>${headInject}<body class="nd-smart-host nd-orient-${initOrient}">${barHtml}<div id="ndSmartSheet" class="nd-smart-sheet">${rawHtml}</div>${ctrlScript}</body></html>`;
+    }
+
+    const winW = initOrient === 'landscape' ? 1220 : 980;
+    const win = o.preWin && !o.preWin.closed ? o.preWin : window.open('', '_blank', `width=${winW},height=820`);
+    if (win && !win.closed) {
+      win.document.open();
+      win.document.write(finalHtml);
+      win.document.close();
+      try { win.focus(); } catch (e) {}
+      return { ok: true, orient: initOrient, detected: det };
+    }
+    // Popup bị chặn -> in trực tiếp qua iframe ẩn với đúng hướng giấy đã tự chọn
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:fixed; right:0; bottom:0; width:1px; height:1px; border:0; opacity:0;';
+    document.body.appendChild(f);
+    const d = f.contentDocument || f.contentWindow.document;
+    d.open();
+    d.write(rawHtml.replace(/<\/head>/i, `<style>${buildPageRuleCss(initOrient)}</style></head>`));
+    d.close();
+    setTimeout(() => {
+      const rm = () => { try { f.remove(); } catch (e) {} };
+      try { f.contentWindow.addEventListener('afterprint', rm, { once: true }); } catch (e) {}
+      try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {}
+      setTimeout(rm, 60000);
+    }, 320);
+    return { ok: true, orient: initOrient, detected: det, viaIframe: true };
+  }
+
   window.htmlToDocxBlob = htmlToDocxBlob;
   window.downloadHtmlAsDocx = downloadHtmlAsDocx;
+  window.ndDetectBestOrient = ndDetectBestOrient;
+  window.ndOpenSmartPrint = ndOpenSmartPrint;
 })();
