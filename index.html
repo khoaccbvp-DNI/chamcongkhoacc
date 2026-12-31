@@ -4548,6 +4548,7 @@ async function ckViewData(x, y, seq, loaiTxt, info) {
     const diem = Object.assign({}, x.loai === 'DEN' && String(x.ngay).slice(0, 4) === String(y) ? x.diemThang : {}, res.diemThang);
     const rows = [
         ['Phép đã nghỉ', res.phepDaNghi + ' ngày'],
+        ['Nghỉ bù đã nghỉ', ckSo(res.nghiBuDaNghi || 0) + ' ngày'],
         ['Nghỉ bù còn lại', ckBuText(res)],
         ['Điểm bình xét', ckFormatScoreSummary(diem) || 'chưa có'],
     ];
@@ -4724,6 +4725,7 @@ ${p(`- Thời điểm ${isLeave ? esc(cut(info.khoa).toLowerCase()) : 'chuyển 
 
 <p class="sec-h">1. Ngày phép năm và ngày nghỉ bù</p>
 ${p(`- Số ngày phép năm ${res.nam} đã nghỉ: <b>${ckSo(res.phepDaNghi)} ngày</b>.`)}
+${p(`- Số ngày nghỉ bù đã nghỉ: <b>${ckSo(res.nghiBuDaNghi || 0)} ngày</b>.`)}
 ${p(`- Số ngày nghỉ bù còn lại: <b>${esc(ckBuText(res))}</b>.`)}
 
 <p class="sec-h">2. Điểm bình xét thi đua các tháng công tác tại khoa năm ${res.nam}${esc(rangeTxt)}</p>
@@ -4765,6 +4767,7 @@ function ckPreviewHandover(res, info) {
             denThang: res.denThang || 12,
             tuNgay: res.tuNgay || '',
             phepDaNghi: res.phepDaNghi,
+            nghiBuDaNghi: res.nghiBuDaNghi,
             nghiBuCon: res.nghiBuCon,
             nghiBuDen: res.nghiBuDen,
             diemThang: res.diemThang || {},
@@ -4906,7 +4909,7 @@ function ckPreviewHandover(res, info) {
             id: savedId, nhom: 'Biên bản', so_vb: data.showSo ? data.soVb : '', ngay_vb: data.ngayLap,
             tieu_de: `BIÊN BẢN BÀN GIAO PHÉP, NGHỈ BÙ - ${r.ten} - ${r.nam}`,
             trich_yeu: `Bàn giao ngày phép, ngày nghỉ bù và điểm bình xét thi đua năm ${r.nam} của ${r.ten}`,
-            noi_dung: `Số ngày phép đã nghỉ: ${ckSo(r.phepDaNghi)} ngày.\nSố ngày nghỉ bù còn lại: ${ckBuText(r)}.\nĐiểm bình xét các tháng tại khoa (T${r.tuThang || 1}–T${r.denThang || 12}/${r.nam}): ${ckFormatScoreSummary(r.diemThang) || 'Chưa có'}.`,
+            noi_dung: `Số ngày phép đã nghỉ: ${ckSo(r.phepDaNghi)} ngày.\nSố ngày nghỉ bù đã nghỉ: ${ckSo(r.nghiBuDaNghi || 0)} ngày.\nSố ngày nghỉ bù còn lại: ${ckBuText(r)}.\nĐiểm bình xét các tháng tại khoa (T${r.tuThang || 1}–T${r.denThang || 12}/${r.nam}): ${ckFormatScoreSummary(r.diemThang) || 'Chưa có'}.`,
             bangiao_data: data,
         };
         try {
@@ -4964,9 +4967,9 @@ function ckToggleDetail(row) {
     ho?.querySelector('button').addEventListener('click', async () => {
         ho.textContent = '⏳ Đang tải...';
         try {
-            const r = await apiFetch('POST', 'ck_handover', { user: loggedUser, token: loggedToken, ten: x.ten, ngay: x.ngay });
+            const r = await apiFetch('POST', 'ck_handover', { user: loggedUser, token: loggedToken, ten: x.ten, ngay: x.ngay, ngay_roi: x.loai === 'DI' ? x.ngay : '' });
             if (!r.success) { ho.textContent = r.message || 'Không tải được.'; return; }
-            ho.innerHTML = info('Phép đã nghỉ năm ' + r.nam, (Number(r.phepDaNghi) || 0) + ' ngày') + info('Phép còn lại', (Number(r.phepCon) || 0) + ' ngày') + info('Điểm các tháng', scores(r.diemThang));
+            ho.innerHTML = info('Phép đã nghỉ năm ' + r.nam, (Number(r.phepDaNghi) || 0) + ' ngày') + info('Nghỉ bù đã nghỉ', ckSo(r.nghiBuDaNghi || 0) + ' ngày') + info('Nghỉ bù còn lại', ckBuText(r)) + info('Điểm các tháng', scores(r.diemThang));
         } catch (e) { ho.textContent = 'Lỗi: ' + e.message; }
     });
 }
@@ -5058,11 +5061,12 @@ ckEl('btnCkDiHandover')?.addEventListener('click', async function () {
         const res = await apiFetch('POST', 'ck_handover', { user: loggedUser, token: loggedToken, ten, ngay, ngay_roi: ngay });
         if (!res || !res.success) { box.style.display = 'none'; empSay((res && res.message) || 'Không tải được dữ liệu bàn giao.', false); return; }
         const sumM = ckFormatScoreSummary(res.diemThang) || 'Chưa có điểm bình xét tháng nào';
-        const copyTxt = `THÔNG TIN BÀN GIAO CHUYỂN KHOA NĂM ${res.nam}\n- Họ và tên: ${res.ten}\n- Số ngày phép đã nghỉ trong năm: ${res.phepDaNghi} ngày\n- Số ngày nghỉ bù còn lại: ${ckBuText(res)}\n- Điểm bình xét các tháng tại khoa: ${sumM}`;
+        const copyTxt = `THÔNG TIN BÀN GIAO CHUYỂN KHOA NĂM ${res.nam}\n- Họ và tên: ${res.ten}\n- Số ngày phép đã nghỉ trong năm: ${res.phepDaNghi} ngày\n- Số ngày nghỉ bù đã nghỉ: ${ckSo(res.nghiBuDaNghi || 0)} ngày\n- Số ngày nghỉ bù còn lại: ${ckBuText(res)}\n- Điểm bình xét các tháng tại khoa: ${sumM}`;
         box.style.display = 'block';
         const phamVi = (res.tuThang && res.denThang) ? ` (T${res.tuThang}–T${res.denThang})` : '';
         box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;"><b>📋 Bàn giao năm ${res.nam}${phamVi} · ${esc(res.ten)}</b><button type="button" id="btnCopyCkHandover" style="border:1px solid #2563eb;background:#2563eb;color:#fff;border-radius:5px;padding:2px 8px;font-size:.69rem;font-weight:800;cursor:pointer;">📋 Chép</button></div>`
             + `<div>• Phép đã nghỉ trong năm: <b>${res.phepDaNghi} ngày</b></div>`
+            + `<div>• Nghỉ bù đã nghỉ: <b>${ckSo(res.nghiBuDaNghi || 0)} ngày</b></div>`
             + `<div>• Nghỉ bù còn lại: <b>${esc(ckBuText(res))}</b></div>`
             + `<div>• Điểm bình xét các tháng: <b>${esc(sumM)}</b></div>`
             + '<button type="button" id="btnCkHandoverDocx" style="margin-top:6px;border:1px solid #166534;background:#166534;color:#fff;border-radius:5px;padding:3px 10px;font-weight:800;cursor:pointer;">👁️ Xem biên bản bàn giao</button>';
