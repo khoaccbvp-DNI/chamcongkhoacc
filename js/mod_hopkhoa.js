@@ -2344,7 +2344,7 @@
       mTo: pMeta.mTo,
       periodLabel: pMeta.shortName,
       showSoBb: saved ? (saved.showSoBb !== false) : true,
-      soBb: (saved && saved.soBb) || `01/BB-${pMeta.soTag}-${d.year}`,
+      soBb: (saved && saved.soBb) || '……/BB-KCC',
       ngayHop: (saved && saved.ngayHop) || `${d.year}-${defMonthStr}-28`,
       gioBd: (saved && saved.gioBd) || '14:00',
       gioKt: (saved && saved.gioKt) || '16:30',

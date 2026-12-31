@@ -10919,7 +10919,7 @@ window.ND30Sig = (function () {
         } catch (e) {}
         if (cfg.nd30Header) {
             return `<div class="pm-head-nd">
-                <div class="pm-nd-l"><div class="org-p">${esc(orgParent)}</div><table class="pm-ctr" align="center"><tr><td colspan="3" class="org-u">${esc(orgUnit)}</td></tr><tr><td class="pm-sp" style="width:29%;">&nbsp;</td><td class="org-line" style="width:42%;">&nbsp;</td><td class="pm-sp" style="width:29%;">&nbsp;</td></tr></table></div>
+                <div class="pm-nd-l"><div class="org-p">${window.ndFormatOrgHtml ? window.ndFormatOrgHtml(orgParent) : esc(orgParent)}</div><table class="pm-ctr" align="center"><tr><td colspan="3" class="org-u">${window.ndFormatOrgHtml ? window.ndFormatOrgHtml(orgUnit) : esc(orgUnit)}</td></tr><tr><td class="pm-sp" style="width:29%;">&nbsp;</td><td class="org-line" style="width:42%;">&nbsp;</td><td class="pm-sp" style="width:29%;">&nbsp;</td></tr></table></div>
                 <div class="pm-title"><h1>${esc(title)}</h1><div>${subHtml}</div></div>
                 <div class="pm-nd-r"><div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div><table class="pm-ctr" align="center"><tr><td class="tn">Độc lập - Tự do - Hạnh phúc</td></tr><tr><td class="tn-line">&nbsp;</td></tr></table><div class="dt">${esc(place)}, ngày ...... tháng ...... năm ${year}</div></div>
             </div>`;
@@ -12611,7 +12611,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
 });
 
 </script>
-<script src="./js/mod_docx.js?v=97.155"></script>
+<script src="./js/mod_docx.js?v=97.166"></script>
 <script src="./js/mod_xeplich.js?v=97.158"></script>
 <style>
 .phep-tag{margin-top:1px;font-size:.63rem;line-height:1.2;font-weight:700;color:#0e7490;padding-left:4px}.phep-tag.over{color:#dc2626}
@@ -14130,7 +14130,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
     <div id="eqRetSummary" style="background:#f0fdfa; border:1px solid #99f6e4; border-radius:8px; padding:7px 10px; font-size:.78rem; color:#115e59; margin-bottom:8px;"></div>
     <div class="eq-form-grid">
       <label>Ngày thu hồi / bàn giao trả lại (*)<input type="date" id="eqRetNgay"></label>
-      <label>Số biên bản thu hồi (để trống = chừa khi in)<input type="text" id="eqRetSoPhieu" placeholder="Vd: 08/BBTH-KCC"></label>
+      <label>Số biên bản thu hồi (để trống = chừa khi in)<input type="text" id="eqRetSoPhieu" placeholder="Vd: 08/BB-KCC"></label>
       <label>Người giao trả (bên khoa mượn)<input type="text" id="eqRetNguoiGiao" list="eqStaffDatalist" placeholder="Họ tên người bàn giao trả lại"></label>
       <label>Chức vụ người giao trả<input type="text" id="eqRetCvGiao" placeholder="Vd: Điều dưỡng Khoa B"></label>
       <label>Người nhận lại (khoa mình)<input type="text" id="eqRetNguoiNhan" list="eqStaffDatalist" placeholder="Họ tên người kiểm tra & nhận lại"></label>
@@ -14201,7 +14201,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
         </select>
       </label>
       <label>Khoa / Phòng nhận (*)<input type="text" id="eqDcKhoaNhan" list="eqKhoaDatalist" placeholder="Vd: Khoa B, Khoa Phổi, Phòng Vật tư..."></label>
-      <label>Số phiếu / Ký hiệu (để trống = tự chừa khi in)<input type="text" id="eqDcSoPhieu" placeholder="Vd: 05/BBBG-KCC"></label>
+      <label>Số phiếu / Ký hiệu (để trống = tự chừa khi in)<input type="text" id="eqDcSoPhieu" placeholder="Vd: 05/BB-KCC"></label>
       <label>Trạng thái phiếu
         <select id="eqDcTrangThai">
           <option value="Đang điều chuyển">🚚 Đang điều chuyển</option>
@@ -14862,7 +14862,7 @@ window.openStdQrPrintWindow = function (items, opts) {
     const dateLine = `${esc(cfg.place)}, ngày ${dd || '...'} tháng ${mm || '...'} năm ${yy || '....'}`;
     const soLine = soKh
       ? `Số: ${esc(soKh)}`
-      : (curJob && curJob.soPrefix ? `Số: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/${esc(curJob.soPrefix)}-KCC` : '');
+      : (curJob && curJob.soPrefix ? `Số: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;/${esc(curJob.soPrefix.replace(/^(BB|BC).*/, '$1'))}-KCC` : '');
 
     let canCuBlockHtml = '';
     if ($('ndIncCanCu') && $('ndIncCanCu').checked) {
@@ -14958,7 +14958,7 @@ window.openStdQrPrintWindow = function (items, opts) {
             <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
               <tr><td class="nd-tn">Độc lập - Tự do - Hạnh phúc</td></tr>
             </table>
-            <div class="nd-date">${dateLine}</div>
+            ${/^\s*BIÊN BẢN/i.test(docTitle) && /Hôm nay|Thời gian bắt đầu/.test(mainBody) ? '' : `<div class="nd-date">${dateLine}</div>`}
           </td>
         </tr>
       </table>
@@ -16980,7 +16980,7 @@ html.night-mode .ytd-merge-bar { background:#451a03 !important; border-color:#d9
 })();
 </script>
 
-<script src="./js/mod_hopkhoa.js?v=97.165"></script>
+<script src="./js/mod_hopkhoa.js?v=97.166"></script>
 
 
 

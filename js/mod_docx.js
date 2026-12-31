@@ -2588,7 +2588,8 @@
 
   function ndFormatOrgHtml(text, opts) {
     const o = typeof opts === 'number' ? { maxChars: opts } : (opts || {});
-    const maxChars = Number(o.maxChars) || 27;
+    // Giới hạn 30 ký tự/dòng: tên dài luôn được ngắt chủ động, không để trình duyệt tự rớt chữ (kể cả khổ ngang)
+    const maxChars = Math.min(Number(o.maxChars) || 27, 30);
     const upper = o.upper !== false;
     const raw = String(text == null ? '' : text).replace(/\r\n?/g, '\n').trim();
     if (!raw) return '';
