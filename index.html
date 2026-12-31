@@ -4924,6 +4924,8 @@ async function applyQuyen() {
     if (r.valid === false || !r.role) {
         loggedUser = ''; loggedToken = ''; loggedRole = 'nhanvien'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false;
         kccLsDel('admin_user'); kccLsDel('admin_token'); kccLsDel('admin_role'); kccLsDel('admin_nv'); kccLsDel('admin_relay');
+        if (typeof gbClearPddCache === 'function') gbClearPddCache();
+        if (typeof gbSetPddStatus === 'function') gbSetPddStatus('', 'idle', '', null);
         checkLoginUI(true);
         ['adminPanelModal', 'vanBanModal'].forEach((mid) => { const el = document.getElementById(mid); if (el) el.style.display = 'none'; });
         if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg(); if (window.syncAiFloatVisibility) window.syncAiFloatVisibility();
@@ -5061,6 +5063,7 @@ document.getElementById('btnDoLogin')?.addEventListener('click', async function(
             loggedUser = res.user; loggedToken = res.token; loggedRole = (String(res.role || '').toLowerCase() === 'admin') ? 'admin' : 'nhanvien'; window.myQuyen = res.quyen || null; window.duyetPhepDD = !!res.duyetPhepDD; window.myNhanVien = String(res.nhanVien || '').trim();
             kccLsSet('admin_user', loggedUser); kccLsSet('admin_token', loggedToken); kccLsSet('admin_role', loggedRole); window.isRelayAcc = !!res.isRelay; if (window.isRelayAcc) kccLsSet('admin_relay', '1'); else kccLsDel('admin_relay'); if (window.myNhanVien) kccLsSet('admin_nv', window.myNhanVien); else kccLsDel('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
             if (document.getElementById('lgRememberUser')?.checked !== false) { saveLoginUserLocal(loggedUser); renderSavedLoginUsers(false); }
+            if (typeof gbClearPddCache === 'function') gbClearPddCache();
             checkLoginUI(); document.getElementById('loginModal').style.display = 'none';
             if (!loadedDay && typeof window.reloadAppInit === 'function') window.reloadAppInit(); else if (ngayInput.value) loadDay(ngayInput.value);
             if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg(); if (window.syncAiFloatVisibility) window.syncAiFloatVisibility();
@@ -5093,6 +5096,7 @@ document.getElementById('btnDoKey')?.addEventListener('click', async function() 
             quyenSeq++;
             loggedUser = res.user; loggedToken = res.token; loggedRole = (String(res.role || '').toLowerCase() === 'admin') ? 'admin' : 'nhanvien'; window.myQuyen = res.quyen || null; window.duyetPhepDD = !!res.duyetPhepDD; window.myNhanVien = String(res.nhanVien || '').trim();
             kccLsSet('admin_user', loggedUser); kccLsSet('admin_token', loggedToken); kccLsSet('admin_role', loggedRole); window.isRelayAcc = !!res.isRelay; if (window.isRelayAcc) kccLsSet('admin_relay', '1'); else kccLsDel('admin_relay'); if (window.myNhanVien) kccLsSet('admin_nv', window.myNhanVien); else kccLsDel('admin_nv'); if (res.uiOrder) setMyUiOrder(res.uiOrder, loggedUser); else window.myUiOrder = loadLocalUiOrder(loggedUser);
+            if (typeof gbClearPddCache === 'function') gbClearPddCache();
             checkLoginUI(); document.getElementById('keyModal').style.display = 'none';
             if (!loadedDay && typeof window.reloadAppInit === 'function') window.reloadAppInit(); else if (ngayInput.value) loadDay(ngayInput.value);
             if (window.xlRefreshAuth) window.xlRefreshAuth(); if (window.bcbNotifyAuth) window.bcbNotifyAuth(); if (window.tcNotifyAuth) window.tcNotifyAuth(); if (window.eqOnAuthChanged) window.eqOnAuthChanged(); if (window.qrBcOnAuthChanged) window.qrBcOnAuthChanged(); if (window.refreshInbox) window.refreshInbox(); if (window.loadCloudBackupCfg) window.loadCloudBackupCfg(); if (window.syncAiFloatVisibility) window.syncAiFloatVisibility();
@@ -5145,6 +5149,8 @@ document.getElementById('btnCopyKey')?.addEventListener('click', async function(
 document.getElementById('btnLogout')?.addEventListener('click', () => {
     quyenSeq++;
     if (typeof clearBulkUndo === 'function') clearBulkUndo();
+    if (typeof gbClearPddCache === 'function') gbClearPddCache();
+    if (typeof gbSetPddStatus === 'function') gbSetPddStatus('', 'idle', '', null);
     loggedUser = ''; loggedToken = ''; loggedRole = 'nhanvien'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = ''; window.myNhanVien = ''; window.isRelayAcc = false; kccLsDel('admin_user'); kccLsDel('admin_token'); kccLsDel('admin_role'); kccLsDel('admin_nv'); kccLsDel('admin_relay');
     window.myUiOrder = loadLocalUiOrder(''); applyToolsBarOrder(); renderPinnedToolsBar();
     checkLoginUI(); ['adminPanelModal', 'vanBanModal'].forEach((mid) => { const el = document.getElementById(mid); if (el) el.style.display = 'none'; });
@@ -6650,11 +6656,41 @@ const GB_ACC_MAC_DINH = { tk: 'khoacc', khoa: 'Cấp cứu' };   // tài khoản
 let gbAcc = null; try { gbAcc = JSON.parse(kccLsGet('index_acc') || 'null'); } catch (e) {}
 if (!gbAcc || !gbAcc.tk || !gbAcc.khoa) gbAcc = null;
 if (!gbAcc) { gbAcc = { tk: GB_ACC_MAC_DINH.tk, khoa: GB_ACC_MAC_DINH.khoa }; try { kccLsSet('index_acc', JSON.stringify(gbAcc)); } catch (e) {} }   // máy chưa có tài khoản: dùng tài khoản mặc định
+function gbClearPddCache() {
+    Object.keys(gbPddCache).forEach(k => delete gbPddCache[k]);
+    gbPddSeq++;
+    gbLastOkDay = '';
+    gbLastOkAt = 0;
+}
+function gbPddCacheKey(day) {
+    return `${String(day || '').slice(0, 10)}|${gbAcc ? String(gbAcc.khoa || '').trim() : ''}`;
+}
+function gbHasValidPddReport(rp) {
+    if (!rp || typeof rp !== 'object' || Array.isArray(rp)) return false;
+    if (String(rp.nguoi_bao_cao || '').trim()) return true;
+    if (String(rp.tai_khoan_bao_cao || '').trim()) return true;
+    if (String(rp.ten_truc_dd || '').trim()) return true;
+    const numKeys = ['tong_nhan_su', 'hien_dien_sang', 'hien_dien_chieu', 'tong_benh_nhan', 'cs_cap_1', 'cs_cap_2', 'cs_cap_3', 'bn_nhap_vien', 'truc_dd_nhs'];
+    return numKeys.some(k => {
+        const v = rp[k];
+        return v !== undefined && v !== null && String(v).trim() !== '' && Number(v) > 0;
+    });
+}
+function gbFormatPddInfo(dStr, rp, khoa) {
+    const khTxt = khoa ? ` · Khoa: ${khoa}` : '';
+    return `Ngày ${gbFmtDay(dStr)}${khTxt} · Người BC: ${rp.nguoi_bao_cao || '—'} · Tổng NS: ${rp.tong_nhan_su ?? '—'} (Sáng ${rp.hien_dien_sang ?? '—'} / Chiều ${rp.hien_dien_chieu ?? '—'}) · Tổng BN: ${rp.tong_benh_nhan ?? '—'} (CS I:${rp.cs_cap_1 ?? 0}, II:${rp.cs_cap_2 ?? 0}, III:${rp.cs_cap_3 ?? 0})`;
+}
 function syncGbAccFromServer(srvAcc) {
     if (!srvAcc || !srvAcc.tk || !srvAcc.khoa) return;
-    gbAcc = { tk: String(srvAcc.tk).trim(), khoa: String(srvAcc.khoa).trim() };
+    const nextTk = String(srvAcc.tk).trim(), nextKhoa = String(srvAcc.khoa).trim();
+    const changed = !gbAcc || gbAcc.tk !== nextTk || gbAcc.khoa !== nextKhoa;
+    gbAcc = { tk: nextTk, khoa: nextKhoa };
     try { kccLsSet('index_acc', JSON.stringify(gbAcc)); } catch (e) {}
     gbAccRender();
+    gbClearPddCache();
+    if (changed && isLoggedIn() && typeof loadedDay !== 'undefined' && loadedDay) {
+        gbCheckPddStatus(ngayInput.value || todayStr(), true);
+    }
 }
 function gbAccRender() {
     const line = document.getElementById('gbAccLine');
@@ -6664,12 +6700,13 @@ function gbAccRender() {
 }
 let gbPddSeq = 0;
 let gbPddState = { day: '', status: 'idle', detail: '', data: null };
-const gbPddCache = {}; // { 'yyyy-mm-dd': { status, detail, data, at } }
+const gbPddCache = {}; // { 'yyyy-mm-dd|khoa': { status, detail, data, at } }
 
 function gbSetPddStatus(day, status, detail, data) {
     gbPddState = { day: day || '', status: status || 'idle', detail: detail || '', data: data || null };
-    if (day && (status === 'sent' || status === 'missing' || status === 'failed')) {
-        gbPddCache[day] = { status, detail: detail || '', data: data || null, at: Date.now() };
+    const cKey = day ? gbPddCacheKey(day) : '';
+    if (cKey && (status === 'sent' || status === 'missing' || status === 'failed')) {
+        gbPddCache[cKey] = { status, detail: detail || '', data: data || null, at: Date.now() };
     }
     const b1 = document.getElementById('gbPddBadge');
     const b2 = document.getElementById('gbSumPddBadge');
@@ -6682,7 +6719,7 @@ function gbSetPddStatus(day, status, detail, data) {
         if (status === 'sent') {
             el.className = 'gb-pdd-badge ok';
             el.textContent = compact ? '✅ Đã gửi P.ĐD' : '✅ Đã gửi P. Điều dưỡng';
-            el.title = detail || 'Báo cáo ngày này đã gửi sang P. Điều dưỡng (bấm để xem chi tiết)';
+            el.title = (detail ? detail + '\n' : '') + 'Bấm để kiểm tra trực tiếp lại trên máy chủ P. Điều dưỡng.';
         } else if (status === 'checking' || status === 'pushing') {
             el.className = 'gb-pdd-badge wait';
             el.textContent = status === 'pushing' ? '⏳ Đang gửi P.ĐD…' : '⏳ Kiểm tra P.ĐD…';
@@ -6706,43 +6743,51 @@ function gbSetPddStatus(day, status, detail, data) {
 
 async function gbCheckPddStatus(ngay, force) {
     const dStr = String(ngay || '').slice(0, 10);
-    if (!isLoggedIn() || !dStr || dStr > todayStr() || !gbAcc) {
+    if (!isLoggedIn() || !dStr || dStr > todayStr() || !gbAcc || !gbAcc.khoa) {
         gbSetPddStatus(dStr, 'future', '', null);
-        return;
+        return gbPddState;
     }
-    const cached = !force && gbPddCache[dStr];
-    if (cached && cached.status === 'sent' && Date.now() - cached.at < 30000) {
+    const cKey = gbPddCacheKey(dStr);
+    const cached = !force && gbPddCache[cKey];
+    if (cached && cached.status === 'sent' && gbHasValidPddReport(cached.data) && Date.now() - cached.at < 10000) {
         gbSetPddStatus(dStr, 'sent', cached.detail, cached.data);
-        return;
+        return gbPddState;
     }
     const seq = ++gbPddSeq;
+    const khoaCheck = String(gbAcc.khoa || '').trim();
     gbSetPddStatus(dStr, 'checking', '', null);
     try {
-        const j = await gbFetchOld(dStr, gbAcc.khoa);
-        if (seq !== gbPddSeq || dStr !== (ngayInput.value || todayStr())) return;
-        if (j && j.status === 'success' && j.data) {
+        const j = await gbFetchOld(dStr, khoaCheck);
+        if (seq !== gbPddSeq || dStr !== (ngayInput.value || todayStr())) return gbPddState;
+        if (j && j.status === 'success' && gbHasValidPddReport(j.data)) {
             const rp = j.data;
-            const infoTxt = `Ngày ${gbFmtDay(dStr)} · Người BC: ${rp.nguoi_bao_cao || '—'} · Tổng NS: ${rp.tong_nhan_su ?? '—'} (Sáng ${rp.hien_dien_sang ?? '—'} / Chiều ${rp.hien_dien_chieu ?? '—'}) · Tổng BN: ${rp.tong_benh_nhan ?? '—'} (CS I:${rp.cs_cap_1 ?? 0}, II:${rp.cs_cap_2 ?? 0}, III:${rp.cs_cap_3 ?? 0})`;
+            const infoTxt = gbFormatPddInfo(dStr, rp, khoaCheck);
             gbSetPddStatus(dStr, 'sent', infoTxt, rp);
         } else {
-            gbSetPddStatus(dStr, 'missing', `Chưa thấy báo cáo ngày ${gbFmtDay(dStr)} trên P. Điều dưỡng (${gbAcc.khoa}).`, null);
+            gbSetPddStatus(dStr, 'missing', `Chưa thấy báo cáo ngày ${gbFmtDay(dStr)} trên P. Điều dưỡng (khoa: ${khoaCheck}).`, null);
         }
     } catch (e) {
-        if (seq !== gbPddSeq || dStr !== (ngayInput.value || todayStr())) return;
+        if (seq !== gbPddSeq || dStr !== (ngayInput.value || todayStr())) return gbPddState;
         gbSetPddStatus(dStr, 'failed', 'Không kiểm tra được P. Điều dưỡng: ' + (e && e.message ? e.message : e), null);
     }
+    return gbPddState;
 }
 
-function gbHandlePddBadgeClick(ev) {
+async function gbHandlePddBadgeClick(ev) {
     if (ev) { ev.preventDefault(); ev.stopPropagation(); }
     const panel = document.getElementById('gbPanel');
     if (panel) panel.open = true;
     const day = ngayInput.value || todayStr();
+    if (gbPddState.status === 'checking' || gbPddState.status === 'pushing') return;
     if (gbPddState.status === 'sent') {
-        const rp = gbPddState.data;
-        const msg = gbPddState.detail || `✅ Báo cáo ngày ${gbFmtDay(day)} đã gửi thành công sang P. Điều dưỡng (${gbAcc ? gbAcc.khoa : ''}).`;
-        showToast('✅ ĐÃ GỬI BÁO CÁO P. ĐIỀU DƯỠNG\n\n' + msg, 'ok', 5200);
-        return;
+        // Kiểm tra trực tiếp lại trên máy chủ P. Điều dưỡng (không tin cache cũ)
+        const live = await gbCheckPddStatus(day, true);
+        if (live && live.status === 'sent') {
+            const msg = live.detail || `✅ Báo cáo ngày ${gbFmtDay(day)} đã có trên P. Điều dưỡng (${gbAcc ? gbAcc.khoa : ''}).`;
+            showToast('✅ XÁC NHẬN ĐÃ CÓ TRÊN P. ĐIỀU DƯỠNG\n\n' + msg, 'ok', 5600);
+            return;
+        }
+        // Nếu kiểm tra trực tiếp thấy thực tế CHƯA CÓ / LỖI -> chuyển ngay xuống nhánh cảnh báo đỏ bên dưới
     }
     if (gbPddState.status === 'missing' || gbPddState.status === 'failed') {
         gbPushFailed = true;
@@ -6771,28 +6816,47 @@ const INDEX_FIELDS = ['nguoi_bao_cao','tong_nhan_su','truc_dd_nhs','ten_truc_dd'
 async function gbFetchWithTimeout(url, opts, ms) {
     const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     const tmr = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, ms || 20000) : null;
+    const reqOpts = Object.assign({ cache: 'no-store' }, opts || {}, ctrl ? { signal: ctrl.signal } : {});
     try {
-        return await fetch(url, ctrl ? Object.assign({}, opts || {}, { signal: ctrl.signal }) : opts);
+        return await fetch(url, reqOpts);
     } finally {
         if (tmr) clearTimeout(tmr);
     }
 }
 async function gbFetchOld(ngay, khoa) {
-    const g = await gbFetchWithTimeout(INDEX_SCRIPT_URL + '?action=get_report&ngay=' + encodeURIComponent(ngay) + '&khoa=' + encodeURIComponent(khoa), null, 18000);
+    const url = INDEX_SCRIPT_URL + '?action=get_report&ngay=' + encodeURIComponent(ngay) + '&khoa=' + encodeURIComponent(khoa) + '&_=' + Date.now();
+    const g = await gbFetchWithTimeout(url, { cache: 'no-store' }, 18000);
+    if (!g.ok) throw new Error('HTTP ' + g.status);
     return JSON.parse(await g.text());
 }
+async function gbVerifyPddReport(ngay, khoa) {
+    let lastErr = '';
+    for (let attempt = 0; attempt < 2; attempt++) {
+        if (attempt > 0) await new Promise(res => setTimeout(res, 800));
+        try {
+            const j = await gbFetchOld(ngay, khoa);
+            if (j && j.status === 'success' && gbHasValidPddReport(j.data)) {
+                return { ok: true, data: j.data };
+            }
+            lastErr = `không thấy dữ liệu ngày ${gbFmtDay(ngay)} của khoa "${khoa}" trên P. Điều dưỡng`;
+        } catch (e) {
+            lastErr = e && e.message ? e.message : String(e);
+        }
+    }
+    return { ok: false, error: lastErr };
+}
 async function gbPushIndex(ngay, d, reporter, info, oldP) {   // d = số liệu giao ban (null nếu hôm nay chưa nhập giao ban)
-    if (!gbAcc) return { ok: false, needAccount: true, message: 'Chưa nhập tài khoản báo cáo P. Điều dưỡng (bấm "🔑 Tài khoản báo cáo P. Điều dưỡng").' };
-    const INDEX_KHOA = gbAcc.khoa;
+    if (!gbAcc || !gbAcc.tk || !gbAcc.khoa) return { ok: false, needAccount: true, message: 'Chưa nhập tài khoản báo cáo P. Điều dưỡng (bấm "🔑 Tài khoản báo cáo P. Điều dưỡng").' };
+    const INDEX_KHOA = String(gbAcc.khoa).trim();
     try {
         let old = null;
         let j = null;
         try { j = await (oldP || gbFetchOld(ngay, INDEX_KHOA)); } catch (eOld) { if (!INDEX_TAO_MOI_NEU_CHUA_CO) throw eOld; }
-        if (j && j.status === 'success' && j.data) old = j.data;
+        if (j && j.status === 'success' && gbHasValidPddReport(j.data)) old = j.data;
         const created = !old;
         if (!old && !INDEX_TAO_MOI_NEU_CHUA_CO) return { ok: false, message: `Báo cáo P. Điều dưỡng chưa có báo cáo ngày ${gbFmtDay(ngay)} của khoa ${INDEX_KHOA}. Khoa gửi báo cáo bên P. Điều dưỡng trước, rồi bấm "Gửi lại giao ban".` };
         old = old || {};
-        const tk = gbAcc.tk;
+        const tk = String(gbAcc.tk).trim();
         const fd = new FormData();
         fd.append('tai_khoan_bao_cao', tk); fd.append('ngay', ngay); fd.append('khoa', INDEX_KHOA);
         INDEX_FIELDS.forEach(f => {
@@ -6813,13 +6877,28 @@ async function gbPushIndex(ngay, d, reporter, info, oldP) {   // d = số liệu
         if (d) { fd.set('tong_benh_nhan', d.hien_dien); fd.set('cs_cap_1', d.cs1); fd.set('cs_cap_2', d.cs2); fd.set('cs_cap_3', d.cs3); fd.set('bn_nhap_vien', d.nhap_vien || 0); }   // chưa nhập giao ban: giữ nguyên số bệnh nhân đang có
         const oldNote = String(old.ghi_chu || '').replace(/\s*\[GIAO BAN\][^\n]*/g, '').trim();
         fd.set('ghi_chu', oldNote);   // không ghi dòng [GIAO BAN] vào ghi chú nữa; chỉ giữ ghi chú của khoa và xóa dòng cũ nếu có
-        const r = await gbFetchWithTimeout(INDEX_SCRIPT_URL, { method: 'POST', body: fd }, 22000);
+        const r = await gbFetchWithTimeout(INDEX_SCRIPT_URL, { method: 'POST', body: fd, cache: 'no-store' }, 22000);
         const t = (await r.text()).trim();
+        if (!r.ok) {
+            return { ok: false, message: `Máy chủ P. Điều dưỡng báo lỗi HTTP ${r.status}${t ? ': ' + t.slice(0, 80) : ''}` };
+        }
         let okResp = t === 'Thành công' || /^thành công[.!]?$/i.test(t);
         if (!okResp && t.startsWith('{')) {
             try { const jr = JSON.parse(t); okResp = !!(jr && (jr.status === 'success' || jr.ok === true || jr.success === true)); } catch (eJ) {}
         }
-        return okResp ? { ok: true, created, nl } : { ok: false, message: 'Báo cáo P. Điều dưỡng trả về phản hồi lạ: ' + t.slice(0, 80) };
+        if (!okResp) {
+            return { ok: false, message: 'Báo cáo P. Điều dưỡng trả về phản hồi lạ: ' + t.slice(0, 80) };
+        }
+        // Xác minh thực tế lại trên máy chủ P. Điều dưỡng (get_report) trước khi báo "✅ Đã gửi"
+        const ver = await gbVerifyPddReport(ngay, INDEX_KHOA);
+        if (!ver.ok) {
+            return {
+                ok: false,
+                unverified: true,
+                message: `Chưa xác nhận được báo cáo trên P. Điều dưỡng (${ver.error || 'kiểm tra lại tên tài khoản/khoa P.ĐD rồi gửi lại'}).`,
+            };
+        }
+        return { ok: true, verified: true, created, nl, report: ver.data, khoa: INDEX_KHOA };
     } catch (e) { return { ok: false, message: 'Không kết nối được báo cáo P. Điều dưỡng: ' + e.message }; }
 }
 // ----- NGƯỜI BÁO CÁO GIAO BAN -----
@@ -6954,9 +7033,8 @@ async function gbPrevFromReport(ngay) {
     for (let k = 1; k <= 4; k++) {
         d.setDate(d.getDate() - 1); const day = formatNgayInput(d);
         try {
-            const r = await fetch(INDEX_SCRIPT_URL + '?action=get_report&ngay=' + encodeURIComponent(day) + '&khoa=' + encodeURIComponent(gbAcc.khoa));
-            const j = JSON.parse(await r.text());
-            if (j && j.status === 'success' && j.data && j.data.tong_benh_nhan !== undefined && j.data.tong_benh_nhan !== null && j.data.tong_benh_nhan !== '')
+            const j = await gbFetchOld(day, gbAcc.khoa);
+            if (j && j.status === 'success' && gbHasValidPddReport(j.data) && j.data.tong_benh_nhan !== undefined && j.data.tong_benh_nhan !== null && j.data.tong_benh_nhan !== '')
                 return { ngay: day, hien_dien: j.data.tong_benh_nhan };
         } catch (e) { return null; }
     }
@@ -7095,6 +7173,7 @@ async function gbPushInner(ngay) {
         }
     }
     const btn = document.getElementById('btnGbRetry'); btn.disabled = true;
+    delete gbPddCache[gbPddCacheKey(ngay)];
     gbSay(hasGb ? '⏳ Đang đẩy báo cáo + giao ban sang P. Điều dưỡng...' : '⏳ Đang đẩy báo cáo nhân sự sang P. Điều dưỡng...', 'msg-loading');
     gbSetPddStatus(ngay, 'pushing', '', null);
     const d = hasGb ? gbCollect() : null;
@@ -7120,8 +7199,9 @@ async function gbPushInner(ngay) {
         } else warn.push('không thấy ĐD/NHS/KTV nào trong bảng chấm công nên số nhân sự chưa được cập nhật');
         if (hasCensus) m += ` · giao ban: hiện diện ${d.hien_dien}` + ((own && own.success) ? '' : ' (chưa lưu được lịch sử nội bộ)');
         if (oldGs) warn.push('CHƯA lưu được "bệnh nặng xin về" (kiểm tra lại bản Worker)');
-        gbSetPddStatus(ngay, 'sent', m + (warn.length ? ' ⚠️ ' + warn.join('; ') : ''), null);
-        gbSay(m + (warn.length ? ' ⚠️ ' + warn.join('; ') : '') + '.', 'msg-success'); return { ok: true };
+        const srvDetail = idx.report ? gbFormatPddInfo(ngay, idx.report, idx.khoa || (gbAcc && gbAcc.khoa) || '') : (m + (warn.length ? ' ⚠️ ' + warn.join('; ') : ''));
+        gbSetPddStatus(ngay, 'sent', srvDetail, idx.report || null);
+        gbSay(m + (warn.length ? ' ⚠️ ' + warn.join('; ') : '') + ' (đã xác minh trên P.ĐD).', 'msg-success'); return { ok: true };
     }
     gbPushFailed = true; btn.style.display = ''; gbApplyLock();
     gbSetPddStatus(ngay, 'failed', idx.message || 'Không đẩy được sang P. Điều dưỡng.', null);
@@ -7149,9 +7229,8 @@ document.getElementById('btnGbLoad')?.addEventListener('click', async function (
     if (gbHasAny() && !confirm('Các ô giao ban đang có số. Ghi đè bằng số liệu từ báo cáo?')) return;
     this.disabled = true; gbSay('⏳ Đang tải từ báo cáo P. Điều dưỡng...', 'msg-loading');
     try {
-        const r = await fetch(INDEX_SCRIPT_URL + '?action=get_report&ngay=' + encodeURIComponent(ngay) + '&khoa=' + encodeURIComponent(gbAcc.khoa));
-        const j = JSON.parse(await r.text());
-        if (!j || j.status !== 'success' || !j.data) { gbSay(`ℹ️ Báo cáo P. Điều dưỡng chưa có số liệu ngày ${gbFmtDay(ngay)}.`, 'msg-loading'); return; }
+        const j = await gbFetchOld(ngay, gbAcc.khoa);
+        if (!j || j.status !== 'success' || !gbHasValidPddReport(j.data)) { gbSay(`ℹ️ Báo cáo P. Điều dưỡng chưa có số liệu ngày ${gbFmtDay(ngay)} (${gbAcc.khoa}).`, 'msg-loading'); return; }
         const rp = j.data, full = gbParseNote(rp.ghi_chu);
         if (full) { GB_FIELDS.forEach(n => gbEl(n).value = (full[n] === undefined ? '' : String(full[n]))); gbTtSet([]); }
         else {
@@ -7171,7 +7250,8 @@ document.getElementById('btnGbAccSave')?.addEventListener('click', async functio
     if (!u || !pw) { msg.textContent = '⚠️ Nhập đủ tài khoản và mật khẩu.'; msg.className = 'gb-hint warn'; return; }
     this.disabled = true; msg.textContent = '⏳ Đang kiểm tra tài khoản...';
     try {
-        const r = await fetch(INDEX_SCRIPT_URL + '?action=login&taikhoan=' + encodeURIComponent(u) + '&matkhau=' + encodeURIComponent(pw));
+        const r = await gbFetchWithTimeout(INDEX_SCRIPT_URL + '?action=login&taikhoan=' + encodeURIComponent(u) + '&matkhau=' + encodeURIComponent(pw) + '&_=' + Date.now(), { cache: 'no-store' }, 18000);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
         const j = JSON.parse(await r.text());
         if (!j || j.status !== 'success') { msg.textContent = '⚠️ Sai tài khoản hoặc mật khẩu.'; msg.className = 'gb-hint warn'; return; }
         const khoa = String(j.khoa || '').trim(), kl = khoa.toLowerCase();
@@ -7185,6 +7265,7 @@ document.getElementById('btnGbAccSave')?.addEventListener('click', async functio
             const sv = await apiFetch('POST', 'save_settings', { gbIndexAccOnly: '1', gbAccTk: u, gbAccKhoa: khoa, user: loggedUser, token: loggedToken }).catch(() => null);
             if (sv && sv.success) d1Note = ' (đã đồng bộ D1 cho toàn khoa)';
         }
+        gbClearPddCache();
         gbSay(`✅ Đã lưu tài khoản báo cáo P. Điều dưỡng (${u} · ${khoa})${d1Note}.`, 'msg-success');
         gbCheckPddStatus(ngayInput.value || todayStr(), true);
         if (gbPushFailed) document.getElementById('btnGbRetry').click();   // có báo cáo đang chờ đẩy -> gửi luôn
@@ -7206,6 +7287,8 @@ document.getElementById('btnGbSaveAccQuick')?.addEventListener('click', async fu
                 token: loggedToken,
             }).catch(() => null);
             if (sv && sv.success) {
+                gbClearPddCache();
+                gbCheckPddStatus(ngayInput.value || todayStr(), true);
                 gbSay(`✅ ${sv.message}`, 'msg-success');
                 showToast(`✅ Đã lưu tài khoản P. Điều dưỡng (${gbAcc.tk} · ${gbAcc.khoa}) lên D1 cho cả khoa!`, 'ok', 3200);
                 return;
