@@ -2384,7 +2384,9 @@
     if (forceAutoSuggest) base.removedNks = [];
     else if (!Array.isArray(base.removedNks)) base.removedNks = [];
     const removedSet = new Set(base.removedNks.map((k) => norm(k)).filter(Boolean));
-    const hasSavedRowSet = !forceAutoSuggest && !cached && saved && Array.isArray(saved.rows) && saved.rows.length > 0;
+    const keepSrc = forceAutoSuggest ? null : (cached || saved);
+    const keepSet = keepSrc && Array.isArray(keepSrc.rows) && keepSrc.rows.length
+      ? new Set(keepSrc.rows.map((x) => norm(x.ten))) : null;
     const curRowByNk = {};
     if (!forceAutoSuggest && Array.isArray(base.rows)) {
       base.rows.forEach((x) => { if (x && x.ten) curRowByNk[norm(x.ten)] = x; });
@@ -2392,7 +2394,7 @@
     const visibleScopedRows = scopedRows.filter((r) => {
       const nk = norm(r.ten);
       if (removedSet.has(nk)) return false;
-      if (hasSavedRowSet && !savedByNk[nk]) return false;
+      if (keepSet && !keepSet.has(nk)) return false;
       return true;
     });
     base.rows = visibleScopedRows.map((r) => {
