@@ -12612,7 +12612,7 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
 
 </script>
 <script src="./js/mod_docx.js?v=97.155"></script>
-<script src="./js/mod_xeplich.js?v=97.152"></script>
+<script src="./js/mod_xeplich.js?v=97.158"></script>
 <style>
 .phep-tag{margin-top:1px;font-size:.63rem;line-height:1.2;font-weight:700;color:#0e7490;padding-left:4px}.phep-tag.over{color:#dc2626}
 #phepModal{display:none;position:fixed;inset:0;z-index:8000;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:8px}
@@ -14853,7 +14853,7 @@ window.openStdQrPrintWindow = function (items, opts) {
     const docTitle = $('ndDocTitle').value.trim() || 'LỊCH CÔNG TÁC';
     const docSub = $('ndDocSub').value.trim();
     const soKh = $('ndSoKyHieu').value.trim();
-    const rawOrientVal = ($('ndOrient') && $('ndOrient').value) || (curJob && curJob.orient) || 'auto';
+    const rawOrientVal = (curJob && curJob.orient) || 'auto';
     let orient;
     if (rawOrientVal === 'portrait' || rawOrientVal === 'landscape') orient = rawOrientVal;
     else orient = (typeof window.ndDetectBestOrient === 'function' ? window.ndDetectBestOrient((curJob && curJob.bodyHtml) || '').orient : 'portrait');
@@ -15099,21 +15099,11 @@ window.openStdQrPrintWindow = function (items, opts) {
     }
   });
   $('ndDocBtn')?.addEventListener('click', () => {
-    const rawV = ($('ndOrient') && $('ndOrient').value) || 'auto';
-    const docTitle = ($('ndDocTitle') && $('ndDocTitle').value.trim()) || (curJob && curJob.title) || 'Văn bản NĐ 30';
     const fname = ((curJob && curJob.fileName) || 'VanBan_ND30') + '.docx';
-    if (rawV === 'appendix_manual' && typeof window.ndOpenSmartPrint === 'function') {
-      const prHtml = buildNd30Html('print');
-      $('ndPrintModal').style.display = 'none';
-      window.ndOpenSmartPrint(prHtml, { orient: 'appendix_manual', paper: 'A4', title: docTitle, fileName: fname });
-      showToast('✋ Hãy chọn mục/bảng muốn tách Phụ lục rồi bấm "📝 Tải Word (.docx)" trên thanh xem trước!', 'info', 4200);
-      return;
-    }
     const html = buildNd30Html('doc');
     const effOrient = resolveNdEffOrient();
     if (typeof window.downloadHtmlAsDocx === 'function') {
-      const docOpts = (rawV === 'mixed' || rawV === 'appendix') ? { orient: rawV } : { landscape: effOrient === 'landscape' };
-      window.downloadHtmlAsDocx(html, fname, docOpts);
+      window.downloadHtmlAsDocx(html, fname, { landscape: effOrient === 'landscape' });
     } else {
       showToast('⚠️ Trình xuất Word (.docx) chưa sẵn sàng, vui lòng tải lại trang!', 'err', 3500);
     }
@@ -15243,6 +15233,7 @@ window.openStdQrPrintWindow = function (items, opts) {
   });
   window.addEventListener('message', (ev) => {
     if (!ev || !ev.data) return;
+    if (ev.origin && location.origin && location.origin !== 'null' && ev.origin !== location.origin) return;
     if (ev.data.type === 'bcb_need_login' || ev.data.type === 'bcb_auth_expired') {
       if (ev.data.type === 'bcb_auth_expired') {
         loggedUser = ''; loggedToken = ''; loggedRole = 'nhanvien'; window.myQuyen = null; window.duyetPhepDD = false; window.myXepLich = '';
@@ -15345,6 +15336,7 @@ window.openStdQrPrintWindow = function (items, opts) {
   });
   window.addEventListener('message', (ev) => {
     if (!ev || !ev.data) return;
+    if (ev.origin && location.origin && location.origin !== 'null' && ev.origin !== location.origin) return;
     if (ev.data.type === 'tc_perms_changed') {
       if (typeof applyQuyen === 'function') applyQuyen();
       if (typeof window.refreshInbox === 'function') window.refreshInbox();
@@ -16983,7 +16975,7 @@ html.night-mode .ytd-merge-bar { background:#451a03 !important; border-color:#d9
 })();
 </script>
 
-<script src="./js/mod_hopkhoa.js?v=97.155"></script>
+<script src="./js/mod_hopkhoa.js?v=97.157"></script>
 
 
 
@@ -18889,7 +18881,7 @@ html.night-mode .rh-desc { color: #94a3b8 !important; }
   </div>
 </div>
 
-<script src="./js/mod_vanban.js?v=97.155"></script>
+<script src="./js/mod_vanban.js?v=97.157"></script>
 
 
 <style id="aiAssistantStyle">

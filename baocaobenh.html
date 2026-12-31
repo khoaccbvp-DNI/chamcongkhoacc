@@ -1180,6 +1180,7 @@ async function linkImport(){if(!bcbCanEdit){msg("👁️ Tài khoản chỉ có 
  catch(e){msg('Không đọc được link. Hãy đặt Google Sheet ở chế độ "Bất kỳ ai có đường liên kết đều xem được", hoặc dùng cách copy–dán bên dưới.',1)}}
 window.addEventListener('message',ev=>{
  if(!ev||!ev.data)return;
+ if(ev.origin&&location.origin&&location.origin!=='null'&&ev.origin!==location.origin)return;
  if(ev.data.type==='bcb_auth_changed'){updateCfPill();loadDrive(true)}
  else if(ev.data.type==='bcb_reload'){updateCfPill();loadDrive(false)}
 });

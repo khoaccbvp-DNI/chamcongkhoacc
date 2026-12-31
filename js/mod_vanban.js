@@ -990,6 +990,8 @@
       tieu_de: d.tieu_de || '',
       trich_yeu: d.trich_yeu || '',
       kinh_gui: d.kinh_gui || '',
+      inc_can_cu: !!d.inc_can_cu,
+      can_cu: d.can_cu || '',
       noi_dung: d.noi_dung || '',
       noi_nhan: d.noi_nhan || '',
       chuc_danh_ky: d.chuc_danh_ky || '',
@@ -1471,14 +1473,9 @@
     requestAnimationFrame(fitVbPreviewZoom);
   }
 
-  function getVbOrientPref(selId) {
-    const v = ($(selId || 'vbDocOrient') && $(selId || 'vbDocOrient').value) || 'auto';
-    return (v === 'portrait' || v === 'landscape' || v === 'mixed' || v === 'appendix' || v === 'appendix_manual') ? v : 'auto';
-  }
-
   function printBbhSyncedDoc(doc, orientPref) {
     if (!doc || !doc.bbh_data || typeof window.buildBbhNd30Html !== 'function') return false;
-    const pref = orientPref || getVbOrientPref('vbvOrient');
+    const pref = orientPref || 'auto';
     const htmlStr = window.buildBbhNd30Html(doc.bbh_data, false, pref === 'landscape' ? 'landscape' : 'portrait');
     const ym = String(doc.bbh_data.thang || doc.ngay_vb || '').slice(0, 7).replace('-', '_');
     if (typeof window.ndOpenSmartPrint === 'function') {
@@ -1492,21 +1489,19 @@
 
   function exportBbhSyncedWord(doc, orientPref) {
     if (!doc || !doc.bbh_data || typeof window.buildBbhNd30Html !== 'function') return false;
-    const pref = orientPref || getVbOrientPref('vbvOrient');
-    if (pref === 'appendix_manual') return printBbhSyncedDoc(doc, 'appendix_manual');
-    const isMulti = pref === 'mixed' || pref === 'appendix';
-    const effOrient = isMulti ? 'portrait' : (pref === 'landscape' ? 'landscape' : 'portrait');
+    const pref = orientPref || 'auto';
+    const effOrient = pref === 'landscape' ? 'landscape' : 'portrait';
     const htmlStr = window.buildBbhNd30Html(doc.bbh_data, true, effOrient);
     const ym = String(doc.bbh_data.thang || doc.ngay_vb || '').slice(0, 7).replace('-', '_');
     const fname = `BienBan_HopKhoa_${ym || 'ND30'}.docx`;
     if (typeof window.downloadHtmlAsDocx === 'function') {
-      window.downloadHtmlAsDocx(htmlStr, fname, isMulti ? { orient: pref } : { landscape: effOrient === 'landscape' });
+      window.downloadHtmlAsDocx(htmlStr, fname, { landscape: effOrient === 'landscape' });
     } else say('⚠️ Trình xuất Word (.docx) chưa sẵn sàng.', true);
     return true;
   }
 
   function printDoc(doc, orientPref) {
-    const pref = orientPref || getVbOrientPref('vbDocOrient');
+    const pref = orientPref || 'auto';
     if (doc && doc.bbh_data && printBbhSyncedDoc(doc, pref)) return;
     const htmlStr = buildFullExportHtml(doc, false, pref);
     const slug = String((doc && doc.tieu_de) || 'VanBan').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'VanBan';
@@ -1523,7 +1518,7 @@
   }
 
   function exportWordDoc(doc, orientPref) {
-    const pref = orientPref || getVbOrientPref('vbDocOrient');
+    const pref = orientPref || 'auto';
     if (doc && doc.bbh_data && exportBbhSyncedWord(doc, pref)) return;
     if (pref === 'appendix_manual' && typeof window.ndOpenSmartPrint === 'function') {
       printDoc(doc, 'appendix_manual');
@@ -4887,11 +4882,11 @@
         noi_dung: normalizeTextNd30(effBody, true),
         noi_nhan: normalizeNoiNhanNd30(viewerState.doc.noi_nhan || ''),
       });
-      printDoc(viewerState.mode === 'nd30' ? ndDoc : viewerState.doc, getVbOrientPref('vbvOrient'));
+      printDoc(viewerState.mode === 'nd30' ? ndDoc : viewerState.doc, 'auto');
       return;
     }
     const f = viewerState.file;
-    const vPref = getVbOrientPref('vbvOrient');
+    const vPref = 'auto';
     if (f.kind === 'excel' && Array.isArray(f.sheets) && f.sheets.length) {
       const sh = getActiveXlSheet();
       const prHtml = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>${esc(f.name || sh.name)}</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;margin:0;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #334155;padding:3px 6px;vertical-align:middle;}thead,th.rn,td.rn{display:none;}</style></head><body><h3 style="margin:0 0 6px;font-size:12pt;">${esc(f.name || '')} — ${esc(sh.name)}</h3>${renderExcelSheetHtml(sh, false)}</body></html>`;
@@ -5129,7 +5124,7 @@
       noi_dung: viewerState.mode === 'nd30' ? normalizeTextNd30(effBody, true) : effBody,
       noi_nhan: viewerState.mode === 'nd30' ? normalizeNoiNhanNd30(viewerState.doc.noi_nhan || '') : viewerState.doc.noi_nhan,
     });
-    exportWordDoc(d, getVbOrientPref('vbvOrient'));
+    exportWordDoc(d, 'auto');
   });
   $('vbvBtnExcel')?.addEventListener('click', exportCurrentViewerExcel);
   $('vbvBtnEditCompose')?.addEventListener('click', () => {

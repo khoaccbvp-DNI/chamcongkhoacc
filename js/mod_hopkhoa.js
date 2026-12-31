@@ -6,6 +6,17 @@
   let getBbhTdTipCtx = null;
 
   // ===== CĂN CỨ PHÁP LÝ 2026 HIỂN THỊ KHI RÊ CHUỘT VÀO XẾP LOẠI / DANH HIỆU (v97.138) =====
+  function getOrgCfg() {
+    let orgParent = 'BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ', place = 'Đồng Nai';
+    try {
+      const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
+      if (c.orgParent) orgParent = c.orgParent;
+      if (c.orgUnit) orgUnit = c.orgUnit;
+      if (c.place) place = c.place;
+    } catch (e) {}
+    return { orgParent, orgUnit, place };
+  }
+
   const TDKT_XL_BASIS = {
     'Hoàn thành xuất sắc nhiệm vụ': {
       badge: '🏆 HTXSNV · Trần ≤ 20% HTTNV+',
@@ -316,15 +327,6 @@
     return p[1] === 12 ? { m: 1, y: p[0] + 1 } : { m: p[1] + 1, y: p[0] };
   }
 
-  function getOrgCfg() {
-    let orgParent = 'BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ';
-    try {
-      const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
-      if (c.orgParent) orgParent = c.orgParent;
-      if (c.orgUnit) orgUnit = c.orgUnit;
-    } catch (e) {}
-    return { orgParent, orgUnit };
-  }
 
   function updateSectionLabels() {
     const ym = $('bbhThang')?.value || todayStr().slice(0, 7);
@@ -1366,20 +1368,12 @@
     }
   }
 
-  function resolveBbhOrient(selId, fallbackOrient) {
-    const v = ($(selId) && $(selId).value) || 'auto';
-    if (v === 'portrait' || v === 'landscape' || v === 'mixed' || v === 'appendix' || v === 'appendix_manual') return v;
-    return fallbackOrient || 'auto';
-  }
-
   function printCurrentMinute() {
     const d = collectFormPayload();
-    const pref = resolveBbhOrient('bbhOrient', 'auto');
-    const effOrient = pref === 'landscape' ? 'landscape' : 'portrait';
-    const docHtml = buildNd30DocumentHtml(d, false, effOrient);
+    const docHtml = buildNd30DocumentHtml(d, false, 'portrait');
     const fname = `BienBan_HopKhoa_${d.thang || todayStr().slice(0, 7)}_${d.ngayHop || todayStr()}.docx`;
     if (typeof window.ndOpenSmartPrint === 'function') {
-      window.ndOpenSmartPrint(docHtml, { orient: pref, paper: 'A4', title: `Biên bản họp khoa tháng ${d.thang || ''}`, fileName: fname });
+      window.ndOpenSmartPrint(docHtml, { orient: 'auto', paper: 'A4', title: `Biên bản họp khoa tháng ${d.thang || ''}`, fileName: fname });
       return;
     }
     const win = window.open('', '_blank', 'width=1024,height=780');
@@ -1388,25 +1382,13 @@
 
   function exportWordCurrentMinute() {
     const d = collectFormPayload();
-    const pref = resolveBbhOrient('bbhOrient', 'auto');
-    if (pref === 'appendix_manual' && typeof window.ndOpenSmartPrint === 'function') {
-      const prHtml = buildNd30DocumentHtml(d, false, 'portrait');
-      const fn = `BienBan_HopKhoa_${d.thang || todayStr().slice(0, 7)}_${d.ngayHop || todayStr()}.docx`;
-      window.ndOpenSmartPrint(prHtml, { orient: 'appendix_manual', paper: 'A4', title: `Biên bản họp khoa tháng ${d.thang || ''}`, fileName: fn });
-      say('✋ Chọn mục/bảng muốn tách Phụ lục rồi bấm "📝 Tải Word (.docx)" trên thanh xem trước!', false);
-      return;
-    }
-    const probeHtml = buildNd30DocumentHtml(d, true, pref === 'landscape' ? 'landscape' : 'portrait');
-    const effOrient = pref === 'auto'
-      ? (typeof window.ndDetectBestOrient === 'function' ? window.ndDetectBestOrient(probeHtml).orient : 'portrait')
-      : pref;
-    const isMulti = pref === 'mixed' || pref === 'appendix';
-    const docHtml = isMulti ? buildNd30DocumentHtml(d, true, 'portrait') : (effOrient === (pref === 'landscape' ? 'landscape' : 'portrait') ? probeHtml : buildNd30DocumentHtml(d, true, effOrient));
+    const probeHtml = buildNd30DocumentHtml(d, true, 'portrait');
+    const effOrient = typeof window.ndDetectBestOrient === 'function' ? window.ndDetectBestOrient(probeHtml).orient : 'portrait';
+    const docHtml = effOrient === 'portrait' ? probeHtml : buildNd30DocumentHtml(d, true, effOrient);
     const fname = `BienBan_HopKhoa_${d.thang || todayStr().slice(0, 7)}_${d.ngayHop || todayStr()}.docx`;
     if (typeof window.downloadHtmlAsDocx === 'function') {
-      window.downloadHtmlAsDocx(docHtml, fname, isMulti ? { orient: pref } : { landscape: effOrient === 'landscape' });
-      const lblMode = pref === 'mixed' ? 'Hỗn hợp Dọc/Ngang' : (pref === 'appendix' ? 'Kèm Phụ lục đính kèm' : `A4 ${effOrient === 'landscape' ? 'ngang' : 'dọc'}`);
-      say(`✅ Đã xuất file Word (.docx · ${lblMode}) đúng chuẩn Nghị định 30!`, false);
+      window.downloadHtmlAsDocx(docHtml, fname, { landscape: effOrient === 'landscape' });
+      say(`✅ Đã xuất file Word (.docx · A4 ${effOrient === 'landscape' ? 'ngang' : 'dọc'}) chuẩn Nghị định 30!`, false);
     } else {
       say('⚠️ Trình xuất Word (.docx) chưa sẵn sàng, vui lòng tải lại trang.', true);
     }
@@ -1993,16 +1975,6 @@
     el.textContent = txt || '';
   }
 
-  function getOrgCfg() {
-    let orgParent = 'BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI', orgUnit = 'KHOA CẤP CỨU - HSTC - CĐ', place = 'Đồng Nai';
-    try {
-      const c = JSON.parse(localStorage.getItem('nd30_print_cfg_v1') || '{}');
-      if (c.orgParent) orgParent = c.orgParent;
-      if (c.orgUnit) orgUnit = c.orgUnit;
-      if (c.place) place = c.place;
-    } catch (e) {}
-    return { orgParent, orgUnit, place };
-  }
 
   function cellScoreText(cell) {
     if (!cell) return '';
@@ -4444,7 +4416,7 @@
       say(`✅ Đã tự động đề xuất xếp loại &amp; danh hiệu ${getPeriodMeta(st.period).shortName} theo Quy chế TĐKT 2026 (trần ≤ 20% HTXSNV · CSTĐCS điểm a HTXSNV &amp; điểm b,c ≤ 10% LĐTT)!`, false);
       return;
     }
-    const getYeOrientPref = () => (($('yeOrient') && $('yeOrient').value) || 'auto');
+    const getYeOrientPref = () => 'auto';
     if (e.target.closest('#yeBtnWord')) {
       const pMeta = getPeriodMeta(st.period);
       const pref = getYeOrientPref();
@@ -5092,32 +5064,20 @@
 
     $('ytdBtnXlsx')?.addEventListener('click', exportYearTdExcel);
   $('ytdBtnWord')?.addEventListener('click', () => {
-    const pref = ($('ytdOrient') && $('ytdOrient').value) || 'auto';
-    if (pref === 'appendix_manual' && typeof window.ndOpenSmartPrint === 'function') {
-      const prHtml = buildYearTdNd30Html(false, 'portrait');
-      if (!prHtml) return say('⚠️ Chưa có dữ liệu thi đua năm để xuất Word.', true);
-      window.ndOpenSmartPrint(prHtml, { orient: 'appendix_manual', paper: 'A4', title: `Tổng hợp điểm thi đua năm ${st.year}`, fileName: `TongHop_DiemThiDua_${st.year}_ChuanND30.docx` });
-      say('✋ Chọn phần muốn tách Phụ lục rồi bấm "📝 Tải Word (.docx)" trên thanh xem trước!', false);
-      return;
-    }
-    const isMulti = pref === 'mixed' || pref === 'appendix';
-    const effOrient = isMulti ? 'portrait' : (pref === 'portrait' ? 'portrait' : 'landscape');
-    const docHtml = buildYearTdNd30Html(true, effOrient);
+    const docHtml = buildYearTdNd30Html(true, 'landscape');
     if (!docHtml) return say('⚠️ Chưa có dữ liệu thi đua năm để xuất Word.', true);
     const fname = `TongHop_DiemThiDua_${st.year}_ChuanND30.docx`;
     if (typeof window.downloadHtmlAsDocx === 'function') {
-      window.downloadHtmlAsDocx(docHtml, fname, isMulti ? { orient: pref } : { landscape: effOrient === 'landscape' });
-      const lblM = pref === 'mixed' ? 'Hỗn hợp Dọc/Ngang' : (pref === 'appendix' ? 'Kèm Phụ lục đính kèm' : `A4 ${effOrient === 'landscape' ? 'ngang' : 'dọc'}`);
-      say(`✅ Đã xuất Word (.docx · ${lblM}) chuẩn NĐ 30 năm ${st.year}!`, false);
+      window.downloadHtmlAsDocx(docHtml, fname, { landscape: true });
+      say(`✅ Đã xuất file Word (.docx · A4 ngang) Bảng tổng hợp điểm thi đua năm ${st.year}!`, false);
     } else say('⚠️ Trình xuất Word (.docx) chưa sẵn sàng.', true);
   });
   $('ytdBtnPrint')?.addEventListener('click', () => {
-    const pref = ($('ytdOrient') && $('ytdOrient').value) || 'auto';
-    const docHtml = buildYearTdNd30Html(false, pref === 'portrait' ? 'portrait' : 'landscape');
+    const docHtml = buildYearTdNd30Html(false, 'landscape');
     if (!docHtml) return say('⚠️ Chưa có dữ liệu thi đua năm để in.', true);
     const fname = `TongHop_DiemThiDua_${st.year}_ChuanND30.docx`;
     if (typeof window.ndOpenSmartPrint === 'function') {
-      window.ndOpenSmartPrint(docHtml, { orient: pref, paper: 'A4', title: `Tổng hợp điểm thi đua năm ${st.year}`, fileName: fname });
+      window.ndOpenSmartPrint(docHtml, { orient: 'auto', paper: 'A4', title: `Tổng hợp điểm thi đua năm ${st.year}`, fileName: fname });
       return;
     }
     const win = window.open('', '_blank', 'width=1180,height=780');

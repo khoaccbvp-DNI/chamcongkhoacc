@@ -3122,10 +3122,6 @@ table { page-break-inside: avoid; }`;
         setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 60000); }, 400);
     }
     const gpFile = (st, ext) => 'Don_xin_nghi_phep_' + trucNorm(st.ten).replace(/\s+/g, '_') + '_' + gpTodayIso().replace(/-/g, '') + '.' + ext;
-    function gpDownload(blob, name) {
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
-        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-    }
     async function gpMakePdf(html, kho, name) {
         if (!window.html2canvas || !window.jspdf) throw new Error('Chưa tải được thư viện tạo PDF (cần kết nối mạng). Thử lại hoặc dùng "In" rồi chọn Lưu thành PDF.');
         const sp = gpParseKho(kho), px = gpPx(kho), SC = 3;

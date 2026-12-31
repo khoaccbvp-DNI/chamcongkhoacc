@@ -980,6 +980,7 @@ $("gohome").onclick=function(){go("gate")};
 $("lo2").onclick=doLogout;
 who();
 window.addEventListener("message",function(ev){
+  if(ev&&ev.origin&&location.origin&&location.origin!=="null"&&ev.origin!==location.origin)return;
   if(ev&&ev.data&&ev.data.type==="ccdd_auth_changed"){
     var a=getChamCongAuth();
     if(a.user&&a.token){

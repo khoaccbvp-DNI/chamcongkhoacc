@@ -1310,7 +1310,7 @@ function getNd30OrgCfg(){
   return {orgParent,orgUnit,place};
 }
 
-function getTcOrientPref(){const v=($('tcOrient')&&$('tcOrient').value)||'auto';return (v==='portrait'||v==='landscape'||v==='mixed'||v==='appendix'||v==='appendix_manual')?v:'auto';}
+function getTcOrientPref(){return 'auto';}
 if($('tcIncCanCu'))$('tcIncCanCu').onchange=()=>{if($('tcCanCuText'))$('tcCanCuText').style.display=$('tcIncCanCu').checked?'block':'none';};
 if($('tcResetCanCu'))$('tcResetCanCu').onclick=()=>{if($('tcIncCanCu'))$('tcIncCanCu').checked=true;if($('tcCanCuText')){$('tcCanCuText').value='Căn cứ Sổ theo dõi thu chi quỹ nội bộ khoa và chứng từ thu chi thực tế trong kỳ báo cáo.';$('tcCanCuText').style.display='block';}};
 function wrapNd30DocHtml(title,bodyHtml,forWord,orientOpt){
@@ -1425,7 +1425,6 @@ $('btnWord').onclick=()=>{
   if(!f.length&&!op){$('rMsg').className='msg';$('rMsg').textContent='Chưa có khoản nào trong khoảng ngày này.';return}
   const i=sumOf(f,'Thu'),o=sumOf(f,'Chi');
   const pref=getTcOrientPref(),bodyH=buildTcReportBodyHtml(f,a,b,op,i,o);
-  if(pref==='appendix_manual'){const k=x=>x?x.replace(/-/g,''):'';openPrintDoc(wrapNd30DocHtml('Báo cáo thu chi nội bộ khoa',bodyH,false,'portrait'),{orient:'appendix_manual',title:'Báo cáo thu chi nội bộ khoa',fileName:'BaoCao_ThuChi'+(a||b?'_'+(k(a)||'dau')+'_'+(k(b)||'nay'):'')+'_ChuanND30.docx'});$('rMsg').className='msg ok';$('rMsg').textContent='✋ Chọn phần muốn tách Phụ lục rồi bấm "📝 Tải Word (.docx)" trên thanh xem trước!';return}
   const isM=pref==='mixed'||pref==='appendix',eff=isM?'portrait':(pref==='auto'?(typeof window.ndDetectBestOrient==='function'?window.ndDetectBestOrient(bodyH).orient:'landscape'):pref);
   const html=wrapNd30DocHtml('Báo cáo thu chi nội bộ khoa',bodyH,true,eff);
   const k=x=>x?x.replace(/-/g,''):'';
@@ -1490,6 +1489,7 @@ document.addEventListener('pointerdown',e=>{
 
 window.addEventListener('message',ev=>{
   if(!ev||!ev.data)return;
+  if(ev.origin&&location.origin&&location.origin!=='null'&&ev.origin!==location.origin)return;
   if(ev.data.type==='tc_auth_changed'||ev.data.type==='tc_reload') loadAll();
 });
 window.addEventListener('storage',ev=>{
