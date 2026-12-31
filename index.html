@@ -5811,88 +5811,216 @@ const ckSo = (n) => String(n).replace('.', ',');
 function ckBuText(res) {
     return res.nghiBuCon === null || res.nghiBuCon === undefined ? 'chưa có số liệu' : `${ckSo(res.nghiBuCon)} ngày (tính đến hết ${ckDmy(res.nghiBuDen)})`;
 }
-// Biên bản bàn giao (thể thức theo Nghị định 30/2020/NĐ-CP): A4, lề trên/dưới 2 cm, trái 3 cm, phải 1,5 cm, Times New Roman
+// Biên bản bàn giao (chuẩn thể thức Nghị định 30/2020/NĐ-CP — Phụ lục I, II & Mẫu 1.5 Biên bản)
 function ckHandoverHtml(res, info) {
     const cut = (t) => String(t || '').trim();
     const isLeave = info.khoa && isDepartureReasonText(info.khoa);
     const khoaDen = !info.khoa || isLeave ? '' : cut(info.khoa);
     const dots = '……………………………';
-    const [ny, nm, nd] = (info.ngayLap || todayStr()).split('-');
+    const [ny, nmRaw, ndRaw] = (info.ngayLap || todayStr()).split('-');
+    const ndInt = parseInt(ndRaw, 10) || 1, nmInt = parseInt(nmRaw, 10) || 1;
+    // Phụ lục I NĐ 30/2020/NĐ-CP: ngày 01–09 và tháng 01–02 thêm số 0 phía trước; tháng 3–12 không thêm số 0
+    const ndFmt = ndInt < 10 ? ('0' + ndInt) : String(ndInt);
+    const nmFmt = nmInt <= 2 ? ('0' + nmInt) : String(nmInt);
+
     const org = info.org || { parent: orgParentKhoa, unit: orgUnitKhoa, place: orgPlaceKhoa };
+    const orgParentRaw = cut(org.parent) || 'BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI';
+    const orgUnitRaw = cut(org.unit) || 'KHOA CẤP CỨU - HSTC - CĐ';
+    const orgPlaceRaw = cut(org.place) || 'Đồng Nai';
+    const orgParentHtml = typeof window.ndFormatOrgHtml === 'function' ? window.ndFormatOrgHtml(orgParentRaw, 27) : esc(orgParentRaw.toUpperCase());
+    const orgUnitHtml = typeof window.ndFormatOrgHtml === 'function' ? window.ndFormatOrgHtml(orgUnitRaw, 27) : esc(orgUnitRaw.toUpperCase());
+    const orgParentProper = typeof window.ndProperOrgName === 'function' ? window.ndProperOrgName(orgParentRaw) : orgParentRaw;
+    const orgUnitProper = typeof window.ndProperOrgName === 'function' ? window.ndProperOrgName(orgUnitRaw) : orgUnitRaw;
+    const soSuffix = /CẤP CỨU|CAP CUU|HSTC|\bCC\b/i.test(orgUnitRaw) ? 'KCC' : '……';
+
     const diem = res.diemThang || {};
+    const tuTh = (Number(res.tuThang) >= 1 && Number(res.tuThang) <= 12) ? Number(res.tuThang) : 1;
+    const denTh = (Number(res.denThang) >= 1 && Number(res.denThang) <= 12) ? Number(res.denThang) : 12;
+    const fmtM2 = (m) => (m < 10 ? ('0' + m) : String(m));
+    const rangeTxt = (tuTh <= denTh) ? ` (từ tháng ${fmtM2(tuTh)}/${res.nam} đến tháng ${fmtM2(denTh)}/${res.nam})` : '';
+
     const months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-    const cell = (m, k) => esc((diem[String(m)] || {})[k] || '—');
+    const cellDiem = (m) => {
+        const it = diem[String(m)];
+        if (!it) return '—';
+        const dStr = cut(it.diem);
+        return dStr ? esc(dStr) : '—';
+    };
+    const cellXl = (m) => {
+        const it = diem[String(m)];
+        if (!it) return '—';
+        const xStr = cut(it.xl);
+        return xStr ? esc(xStr) : '—';
+    };
     const diemTbl = [months.slice(0, 6), months.slice(6)].map(ms =>
-        `<tr><th style="width:16%">Tháng</th>${ms.map(m => `<th style="width:14%">${m}</th>`).join('')}</tr>`
-        + `<tr><td>Điểm</td>${ms.map(m => `<td>${cell(m, 'diem')}</td>`).join('')}</tr>`
-        + `<tr><td>Xếp loại</td>${ms.map(m => `<td>${cell(m, 'xl')}</td>`).join('')}</tr>`).join('');
-    const p = (t) => `<p class="nd">${t}</p>`;
-    const sig = (t) => `<td style="width:33%"><p class="c"><b>${t}</b></p><p class="c"><i>(Ký, ghi rõ họ tên)</i></p><div class="nd-sig-space" style="height:25mm"></div></td>`;
-    return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
-@page { size: 21cm 29.7cm; margin: 2cm 1.5cm 2cm 3cm; }
-body { font-family: "Times New Roman", serif; font-size: 13pt; }
-table { width: 100%; border-collapse: collapse; }
-.hdr td { border: none; vertical-align: top; text-align: center; padding: 0; }
-.c { text-align: center; margin: 0; }
-.nd { text-align: justify; text-indent: 1.27cm; margin: 0 0 6pt 0; }
-.grid th, .grid td { border: 1px solid #000; text-align: center; font-size: 12pt; padding: 2pt; }
-.sign td { border: none; vertical-align: top; text-align: center; font-size: 12pt; }
+        `<tr><th style="width:16%;">Tháng</th>${ms.map(m => `<th style="width:14%;">${m}</th>`).join('')}</tr>`
+        + `<tr><td class="lbl">Điểm</td>${ms.map(m => `<td><b>${cellDiem(m)}</b></td>`).join('')}</tr>`
+        + `<tr><td class="lbl">Xếp loại</td>${ms.map(m => `<td>${cellXl(m)}</td>`).join('')}</tr>`).join('');
+
+    // Thống kê nhanh điểm bình xét trong khoảng thời gian công tác tại khoa
+    let cntScore = 0, sumScore = 0, cntKx = 0;
+    for (let m = tuTh; m <= denTh; m++) {
+        const it = diem[String(m)];
+        if (!it) continue;
+        const numV = parseFloat(String(it.diem || '').replace(',', '.'));
+        if (Number.isFinite(numV)) { cntScore++; sumScore += numV; }
+        else if (cut(it.xl)) cntKx++;
+    }
+    const avgTxt = cntScore > 0 ? String(Math.round((sumScore / cntScore) * 100) / 100).replace('.', ',') : '';
+    const scoreSummaryLine = cntScore > 0
+        ? `- Tổng hợp điểm bình xét tại khoa năm ${res.nam}: <b>${cntScore} tháng</b> có điểm${cntKx ? ` (${cntKx} tháng không xét/xin HĐ)` : ''}; điểm trung bình: <b>${avgTxt} điểm</b>.`
+        : (cntKx > 0
+            ? `- Trong thời gian công tác từ tháng ${fmtM2(tuTh)} đến tháng ${fmtM2(denTh)}/${res.nam} có <b>${cntKx} tháng</b> ghi nhận không xét/xin HĐ xét.`
+            : `- Chưa có dữ liệu điểm bình xét tháng nào trong biên bản họp khoa từ tháng ${fmtM2(tuTh)} đến tháng ${fmtM2(denTh)}/${res.nam}.`);
+
+    const p = (t) => `<p class="body-p">${t}</p>`;
+    const sig = (titleHtml, nameHtml) => `<td style="width:33.3%;"><div class="sign-t">${titleHtml}</div><div class="sign-n">(Ký, ghi rõ họ tên)</div><div class="nd-sig-space" style="height:24mm;"></div>${nameHtml ? `<div class="sign-nm">${nameHtml}</div>` : ''}</td>`;
+
+    return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Biên bản bàn giao - ${esc(res.ten)} (${res.nam})</title><style>
+@page { size: A4 portrait; margin: 20mm 15mm 20mm 30mm; @top-center { content: counter(page); font-family: "Times New Roman", Times, serif; font-size: 13pt; font-weight: normal; font-style: normal; color: #000; vertical-align: bottom; padding-bottom: 6pt; } }
+@page :first { @top-center { content: none; } }
+* { box-sizing: border-box; }
+html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.4; color: #000; background: #fff; margin: 0; padding: 0; }
+table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
+table.hdr td { border: none; vertical-align: top; text-align: center; padding: 0; }
+table.nd-ctr { margin: 0 auto; border-collapse: collapse; width: auto; }
+table.nd-ctr td { border: none; padding: 0; text-align: center; vertical-align: top; }
+.org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; text-align: center; }
+table.nd-ctr td.org-u { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; padding: 1pt 0 2.5pt; text-align: center; }
+table.nd-ctr td.nd-sp { height: 1pt; font-size: 1pt; line-height: 1pt; }
+table.nd-ctr td.org-rule { border-top: 0.75pt solid #000; mso-border-top-alt: solid windowtext .75pt; height: 1pt; font-size: 1pt; line-height: 1pt; }
+.so-bb { font-size: 13pt; font-weight: normal; margin-top: 5pt; text-align: center; }
+.qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; text-align: center; }
+table.nd-ctr td.dl { font-size: 13pt; font-weight: bold; line-height: 1.25; padding: 1pt 0 3pt; white-space: nowrap; border-bottom: 1pt solid #000; mso-border-bottom-alt: solid windowtext 1pt; }
+.nd-date { font-size: 13pt; font-style: italic; margin-top: 5pt; text-align: center; }
+.title-main { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 12pt 0 2pt; line-height: 1.3; }
+table.nd-ctr td.title-sub-td { font-size: 13pt; font-weight: bold; line-height: 1.3; padding: 0 0 4pt; text-align: center; }
+.title-gap { height: 10pt; }
+p.body-p { margin: 0 0 6pt 0; text-align: justify; text-indent: 1.27cm; font-size: 13pt; line-height: 1.4; overflow-wrap: break-word; word-wrap: break-word; }
+p.sec-h { margin: 8pt 0 6pt 0; font-weight: bold; text-align: justify; text-indent: 1.27cm; font-size: 13pt; line-height: 1.4; }
+table.grid { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt; font-size: 13pt; line-height: 1.3; }
+table.grid th, table.grid td { border: 0.75pt solid #000; mso-border-alt: solid windowtext .5pt; text-align: center; vertical-align: middle; padding: 3.5pt 4pt; }
+table.grid th { font-weight: bold; background: #edf2f7; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+table.grid td.lbl { font-weight: bold; background: #f8fafc; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+table.sign { width: 100%; border-collapse: collapse; margin-top: 14pt; page-break-inside: avoid; }
+table.sign td { border: none; vertical-align: top; text-align: center; padding: 0 4pt; }
+.sign-t { font-size: 13pt; font-weight: bold; text-transform: uppercase; line-height: 1.3; }
+.sign-n { font-size: 13pt; font-style: italic; margin-top: 2pt; }
+.sign-nm { font-size: 13pt; font-weight: bold; }
+.noi-nhan { margin-top: 14pt; font-size: 11pt; line-height: 1.35; }
+.noi-nhan-h { font-size: 12pt; font-weight: bold; font-style: italic; margin-bottom: 2pt; }
 </style></head><body>
 <table class="hdr" border="0"><tr>
-<td style="width:40%"><p class="c" style="font-size:12pt">${esc(cut(org.parent).toUpperCase())}</p><p class="c" style="font-size:12pt"><b>${esc(cut(org.unit).toUpperCase())}</b></p><p class="c">───────</p><p class="c">Số: ……/BB-……</p></td>
-<td style="width:60%"><p class="c" style="font-size:12pt"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b></p><p class="c"><b><u>Độc lập - Tự do - Hạnh phúc</u></b></p><p class="c"><i>${esc(cut(org.place))}, ngày ${nd} tháng ${nm} năm ${ny}</i></p></td>
+  <td style="width:46%;">
+    <div class="org-p">${orgParentHtml}</div>
+    <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+      <tr><td colspan="3" class="org-u">${orgUnitHtml}</td></tr>
+      <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
+    </table>
+    <div class="so-bb">Số: ……/BB-${soSuffix}</div>
+  </td>
+  <td style="width:54%;">
+    <div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+    <table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+      <tr><td class="dl">Độc lập - Tự do - Hạnh phúc</td></tr>
+    </table>
+    <div class="nd-date">${esc(orgPlaceRaw)}, ngày ${ndFmt} tháng ${nmFmt} năm ${ny}</div>
+  </td>
 </tr></table>
-<p class="c" style="margin-top:12pt; font-size:14pt"><b>BIÊN BẢN</b></p>
-<p class="c" style="font-size:14pt"><b>Bàn giao ngày phép, ngày nghỉ bù và điểm bình xét năm ${res.nam}</b></p>
-<p class="c">──────────</p>
-${p(`Đơn vị bàn giao: ${esc(cut(org.unit))}.`)}
-${p(`Đơn vị tiếp nhận: ${esc(khoaDen || dots)}.`)}
-${p(`Họ và tên người được bàn giao: <b>${esc(res.ten)}</b>. Chức danh: ${esc(info.chucdanh || dots)}.`)}
-${p(`${isLeave ? esc(cut(info.khoa)) : 'Chuyển khoa'} kể từ ngày ${info.ngay ? ckDmy(info.ngay) : dots}.`)}
-${p('<b>1. Ngày phép và ngày nghỉ bù</b>')}
-${p(`Số ngày phép năm ${res.nam} đã nghỉ: <b>${ckSo(res.phepDaNghi)} ngày</b>.`)}
-${p(`Số ngày nghỉ bù còn lại: <b>${esc(ckBuText(res))}</b>.`)}
-${p(`<b>2. Điểm bình xét các tháng năm ${res.nam}</b>`)}
+
+<div class="title-main">BIÊN BẢN</div>
+<table class="nd-ctr" align="center" cellspacing="0" cellpadding="0">
+  <tr><td colspan="3" class="title-sub-td">Bàn giao ngày phép, ngày nghỉ bù và điểm bình xét thi đua năm ${res.nam}</td></tr>
+  <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
+</table>
+<div class="title-gap"></div>
+
+${p(`Hôm nay, ngày ${ndFmt} tháng ${nmFmt} năm ${ny}, tại ${esc(orgUnitProper)}, ${esc(orgParentProper)}, chúng tôi tiến hành lập biên bản bàn giao ngày phép, ngày nghỉ bù và điểm bình xét thi đua năm ${res.nam} với các nội dung sau:`)}
+${p(`- Đơn vị bàn giao: <b>${esc(orgUnitProper)}</b>.`)}
+${p(`- Đơn vị tiếp nhận: <b>${esc(khoaDen || dots)}</b>.`)}
+${p(`- Họ và tên người được bàn giao: <b>${esc(res.ten)}</b> &nbsp;–&nbsp; Chức danh: ${esc(info.chucdanh || dots)}.`)}
+${p(`- Thời điểm ${isLeave ? esc(cut(info.khoa).toLowerCase()) : 'chuyển công tác'}: kể từ ngày <b>${info.ngay ? ckDmy(info.ngay) : dots}</b>.`)}
+
+<p class="sec-h">1. Ngày phép năm và ngày nghỉ bù</p>
+${p(`- Số ngày phép năm ${res.nam} đã nghỉ: <b>${ckSo(res.phepDaNghi)} ngày</b>.`)}
+${p(`- Số ngày nghỉ bù còn lại: <b>${esc(ckBuText(res))}</b>.`)}
+
+<p class="sec-h">2. Điểm bình xét thi đua các tháng công tác tại khoa năm ${res.nam}${esc(rangeTxt)}</p>
 <table class="grid">${diemTbl}</table>
-<div class="title-gap" style="height:8pt"></div>
-${p('Biên bản được lập thành 03 bản: đơn vị bàn giao, đơn vị tiếp nhận và người được bàn giao mỗi bên giữ 01 bản./.')}
-<table class="sign" border="0"><tr>${sig('NGƯỜI ĐƯỢC BÀN GIAO')}${sig('ĐẠI DIỆN<br>ĐƠN VỊ TIẾP NHẬN')}${sig('ĐẠI DIỆN<br>ĐƠN VỊ BÀN GIAO')}</tr></table>
+${p(scoreSummaryLine)}
+${p('Biên bản được lập thành 03 bản có giá trị như nhau: đơn vị bàn giao, đơn vị tiếp nhận và người được bàn giao mỗi bên giữ 01 bản./.')}
+
+<table class="sign" border="0"><tr>
+  ${sig('ĐẠI DIỆN<br>ĐƠN VỊ BÀN GIAO', '')}
+  ${sig('NGƯỜI ĐƯỢC<br>BÀN GIAO', esc(res.ten))}
+  ${sig('ĐẠI DIỆN<br>ĐƠN VỊ TIẾP NHẬN', '')}
+</tr></table>
+
+<div class="noi-nhan">
+  <div class="noi-nhan-h">Nơi nhận:</div>
+  <div>- Như trên;</div>
+  <div>- Phòng Tổ chức - Hành chính;</div>
+  <div>- Lưu: ${esc(orgUnitProper)}.</div>
+</div>
 </body></html>`;
 }
 function ckExportHandover(res, info) {
     if (typeof window.downloadHtmlAsDocx !== 'function') return showToast('⚠️ Chưa tải được bộ xuất Word, hãy tải lại trang.', 'warn');
-    window.downloadHtmlAsDocx(ckHandoverHtml(res, info), `BienBan_BanGiao_${res.ten.replace(/\s+/g, '_')}_${res.nam}`, { orient: 'portrait' });
+    window.downloadHtmlAsDocx(ckHandoverHtml(res, info), `BienBan_BanGiao_${res.ten.replace(/\s+/g, '_')}_${res.nam}`, { orient: 'portrait', pageNumbers: true });
 }
-// Màn hình xem biên bản: lưu vào Danh mục văn bản, xuất Word, in
+// Màn hình xem biên bản: lưu vào Danh mục văn bản, xuất Word, in chuẩn NĐ 30
 function ckPreviewHandover(res, info) {
     const data = {
-        res: { ten: res.ten, nam: res.nam, phepDaNghi: res.phepDaNghi, nghiBuCon: res.nghiBuCon, nghiBuDen: res.nghiBuDen, diemThang: res.diemThang || {} },
+        res: {
+            ten: res.ten,
+            nam: res.nam,
+            tuThang: res.tuThang || 1,
+            denThang: res.denThang || 12,
+            tuNgay: res.tuNgay || '',
+            phepDaNghi: res.phepDaNghi,
+            nghiBuCon: res.nghiBuCon,
+            nghiBuDen: res.nghiBuDen,
+            diemThang: res.diemThang || {},
+        },
         info: { chucdanh: info.chucdanh || '', khoa: info.khoa || '', ngay: info.ngay || '' },
         org: { parent: orgParentKhoa, unit: orgUnitKhoa, place: orgPlaceKhoa },
         ngayLap: todayStr(),
     };
     const full = Object.assign({}, data.info, { org: data.org, ngayLap: data.ngayLap });
+    const docHtml = ckHandoverHtml(data.res, full);
     ckEl('ckHandoverModal')?.remove();
     const m = document.createElement('div');
     m.id = 'ckHandoverModal';
     m.style.cssText = 'position:fixed; inset:0; z-index:100000; background:rgba(15,23,42,.72); display:flex; flex-direction:column; align-items:center; padding:10px;';
     const btn = (id, bg, txt) => `<button type="button" id="${id}" style="border:none; border-radius:8px; padding:8px 14px; font-weight:800; cursor:pointer; color:#fff; background:${bg};">${txt}</button>`;
     m.innerHTML = '<div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:8px;">'
-        + btn('btnCkBbSave', '#2563eb', '💾 Lưu vào Danh mục văn bản') + btn('btnCkBbWord', '#166534', '📄 Xuất Word') + btn('btnCkBbPrint', '#475569', '🖨️ In') + btn('btnCkBbClose', '#b91c1c', '✖ Đóng')
+        + btn('btnCkBbSave', '#2563eb', '💾 Lưu vào Danh mục văn bản') + btn('btnCkBbWord', '#166534', '📄 Xuất Word (.docx)') + btn('btnCkBbPrint', '#475569', '🖨️ In A4 (NĐ 30)') + btn('btnCkBbClose', '#b91c1c', '✖ Đóng')
         + '</div><iframe id="ckBbFrame" title="Biên bản bàn giao" sandbox="allow-same-origin allow-modals" style="flex:1; width:min(820px,100%); border:none; border-radius:6px; background:#fff;"></iframe>';
     document.body.appendChild(m);
-    ckEl('ckBbFrame').srcdoc = ckHandoverHtml(data.res, full).replace('</head>', '<style>body{padding:32px 40px;color:#000;background:#fff}</style></head>');
+    ckEl('ckBbFrame').srcdoc = docHtml.replace('</head>', '<style>body{padding:20mm 15mm 20mm 30mm;max-width:210mm;margin:0 auto;color:#000;background:#fff}</style></head>');
     ckEl('btnCkBbClose').addEventListener('click', () => m.remove());
     ckEl('btnCkBbWord').addEventListener('click', () => ckExportHandover(data.res, full));
-    ckEl('btnCkBbPrint').addEventListener('click', () => ckEl('ckBbFrame').contentWindow.print());
+    ckEl('btnCkBbPrint').addEventListener('click', () => {
+        if (typeof window.ndOpenSmartPrint === 'function') {
+            window.ndOpenSmartPrint(docHtml, {
+                orient: 'portrait',
+                paper: 'A4',
+                title: `Biên bản bàn giao - ${data.res.ten} (${data.res.nam})`,
+                fileName: `BienBan_BanGiao_${data.res.ten.replace(/\s+/g, '_')}_${data.res.nam}.docx`,
+            });
+        } else {
+            ckEl('ckBbFrame').contentWindow.print();
+        }
+    });
     let savedId = '';
     ckEl('btnCkBbSave').addEventListener('click', async function () {
         this.disabled = true; this.textContent = '⏳ Đang lưu...';
         const r = data.res, doc = {
             id: savedId, nhom: 'Biên bản', ngay_vb: data.ngayLap,
             tieu_de: `BIÊN BẢN BÀN GIAO PHÉP, NGHỈ BÙ - ${r.ten} - ${r.nam}`,
-            trich_yeu: `Bàn giao ngày phép, ngày nghỉ bù và điểm bình xét năm ${r.nam} của ${r.ten}`,
-            noi_dung: `Số ngày phép đã nghỉ: ${ckSo(r.phepDaNghi)} ngày.\nSố ngày nghỉ bù còn lại: ${ckBuText(r)}.`,
+            trich_yeu: `Bàn giao ngày phép, ngày nghỉ bù và điểm bình xét thi đua năm ${r.nam} của ${r.ten}`,
+            noi_dung: `Số ngày phép đã nghỉ: ${ckSo(r.phepDaNghi)} ngày.\nSố ngày nghỉ bù còn lại: ${ckBuText(r)}.\nĐiểm bình xét các tháng tại khoa (T${r.tuThang || 1}–T${r.denThang || 12}/${r.nam}): ${ckFormatScoreSummary(r.diemThang) || 'Chưa có'}.`,
             bangiao_data: data,
         };
         try {
@@ -5999,7 +6127,8 @@ ckEl('btnCkDiHandover')?.addEventListener('click', async function () {
         const sumM = ckFormatScoreSummary(res.diemThang) || 'Chưa có điểm bình xét tháng nào';
         const copyTxt = `THÔNG TIN BÀN GIAO CHUYỂN KHOA NĂM ${res.nam}\n- Họ và tên: ${res.ten}\n- Số ngày phép đã nghỉ trong năm: ${res.phepDaNghi} ngày\n- Số ngày nghỉ bù còn lại: ${ckBuText(res)}\n- Điểm bình xét các tháng tại khoa: ${sumM}`;
         box.style.display = 'block';
-        box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;"><b>📋 Bàn giao năm ${res.nam} · ${esc(res.ten)}</b><button type="button" id="btnCopyCkHandover" style="border:1px solid #2563eb;background:#2563eb;color:#fff;border-radius:5px;padding:2px 8px;font-size:.69rem;font-weight:800;cursor:pointer;">📋 Chép</button></div>`
+        const phamVi = (res.tuThang && res.denThang) ? ` (T${res.tuThang}–T${res.denThang})` : '';
+        box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;"><b>📋 Bàn giao năm ${res.nam}${phamVi} · ${esc(res.ten)}</b><button type="button" id="btnCopyCkHandover" style="border:1px solid #2563eb;background:#2563eb;color:#fff;border-radius:5px;padding:2px 8px;font-size:.69rem;font-weight:800;cursor:pointer;">📋 Chép</button></div>`
             + `<div>• Phép đã nghỉ trong năm: <b>${res.phepDaNghi} ngày</b></div>`
             + `<div>• Nghỉ bù còn lại: <b>${esc(ckBuText(res))}</b></div>`
             + `<div>• Điểm bình xét các tháng: <b>${esc(sumM)}</b></div>`
