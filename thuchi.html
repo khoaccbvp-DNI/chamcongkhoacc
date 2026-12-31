@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Thu chi nội bộ khoa</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
@@ -1240,9 +1241,9 @@ function buildWorkbook(ExcelJS,rows,from,to){
   return wb;
 }
 /*BUILD_END*/
-function loadScript(src){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>rej(new Error('load'));document.head.appendChild(e)})}
+function loadScript(src){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;const h={'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js':'sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz'}[src];if(h){e.integrity=h;e.crossOrigin='anonymous'}e.onload=res;e.onerror=()=>rej(new Error('load'));document.head.appendChild(e)})}
 async function loadExcelJS(){if(window.ExcelJS)return;
-  for(const u of ['https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js','https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js']){
+  for(const u of ['https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js']){
     try{await loadScript(u);if(window.ExcelJS)return}catch(e){}}
   throw new Error('exceljs')}
 $('btnXlsx').onclick=async()=>{
@@ -1259,7 +1260,7 @@ $('btnXlsx').onclick=async()=>{
   catch(e){
     try{
       if(typeof window.XLSX==='undefined'){
-        await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+        await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.integrity='sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';s.crossOrigin='anonymous';s.onload=res;s.onerror=rej;document.head.appendChild(s);});
       }
       const op=openBal(a),iSum=sumOf(f,'Thu'),oSum=sumOf(f,'Chi'),wb=window.XLSX.utils.book_new();
       const aoa=[['STT','Ngày','Loại','Danh mục','Nội dung / Lý do','Số tiền (đ)','Hóa đơn','Người TH','Ghi chú'],

@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net blob:; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ôn tập văn bản pháp quy ngành Y tế</title>
 <style>
@@ -736,12 +737,12 @@ function bmDownload(id,btn,open){
 /* ===== Xem & in trực tiếp (không cần tải về) ===== */
 var BMBRK=(function(){try{return localStorage.getItem("bm_brk")||"auto"}catch(e){return"auto"}})();
 var BMLIB={},BMCUR=null,BMTOK=0,BMPAPER=(function(){try{return localStorage.getItem("bm_paper")||"orig"}catch(e){return"orig"}})();
-var U_JSZIP="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+var U_JSZIP="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
 var U_DOCX="https://cdn.jsdelivr.net/npm/docx-preview@0.3.2/dist/docx-preview.min.js";
-var U_XLSX="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
-var U_PDF="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-var U_PDFW="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-function bmLoad(u){return BMLIB[u]||(BMLIB[u]=new Promise(function(res,rej){var s=document.createElement("script");s.src=u;s.onload=res;s.onerror=function(){delete BMLIB[u];rej(new Error("Không tải được thư viện xem trước (cần kết nối Internet)."))};document.head.appendChild(s)}))}
+var U_XLSX="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+var U_PDF="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
+var U_PDFW="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+function bmLoad(u){return BMLIB[u]||(BMLIB[u]=new Promise(function(res,rej){var s=document.createElement("script");s.src=u;var h={'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js':'sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG','https://cdn.jsdelivr.net/npm/docx-preview@0.3.2/dist/docx-preview.min.js':'sha384-WbeDqP/pDz1XLGS3CK6UwoSPLG1dRLX4FQqEEWWBMc4j8KM3s5eojZQGdW9Of0xV','https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js':'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw','https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js':'sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e'}[u];if(h){s.integrity=h;s.crossOrigin="anonymous"}s.onload=res;s.onerror=function(){delete BMLIB[u];rej(new Error("Không tải được thư viện xem trước (cần kết nối Internet)."))};document.head.appendChild(s)}))}
 function bmGet(id,file){
   if(id)return bmApi({action:"getTemplateFile",id:id}).then(function(j){
     if(!j||!j.success)throw new Error((j&&j.message)||"Lỗi máy chủ");
@@ -864,7 +865,7 @@ function bmRender(f,ext,body,tok){
   if(ext==="pdf")return bmLoad(U_PDF).then(function(){
     var P=window.pdfjsLib;
     P.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob(['importScripts("'+U_PDFW+'");'],{type:"text/javascript"}));
-    return P.getDocument({data:f.u8.slice()}).promise}).then(function(doc){
+    return P.getDocument({data:f.u8.slice(),isEvalSupported:false}).promise}).then(function(doc){
     var wrap=document.createElement("div");wrap.className="bvpdf";body.appendChild(wrap);
     var chain=Promise.resolve();
     var add=function(n){chain=chain.then(function(){if(tok!==BMTOK)return;
