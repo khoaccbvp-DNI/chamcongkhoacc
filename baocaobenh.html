@@ -825,7 +825,7 @@ function updateCfPill(){
  else{el.className='cf-pill off';el.textContent='🔒 Chưa đăng nhập';el.title='Bấm để đăng nhập tài khoản Khoa Cấp cứu (cần đăng nhập mới lưu/xóa trên Cloudflare D1)'}}
 function askLoginIfNeeded(){
  const a=getAuth();if(a.user&&a.token)return true;
- try{if(window.parent&&window.parent!==window){window.parent.postMessage({type:'bcb_need_login'},'*');msg('Vui lòng đăng nhập tài khoản trên trang Chấm công để lưu dữ liệu lên Cloudflare D1.',1);return false}}catch(e){}
+ try{if(window.parent&&window.parent!==window){window.parent.postMessage({type:'bcb_need_login'},(location.origin&&location.origin!=='null')?location.origin:'*');msg('Vui lòng đăng nhập tài khoản trên trang Chấm công để lưu dữ liệu lên Cloudflare D1.',1);return false}}catch(e){}
  msg('Chưa đăng nhập! Hãy mở trang Chấm công và đăng nhập tài khoản trước khi lưu lên Cloudflare D1.',1);return false}
 async function cfApi(method,action,params={}){
  const url=getApiUrl(),a=getAuth(),q=new URLSearchParams();
@@ -842,7 +842,7 @@ async function cfApi(method,action,params={}){
  if(out&&out.authError&&a.user&&a.token){
   try{localStorage.removeItem('admin_user');localStorage.removeItem('admin_token');localStorage.removeItem('admin_role')}catch(e){}
   updateCfPill();
-  try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'bcb_auth_expired'},'*')}catch(e){}
+  try{if(window.parent&&window.parent!==window)window.parent.postMessage({type:'bcb_auth_expired'},(location.origin&&location.origin!=='null')?location.origin:'*')}catch(e){}
  }
  if(method==='POST'&&out&&out.success&&action!=='bcb_list'&&a.user&&a.token){
   const sm=action==='bcb_save'?'Lưu hồ sơ báo cáo trường hợp bệnh (TT 54)':(action==='bcb_send'?'Cập nhật trạng thái gửi báo cáo bệnh':'Xóa hồ sơ báo cáo bệnh');

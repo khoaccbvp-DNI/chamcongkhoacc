@@ -500,7 +500,7 @@ function handleAuthNeeded(expired) {
   user = null; rows = []; SAV = []; HO = []; STAFF = []; ALL_STAFF = []; D1_ACCOUNTS = []; LEGACY_ACCS = [];
   document.body.classList.add('ro');
   if (IS_EMBED) {
-    try { window.parent.postMessage({ type: expired ? 'tc_auth_expired' : 'tc_need_login' }, '*'); } catch (e) {}
+    try { window.parent.postMessage({ type: expired ? 'tc_auth_expired' : 'tc_need_login' }, (location.origin && location.origin !== 'null') ? location.origin : '*'); } catch (e) {}
     $('denyTitle').textContent = expired ? '🔒 Phiên đăng nhập đã hết hạn' : '🔒 Cần đăng nhập tài khoản Khoa Cấp cứu';
     $('denyMsg').textContent = 'Vui lòng đăng nhập tài khoản trên trang Chấm công (có quyền Xem Thu chi hoặc Sửa Thu chi) để sử dụng.';
     $('btnDenyLogin').style.display = 'none';
@@ -1082,7 +1082,7 @@ async function hoDo(op,body,msg){
     else { await loadHandovers(); }
     renderHo();
     if(j.permsChanged){
-      try{ window.parent.postMessage({ type:'tc_perms_changed' },'*'); }catch(e){}
+      try{ window.parent.postMessage({ type:'tc_perms_changed' }, (location.origin && location.origin !== 'null') ? location.origin : '*'); }catch(e){}
     }
     $('hMsg').className='msg ok';$('hMsg').textContent=j.message||msg;
     return true;
