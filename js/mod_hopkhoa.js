@@ -2836,7 +2836,7 @@
     ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rSig + 5, c: C_LAST } });
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Binh_Xet_' + pMeta.soTag);
-    XLSX.writeFile(wb, `BangDiem_BinhXet_${pMeta.fileTag}_${ye.year}.xlsx`);
+    if (window.ndWriteXlsx && XLSX.CFB) window.ndWriteXlsx(wb, `BangDiem_BinhXet_${pMeta.fileTag}_${ye.year}.xlsx`, { landscape: true }); else XLSX.writeFile(wb, `BangDiem_BinhXet_${pMeta.fileTag}_${ye.year}.xlsx`);
     say(`✅ Đã xuất Excel tổng hợp & bình xét ${pMeta.shortName} năm ${ye.year}!`, false);
   }
 
@@ -4183,7 +4183,7 @@
     XLSX.utils.book_append_sheet(wb, ws1, 'Điểm thi đua');
     XLSX.utils.book_append_sheet(wb, ws2, 'Xếp loại');
     XLSX.utils.book_append_sheet(wb, ws3, 'Chi tiết & ghi chú');
-    XLSX.writeFile(wb, `TongHop_DiemThiDua_${d.year}_ChuanND30.xlsx`);
+    if (window.ndWriteXlsx && XLSX.CFB) window.ndWriteXlsx(wb, `TongHop_DiemThiDua_${d.year}_ChuanND30.xlsx`, { landscape: true }); else XLSX.writeFile(wb, `TongHop_DiemThiDua_${d.year}_ChuanND30.xlsx`);
     say(`✅ Đã xuất Excel 3 sheet chuẩn NĐ 30 năm ${d.year}!`, false);
   }
 

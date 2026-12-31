@@ -142,9 +142,11 @@
 
   function getElStyle(el, cssRules) {
     const out = {};
-    for (let i = 0; i < cssRules.length; i++) {
-      if (cssMatchSafe(el, cssRules[i].sel)) Object.assign(out, cssRules[i].decls);
-    }
+    const spec = (sel) => (sel.match(/#[\w-]+/g) || []).length * 10000 + (sel.match(/\.[\w-]+|\[[^\]]*\]/g) || []).length * 100
+      + (sel.match(/(^|[\s>+~])[a-z][a-z0-9]*/gi) || []).length;
+    cssRules.filter((r) => cssMatchSafe(el, r.sel))
+      .sort((a, b) => spec(a.sel) - spec(b.sel)) // sort ổn định: cùng mức thì quy tắc sau thắng
+      .forEach((r) => Object.assign(out, r.decls));
     const inline = el.getAttribute && el.getAttribute('style');
     if (inline) Object.assign(out, parseDeclBlock(inline));
     return out;
@@ -259,10 +261,12 @@
     }
     const pageW = isA5 ? (isLandscape ? 11906 : 8391) : (isLandscape ? 16838 : 11906);
     const pageH = isA5 ? (isLandscape ? 8391 : 11906) : (isLandscape ? 11906 : 16838);
-    const marTop = isA5 ? 567 : 1134;
-    const marRight = isA5 ? 709 : 850;
-    const marBottom = isA5 ? 680 : 1134;
-    const marLeft = isA5 ? 1134 : 1701;
+    const pm = styleText.match(/@page(?!\s*:)[^{]*\{[^{}]*?\bmargin\s*:\s*([^;{}]+)/i);
+    const pageMar = pm ? parseMarginSides({ margin: pm[1] }) : {};
+    const marTop = pageMar.top || (isA5 ? 567 : 1134);
+    const marRight = pageMar.right || (isA5 ? 709 : 850);
+    const marBottom = pageMar.bottom || (isA5 ? 680 : 1134);
+    const marLeft = pageMar.left || (isA5 ? 1134 : 1701);
     const contentW = pageW - marLeft - marRight;
 
     const bodyStyle = doc.body ? getElStyle(doc.body, cssRules) : {};
@@ -342,6 +346,11 @@
         if (c) f.color = c;
       }
       if (st['text-transform'] && st['text-transform'].toLowerCase() === 'uppercase') f.upper = true;
+      if (st['line-height']) {
+        const lh = String(st['line-height']).trim();
+        if (/^\d+(\.\d+)?$/.test(lh)) f.lh = parseFloat(lh);
+        else if (toTwips(lh)) f.lh = toTwips(lh) / ((f.sz || defaultSz) * 10);
+      }
       return f;
     }
 
@@ -382,7 +391,9 @@
       const spAttrs = [];
       if (po.before !== null && po.before !== undefined) spAttrs.push(`w:before="${Math.max(0, Math.round(po.before))}"`);
       if (po.after !== null && po.after !== undefined) spAttrs.push(`w:after="${Math.max(0, Math.round(po.after))}"`);
-      spAttrs.push(`w:line="${po.line || 276}"`, 'w:lineRule="auto"');
+      // Có line-height: đặt chiều cao dòng = cỡ chữ × line-height như trên trình duyệt
+      if (po.lh) spAttrs.push(`w:line="${Math.round(po.lh * (po.sz || defaultSz) * 10)}"`, 'w:lineRule="atLeast"');
+      else spAttrs.push(`w:line="${po.line || 276}"`, 'w:lineRule="auto"');
       ppr.push(`<w:spacing ${spAttrs.join(' ')}/>`);
       const indAttrs = [];
       if (po.indentLeft > 0) indAttrs.push(`w:left="${Math.round(po.indentLeft)}"`);
@@ -476,6 +487,25 @@
         if (parsedW > 400) tblW = Math.min(availW, parsedW);
       }
 
+      if (isCenteredAutoTbl) {
+        let widest = 0;
+        const ctx2d = document.createElement('canvas').getContext('2d');
+        gridRows.forEach((gr) => gr.cells.forEach((cell) => {
+          if (!cell.td || cell.colSpan !== maxCols) return;
+          const f = deriveTextFmt(cell.td, deriveTextFmt(tblEl, parentFmt, tblSt), cell.st);
+          const pt = (f.sz || defaultSz) / 2;
+          ctx2d.font = `${f.italic ? 'italic ' : ''}${f.bold ? 'bold ' : ''}${pt}px "Times New Roman", "Liberation Serif", serif`;
+          String(cell.td.innerHTML).split(/<br\s*\/?>|<\/div>|<\/p>/i).forEach((part) => {
+            const tmp = document.createElement('template');
+            tmp.innerHTML = part;
+            let t = tmp.content.textContent.replace(/\s+/g, ' ').trim();
+            if (f.upper) t = t.toUpperCase();
+            widest = Math.max(widest, ctx2d.measureText(t).width * 20); // pt -> twips
+          });
+        }));
+        if (widest) tblW = Math.min(availW, Math.round(widest) + 60);
+      }
+
       const colWidths = new Array(maxCols).fill(0);
       gridRows.forEach((gr) => {
         gr.cells.forEach((cell) => {
@@ -556,8 +586,8 @@
         : `<w:tblCellMar><w:top w:w="${dataCellPadY}" w:type="dxa"/><w:left w:w="${dataCellPadX}" w:type="dxa"/><w:bottom w:w="${dataCellPadY}" w:type="dxa"/><w:right w:w="${dataCellPadX}" w:type="dxa"/></w:tblCellMar>`;
 
       const tblJc = isCenteredAutoTbl ? '<w:jc w:val="center"/>' : '';
-      const tblLayout = isCenteredAutoTbl ? '<w:tblLayout w:type="autofit"/>' : '<w:tblLayout w:type="fixed"/>';
-      const tblWAttr = isCenteredAutoTbl ? '<w:tblW w:w="0" w:type="auto"/>' : `<w:tblW w:w="${tblW}" w:type="dxa"/>`;
+      const tblLayout = '<w:tblLayout w:type="fixed"/>';
+      const tblWAttr = `<w:tblW w:w="${tblW}" w:type="dxa"/>`;
       const tblGrid = `<w:tblGrid>${colWidths.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`;
 
       const rowsXml = gridRows.map((gr) => {
@@ -566,7 +596,7 @@
           let cellW = 0;
           for (let k = 0; k < cell.colSpan; k++) cellW += (colWidths[cell.colIdx + k] || 800);
           const tcPr = [];
-          tcPr.push(isCenteredAutoTbl ? '<w:tcW w:w="0" w:type="auto"/>' : `<w:tcW w:w="${cellW}" w:type="dxa"/>`);
+          tcPr.push(`<w:tcW w:w="${cellW}" w:type="dxa"/>`);
           if (cell.colSpan > 1) tcPr.push(`<w:gridSpan w:val="${cell.colSpan}"/>`);
           if (cell.vMergeStart) tcPr.push('<w:vMerge w:val="restart"/>');
           else if (cell.vMergeCont) tcPr.push('<w:vMerge/>');
@@ -590,6 +620,16 @@
           const bgHex = normHexColor(bgRaw.split(/\s+/)[0]);
           if (bgHex && bgHex !== 'FFFFFF') {
             tcPr.push(`<w:shd w:val="clear" w:color="auto" w:fill="${bgHex}"/>`);
+          }
+
+          // Lề trong ô theo padding của bản xem in
+          if (!allowDocxAutoShrink) {
+            const pad = cell.st.padding !== undefined ? parseMarginSides({ margin: cell.st.padding }) : {};
+            const mar = ['top', 'left', 'bottom', 'right'].map((k) => {
+              const v = cell.st['padding-' + k] !== undefined ? toTwips(cell.st['padding-' + k]) : pad[k];
+              return v === null || v === undefined ? '' : `<w:${k} w:w="${Math.max(isLayoutTbl ? 0 : 20, v)}" w:type="dxa"/>`;
+            }).join('');
+            if (mar) tcPr.push(`<w:tcMar>${mar}</w:tcMar>`);
           }
 
           // Vertical align
@@ -626,7 +666,11 @@
       }
       out += `<w:tbl><w:tblPr>${tblWAttr}${tblJc}${tblBdr}${cellMar}${tblLayout}</w:tblPr>${tblGrid}${rowsXml}</w:tbl>`;
       if (!isCenteredAutoTbl && mSides.bottom && mSides.bottom >= 100) {
-        out += makeParagraphXml('', { before: 0, after: Math.min(180, mSides.bottom - 60), line: 100 });
+        const next = tblEl.nextElementSibling;
+        const nextTop = next ? (parseMarginSides(getElStyle(next, cssRules)).top || 0) : 0;
+        const gap = mSides.bottom - nextTop; // trình duyệt lấy margin lớn hơn, không cộng dồn
+        if (gap >= 40) out += `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="${gap}" w:lineRule="exact"/></w:pPr></w:p>`;
+        else if (next && next.tagName === 'TABLE') out += '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>';
       }
       return out;
     }
@@ -643,6 +687,8 @@
           before: 0,
           after: c.inTable ? 0 : 100,
           line: c.inTable ? 252 : 276,
+          lh: parentFmt.lh,
+          sz: parentFmt.sz,
         });
         pendingInline = '';
       };
@@ -695,7 +741,7 @@
           if (cls.contains('title-gap') || cls.contains('nd-bb-gap') || cls.contains('nd-sig-space') || isEmptyHeightSpacer) {
             const hTw = toTwips(st.height || (cls.contains('nd-sig-space') ? '20mm' : '10pt'));
             if (hTw > 0 || cls.contains('title-gap') || cls.contains('nd-bb-gap') || cls.contains('nd-sig-space')) {
-              xml += makeParagraphXml('', { before: 0, after: Math.max(120, hTw), line: 120 });
+              xml += `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="${Math.max(120, hTw)}" w:lineRule="exact"/></w:pPr></w:p>`;
               continue;
             }
           }
@@ -716,7 +762,7 @@
             const firstLine = toTwips(st['text-indent'] || '');
             const bBot = parseBorderSpec(st['border-bottom']);
             const before = mSides.top !== null ? mSides.top : (tag === 'H1' || tag === 'H2' ? 160 : 0);
-            const after = mSides.bottom !== null ? mSides.bottom : (c.inTable ? 0 : (tag === 'P' ? 120 : 40));
+            const after = mSides.bottom !== null ? mSides.bottom : (c.inTable ? 0 : (tag === 'P' ? 120 : 0));
             const keepNext = cls.contains('sh') || cls.contains('sec-h') || cls.contains('sec') || cls.contains('nd-bb-sec') || cls.contains('title-main');
             xml += makeParagraphXml(runs, {
               jc,
@@ -725,6 +771,8 @@
               indentLeft: mSides.left || 0,
               firstLine,
               line: c.inTable ? 252 : 280,
+              lh: nextFmt.lh,
+              sz: nextFmt.sz,
               pageBreakBefore,
               keepNext,
               borderBottom: bBot,
@@ -754,7 +802,8 @@
       ndTransformDocForLayout(doc, o.orient);
     }
 
-    const baseFmt = { bold: false, italic: false, underline: false, sz: defaultSz, color: '000000', upper: false };
+    const baseFmt = { bold: false, italic: false, underline: false, sz: defaultSz, color: '000000', upper: false, lh: 0 };
+    if (/^\d+(\.\d+)?$/.test(bodyStyle['line-height'] || '')) baseFmt.lh = parseFloat(bodyStyle['line-height']);
     const showPageNum = o.pageNumbers !== false && !isA5;
     const buildSectPrXml = (secLand, isFirst, isApx, hasNextPageType) => {
       const sW = isA5 ? (secLand ? 11906 : 8391) : (secLand ? 16838 : 11906);
@@ -912,6 +961,163 @@
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     return cleanName;
   }
+
+  // ===== XUẤT EXCEL THEO BẢN XEM IN =====
+  // Ghi workbook kèm khổ A4, hướng giấy và co vừa bề ngang trang (thư viện không tự ghi pageSetup)
+  function ndWriteXlsx(wb, fileName, opts) {
+    const X = window.XLSX, land = !!(opts && opts.landscape);
+    const cfb = X.CFB.read(new Uint8Array(X.write(wb, { bookType: 'xlsx', type: 'array' })), { type: 'array' });
+    cfb.FullPaths.forEach((path, i) => {
+      if (!/xl\/worksheets\/sheet\d+\.xml$/.test(path)) return;
+      let x = new TextDecoder().decode(new Uint8Array(cfb.FileIndex[i].content));
+      if (/<pageSetup\b/.test(x)) return;
+      if (/<sheetPr[^>]*\/>/.test(x)) x = x.replace(/<sheetPr([^>]*)\/>/, '<sheetPr$1><pageSetUpPr fitToPage="1"/></sheetPr>');
+      else if (/<sheetPr[\s>]/.test(x)) x = x.replace('</sheetPr>', '<pageSetUpPr fitToPage="1"/></sheetPr>');
+      else x = x.replace(/<worksheet[^>]*>/, '$&<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
+      const setup = `<pageSetup paperSize="9" orientation="${land ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>`;
+      if (/<pageMargins[^>]*\/>/.test(x)) x = x.replace(/<pageMargins[^>]*\/>/, '$&' + setup);
+      else x = x.replace('</worksheet>', '<pageMargins left="0.5" right="0.4" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>' + setup + '</worksheet>');
+      const bytes = new TextEncoder().encode(x);
+      cfb.FileIndex[i].content = bytes;
+      cfb.FileIndex[i].size = bytes.length;
+    });
+    const out = X.CFB.write(cfb, { fileType: 'zip', type: 'array' });
+    const url = URL.createObjectURL(new Blob([new Uint8Array(out)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  // Chuyển HTML của bản xem in thành 1 sheet: tiêu đề, đoạn văn, bảng kẻ viền, chữ ký
+  function ndHtmlToSheet(htmlStr) {
+    const X = window.XLSX;
+    const doc = new DOMParser().parseFromString(String(htmlStr || ''), 'text/html');
+    let css = '';
+    doc.querySelectorAll('style').forEach((s) => { css += s.textContent; });
+    // Gắn iframe ẩn để trình duyệt tự tính kiểu chữ, căn lề y như khi xem in
+    const fr = document.createElement('iframe');
+    fr.style.cssText = 'position:fixed; left:-10000px; top:0; width:1000px; height:800px; visibility:hidden;';
+    document.body.appendChild(fr);
+    const d = fr.contentDocument;
+    d.open(); d.write('<!DOCTYPE html><html><head><style>' + css + '</style></head><body></body></html>'); d.close();
+    d.body.innerHTML = doc.body.innerHTML;
+    d.querySelectorAll('script, .no-print, .nd-pr-bar, .nd-sec-panel, .nd-sec-badge, .mso-hdr-wrap').forEach((e) => e.remove());
+
+    const isData = (t) => [...t.rows].some((r) => [...r.cells].some((c) => parseFloat(fr.contentWindow.getComputedStyle(c).borderLeftWidth) > 0));
+    const dataTables = [...d.querySelectorAll('table')].filter(isData);
+    const widest = dataTables.sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width
+      || Math.max(...[...b.rows].map((r) => r.cells.length)) - Math.max(...[...a.rows].map((r) => r.cells.length)))[0];
+    // Lưới cột của sheet lấy theo bề rộng thật của bảng nhiều cột nhất
+    let edges = [];
+    if (widest) {
+      const row = [...widest.rows].sort((a, b) => b.cells.length - a.cells.length)[0];
+      edges = [...row.cells].map((c) => c.getBoundingClientRect().width);
+    }
+    if (edges.length < 2) edges = new Array(6).fill(110);
+    const n = edges.length, total = edges.reduce((a, b) => a + b, 0);
+    const starts = []; edges.reduce((acc, w) => { starts.push(acc); return acc + w; }, 0);
+    const chars = edges.map((w) => Math.max(4, Math.round((w / total) * 90 * 10) / 10));
+
+    const ws = {}, merges = [], heights = [];
+    let row = 0;
+    const style = (el) => {
+      const cs = fr.contentWindow.getComputedStyle(el);
+      return {
+        font: { name: 'Times New Roman', sz: Math.round(parseFloat(cs.fontSize) * 0.75 * 2) / 2, bold: parseInt(cs.fontWeight, 10) >= 600, italic: cs.fontStyle === 'italic' },
+        alignment: { horizontal: ['center', 'right', 'justify'].includes(cs.textAlign) ? cs.textAlign : 'left', vertical: 'top', wrapText: true },
+        upper: cs.textTransform === 'uppercase',
+        indent: parseFloat(cs.textIndent) > 0,
+      };
+    };
+    const put = (r, c1, c2, text, st, bordered, rowSpan) => {
+      const thin = { style: 'thin', color: { rgb: '000000' } };
+      const s = { font: st.font, alignment: st.alignment };
+      if (bordered) s.border = { top: thin, bottom: thin, left: thin, right: thin };
+      const rs = rowSpan || 1;
+      for (let y = r; y < r + rs; y++) for (let x = c1; x <= c2; x++) ws[X.utils.encode_cell({ r: y, c: x })] = { t: 's', v: '', s };
+      ws[X.utils.encode_cell({ r, c: c1 })].v = text;
+      if (c2 > c1 || rs > 1) merges.push({ s: { r, c: c1 }, e: { r: r + rs - 1, c: c2 } });
+      const wch = chars.slice(c1, c2 + 1).reduce((a, b) => a + b, 0);
+      const perLine = Math.max(1, Math.floor(wch * 11 / st.font.sz));
+      const lines = text.split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(l.length / perLine)), 0);
+      if (rs === 1) heights[r] = Math.max(heights[r] || 0, Math.ceil(lines * st.font.sz * 1.35) + (bordered ? 4 : 2));
+    };
+    const textOf = (el, st) => {
+      const t = el.innerText.replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').trim();
+      return st.upper ? t.toUpperCase() : t; // innerText của iframe ẩn chưa áp text-transform
+    };
+    const BLOCK = /^(DIV|P|H[1-6]|TABLE|UL|OL|LI|SECTION|HEADER|FOOTER)$/;
+    const walk = (el, c1, c2) => {
+      if (fr.contentWindow.getComputedStyle(el).display === 'none') return;
+      if (el.tagName === 'TABLE') return table(el, c1, c2);
+      if ([...el.children].some((k) => BLOCK.test(k.tagName))) { [...el.children].forEach((k) => walk(k, c1, c2)); return; }
+      const st = style(el);
+      let t = textOf(el, st);
+      if (!t) { if (el.getBoundingClientRect().height >= 8) row++; return; }
+      const mt = parseFloat(fr.contentWindow.getComputedStyle(el).marginTop) * 0.75; // chừa chỗ ký tên
+      if (mt >= 30) heights[row++] = Math.round(mt);
+      if (el.tagName === 'LI') t = '- ' + t;
+      if (st.indent) t = '        ' + t;
+      put(row++, c1, c2, t, st);
+    };
+    const table = (t, c1, c2) => {
+      if (isData(t)) {
+        const used = new Set();
+        const full = c1 === 0 && c2 === n - 1;
+        [...t.rows].forEach((tr, ri) => {
+          let c = 0;
+          [...tr.cells].forEach((td) => {
+            while (used.has(ri + ':' + c)) c++;
+            // bảng ít cột hơn lưới: xác định cột theo vị trí thật trên bản xem in
+            const tb = t.getBoundingClientRect(), b = td.getBoundingClientRect();
+            const near = (px) => starts.concat(total).reduce((best, v, i, arr) => (Math.abs(v - px) < Math.abs(arr[best] - px) ? i : best), 0);
+            let a = c, z = c + td.colSpan - 1;
+            if (!full || t !== widest) {
+              a = c1 + near(((b.left - tb.left) / tb.width) * total);
+              z = Math.max(a, c1 + near(((b.right - tb.left) / tb.width) * total) - 1);
+              a = Math.min(a, c2); z = Math.min(z, c2);
+            }
+            const st = style(td);
+            st.alignment.vertical = 'center';
+            put(row + ri, a, z, textOf(td, st), st, true, td.rowSpan);
+            for (let y = 0; y < td.rowSpan; y++) for (let k = 0; k < td.colSpan; k++) used.add((ri + y) + ':' + (c + k));
+            c += td.colSpan;
+          });
+        });
+        row += t.rows.length;
+        return;
+      }
+      // Bảng bố cục (quốc hiệu, chữ ký): các ô đặt cạnh nhau, nội dung xếp dọc trong từng ô
+      [...t.rows].forEach((tr) => {
+        const cells = [...tr.cells].filter((td) => td.textContent.trim());
+        if (!cells.length) return;
+        const top = row;
+        let bottom = row, a = c1;
+        cells.forEach((td, i) => {
+          const b = td.getBoundingClientRect(), tb = t.getBoundingClientRect();
+          let z = i === cells.length - 1 ? c2 : a;
+          while (z < c2 - (cells.length - 1 - i) && (starts[z] + edges[z] / 2) / total < (b.right - tb.left) / tb.width - 0.05) z++;
+          row = top;
+          walk(td, a, z);
+          bottom = Math.max(bottom, row);
+          a = z + 1;
+        });
+        row = bottom;
+      });
+    };
+    [...d.body.children].forEach((el) => walk(el, 0, n - 1));
+    fr.remove();
+
+    ws['!ref'] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, row - 1), c: n - 1 } });
+    ws['!cols'] = chars.map((wch) => ({ wch }));
+    ws['!rows'] = Array.from({ length: row }, (_, i) => ({ hpt: heights[i] || 15 }));
+    ws['!merges'] = merges;
+    return ws;
+  }
+
+  window.ndWriteXlsx = ndWriteXlsx;
+  window.ndHtmlToSheet = ndHtmlToSheet;
 
   // ===== TỰ ĐỘNG NHẬN DIỆN KHỔ GIẤY (DỌC / NGANG) & CỬA SỔ XEM TRƯỚC IN THÔNG MINH (CHUẨN NĐ 30/2020/NĐ-CP) =====
   const LAYOUT_TBL_RE = /\b(nd-hdr|vb-nd-hdr|vb-kg-tbl|hdr|nd-ctr|nd-sig|sign|sign-tbl|nd-qr-tbl)\b/i;

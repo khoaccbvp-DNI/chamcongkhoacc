@@ -1538,6 +1538,19 @@
   }
 
   function exportExcelDoc(doc) {
+    // Ưu tiên dựng từ đúng HTML của bản xem in để giữ định dạng
+    if (typeof window.ndHtmlToSheet === 'function' && window.XLSX && window.XLSX.CFB) {
+      try {
+        const html = buildFullExportHtml(doc, false, 'portrait');
+        const land = typeof window.ndDetectBestOrient === 'function' && window.ndDetectBestOrient(html).orient === 'landscape';
+        const wb = window.XLSX.utils.book_new();
+        window.XLSX.utils.book_append_sheet(wb, window.ndHtmlToSheet(html), 'VanBan');
+        const name = String((doc && doc.tieu_de) || 'VanBan').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 60);
+        window.ndWriteXlsx(wb, `${name}_${(doc && doc.ngay_vb) || todayStr()}.xlsx`, { landscape: land });
+        say('✅ Đã xuất Excel theo định dạng bản xem in.');
+        return;
+      } catch (e) { console.warn('Xuất Excel theo xem in lỗi, dùng cách cũ:', e); }
+    }
     if (typeof XLSX === 'undefined') { say('⚠️ Chưa tải được thư viện Excel (XLSX).', true); return; }
     const pt = (doc && doc.part_toggles && typeof doc.part_toggles === 'object') ? doc.part_toggles : {};
     const hm = (pt.hiddenMeta && typeof pt.hiddenMeta === 'object') ? pt.hiddenMeta : {};
