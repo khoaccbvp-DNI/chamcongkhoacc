@@ -5698,10 +5698,15 @@ async function loadCkList() {
             const editBtn = x.loai === 'DEN'
                 ? `<button type="button" class="ck-edit-meta" data-eid="${escAttr(x.id)}" style="background:#eff6ff; color:#1d4ed8; border-color:#93c5fd; margin-right:3px;" title="Nhập/sửa số phép đã nghỉ &amp; điểm các tháng tại khoa cũ">✏️ TT</button>`
                 : '';
-            return `<div class="ck-row"><span class="ck-tag ${x.loai === 'DI' ? 'di' : 'den'}">${tagLbl}</span><span style="min-width:0; flex:1;"><b>${esc(x.ten)}</b>${x.chucdanh ? ' · ' + esc(x.chucdanh) : ''}<br><span style="color:#64748b;">${actionLbl}<b>${esc(x.khoa)}</b> · từ ${ckDmy(x.ngay)}</span>${metaLine}</span><span style="display:inline-flex; gap:3px; flex-shrink:0;"><button type="button" data-vid="${escAttr(x.id)}" style="color:#334155; border-color:#cbd5e1;" title="Xem thông tin, phép và điểm">Xem</button>${x.suaDuoc ? `<button type="button" data-sid="${escAttr(x.id)}" style="color:#b45309; border-color:#fcd34d;" title="Sửa ngày và khoa đến / lý do (trong 30 ngày từ khi ghi nhận)">Sửa</button>` : ''}${editBtn}<button type="button" data-id="${escAttr(x.id)}" data-lbl="${escAttr(x.ten + ' — ' + actionLbl.toLowerCase() + x.khoa + ' từ ' + ckDmy(x.ngay))}">Hủy</button></span></div>`;
+            return `<div class="ck-row" data-view="${escAttr(x.id)}" tabindex="0" role="button" title="Bấm để xem chi tiết" style="cursor:pointer;"><span class="ck-tag ${x.loai === 'DI' ? 'di' : 'den'}">${tagLbl}</span><span style="min-width:0; flex:1;"><b>${esc(x.ten)}</b>${x.chucdanh ? ' · ' + esc(x.chucdanh) : ''}<br><span style="color:#64748b;">${actionLbl}<b>${esc(x.khoa)}</b> · từ ${ckDmy(x.ngay)}</span>${metaLine}</span><span style="display:inline-flex; gap:3px; flex-shrink:0;"><button type="button" data-vid="${escAttr(x.id)}" style="color:#334155; border-color:#cbd5e1;" title="Xem thông tin, phép và điểm">Xem</button>${x.suaDuoc ? `<button type="button" data-sid="${escAttr(x.id)}" style="color:#b45309; border-color:#fcd34d;" title="Sửa ngày và khoa đến / lý do (trong 30 ngày từ khi ghi nhận)">Sửa</button>` : ''}${editBtn}<button type="button" data-id="${escAttr(x.id)}" data-lbl="${escAttr(x.ten + ' — ' + actionLbl.toLowerCase() + x.khoa + ' từ ' + ckDmy(x.ngay))}">Hủy</button></span></div>`;
         }).join('');
         box.querySelectorAll('button[data-vid]').forEach(b => b.addEventListener('click', () => ckView(b.dataset.vid)));
         box.querySelectorAll('button[data-sid]').forEach(b => b.addEventListener('click', () => ckSuaMo(b.dataset.sid, b.closest('.ck-row'))));
+        box.querySelectorAll('.ck-row[data-view]').forEach(row => {
+            const open = (e) => { if (!e.target.closest('button')) ckToggleDetail(row); };
+            row.addEventListener('click', open);
+            row.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(e); });
+        });
         box.querySelectorAll('button[data-id]').forEach(b => b.addEventListener('click', () => ckHuy(b.dataset.id, b.dataset.lbl, b)));
         box.querySelectorAll('button.ck-edit-meta[data-eid]').forEach(b => b.addEventListener('click', () => {
             const rec = (window.__ckLastList || []).find(r => r.id === b.dataset.eid);
@@ -6186,6 +6191,34 @@ function ckPreviewHandover(res, info) {
         btnEl.disabled = false; btnEl.textContent = savedId ? '💾 Cập nhật văn bản đã lưu' : '💾 Lưu vào Danh mục văn bản';
     }
     ckEl('btnCkBbSave').addEventListener('click', function () { doSaveCkBb(this, false); });
+}
+function ckToggleDetail(row) {
+    if (row.nextElementSibling?.classList.contains('ck-detail')) { row.nextElementSibling.remove(); return; }
+    const x = (window.__ckLastList || []).find(r => r.id === row.dataset.view);
+    if (!x) return;
+    const loai = x.loai === 'DEN' ? 'Chuyển đến khoa' : (isDepartureReasonText(x.khoa) ? 'Rời khoa / nghỉ' : 'Chuyển đi khoa khác');
+    const at = x.at ? String(x.at) : '';
+    const info = (label, v) => `<div><span style="color:#64748b;">${label}:</span> <b>${esc(v || '—')}</b></div>`;
+    const scores = (dm) => ckFormatScoreSummary(dm) || 'Chưa có';
+    const d = document.createElement('div');
+    d.className = 'ck-detail';
+    d.style.cssText = 'flex-shrink:0; padding:6px 9px; border:1px solid #93c5fd; border-radius:8px; background:#eff6ff; font-size:.72rem; line-height:1.6;';
+    d.innerHTML = info('Họ tên', x.ten) + info('Chức danh', x.chucdanh) + info('Loại', loai)
+        + info(x.loai === 'DEN' ? 'Từ khoa' : 'Lý do / khoa đến', x.khoa) + info('Từ ngày', ckDmy(x.ngay))
+        + info('Người ghi nhận', x.by) + info('Thời điểm ghi', at)
+        + (x.loai === 'DEN'
+            ? info('Phép đã nghỉ ở khoa cũ', (Number(x.phepDaNghi) || 0) + ' ngày') + info('Điểm ở khoa cũ', scores(x.diemThang))
+            : '<div class="ck-ho"><button type="button" style="margin:4px 0 0; color:#1d4ed8; border-color:#93c5fd;">📋 Xem phép & điểm bàn giao</button></div>');
+    row.after(d);
+    const ho = d.querySelector('.ck-ho');
+    ho?.querySelector('button').addEventListener('click', async () => {
+        ho.textContent = '⏳ Đang tải...';
+        try {
+            const r = await apiFetch('POST', 'ck_handover', { user: loggedUser, token: loggedToken, ten: x.ten, ngay: x.ngay });
+            if (!r.success) { ho.textContent = r.message || 'Không tải được.'; return; }
+            ho.innerHTML = info('Phép đã nghỉ năm ' + r.nam, (Number(r.phepDaNghi) || 0) + ' ngày') + info('Phép còn lại', (Number(r.phepCon) || 0) + ' ngày') + info('Điểm các tháng', scores(r.diemThang));
+        } catch (e) { ho.textContent = 'Lỗi: ' + e.message; }
+    });
 }
 async function ckAfterChange(msg) { await empAfterChange(msg); await loadCkList(); }
 
