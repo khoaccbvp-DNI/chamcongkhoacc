@@ -1473,6 +1473,14 @@
     requestAnimationFrame(fitVbPreviewZoom);
   }
 
+  // Biên bản bàn giao phép & điểm: dựng lại đúng mẫu từ bản chụp đã lưu
+  function banGiaoHtml(doc) {
+    const d = doc && doc.bangiao_data;
+    if (!d || typeof window.ckHandoverHtml !== 'function') return '';
+    return window.ckHandoverHtml(d.res, Object.assign({}, d.info, { org: d.org, ngayLap: d.ngayLap }));
+  }
+  const banGiaoFileName = (doc) => `BienBan_BanGiao_${String(doc.bangiao_data.res.ten).replace(/\s+/g, '_')}_${doc.bangiao_data.res.nam}.docx`;
+
   function printBbhSyncedDoc(doc, orientPref) {
     if (!doc || !doc.bbh_data || typeof window.buildBbhNd30Html !== 'function') return false;
     const pref = orientPref || 'auto';
@@ -1503,7 +1511,7 @@
   function printDoc(doc, orientPref) {
     const pref = orientPref || 'auto';
     if (doc && doc.bbh_data && printBbhSyncedDoc(doc, pref)) return;
-    const htmlStr = buildFullExportHtml(doc, false, pref);
+    const htmlStr = banGiaoHtml(doc) || buildFullExportHtml(doc, false, pref);
     const slug = String((doc && doc.tieu_de) || 'VanBan').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'VanBan';
     const fname = `${slug}_${(doc && doc.ngay_vb) || todayStr()}.docx`;
     if (typeof window.ndOpenSmartPrint === 'function') {
@@ -1520,6 +1528,12 @@
   function exportWordDoc(doc, orientPref) {
     const pref = orientPref || 'auto';
     if (doc && doc.bbh_data && exportBbhSyncedWord(doc, pref)) return;
+    const bg = banGiaoHtml(doc);
+    if (bg && typeof window.downloadHtmlAsDocx === 'function') {
+      window.downloadHtmlAsDocx(bg, banGiaoFileName(doc), { orient: 'portrait' });
+      say('✅ Đã xuất biên bản bàn giao (.docx).', false);
+      return;
+    }
     if (pref === 'appendix_manual' && typeof window.ndOpenSmartPrint === 'function') {
       printDoc(doc, 'appendix_manual');
       say('✋ Chọn mục/bảng muốn tách Phụ lục rồi bấm "📝 Tải Word (.docx)" trên thanh xem trước!', false);
@@ -1916,6 +1930,7 @@
       is_nd30_normalized: !!dt.is_nd30_normalized,
       is_draft: !!dt.is_draft,
       source_bbh_id: dt.source_bbh_id || '',
+      bangiao_data: (dt.bangiao_data && typeof dt.bangiao_data === 'object') ? dt.bangiao_data : null,
       bbh_data: (dt.bbh_data && typeof dt.bbh_data === 'object') ? dt.bbh_data : null,
       ten_mau: dt.ten_mau || '',
     };
@@ -4589,6 +4604,17 @@
     if (banner) banner.style.display = isNd30 ? 'flex' : 'none';
     syncXlDirtyBtn();
 
+    const bg = banGiaoHtml(viewerState.doc);
+    ['vbvModeNd30', 'vbvBtnExcel'].forEach((id) => { if ($(id)) $(id).style.display = bg ? 'none' : ''; });
+    if ($('vbvBtnEditCompose')) $('vbvBtnEditCompose').style.display = bg ? 'none' : '';
+    if (bg) {
+      if (banner) banner.style.display = 'none';
+      if ($('vbvBtnSaveNd30')) $('vbvBtnSaveNd30').style.display = 'none';
+      body.innerHTML = '<iframe sandbox="allow-same-origin allow-modals" style="width:min(860px,100%);height:78vh;min-height:680px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;"></iframe>';
+      body.firstChild.srcdoc = bg.replace('</head>', '<style>body{padding:32px 40px;color:#000;background:#fff}</style></head>');
+      return;
+    }
+
     if (isNd30) {
       const effBody = isViewerExcel() ? sheetsToMarkdownSummary(viewerState.file.sheets) : (viewerState.doc.noi_dung || '');
       const ndDoc = Object.assign({}, viewerState.doc, {
@@ -5036,6 +5062,7 @@
     if (!rec) return;
     if (act === 'view') { openVbViewer(rec, 'orig'); return; }
     if (act === 'nd30') { openVbViewer(rec, 'nd30'); return; }
+    if (act === 'open' && rec.data && rec.data.bangiao_data) { openVbViewer(rec, 'orig'); return; }
     if (act === 'open') { const dtO = (rec && rec.data) || {}; if (dtO.source_bbh_id && typeof window.openBienBanHopById === 'function') { if ($('vanBanModal')) $('vanBanModal').style.display = 'none'; window.openBienBanHopById(dtO.source_bbh_id); return; } if (getDocFmtKey(rec) === 'excel') openVbViewer(rec, 'orig'); else openSavedDocInCompose(rec, false); return; }
     if (act === 'dup') { openSavedDocInCompose(rec, true); return; }
     if (act === 'download') {

@@ -5792,8 +5792,8 @@ async function ckViewData(x, y, seq, loaiTxt, info) {
     ];
     host.innerHTML = rows.map(([k, val]) => `<div><span style="opacity:.7;">${esc(k)}:</span> <b>${esc(val)}</b></div>`).join('')
         + '<button type="button" id="btnCkViewCopy" style="margin-top:6px; border:1px solid #2563eb; background:#2563eb; color:#fff; border-radius:6px; padding:3px 10px; font-weight:800; cursor:pointer;">📋 Chép thông tin</button>'
-        + (x.loai === 'DI' ? ' <button type="button" id="btnCkViewDocx" style="margin-top:6px; border:1px solid #166534; background:#166534; color:#fff; border-radius:6px; padding:3px 10px; font-weight:800; cursor:pointer;">📄 Xuất Word bàn giao</button>' : '');
-    ckEl('btnCkViewDocx')?.addEventListener('click', () => ckExportHandover(Object.assign({}, res, { diemThang: diem }), { chucdanh: x.chucdanh, khoa: x.khoa, ngay: x.ngay }));
+        + (x.loai === 'DI' ? ' <button type="button" id="btnCkViewDocx" style="margin-top:6px; border:1px solid #166534; background:#166534; color:#fff; border-radius:6px; padding:3px 10px; font-weight:800; cursor:pointer;">👁️ Xem biên bản bàn giao</button>' : '');
+    ckEl('btnCkViewDocx')?.addEventListener('click', () => ckPreviewHandover(Object.assign({}, res, { diemThang: diem }), { chucdanh: x.chucdanh, khoa: x.khoa, ngay: x.ngay }));
     const txt = [`THÔNG TIN NHÂN VIÊN ${loaiTxt.toUpperCase()}`, ...info.slice(0, 4).map(([k, val]) => `- ${k}: ${val}`), `Phép & điểm năm ${y}:`, ...rows.map(([k, val]) => `- ${k}: ${val}`)].join('\n');
     ckEl('btnCkViewCopy').addEventListener('click', () => {
         const fail = () => showToast('⚠️ Không sao chép tự động được.', 'warn');
@@ -5811,7 +5811,8 @@ function ckHandoverHtml(res, info) {
     const isLeave = info.khoa && isDepartureReasonText(info.khoa);
     const khoaDen = !info.khoa || isLeave ? '' : cut(info.khoa);
     const dots = '……………………………';
-    const [ny, nm, nd] = todayStr().split('-');
+    const [ny, nm, nd] = (info.ngayLap || todayStr()).split('-');
+    const org = info.org || { parent: orgParentKhoa, unit: orgUnitKhoa, place: orgPlaceKhoa };
     const diem = res.diemThang || {};
     const months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
     const cell = (m, k) => esc((diem[String(m)] || {})[k] || '—');
@@ -5832,13 +5833,13 @@ table { width: 100%; border-collapse: collapse; }
 .sign td { border: none; vertical-align: top; text-align: center; font-size: 12pt; }
 </style></head><body>
 <table class="hdr" border="0"><tr>
-<td style="width:40%"><p class="c" style="font-size:12pt">${esc(cut(orgParentKhoa).toUpperCase())}</p><p class="c" style="font-size:12pt"><b>${esc(cut(orgUnitKhoa).toUpperCase())}</b></p><p class="c">───────</p><p class="c">Số: ……/BB-……</p></td>
-<td style="width:60%"><p class="c" style="font-size:12pt"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b></p><p class="c"><b><u>Độc lập - Tự do - Hạnh phúc</u></b></p><p class="c"><i>${esc(cut(orgPlaceKhoa))}, ngày ${nd} tháng ${nm} năm ${ny}</i></p></td>
+<td style="width:40%"><p class="c" style="font-size:12pt">${esc(cut(org.parent).toUpperCase())}</p><p class="c" style="font-size:12pt"><b>${esc(cut(org.unit).toUpperCase())}</b></p><p class="c">───────</p><p class="c">Số: ……/BB-……</p></td>
+<td style="width:60%"><p class="c" style="font-size:12pt"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b></p><p class="c"><b><u>Độc lập - Tự do - Hạnh phúc</u></b></p><p class="c"><i>${esc(cut(org.place))}, ngày ${nd} tháng ${nm} năm ${ny}</i></p></td>
 </tr></table>
 <p class="c" style="margin-top:12pt; font-size:14pt"><b>BIÊN BẢN</b></p>
 <p class="c" style="font-size:14pt"><b>Bàn giao ngày phép, ngày nghỉ bù và điểm bình xét năm ${res.nam}</b></p>
 <p class="c">──────────</p>
-${p(`Đơn vị bàn giao: ${esc(cut(orgUnitKhoa))}.`)}
+${p(`Đơn vị bàn giao: ${esc(cut(org.unit))}.`)}
 ${p(`Đơn vị tiếp nhận: ${esc(khoaDen || dots)}.`)}
 ${p(`Họ và tên người được bàn giao: <b>${esc(res.ten)}</b>. Chức danh: ${esc(info.chucdanh || dots)}.`)}
 ${p(`${isLeave ? esc(cut(info.khoa)) : 'Chuyển khoa'} kể từ ngày ${info.ngay ? ckDmy(info.ngay) : dots}.`)}
@@ -5855,6 +5856,52 @@ ${p('Biên bản được lập thành 03 bản: đơn vị bàn giao, đơn v�
 function ckExportHandover(res, info) {
     if (typeof window.downloadHtmlAsDocx !== 'function') return showToast('⚠️ Chưa tải được bộ xuất Word, hãy tải lại trang.', 'warn');
     window.downloadHtmlAsDocx(ckHandoverHtml(res, info), `BienBan_BanGiao_${res.ten.replace(/\s+/g, '_')}_${res.nam}`, { orient: 'portrait' });
+}
+// Màn hình xem biên bản: lưu vào Danh mục văn bản, xuất Word, in
+function ckPreviewHandover(res, info) {
+    const data = {
+        res: { ten: res.ten, nam: res.nam, phepDaNghi: res.phepDaNghi, nghiBuCon: res.nghiBuCon, nghiBuDen: res.nghiBuDen, diemThang: res.diemThang || {} },
+        info: { chucdanh: info.chucdanh || '', khoa: info.khoa || '', ngay: info.ngay || '' },
+        org: { parent: orgParentKhoa, unit: orgUnitKhoa, place: orgPlaceKhoa },
+        ngayLap: todayStr(),
+    };
+    const full = Object.assign({}, data.info, { org: data.org, ngayLap: data.ngayLap });
+    ckEl('ckHandoverModal')?.remove();
+    const m = document.createElement('div');
+    m.id = 'ckHandoverModal';
+    m.style.cssText = 'position:fixed; inset:0; z-index:100000; background:rgba(15,23,42,.72); display:flex; flex-direction:column; align-items:center; padding:10px;';
+    const btn = (id, bg, txt) => `<button type="button" id="${id}" style="border:none; border-radius:8px; padding:8px 14px; font-weight:800; cursor:pointer; color:#fff; background:${bg};">${txt}</button>`;
+    m.innerHTML = '<div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:8px;">'
+        + btn('btnCkBbSave', '#2563eb', '💾 Lưu vào Danh mục văn bản') + btn('btnCkBbWord', '#166534', '📄 Xuất Word') + btn('btnCkBbPrint', '#475569', '🖨️ In') + btn('btnCkBbClose', '#b91c1c', '✖ Đóng')
+        + '</div><iframe id="ckBbFrame" title="Biên bản bàn giao" sandbox="allow-same-origin allow-modals" style="flex:1; width:min(820px,100%); border:none; border-radius:6px; background:#fff;"></iframe>';
+    document.body.appendChild(m);
+    ckEl('ckBbFrame').srcdoc = ckHandoverHtml(data.res, full).replace('</head>', '<style>body{padding:32px 40px;color:#000;background:#fff}</style></head>');
+    ckEl('btnCkBbClose').addEventListener('click', () => m.remove());
+    ckEl('btnCkBbWord').addEventListener('click', () => ckExportHandover(data.res, full));
+    ckEl('btnCkBbPrint').addEventListener('click', () => ckEl('ckBbFrame').contentWindow.print());
+    let savedId = '';
+    ckEl('btnCkBbSave').addEventListener('click', async function () {
+        this.disabled = true; this.textContent = '⏳ Đang lưu...';
+        const r = data.res, doc = {
+            id: savedId, nhom: 'Biên bản', ngay_vb: data.ngayLap,
+            tieu_de: `BIÊN BẢN BÀN GIAO PHÉP, NGHỈ BÙ - ${r.ten} - ${r.nam}`,
+            trich_yeu: `Bàn giao ngày phép, ngày nghỉ bù và điểm bình xét năm ${r.nam} của ${r.ten}`,
+            noi_dung: `Số ngày phép đã nghỉ: ${ckSo(r.phepDaNghi)} ngày.\nSố ngày nghỉ bù còn lại: ${ckBuText(r)}.`,
+            bangiao_data: data,
+        };
+        try {
+            const out = await apiFetch('POST', 'vb_soan_save', { user: loggedUser, token: loggedToken, data: JSON.stringify(doc) });
+            if (out && out.success) {
+                savedId = out.id || savedId;
+                showToast('✅ Đã lưu biên bản vào Danh mục văn bản (nhóm Biên bản).', 'ok', 3200);
+                window.refreshVanBanArchiveQuietly?.();
+                this.textContent = '✅ Đã lưu';
+                return;
+            }
+            showToast('⚠️ ' + ((out && out.message) || 'Không lưu được văn bản.'), 'warn');
+        } catch (e) { showToast('⚠️ Lỗi: ' + e.message, 'warn'); }
+        this.disabled = false; this.textContent = '💾 Lưu vào Danh mục văn bản';
+    });
 }
 async function ckAfterChange(msg) { await empAfterChange(msg); await loadCkList(); }
 
@@ -5950,9 +5997,9 @@ ckEl('btnCkDiHandover')?.addEventListener('click', async function () {
             + `<div>• Phép đã nghỉ trong năm: <b>${res.phepDaNghi} ngày</b></div>`
             + `<div>• Nghỉ bù còn lại: <b>${esc(ckBuText(res))}</b></div>`
             + `<div>• Điểm bình xét các tháng: <b>${esc(sumM)}</b></div>`
-            + '<button type="button" id="btnCkHandoverDocx" style="margin-top:6px;border:1px solid #166534;background:#166534;color:#fff;border-radius:5px;padding:3px 10px;font-weight:800;cursor:pointer;">📄 Xuất Word bàn giao</button>';
+            + '<button type="button" id="btnCkHandoverDocx" style="margin-top:6px;border:1px solid #166534;background:#166534;color:#fff;border-radius:5px;padding:3px 10px;font-weight:800;cursor:pointer;">👁️ Xem biên bản bàn giao</button>';
         const info = { chucdanh: (currentData.find(r => empSameName(r.ten, ten)) || {}).chucdanh || '', khoa: ckKhoaValue('ckDiKhoa', 'ckDiKhoaCustom'), ngay };
-        ckEl('btnCkHandoverDocx')?.addEventListener('click', () => ckExportHandover(res, info));
+        ckEl('btnCkHandoverDocx')?.addEventListener('click', () => ckPreviewHandover(res, info));
         ckEl('btnCopyCkHandover')?.addEventListener('click', () => {
             navigator.clipboard?.writeText(copyTxt).then(() => showToast('✅ Đã sao chép phiếu bàn giao phép & điểm!', 'ok', 2600)).catch(() => showToast('⚠️ Không sao chép tự động được.', 'warn'));
         });
@@ -19046,7 +19093,7 @@ html.night-mode .rh-desc { color: #94a3b8 !important; }
   </div>
 </div>
 
-<script src="./js/mod_vanban.js?v=97.168"></script>
+<script src="./js/mod_vanban.js?v=97.169"></script>
 
 
 <style id="aiAssistantStyle">
