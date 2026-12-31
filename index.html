@@ -5823,6 +5823,9 @@ function ckHandoverHtml(res, info) {
     const ndFmt = ndInt < 10 ? ('0' + ndInt) : String(ndInt);
     const nmFmt = nmInt <= 2 ? ('0' + nmInt) : String(nmInt);
 
+    const showSo = info.showSo !== false;
+    const showNoiNhan = info.showNoiNhan !== false;
+
     const org = info.org || { parent: orgParentKhoa, unit: orgUnitKhoa, place: orgPlaceKhoa };
     const orgParentRaw = cut(org.parent) || 'BỆNH VIỆN PHỔI THÀNH PHỐ ĐỒNG NAI';
     const orgUnitRaw = cut(org.unit) || 'KHOA CẤP CỨU - HSTC - CĐ';
@@ -5837,9 +5840,19 @@ function ckHandoverHtml(res, info) {
     const tuTh = (Number(res.tuThang) >= 1 && Number(res.tuThang) <= 12) ? Number(res.tuThang) : 1;
     const denTh = (Number(res.denThang) >= 1 && Number(res.denThang) <= 12) ? Number(res.denThang) : 12;
     const fmtM2 = (m) => (m < 10 ? ('0' + m) : String(m));
-    const rangeTxt = (tuTh <= denTh) ? ` (từ tháng ${fmtM2(tuTh)}/${res.nam} đến tháng ${fmtM2(denTh)}/${res.nam})` : '';
 
+    // Chỉ hiển thị các tháng thực sự có điểm hoặc xếp loại (tháng trống không hiển thị)
     const months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    const activeMonths = months.filter(m => {
+        const it = diem[String(m)];
+        return !!(it && (cut(it.diem) || cut(it.xl)));
+    });
+    const rangeTxt = activeMonths.length === 1
+        ? ` (tháng ${fmtM2(activeMonths[0])}/${res.nam})`
+        : (activeMonths.length > 1
+            ? ` (từ tháng ${fmtM2(activeMonths[0])}/${res.nam} đến tháng ${fmtM2(activeMonths[activeMonths.length - 1])}/${res.nam})`
+            : (tuTh <= denTh ? ` (từ tháng ${fmtM2(tuTh)}/${res.nam} đến tháng ${fmtM2(denTh)}/${res.nam})` : ''));
+
     const cellDiem = (m) => {
         const it = diem[String(m)];
         if (!it) return '—';
@@ -5852,25 +5865,37 @@ function ckHandoverHtml(res, info) {
         const xStr = cut(it.xl);
         return xStr ? esc(xStr) : '—';
     };
-    const diemTbl = [months.slice(0, 6), months.slice(6)].map(ms =>
-        `<tr><th style="width:16%;">Tháng</th>${ms.map(m => `<th style="width:14%;">${m}</th>`).join('')}</tr>`
-        + `<tr><td class="lbl">Điểm</td>${ms.map(m => `<td><b>${cellDiem(m)}</b></td>`).join('')}</tr>`
-        + `<tr><td class="lbl">Xếp loại</td>${ms.map(m => `<td>${cellXl(m)}</td>`).join('')}</tr>`).join('');
+    const buildChunkRows = (ms) => {
+        const lblW = 16;
+        const colW = ((100 - lblW) / Math.max(1, ms.length)).toFixed(2);
+        return `<tr><th style="width:${lblW}%;">Tháng</th>${ms.map(m => `<th style="width:${colW}%;">${m}</th>`).join('')}</tr>`
+            + `<tr><td class="lbl">Điểm</td>${ms.map(m => `<td><b>${cellDiem(m)}</b></td>`).join('')}</tr>`
+            + `<tr><td class="lbl">Xếp loại</td>${ms.map(m => `<td>${cellXl(m)}</td>`).join('')}</tr>`;
+    };
+    let diemTblHtml = '';
+    if (activeMonths.length > 0 && activeMonths.length <= 6) {
+        diemTblHtml = `<table class="grid">${buildChunkRows(activeMonths)}</table>`;
+    } else if (activeMonths.length === 12) {
+        diemTblHtml = `<table class="grid">${buildChunkRows(activeMonths.slice(0, 6))}${buildChunkRows(activeMonths.slice(6))}</table>`;
+    } else if (activeMonths.length > 6) {
+        const c1 = activeMonths.slice(0, 6), c2 = activeMonths.slice(6);
+        diemTblHtml = `<table class="grid">${buildChunkRows(c1)}</table><table class="grid" style="margin-top:4pt;">${buildChunkRows(c2)}</table>`;
+    }
 
-    // Thống kê nhanh điểm bình xét trong khoảng thời gian công tác tại khoa
+    // Thống kê nhanh điểm bình xét theo đúng các tháng có dữ liệu
     let cntScore = 0, sumScore = 0, cntKx = 0;
-    for (let m = tuTh; m <= denTh; m++) {
+    activeMonths.forEach(m => {
         const it = diem[String(m)];
-        if (!it) continue;
+        if (!it) return;
         const numV = parseFloat(String(it.diem || '').replace(',', '.'));
         if (Number.isFinite(numV)) { cntScore++; sumScore += numV; }
         else if (cut(it.xl)) cntKx++;
-    }
+    });
     const avgTxt = cntScore > 0 ? String(Math.round((sumScore / cntScore) * 100) / 100).replace('.', ',') : '';
     const scoreSummaryLine = cntScore > 0
         ? `- Tổng hợp điểm bình xét tại khoa năm ${res.nam}: <b>${cntScore} tháng</b> có điểm${cntKx ? ` (${cntKx} tháng không xét/xin HĐ)` : ''}; điểm trung bình: <b>${avgTxt} điểm</b>.`
         : (cntKx > 0
-            ? `- Trong thời gian công tác từ tháng ${fmtM2(tuTh)} đến tháng ${fmtM2(denTh)}/${res.nam} có <b>${cntKx} tháng</b> ghi nhận không xét/xin HĐ xét.`
+            ? `- Trong thời gian công tác năm ${res.nam} có <b>${cntKx} tháng</b> ghi nhận không xét/xin HĐ xét.`
             : `- Chưa có dữ liệu điểm bình xét tháng nào trong biên bản họp khoa từ tháng ${fmtM2(tuTh)} đến tháng ${fmtM2(denTh)}/${res.nam}.`);
 
     const p = (t) => `<p class="body-p">${t}</p>`;
@@ -5918,7 +5943,7 @@ table.sign td { border: none; vertical-align: top; text-align: center; padding: 
       <tr><td colspan="3" class="org-u">${orgUnitHtml}</td></tr>
       <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
     </table>
-    <div class="so-bb">Số: ……/BB-${soSuffix}</div>
+    ${showSo ? `<div class="so-bb">Số: ……/BB-${soSuffix}</div>` : ''}
   </td>
   <td style="width:54%;">
     <div class="qh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
@@ -5947,7 +5972,7 @@ ${p(`- Số ngày phép năm ${res.nam} đã nghỉ: <b>${ckSo(res.phepDaNghi)} 
 ${p(`- Số ngày nghỉ bù còn lại: <b>${esc(ckBuText(res))}</b>.`)}
 
 <p class="sec-h">2. Điểm bình xét thi đua các tháng công tác tại khoa năm ${res.nam}${esc(rangeTxt)}</p>
-<table class="grid">${diemTbl}</table>
+${diemTblHtml}
 ${p(scoreSummaryLine)}
 ${p('Biên bản được lập thành 03 bản có giá trị như nhau: đơn vị bàn giao, đơn vị tiếp nhận và người được bàn giao mỗi bên giữ 01 bản./.')}
 
@@ -5957,20 +5982,24 @@ ${p('Biên bản được lập thành 03 bản có giá trị như nhau: đơn 
   ${sig('ĐẠI DIỆN<br>ĐƠN VỊ TIẾP NHẬN', '')}
 </tr></table>
 
-<div class="noi-nhan">
+${showNoiNhan ? `<div class="noi-nhan">
   <div class="noi-nhan-h">Nơi nhận:</div>
   <div>- Như trên;</div>
   <div>- Phòng Tổ chức - Hành chính;</div>
   <div>- Lưu: ${esc(orgUnitProper)}.</div>
-</div>
+</div>` : ''}
 </body></html>`;
 }
 function ckExportHandover(res, info) {
     if (typeof window.downloadHtmlAsDocx !== 'function') return showToast('⚠️ Chưa tải được bộ xuất Word, hãy tải lại trang.', 'warn');
     window.downloadHtmlAsDocx(ckHandoverHtml(res, info), `BienBan_BanGiao_${res.ten.replace(/\s+/g, '_')}_${res.nam}`, { orient: 'portrait', pageNumbers: true });
 }
-// Màn hình xem biên bản: lưu vào Danh mục văn bản, xuất Word, in chuẩn NĐ 30
+// Màn hình xem biên bản: bật/tắt số văn bản & nơi nhận, lưu vào Danh mục văn bản, xuất Word, in chuẩn NĐ 30
 function ckPreviewHandover(res, info) {
+    let savedOpts = {};
+    try { savedOpts = JSON.parse(kccLsGet('kcc_ck_bb_opts_v1') || '{}') || {}; } catch (e) {}
+    const initShowSo = info.showSo !== undefined ? !!info.showSo : (savedOpts.showSo !== false);
+    const initShowNn = info.showNoiNhan !== undefined ? !!info.showNoiNhan : (savedOpts.showNoiNhan !== false);
     const data = {
         res: {
             ten: res.ten,
@@ -5986,24 +6015,47 @@ function ckPreviewHandover(res, info) {
         info: { chucdanh: info.chucdanh || '', khoa: info.khoa || '', ngay: info.ngay || '' },
         org: { parent: orgParentKhoa, unit: orgUnitKhoa, place: orgPlaceKhoa },
         ngayLap: todayStr(),
+        showSo: initShowSo,
+        showNoiNhan: initShowNn,
     };
-    const full = Object.assign({}, data.info, { org: data.org, ngayLap: data.ngayLap });
-    const docHtml = ckHandoverHtml(data.res, full);
+    const buildFull = () => Object.assign({}, data.info, { org: data.org, ngayLap: data.ngayLap, showSo: data.showSo, showNoiNhan: data.showNoiNhan });
+    const buildHtml = () => ckHandoverHtml(data.res, buildFull());
     ckEl('ckHandoverModal')?.remove();
     const m = document.createElement('div');
     m.id = 'ckHandoverModal';
     m.style.cssText = 'position:fixed; inset:0; z-index:100000; background:rgba(15,23,42,.72); display:flex; flex-direction:column; align-items:center; padding:10px;';
     const btn = (id, bg, txt) => `<button type="button" id="${id}" style="border:none; border-radius:8px; padding:8px 14px; font-weight:800; cursor:pointer; color:#fff; background:${bg};">${txt}</button>`;
-    m.innerHTML = '<div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:8px;">'
+    const chk = (id, checked, label) => `<label style="display:inline-flex; align-items:center; gap:5px; padding:6px 11px; border-radius:8px; background:#fff; color:#0f172a; font-size:.82rem; font-weight:800; cursor:pointer; user-select:none;"><input type="checkbox" id="${id}"${checked ? ' checked' : ''} style="width:15px; height:15px; margin:0; cursor:pointer;"> ${label}</label>`;
+    m.innerHTML = '<div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; align-items:center; margin-bottom:8px;">'
+        + chk('ckBbShowSo', data.showSo, 'Số văn bản')
+        + chk('ckBbShowNn', data.showNoiNhan, 'Nơi nhận')
         + btn('btnCkBbSave', '#2563eb', '💾 Lưu vào Danh mục văn bản') + btn('btnCkBbWord', '#166534', '📄 Xuất Word (.docx)') + btn('btnCkBbPrint', '#475569', '🖨️ In A4 (NĐ 30)') + btn('btnCkBbClose', '#b91c1c', '✖ Đóng')
         + '</div><iframe id="ckBbFrame" title="Biên bản bàn giao" sandbox="allow-same-origin allow-modals" style="flex:1; width:min(820px,100%); border:none; border-radius:6px; background:#fff;"></iframe>';
     document.body.appendChild(m);
-    ckEl('ckBbFrame').srcdoc = docHtml.replace('</head>', '<style>body{padding:20mm 15mm 20mm 30mm;max-width:210mm;margin:0 auto;color:#000;background:#fff}</style></head>');
+    const renderPreview = () => {
+        ckEl('ckBbFrame').srcdoc = buildHtml().replace('</head>', '<style>body{padding:20mm 15mm 20mm 30mm;max-width:210mm;margin:0 auto;color:#000;background:#fff}</style></head>');
+    };
+    renderPreview();
+    let savedId = '';
+    const onToggleOpt = () => {
+        data.showSo = !!ckEl('ckBbShowSo')?.checked;
+        data.showNoiNhan = !!ckEl('ckBbShowNn')?.checked;
+        try { kccLsSet('kcc_ck_bb_opts_v1', JSON.stringify({ showSo: data.showSo, showNoiNhan: data.showNoiNhan })); } catch (e) {}
+        renderPreview();
+        const svBtn = ckEl('btnCkBbSave');
+        if (svBtn && svBtn.disabled && savedId) {
+            svBtn.disabled = false;
+            svBtn.textContent = '💾 Cập nhật văn bản đã lưu';
+        }
+    };
+    ckEl('ckBbShowSo')?.addEventListener('change', onToggleOpt);
+    ckEl('ckBbShowNn')?.addEventListener('change', onToggleOpt);
     ckEl('btnCkBbClose').addEventListener('click', () => m.remove());
-    ckEl('btnCkBbWord').addEventListener('click', () => ckExportHandover(data.res, full));
+    ckEl('btnCkBbWord').addEventListener('click', () => ckExportHandover(data.res, buildFull()));
     ckEl('btnCkBbPrint').addEventListener('click', () => {
+        const curHtml = buildHtml();
         if (typeof window.ndOpenSmartPrint === 'function') {
-            window.ndOpenSmartPrint(docHtml, {
+            window.ndOpenSmartPrint(curHtml, {
                 orient: 'portrait',
                 paper: 'A4',
                 title: `Biên bản bàn giao - ${data.res.ten} (${data.res.nam})`,
@@ -6013,7 +6065,6 @@ function ckPreviewHandover(res, info) {
             ckEl('ckBbFrame').contentWindow.print();
         }
     });
-    let savedId = '';
     ckEl('btnCkBbSave').addEventListener('click', async function () {
         this.disabled = true; this.textContent = '⏳ Đang lưu...';
         const r = data.res, doc = {
@@ -6034,7 +6085,7 @@ function ckPreviewHandover(res, info) {
             }
             showToast('⚠️ ' + ((out && out.message) || 'Không lưu được văn bản.'), 'warn');
         } catch (e) { showToast('⚠️ Lỗi: ' + e.message, 'warn'); }
-        this.disabled = false; this.textContent = '💾 Lưu vào Danh mục văn bản';
+        this.disabled = false; this.textContent = savedId ? '💾 Cập nhật văn bản đã lưu' : '💾 Lưu vào Danh mục văn bản';
     });
 }
 async function ckAfterChange(msg) { await empAfterChange(msg); await loadCkList(); }
@@ -19305,7 +19356,7 @@ html.night-mode .rh-desc { color: #94a3b8 !important; }
   </div>
 </div>
 
-<script src="./js/mod_vanban.js?v=97.169"></script>
+<script src="./js/mod_vanban.js?v=97.172"></script>
 
 
 <style id="aiAssistantStyle">

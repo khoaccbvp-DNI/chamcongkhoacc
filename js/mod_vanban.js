@@ -1477,7 +1477,7 @@
   function banGiaoHtml(doc) {
     const d = doc && doc.bangiao_data;
     if (!d || typeof window.ckHandoverHtml !== 'function') return '';
-    return window.ckHandoverHtml(d.res, Object.assign({}, d.info, { org: d.org, ngayLap: d.ngayLap }));
+    return window.ckHandoverHtml(d.res, Object.assign({}, d.info, { org: d.org, ngayLap: d.ngayLap, showSo: d.showSo !== false, showNoiNhan: d.showNoiNhan !== false }));
   }
   const banGiaoFileName = (doc) => `BienBan_BanGiao_${String(doc.bangiao_data.res.ten).replace(/\s+/g, '_')}_${doc.bangiao_data.res.nam}.docx`;
 
