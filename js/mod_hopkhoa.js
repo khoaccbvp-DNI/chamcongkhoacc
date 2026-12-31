@@ -247,6 +247,8 @@
   function syncSoBbToggleUi() {
     const on = !!$('bbhShowSoBb')?.checked;
     if ($('bbhSoBb')) $('bbhSoBb').disabled = !on;
+    if ($('bbhBtnAutoSo')) $('bbhBtnAutoSo').disabled = !on;
+    if (!on && $('bbhSoWarn')) { $('bbhSoWarn').style.display = 'none'; $('bbhSoWarn').innerHTML = ''; }
     if ($('bbhShowSoBbTxt')) $('bbhShowSoBbTxt').textContent = on ? 'Đang bật' : 'Đang tắt';
     if ($('bbhShowSoBbLbl')) $('bbhShowSoBbLbl').classList.toggle('off', !on);
   }
@@ -1334,7 +1336,51 @@
     return r;
   }
 
-  async function saveCurrentMinute(triggerBtn, isDraft, asNew) {
+  let bbhSoTimer = null;
+  let bbhSoSeq = 0;
+  function setBbhSoWarn(html, isErr) {
+    const el = $('bbhSoWarn');
+    if (!el) return;
+    if (!html) { el.style.display = 'none'; el.innerHTML = ''; return; }
+    el.style.display = 'block';
+    el.style.color = isErr ? '#b91c1c' : '#15803d';
+    el.innerHTML = html;
+  }
+  async function queryBbhNumbering(applyNext) {
+    if (!isLoggedIn() || !$('bbhShowSoBb')?.checked) { setBbhSoWarn('', false); return null; }
+    const seq = ++bbhSoSeq;
+    const curSo = ($('bbhSoBb')?.value || '').trim();
+    const ngay = ($('bbhNgayHop')?.value || ($('bbhThang')?.value ? $('bbhThang').value + '-28' : todayStr())).trim();
+    const curId = ($('bbhId')?.value || '').trim();
+    const r = await apiFetch('POST', 'vb_so_next', {
+      user: loggedUser, token: loggedToken,
+      ngay, nhom: 'Biên bản',
+      so_mau: curSo || '.../BB-KCC',
+      check_so: applyNext ? '' : curSo,
+      exclude_id: curId,
+    }).catch(() => null);
+    if (!r || !r.success || seq !== bbhSoSeq) return null;
+    if (applyNext && r.nextSo) {
+      if ($('bbhSoBb')) $('bbhSoBb').value = r.nextSo;
+      setBbhSoWarn(`✅ Số kế tiếp năm ${r.year}: <b>${esc(r.nextSo)}</b>`, false);
+      return r;
+    }
+    if (r.duplicate && r.conflicts && r.conflicts.length) {
+      const cf = r.conflicts[0];
+      setBbhSoWarn(`⚠️ Trùng số với "${esc(cf.tieu_de || cf.so_vb)}" (${esc(cf.ngay_vb || '')}). <button type="button" id="bbhUseNextSoBtn" style="border:1px solid #0d9488;background:#f0fdfa;color:#0f766e;border-radius:4px;padding:0 5px;font-size:.67rem;font-weight:800;cursor:pointer;">Đổi → ${esc(r.nextSo)}</button>`, true);
+      $('bbhUseNextSoBtn')?.addEventListener('click', () => {
+        if ($('bbhSoBb')) $('bbhSoBb').value = r.nextSo;
+        setBbhSoWarn(`✅ Đã đổi sang ${esc(r.nextSo)}`, false);
+      });
+    } else if (/^\d/.test(curSo)) {
+      setBbhSoWarn(`✓ Hợp lệ năm ${r.year} (số kế tiếp: ${esc(r.nextSo)})`, false);
+    } else {
+      setBbhSoWarn('', false);
+    }
+    return r;
+  }
+
+  async function saveCurrentMinute(triggerBtn, isDraft, asNew, forceDup) {
     if (!isLoggedIn()) return say('⚠️ Cần đăng nhập để lưu biên bản lên D1.', true);
     const payload = collectFormPayload();
     payload.isDraft = !!isDraft;
@@ -1349,11 +1395,27 @@
       tieu_de: payload.tieuDe,
       chu_tri: payload.chuTri,
       thu_ky: payload.thuKy,
+      check_dup: isDraft ? '0' : '1',
+      force_dup: forceDup ? '1' : '0',
       data: JSON.stringify(payload),
       user: loggedUser,
       token: loggedToken,
     });
     if (triggerBtn) triggerBtn.disabled = false;
+    if (r && r.duplicateSo) {
+      const useNext = r.nextSo && confirm(`⚠️ ${r.message}\n\n• Bấm [OK] để tự động đổi sang số kế tiếp "${r.nextSo}" và lưu ngay.\n• Bấm [Hủy] để tự sửa hoặc giữ nguyên.`);
+      if (useNext) {
+        if ($('bbhSoBb')) $('bbhSoBb').value = r.nextSo;
+        setBbhSoWarn(`✅ Đã đổi sang ${esc(r.nextSo)}`, false);
+        return saveCurrentMinute(triggerBtn, isDraft, asNew, false);
+      }
+      if (confirm(`Bạn có muốn VẪN LƯU biên bản với số đang trùng "${payload.soBb}" không?`)) {
+        return saveCurrentMinute(triggerBtn, isDraft, asNew, true);
+      }
+      say('⚠️ ' + r.message, true);
+      queryBbhNumbering(false);
+      return;
+    }
     if (r && r.success) {
       $('bbhId').value = r.id;
       if ($('bbhMetaTag')) $('bbhMetaTag').textContent = `${isDraft ? '📝 Bản nháp · ' : ''}Cập nhật: ${r.cap_nhat || ''}${r.boi ? ' · ' + r.boi : ''}`;
@@ -1513,7 +1575,14 @@
   });
 
   // Bật / tắt Số biên bản
-  $('bbhShowSoBb')?.addEventListener('change', syncSoBbToggleUi);
+  $('bbhShowSoBb')?.addEventListener('change', () => { syncSoBbToggleUi(); if ($('bbhShowSoBb')?.checked) queryBbhNumbering(false); });
+  $('bbhBtnAutoSo')?.addEventListener('click', async function () {
+    const old = this.textContent; this.disabled = true; this.textContent = '⏳...';
+    try { await queryBbhNumbering(true); }
+    finally { this.disabled = !$('bbhShowSoBb')?.checked; this.textContent = old; }
+  });
+  $('bbhSoBb')?.addEventListener('input', () => { clearTimeout(bbhSoTimer); bbhSoTimer = setTimeout(() => queryBbhNumbering(false), 380); });
+  $('bbhNgayHop')?.addEventListener('change', () => { clearTimeout(bbhSoTimer); bbhSoTimer = setTimeout(() => queryBbhNumbering(false), 180); });
   $('bbhShowNoiNhan')?.addEventListener('change', syncNoiNhanToggleUi);
 
   $('bbhBtnNew')?.addEventListener('click', () => { say(''); resetNewMinute($('bbhThang')?.value, $('bbhNgayHop')?.value, false); });
@@ -3259,7 +3328,7 @@
           <span>📜 Biên bản họp bình xét thi đua ${esc(pMeta.shortName)} năm ${ye.year}${ye.updatedAt ? ` <span style="font-size:.71rem;color:#64748b;font-weight:600;">(Đã lưu ${esc(ye.updatedAt)}${ye.updatedBy ? ' · ' + esc(ye.updatedBy) : ''})</span>` : ' <span style="font-size:.71rem;color:#b45309;font-weight:700;">(Chưa lưu D1)</span>'}</span>
         </h4>
         <div class="ytd-ye-grid">
-          <label class="ytd-ye-f"><span>Số biên bản <input type="checkbox" id="yeShowSoBb"${ye.showSoBb ? ' checked' : ''}${dis} style="width:auto;vertical-align:middle;" title="Bật/tắt in số biên bản"></span><input type="text" data-yef="soBb" value="${escAttr(ye.soBb || '')}"${dis}></label>
+          <div class="ytd-ye-f"><span>Số biên bản <input type="checkbox" id="yeShowSoBb"${ye.showSoBb ? ' checked' : ''}${dis} style="width:auto;vertical-align:middle;" title="Bật/tắt in số biên bản"></span><div style="display:flex;gap:4px;align-items:center;"><input type="text" id="yeSoBbInput" data-yef="soBb" value="${escAttr(ye.soBb || '')}"${dis} style="flex:1;min-width:0;">${st.canEdit ? '<button type="button" id="yeBtnAutoSo" class="btn-ghost-light" title="Tự động lấy số biên bản kế tiếp theo năm trên D1" style="padding:3px 7px;font-size:.7rem;border:1px solid #0d9488;color:#0f766e;background:#f0fdfa;font-weight:800;white-space:nowrap;">🔢 Lấy số</button>' : ''}</div><div id="yeSoWarn" style="display:none;font-size:.69rem;font-weight:700;margin-top:2px;"></div></div>
           <label class="ytd-ye-f">Ngày họp<input type="date" data-yef="ngayHop" value="${escAttr(ye.ngayHop || '')}"${dis}></label>
           <label class="ytd-ye-f">Giờ bắt đầu<input type="time" data-yef="gioBd" value="${escAttr(ye.gioBd || '14:00')}"${dis}></label>
           <label class="ytd-ye-f">Giờ kết thúc<input type="time" data-yef="gioKt" value="${escAttr(ye.gioKt || '16:30')}"${dis}></label>
@@ -4708,6 +4777,31 @@
       }
       return;
     }
+    if (e.target.closest('#yeBtnAutoSo')) {
+      if (!st.canEdit || !st.ye) return;
+      const btnSo = e.target.closest('#yeBtnAutoSo');
+      const oldT = btnSo.textContent; btnSo.disabled = true; btnSo.textContent = '⏳...';
+      try {
+        const curMetaSo = getPeriodMeta(st.ye.period);
+        const exclVbId = curMetaSo.key === 'year' ? `vbs_bbh_year_${st.year}` : `vbs_bbh_year_${st.year}_${curMetaSo.key}`;
+        const rSo = await apiFetch('POST', 'vb_so_next', {
+          user: loggedUser || '', token: loggedToken || '',
+          nam: st.year, nhom: 'Biên bản',
+          so_mau: st.ye.soBb || '.../BB-KCC',
+          exclude_id: exclVbId,
+        });
+        if (rSo && rSo.success && rSo.nextSo) {
+          st.ye.soBb = rSo.nextSo;
+          st.ye.showSoBb = true;
+          if ($('yeSoBbInput')) $('yeSoBbInput').value = rSo.nextSo;
+          if ($('yeShowSoBb')) $('yeShowSoBb').checked = true;
+          const wEl = $('yeSoWarn');
+          if (wEl) { wEl.style.display = 'block'; wEl.style.color = '#15803d'; wEl.innerHTML = `✅ Đã lấy số kế tiếp năm ${rSo.year}: <b>${esc(rSo.nextSo)}</b>`; }
+          say(`✅ Đã lấy số biên bản kế tiếp năm ${rSo.year}: ${rSo.nextSo}`, false);
+        }
+      } finally { btnSo.disabled = false; btnSo.textContent = oldT; }
+      return;
+    }
     const svBtn = e.target.closest('#yeBtnSaveD1, #yeBtnSaveNewD1');
     if (svBtn) {
       if (!st.canEdit) return say('🔒 Tài khoản chỉ xem không được lưu Biên bản.', true);
@@ -4716,29 +4810,47 @@
       const curMeta = getPeriodMeta(ye.period);
       const targetKey = asNew ? `${curMeta.baseKey}__v${Date.now().toString(36).slice(-6)}` : curMeta.key;
       const pMeta = getPeriodMeta(targetKey);
-      const cleanPayload = Object.assign({}, ye, {
-        period: targetKey,
-        rows: (ye.rows || []).map((r) => ({
-          ten: r.ten, chucdanh: r.chucdanh, soThangCoDiem: r.soThangCoDiem,
-          diemTB: r.diemTB, nckh: !!r.nckh, diemNam: r.diemNam, soThangA: r.soThangA,
-          xepLoaiABC: String(r.xepLoaiABC || ''), xepLoaiABCKy: String(r.xepLoaiABCKy || ''),
-          xetNamMuc: r.xetNamMuc, xepLoaiNam: r.xepLoaiNam, danhHieu: r.danhHieu, ghiChu: r.ghiChu,
-        })),
-      });
-      svBtn.disabled = true; svBtn.textContent = asNew ? '⏳ Lưu file mới...' : '⏳ Đang lưu...';
-      say(asNew ? `⏳ Đang lưu thành file Biên bản mới (${pMeta.shortName} năm ${st.year}) lên D1...` : `⏳ Đang lưu Biên bản họp bình xét ${pMeta.shortName} năm ${st.year} lên D1...`, false);
-      try {
-        const r = await apiFetch('POST', 'bb_hop_year_bb_save', {
+      const runYeSave = async (forceDup) => {
+        const cleanPayload = Object.assign({}, ye, {
+          period: targetKey,
+          rows: (ye.rows || []).map((r) => ({
+            ten: r.ten, chucdanh: r.chucdanh, soThangCoDiem: r.soThangCoDiem,
+            diemTB: r.diemTB, nckh: !!r.nckh, diemNam: r.diemNam, soThangA: r.soThangA,
+            xepLoaiABC: String(r.xepLoaiABC || ''), xepLoaiABCKy: String(r.xepLoaiABCKy || ''),
+            xetNamMuc: r.xetNamMuc, xepLoaiNam: r.xepLoaiNam, danhHieu: r.danhHieu, ghiChu: r.ghiChu,
+          })),
+        });
+        return apiFetch('POST', 'bb_hop_year_bb_save', {
           user: loggedUser || '',
           token: loggedToken || '',
           nam: st.year,
           period: targetKey,
           m_from: pMeta.mFrom,
           m_to: pMeta.mTo,
+          check_dup: '1',
+          force_dup: forceDup ? '1' : '0',
           data: JSON.stringify(cleanPayload),
         });
+      };
+      svBtn.disabled = true; svBtn.textContent = asNew ? '⏳ Lưu file mới...' : '⏳ Đang lưu...';
+      say(asNew ? `⏳ Đang lưu thành file Biên bản mới (${pMeta.shortName} năm ${st.year}) lên D1...` : `⏳ Đang lưu Biên bản họp bình xét ${pMeta.shortName} năm ${st.year} lên D1...`, false);
+      try {
+        let r = await runYeSave(false);
+        if (r && r.duplicateSo) {
+          const useNext = r.nextSo && confirm(`⚠️ ${r.message}\n\n• Bấm [OK] để tự động đổi sang số kế tiếp "${r.nextSo}" và lưu ngay.\n• Bấm [Hủy] để tự chỉnh hoặc giữ nguyên.`);
+          if (useNext) {
+            ye.soBb = r.nextSo;
+            if ($('yeSoBbInput')) $('yeSoBbInput').value = r.nextSo;
+            r = await runYeSave(false);
+          } else if (confirm(`Bạn có muốn VẪN LƯU biên bản với số đang trùng "${ye.soBb}" không?`)) {
+            r = await runYeSave(true);
+          } else {
+            say('⚠️ ' + r.message, true);
+            return;
+          }
+        }
         if (r && r.success) {
-          const savedItem = r.item || cleanPayload;
+          const savedItem = r.item || Object.assign({}, ye, { period: targetKey });
           if (asNew) {
             st.period = targetKey;
             ye.period = targetKey;

@@ -801,6 +801,11 @@
     applyHeaderCfgToCompose(tpl.header_cfg || { mode: 'default' }, tpl.header_cfg && tpl.header_cfg.file_header);
     if (typeof resetVbAiEditUi === 'function') resetVbAiEditUi();
     $('vbDocSo').value = tpl.so_mau || '';
+    if (!keepId && tpl.so_mau && /^[.…_]+\//.test(String(tpl.so_mau).trim())) {
+      queryVbNumbering({ applyNext: true, soMau: tpl.so_mau });
+    } else {
+      scheduleVbSoCheck(120);
+    }
     $('vbDocTieuDe').value = tpl.tieu_de || tpl.ten.toUpperCase();
     $('vbDocChucDanhKy').value = tpl.chuc_danh_ky || '';
     $('vbDocNguoiKy').value = tpl.nguoi_ky ? interpolate(tpl.nguoi_ky, {}, ngay) : '';
@@ -1477,7 +1482,7 @@
   function banGiaoHtml(doc) {
     const d = doc && doc.bangiao_data;
     if (!d || typeof window.ckHandoverHtml !== 'function') return '';
-    return window.ckHandoverHtml(d.res, Object.assign({}, d.info, { org: d.org, ngayLap: d.ngayLap, showSo: d.showSo !== false, showNoiNhan: d.showNoiNhan !== false }));
+    return window.ckHandoverHtml(d.res, Object.assign({}, d.info, { org: d.org, ngayLap: d.ngayLap, soVb: d.soVb || (doc && doc.so_vb) || '', showSo: d.showSo !== false, showNoiNhan: d.showNoiNhan !== false }));
   }
   const banGiaoFileName = (doc) => `BienBan_BanGiao_${String(doc.bangiao_data.res.ten).replace(/\s+/g, '_')}_${doc.bangiao_data.res.nam}.docx`;
 
@@ -1948,6 +1953,11 @@
     if (typeof resetVbAiEditUi === 'function') resetVbAiEditUi();
     if ($('vbDocSourceFmt')) $('vbDocSourceFmt').value = (d.source_format === 'excel' || d.source_format === 'doc') ? d.source_format : 'word';
     $('vbDocSo').value = asCopy ? '' : d.so_vb;
+    if (asCopy && d.so_vb && normTheThuc(d.the_thuc) !== 'don_gian') {
+      setTimeout(() => queryVbNumbering({ applyNext: true, asNew: true, soMau: d.so_vb }), 60);
+    } else {
+      setTimeout(() => scheduleVbSoCheck(80), 60);
+    }
     $('vbDocNgay').value = asCopy ? todayStr() : (d.ngay_vb || todayStr());
     $('vbDocTieuDe').value = d.tieu_de;
     $('vbDocTrichYeu').value = d.trich_yeu;
@@ -2268,7 +2278,73 @@
   $('vbBtnPrintDoc')?.addEventListener('click', () => { const doc = collectComposeDoc(); if ($('vbDocPrintExactFmt')?.checked && doc.source_format === 'excel') exportExcelDoc(doc); else printDoc(doc); });
   $('vbBtnWordDoc')?.addEventListener('click', () => exportWordDoc(collectComposeDoc()));
   $('vbBtnExcelDoc')?.addEventListener('click', () => exportExcelDoc(collectComposeDoc()));
-  async function saveComposeDocToD1(btn, isDraft, asNew) {
+  let vbSoCheckTimer = null;
+  let vbSoCheckSeq = 0;
+  function setVbSoStatus(html, kind) {
+    const el = $('vbSoStatus');
+    if (!el) return;
+    if (!html) { el.style.display = 'none'; el.innerHTML = ''; return; }
+    el.style.display = 'block';
+    el.style.color = kind === 'err' ? '#b91c1c' : (kind === 'ok' ? '#15803d' : '#475569');
+    el.innerHTML = html;
+  }
+  async function queryVbNumbering(opts) {
+    const o = opts || {};
+    if (!isLoggedIn()) return null;
+    const seq = ++vbSoCheckSeq;
+    const curSo = ($('vbDocSo')?.value || '').trim();
+    const ngay = ($('vbDocNgay')?.value || todayStr()).trim();
+    const nhom = ($('vbDocNhom')?.value || 'Khác').trim();
+    const docId = o.asNew ? '' : ($('vbDocId')?.value || '').trim();
+    const soMauHint = o.soMau || (activeTpl && activeTpl.so_mau) || curSo || '';
+    const r = await apiFetch('POST', 'vb_so_next', {
+      user: loggedUser,
+      token: loggedToken,
+      ngay,
+      nhom,
+      so_mau: soMauHint,
+      check_so: o.applyNext ? '' : curSo,
+      exclude_id: docId,
+    }).catch(() => null);
+    if (!r || !r.success || seq !== vbSoCheckSeq) return null;
+    if (o.applyNext && r.nextSo) {
+      if ($('vbDocSo')) $('vbDocSo').value = r.nextSo;
+      renderPreviewA4();
+      setVbSoStatus(`✅ Đã lấy số kế tiếp năm ${r.year}: <b>${esc(r.nextSo)}</b> (${r.usedCount ? `đã cấp ${r.usedCount} số cùng ký hiệu, lớn nhất: ${r.maxNum}` : 'số đầu tiên trong năm'}).`, 'ok');
+      return r;
+    }
+    if (r.duplicate && r.conflicts && r.conflicts.length) {
+      const cf = r.conflicts[0];
+      setVbSoStatus(`⚠️ Trùng số năm ${r.year} với <b>${esc(cf.tieu_de || cf.so_vb)}</b> (${esc(cf.ngay_vb || '')}). <button type="button" id="vbBtnUseNextSo" style="margin-left:4px;border:1px solid #0d9488;background:#f0fdfa;color:#0f766e;border-radius:5px;padding:0 6px;font-size:.69rem;font-weight:800;cursor:pointer;">Đổi sang ${esc(r.nextSo)}</button>`, 'err');
+      $('vbBtnUseNextSo')?.addEventListener('click', () => {
+        if ($('vbDocSo')) $('vbDocSo').value = r.nextSo;
+        renderPreviewA4();
+        setVbSoStatus(`✅ Đã đổi sang số kế tiếp: <b>${esc(r.nextSo)}</b>.`, 'ok');
+      });
+    } else if (/^\d/.test(curSo)) {
+      setVbSoStatus(`✓ Số <b>${esc(curSo)}</b> hợp lệ trong năm ${r.year} (số kế tiếp đề xuất: ${esc(r.nextSo)}).`, 'ok');
+    } else if (r.nextSo && ($('vbDocTheThuc')?.value || 'nd30') !== 'don_gian') {
+      setVbSoStatus(`💡 Gợi ý số kế tiếp năm ${r.year}: <b>${esc(r.nextSo)}</b> — bấm “🔢 Lấy số” để điền tự động.`, 'info');
+    } else {
+      setVbSoStatus('', '');
+    }
+    return r;
+  }
+  function scheduleVbSoCheck(delayMs) {
+    clearTimeout(vbSoCheckTimer);
+    vbSoCheckTimer = setTimeout(() => queryVbNumbering({ applyNext: false }), delayMs ?? 380);
+  }
+  $('vbBtnAutoSo')?.addEventListener('click', async function () {
+    if (!canEditVb) return say('Tài khoản chỉ xem không được sửa văn bản.', true);
+    const old = this.textContent; this.disabled = true; this.textContent = '⏳...';
+    try { await queryVbNumbering({ applyNext: true }); }
+    finally { this.disabled = false; this.textContent = old; }
+  });
+  $('vbDocSo')?.addEventListener('input', () => scheduleVbSoCheck(380));
+  $('vbDocNgay')?.addEventListener('change', () => scheduleVbSoCheck(120));
+  $('vbDocNhom')?.addEventListener('change', () => scheduleVbSoCheck(120));
+
+  async function saveComposeDocToD1(btn, isDraft, asNew, forceDup) {
     if (!canEditVb) return say('Tài khoản chỉ xem không được lưu văn bản.', true);
     const d = collectComposeDoc();
     if (asNew) d.id = '';
@@ -2291,7 +2367,28 @@
     }
     const old = btn.textContent; btn.disabled = true; btn.textContent = asNew ? '⏳ Lưu file mới...' : (isDraft ? '⏳ Lưu nháp...' : '⏳ Đang lưu...');
     try {
-      const r = await apiFetch('POST', 'vb_soan_save', { user: loggedUser, token: loggedToken, data: JSON.stringify(d) });
+      const r = await apiFetch('POST', 'vb_soan_save', {
+        user: loggedUser, token: loggedToken,
+        check_dup: isDraft ? '0' : '1',
+        force_dup: forceDup ? '1' : '0',
+        data: JSON.stringify(d),
+      });
+      if (r && r.duplicateSo) {
+        const useNext = r.nextSo && confirm(`⚠️ ${r.message}\n\n• Bấm [OK] để tự động đổi sang số kế tiếp "${r.nextSo}" và lưu ngay.\n• Bấm [Hủy] để tự chỉnh số hoặc giữ nguyên.`);
+        if (useNext) {
+          if ($('vbDocSo')) $('vbDocSo').value = r.nextSo;
+          renderPreviewA4();
+          btn.disabled = false; btn.textContent = old;
+          return saveComposeDocToD1(btn, isDraft, asNew, false);
+        }
+        if (confirm(`Bạn có muốn VẪN LƯU văn bản với số đang trùng "${d.so_vb}" không?`)) {
+          btn.disabled = false; btn.textContent = old;
+          return saveComposeDocToD1(btn, isDraft, asNew, true);
+        }
+        say('⚠️ ' + r.message, true);
+        scheduleVbSoCheck(50);
+        return;
+      }
       if (!r || !r.success) return say('⚠️ ' + ((r && r.message) || 'Lưu văn bản thất bại.'), true);
       if (r.id) {
         $('vbDocId').value = r.id;
