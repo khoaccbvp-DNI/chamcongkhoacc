@@ -5339,7 +5339,7 @@ function openQrModalItems(items, modalTitle) {
       <p class="nd-p">- Người chủ trì: <b>${esc(kk.nguoi_chu_tri || defaultHeadName() || '. . . . . . . . . . . . . . . . . . ')}</b></p>
       <p class="nd-p">- Thành viên tham gia: ${esc(kk.thanh_vien || '. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ')}</p>
       <div class="nd-bb-sec">2. Kết quả tổng hợp kiểm kê:</div>
-      <table class="nd-tbl nd-compact" style="margin-top:4pt; margin-bottom:6pt;">
+      <table class="nd-tbl" style="margin-top:4pt; margin-bottom:6pt;">
         <thead><tr><th>Tổng theo sổ sách</th><th>Thực tế có mặt tại khoa</th><th>Đang điều chuyển / cho mượn</th><th>Thiếu / Chưa tìm thấy</th><th>Ngưng sử dụng</th></tr></thead>
         <tbody><tr><td class="c"><b>${allRows.length}</b></td><td class="c"><b>${cChecked}</b></td><td class="c"><b>${cOther}</b></td><td class="c"><b>${cMissing}</b></td><td class="c"><b>${cInact}</b></td></tr></tbody>
       </table>
@@ -7532,7 +7532,7 @@ function openQrModalItems(items, modalTitle) {
       table.nd-ctr td.dl { font-size: 13pt; font-weight: bold; border-bottom: 1pt solid #000; }
       .title-main { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 10pt 0 2pt; }
       .title-sub { text-align: center; font-size: 12.5pt; font-style: italic; margin: 0 0 8pt; }
-      table.nd-tbl { width: 100%; border-collapse: collapse; font-size: 10.5pt; }
+      table.nd-tbl { width: 100%; border-collapse: collapse; font-size: 12pt; line-height: 1.25; }
       table.nd-tbl th, table.nd-tbl td { border: 0.75pt solid #000; padding: 3.5pt 4pt; vertical-align: middle; }
       table.nd-tbl th { background: #edf2f7; font-weight: bold; text-align: center; }
       .c { text-align: center; }

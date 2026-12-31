@@ -163,7 +163,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
  #printArea .tc-dt{font-size:13pt;font-style:italic;margin-top:4pt}
  #printArea h1{text-align:center;font-size:14pt;font-weight:bold;text-transform:uppercase;margin:10pt 0 2pt}
  #printArea .tc-sub{text-align:center;font-size:13pt;font-style:italic;margin:0 0 10pt}
- #printArea table.tc-tbl{width:100%;border-collapse:collapse;margin:6pt 0 8pt;font-size:11.5pt}
+ #printArea table.tc-tbl{width:100%;border-collapse:collapse;margin:6pt 0 8pt;font-size:13pt;line-height:1.28}
  #printArea table.tc-tbl th,#printArea table.tc-tbl td{border:.75pt solid #000;padding:4pt 5pt;text-align:left;vertical-align:middle}
  #printArea table.tc-tbl th{text-align:center;font-weight:bold;background:#f3f4f6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  #printArea table.tc-tbl tr{page-break-inside:avoid}
@@ -199,7 +199,7 @@ body.embed #btnOut{display:none!important}
 .tc-u-flt select{flex:1 1 200px;margin:0}
 @media(max-width:640px){.tc-leg-row{grid-template-columns:1fr}}
 </style>
-<script src="./js/mod_docx.js?v=97.150" defer></script>
+<script src="./js/mod_docx.js?v=97.155" defer></script>
 </head>
 <body>
 <div class="app">
@@ -291,14 +291,6 @@ body.embed #btnOut{display:none!important}
       <textarea id="tcCanCuText" rows="2" style="width:100%;margin-top:6px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font-size:12.5px;font-family:inherit;resize:vertical">Căn cứ Sổ theo dõi thu chi quỹ nội bộ khoa và chứng từ thu chi thực tế trong kỳ báo cáo.</textarea>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <select id="tcOrient" aria-label="Hướng giấy in và xuất Word" style="padding:10px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-weight:700;font-size:13px">
-        <option value="auto" selected>✨ Khổ: Tự động</option>
-        <option value="portrait">📄 A4 Dọc</option>
-        <option value="landscape">📄 A4 Ngang</option>
-        <option value="mixed">📑 Hỗn hợp (Chữ Dọc · Bảng Ngang)</option>
-        <option value="appendix">🤖 Tự động tách Phụ lục (NĐ 30)</option>
-        <option value="appendix_manual">✋ Tách Phụ lục bằng tay</option>
-      </select>
       <button class="pri" id="btnPrint" style="flex:1;background:transparent;border:1px solid var(--line)">🖨️ In hoặc lưu PDF (NĐ 30)</button>
       <button class="pri" id="btnWord" style="flex:1;background:#0284c7">📝 Xuất Word (.docx · NĐ 30)</button>
     </div>
@@ -1337,6 +1329,7 @@ function wrapNd30DocHtml(title,bodyHtml,forWord,orientOpt){
   ${forWord?'<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->':''}
   <style>
     ${pageRule}
+    html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     body{font-family:"Times New Roman",Times,serif;font-size:13pt;line-height:1.4;color:#000;background:${forWord?'#fff':'#e2e8f0'};margin:0;padding:${forWord?'0':'14px'}}
     .no-print{max-width:${pgW};margin:0 auto 10px;background:#1e3a8a;color:#fff;padding:8px 14px;border-radius:8px;display:flex;align-items:center;justify-content:space-between;font-family:system-ui,sans-serif;font-size:13px}
     .no-print button{border:none;background:#fff;color:#1e3a8a;font-weight:800;padding:6px 14px;border-radius:6px;cursor:pointer}
@@ -1358,10 +1351,10 @@ function wrapNd30DocHtml(title,bodyHtml,forWord,orientOpt){
     .title-gap{height:10pt}
     p.p{margin:0 0 6pt 0;text-align:justify;text-indent:1.27cm}
     p.sec{margin:8pt 0 6pt 0;font-weight:bold;text-align:justify;text-indent:1.27cm}
-    table.tbl{width:100%;border-collapse:collapse;margin:4pt 0 8pt;font-size:11.5pt}
+    table.tbl{width:100%;border-collapse:collapse;margin:4pt 0 8pt;font-size:13pt;line-height:1.28}
     table.tbl thead{display:table-header-group}
     table.tbl th,table.tbl td{border:.75pt solid #000;mso-border-alt:solid windowtext .5pt;padding:4pt 5pt;vertical-align:middle}
-    table.tbl th{text-align:center;font-weight:bold;white-space:nowrap;background:#edf2f7;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    table.tbl th{text-align:center;font-weight:bold;background:#edf2f7;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     table.tbl tr{page-break-inside:avoid}
     .c{text-align:center}.r{text-align:right;white-space:nowrap}
     table.sign{width:100%;border-collapse:collapse;margin-top:16pt;page-break-inside:avoid}
@@ -1416,7 +1409,7 @@ function buildTcReportBodyHtml(f,a,b,op,i,o){
     </table>
     <div class="title-gap"></div>
     ${($('tcIncCanCu') ? $('tcIncCanCu').checked : true) ? String(($('tcCanCuText')&&$('tcCanCuText').value)||'Căn cứ Sổ theo dõi thu chi quỹ nội bộ khoa và chứng từ thu chi thực tế trong kỳ báo cáo.').split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map((ln,k,arr)=>`<p class="p" style="font-style:italic;margin:0 0 3pt 0">${esc(/[;.,:]$/.test(ln)?ln:(ln+(k===arr.length-1?'.':';')))}</p>`).join('') : ''}
-    <table class="tbl"><thead><tr><th style="width:6%;">STT</th><th style="width:12%;">Ngày</th><th style="width:7%;">Loại</th><th style="width:16%;">Danh mục</th><th>Nội dung / Lý do</th><th style="width:14%;">Người TH</th><th style="width:15%;">Số tiền (đ)</th></tr></thead><tbody>
+    <table class="tbl"><thead><tr><th style="width:7%;">STT</th><th style="width:13%;">Ngày</th><th style="width:8.5%;">Loại</th><th style="width:14.5%;">Danh mục</th><th>Nội dung / Lý do</th><th style="width:14%;">Người TH</th><th style="width:15%;">Số tiền (đ)</th></tr></thead><tbody>
     ${f.map((r,idx)=>`<tr><td class="c">${idx+1}</td><td class="c">${dmy(r.date)}</td><td class="c">${esc(r.type)}</td><td>${esc(r.cat)}</td><td>${esc(r.reason)}${r.note?'<br><i>('+esc(r.note)+')</i>':''}</td><td>${esc(r.by)}</td><td class="r">${money(r.amount)}</td></tr>`).join('')}
     </tbody></table>
     <p class="p"><b>Tồn đầu kỳ:</b> ${money(op)} &nbsp;|&nbsp; <b>Tổng thu:</b> ${money(i)} &nbsp;|&nbsp; <b>Tổng chi:</b> ${money(o)} &nbsp;|&nbsp; <b>Tồn cuối kỳ:</b> ${money(closeBal)}.</p>
@@ -1456,8 +1449,8 @@ function buildHandoverBodyHtml(x){
       <tr><td class="nd-sp" style="width:29%;">&nbsp;</td><td class="org-rule" style="width:42%;">&nbsp;</td><td class="nd-sp" style="width:29%;">&nbsp;</td></tr>
     </table>
     <div class="title-gap"></div>
-    ${($('tcIncCanCu') ? $('tcIncCanCu').checked : true) ? `<p class="p" style="font-style:italic;margin:0 0 3pt 0">Căn cứ phân công nhiệm vụ của Lãnh đạo ${esc(orgUnit)} và Sổ theo dõi thu chi quỹ nội bộ khoa tính đến ngày ${dd}/${mm}/${yy}.</p>` : ''}
-    <p class="p">Hôm nay, ngày ${dd} tháng ${mm} năm ${yy}, tại ${esc(orgUnit)}, ${esc(orgParent)}, chúng tôi tiến hành bàn giao tiền quỹ nội bộ khoa gồm các thành phần sau:</p>
+    ${($('tcIncCanCu') ? $('tcIncCanCu').checked : true) ? `<p class="p" style="font-style:italic;margin:0 0 3pt 0">Căn cứ phân công nhiệm vụ của Lãnh đạo ${esc(typeof window.ndProperOrgName==='function'?window.ndProperOrgName(orgUnit):orgUnit)} và Sổ theo dõi thu chi quỹ nội bộ khoa tính đến ngày ${dd}/${mm}/${yy}.</p>` : ''}
+    <p class="p">Hôm nay, ngày ${dd} tháng ${mm} năm ${yy}, tại ${esc(typeof window.ndProperOrgName==='function'?window.ndProperOrgName(orgUnit):orgUnit)}, ${esc(typeof window.ndProperOrgName==='function'?window.ndProperOrgName(orgParent):orgParent)}, chúng tôi tiến hành bàn giao tiền quỹ nội bộ khoa gồm các thành phần sau:</p>
     <p class="sec">1. Thành phần bàn giao:</p>
     <p class="p">- <b>Bên giao quỹ:</b> Ông/Bà <b>${esc(x.fromName)}</b> (Tài khoản: @${esc(x.from)}).</p>
     <p class="p">- <b>Bên nhận quỹ:</b> Ông/Bà <b>${esc(x.toName)}</b> (Tài khoản: @${esc(x.to)}).</p>

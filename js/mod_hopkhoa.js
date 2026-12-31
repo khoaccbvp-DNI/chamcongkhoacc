@@ -862,7 +862,8 @@
     const y = +ym.slice(0, 4) || new Date().getFullYear();
     const m = +ym.slice(5, 7) || (new Date().getMonth() + 1);
     const { orgParent } = getOrgCfg();
-    return `Căn cứ Quy chế công tác thi đua, khen thưởng và Bảng điểm thi đua hàng tháng của ${orgParent};\nCăn cứ kết quả chấm công, thực hiện quy chế chuyên môn và nhiệm vụ được giao tháng ${m} năm ${y}.`;
+    const orgP = typeof window.ndProperOrgName === 'function' ? window.ndProperOrgName(orgParent) : orgParent;
+    return `Căn cứ Quy chế công tác thi đua, khen thưởng và Bảng điểm thi đua hàng tháng của ${orgP};\nCăn cứ kết quả chấm công, thực hiện quy chế chuyên môn và nhiệm vụ được giao tháng ${m} năm ${y}.`;
   }
 
   function collectFormPayload() {
@@ -1094,8 +1095,8 @@
         return `<tr>
           <td class="c nw">${i + 1}</td>
           <td class="nm">${esc(r.ten)}</td>
-          <td class="c nw">${esc(r.chucdanh || '')}</td>
-          <td class="c nw"><b>${esc(xlLbl)}</b></td>
+          <td class="c">${esc(r.chucdanh || '')}</td>
+          <td class="c"><b>${esc(xlLbl)}</b></td>
           <td class="c nw"><b>${esc(diemTxt)}</b></td>
           <td class="nt">${esc(r.ghiChu || '')}</td>
         </tr>`;
@@ -1133,12 +1134,12 @@
         <table class="td-tbl">
           <thead>
             <tr>
-              <th style="width:5.5%;">STT</th>
-              <th style="width:33%;">Họ và tên</th>
-              <th style="width:12.5%;">Chức danh</th>
-              <th style="width:13.5%;">Xếp loại</th>
-              <th style="width:7%;">Điểm</th>
-              <th style="width:28.5%;">Ghi chú</th>
+              <th style="width:7%;">STT</th>
+              <th style="width:31%;">Họ và tên</th>
+              <th style="width:11%;">Chức danh</th>
+              <th style="width:15%;">Xếp loại</th>
+              <th style="width:8.5%;">Điểm</th>
+              <th style="width:27.5%;">Ghi chú</th>
             </tr>
           </thead>
           <tbody>${tdRows || '<tr><td class="c">1</td><td></td><td></td><td></td><td></td><td></td></tr>'}</tbody>
@@ -1187,6 +1188,7 @@
     ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->' : ''}
     <style>
       ${pageRule}
+      html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
       body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.4; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '14px'}; }
       .no-print { max-width: ${pgWPrint}; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
       .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
@@ -1207,12 +1209,12 @@
       .title-gap { height: 10pt; }
       p.body-p { margin: 0 0 6pt 0; text-align: justify; text-indent: 1.27cm; overflow-wrap: break-word; word-wrap: break-word; }
       p.sec-h { margin: 8pt 0 6pt 0; font-weight: bold; text-align: justify; text-indent: 1.27cm; }
-      table.td-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 5pt 0 8pt; font-size: 11pt; line-height: 1.28; }
+      table.td-tbl { width: 100%; table-layout: auto; border-collapse: collapse; margin: 5pt 0 8pt; font-size: 13pt; line-height: 1.26; }
       table.td-tbl thead { display: table-header-group; }
-      table.td-tbl th, table.td-tbl td { border: 0.75pt solid #000; mso-border-alt: solid windowtext .5pt; padding: 3.5pt 3.5pt; vertical-align: middle; }
-      table.td-tbl th { text-align: center; font-weight: bold; white-space: nowrap; background: #edf2f7; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 4.5pt 2.5pt; }
-      table.td-tbl td.nm { padding-left: 4.5pt; padding-right: 3pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      table.td-tbl td.nt { padding-left: 4.5pt; padding-right: 4pt; text-align: left; overflow-wrap: break-word; word-wrap: break-word; }
+      table.td-tbl th, table.td-tbl td { border: 0.75pt solid #000; mso-border-alt: solid windowtext .5pt; padding: 3pt 3pt; vertical-align: middle; }
+      table.td-tbl th { text-align: center; font-weight: bold; background: #edf2f7; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 3.5pt 2.5pt; }
+      table.td-tbl td.nm { padding-left: 4pt; padding-right: 3pt; white-space: normal; overflow-wrap: break-word; word-wrap: break-word; }
+      table.td-tbl td.nt { padding-left: 4pt; padding-right: 3.5pt; text-align: left; overflow-wrap: break-word; word-wrap: break-word; }
       table.td-tbl tr { page-break-inside: avoid; break-inside: avoid; }
       .c { text-align: center; }
       .nw { white-space: nowrap; }
@@ -2311,14 +2313,16 @@
 
   function defaultYeCanCuText(year, pMeta) {
     const { orgParent, orgUnit } = getOrgCfg();
+    const orgP = typeof window.ndProperOrgName === 'function' ? window.ndProperOrgName(orgParent) : orgParent;
+    const orgU = typeof window.ndProperOrgName === 'function' ? window.ndProperOrgName(orgUnit) : orgUnit;
     const y = year || new Date().getFullYear();
     const perTxt = (pMeta && !pMeta.isFullYear) ? `${pMeta.label} năm ${y}` : `năm ${y}`;
     return [
       'Căn cứ Luật Thi đua, khen thưởng số 06/2022/QH15 được sửa đổi, bổ sung một số điều theo Luật số 06/2026/QH16;',
       'Căn cứ Nghị định số 368/2026/NĐ-CP ngày 25/9/2026 của Chính phủ quy định chi tiết thi hành một số điều của Luật Thi đua, khen thưởng;',
       'Căn cứ Quyết định số 127/2026/QĐ-UBND ngày 23/11/2026 của UBND thành phố Đồng Nai ban hành Quy chế công tác thi đua, khen thưởng trên địa bàn thành phố;',
-      `Căn cứ Quyết định số 1504/QĐ-SYT của Sở Y tế và Quy chế công tác thi đua, khen thưởng năm ${y} của ${orgParent};`,
-      `Căn cứ kết quả tổng hợp điểm thi đua các tháng ${perTxt} của ${orgUnit}.`,
+      `Căn cứ Quyết định số 1504/QĐ-SYT của Sở Y tế và Quy chế công tác thi đua, khen thưởng năm ${y} của ${orgP};`,
+      `Căn cứ kết quả tổng hợp điểm thi đua các tháng ${perTxt} của ${orgU}.`,
     ].join('\n');
   }
 
@@ -2887,6 +2891,7 @@
     ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->' : ''}
     <style>
       ${pageRule}
+      html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
       body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.4; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '14px'}; }
       .no-print { max-width: ${pgWPrint}; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
       .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
@@ -2907,10 +2912,10 @@
       .title-gap { height: 8pt; }
       p.sh { margin: 8pt 0 4pt; font-weight: bold; font-size: 13pt; text-indent: 1.27cm; }
       p.bp { margin: 0 0 6pt; text-align: justify; text-indent: 1.27cm; }
-      table.dt { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 4pt 0 10pt; font-size: 11.5pt; line-height: 1.3; }
+      table.dt { width: 100%; border-collapse: collapse; table-layout: auto; margin: 4pt 0 10pt; font-size: 13pt; line-height: 1.28; }
       table.dt thead { display: table-header-group; }
-      table.dt th, table.dt td { border: 0.75pt solid #000; mso-border-alt: solid windowtext .5pt; padding: 4pt 4.5pt; vertical-align: middle; overflow-wrap: break-word; }
-      table.dt th { background: #edf2f7; font-weight: bold; text-align: center; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      table.dt th, table.dt td { border: 0.75pt solid #000; mso-border-alt: solid windowtext .5pt; padding: 3.5pt 3.5pt; vertical-align: middle; overflow-wrap: break-word; }
+      table.dt th { background: #edf2f7; font-weight: bold; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       table.dt tr { page-break-inside: avoid; break-inside: avoid; }
       table.dt td.c { text-align: center; } table.dt td.l { text-align: left; }
       table.sign { width: 100%; border-collapse: collapse; margin-top: 14pt; page-break-inside: avoid; break-inside: avoid; }
@@ -2946,7 +2951,7 @@
       <div class="title-gap"></div>
       ${bodyTables}
       <p class="bp"><b>Tổng cộng đề nghị:</b> ${sum.dhHtml} (Tỷ lệ Hoàn thành xuất sắc nhiệm vụ: ${sum.cntXs}/${sum.cntGoodPlus} = ${sum.pctXs}%).</p>
-      ${ye.incCanCu !== false ? `<p class="bp" style="font-style:italic; font-size:11.5pt;">(Tiêu chuẩn, tỷ lệ bình xét đối chiếu theo Luật Thi đua, khen thưởng số 06/2026/QH16, Nghị định số 368/2026/NĐ-CP, Quyết định số 127/2026/QĐ-UBND, Quyết định số 1504/QĐ-SYT và Quy chế công tác TĐKT năm ${ye.year} của ${esc(orgParent)}).</p>` : ''}
+      ${ye.incCanCu !== false ? `<p class="bp" style="font-style:italic; font-size:11.5pt;">(Tiêu chuẩn, tỷ lệ bình xét đối chiếu theo Luật Thi đua, khen thưởng số 06/2026/QH16, Nghị định số 368/2026/NĐ-CP, Quyết định số 127/2026/QĐ-UBND, Quyết định số 1504/QĐ-SYT và Quy chế công tác TĐKT năm ${ye.year} của ${esc(typeof window.ndProperOrgName === 'function' ? window.ndProperOrgName(orgParent) : orgParent)}).</p>` : ''}
       <table class="sign"><tr>
         <td><div class="sign-t">NGƯỜI LẬP BẢNG / THƯ KÝ</div><div class="sign-n">(Ký, ghi rõ họ tên)</div><div class="sign-nm">${esc(ye.thuKy || '')}</div></td>
         <td><div class="sign-t">PHỤ TRÁCH KHOA / CHỦ TRÌ</div><div class="sign-n">(Ký, ghi rõ họ tên)</div><div class="sign-nm">${esc(ye.chuTri || '')}</div></td>
@@ -3040,6 +3045,7 @@
     ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->' : ''}
     <style>
       ${pageRule}
+      html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
       body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.4; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '14px'}; }
       .no-print { max-width: ${pgWPrint}; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
       .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
@@ -3060,10 +3066,10 @@
       .title-gap { height: 10pt; }
       p.bp { margin: 0 0 6pt 0; text-align: justify; text-indent: 1.27cm; overflow-wrap: break-word; }
       p.sh { margin: 8pt 0 6pt 0; font-weight: bold; font-size: 13pt; text-align: justify; text-indent: 1.27cm; }
-      table.dt { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 6pt 0 8pt; font-size: 10.5pt; line-height: 1.3; }
+      table.dt { width: 100%; border-collapse: collapse; table-layout: auto; margin: 6pt 0 8pt; font-size: ${prCols.length <= 7 ? '13pt' : (prCols.length <= 10 ? '11.5pt' : '10pt')}; line-height: 1.28; }
       table.dt thead { display: table-header-group; }
-      table.dt th, table.dt td { border: 0.75pt solid #000; mso-border-alt: solid windowtext .5pt; padding: 3.5pt 3.5pt; vertical-align: middle; overflow-wrap: break-word; }
-      table.dt th { background: #edf2f7; font-weight: bold; text-align: center; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 4.5pt 2.5pt; }
+      table.dt th, table.dt td { border: 0.75pt solid #000; mso-border-alt: solid windowtext .5pt; padding: 3pt 3pt; vertical-align: middle; overflow-wrap: break-word; }
+      table.dt th { background: #edf2f7; font-weight: bold; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 3.5pt 2.5pt; }
       table.dt tr { page-break-inside: avoid; break-inside: avoid; }
       table.dt td.c { text-align: center; }
       table.dt td.l { text-align: left; }
@@ -3194,7 +3200,6 @@
           ${st.canEdit ? '<button type="button" id="yeBtnAutoSug" class="btn-ghost-light" style="padding:4px 9px; font-size:.74rem; border:1px solid #0ea5e9; color:#0369a1; font-weight:800;">🔄 Tự đề xuất xếp loại</button>' : ''}
           ${st.canEdit ? '<button type="button" id="yeBtnSaveD1" class="btn btn-green" style="padding:4px 11px; font-size:.75rem; background:#16a34a;" title="Lưu đè cập nhật biên bản đang mở">💾 Lưu</button><button type="button" id="yeBtnSaveNewD1" class="btn btn-green" style="padding:4px 11px; font-size:.75rem; background:#0f766e;" title="Lưu thành một bản biên bản mới riêng biệt trên D1 (không ghi đè bản hiện tại)">📄 Lưu file mới</button>' : ''}
           <button type="button" id="yeBtnExcel" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#0f766e;" title="Xuất Excel (.xlsx) tổng hợp điểm &amp; xếp loại riêng kỳ này">📊 Excel kỳ này</button>
-          <select id="yeOrient" title="Hướng giấy In &amp; Xuất Word (.docx) — Tự động, Dọc, Ngang, Hỗn hợp hoặc Tách Phụ lục" style="border:1px solid #93c5fd;border-radius:7px;padding:3px 7px;font-size:.74rem;font-weight:800;color:#1e3a8a;background:#eff6ff;cursor:pointer;"><option value="auto">✨ Khổ: Tự động</option><option value="landscape">📄 A4 Ngang</option><option value="portrait">📄 A4 Dọc</option><option value="mixed">📑 Hỗn hợp (Chữ Dọc · Bảng Ngang)</option><option value="appendix">🤖 Tự động tách Phụ lục (NĐ 30)</option><option value="appendix_manual">✋ Tách Phụ lục bằng tay</option></select>
           <button type="button" id="yeBtnWord" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#0369a1;">📝 Xuất Word (.docx)</button>
           <button type="button" id="yeBtnPrint" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#334155;">🖨️ In A4 (NĐ 30)</button>
           <button type="button" id="yeBtnAwardWord" class="btn btn-green" style="padding:4px 10px; font-size:.75rem; background:#7c3aed;" title="Xuất Word Phụ lục Danh sách đề nghị khen thưởng của kỳ này">🏅 Word DS Khen thưởng</button>
@@ -3788,7 +3793,8 @@
     ${forWord ? '<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DifferentFirstPageHeaderFooter/></w:WordDocument></xml><![endif]-->' : ''}
     <style>
       ${pageRule}
-      body { font-family: "Times New Roman", Times, serif; font-size: 12pt; line-height: 1.3; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '12px'}; }
+      html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.38; color: #000; background: ${forWord ? '#fff' : '#e2e8f0'}; margin: 0; padding: ${forWord ? '0' : '12px'}; }
       .no-print { max-width: ${pgWPrint}; margin: 0 auto 10px; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; font-family: system-ui, sans-serif; font-size: 13px; }
       .no-print button { border: none; background: #fff; color: #1e3a8a; font-weight: 800; padding: 6px 14px; border-radius: 6px; cursor: pointer; }
       .page { width: ${forWord ? '100%' : pgWPrint}; max-width: 100%; margin: 0 auto; background: #fff; padding: ${forWord ? '0' : '20mm 15mm 20mm 30mm'}; ${forWord ? '' : 'box-shadow: 0 2px 12px rgba(0,0,0,.16);'} }
@@ -3806,10 +3812,10 @@
       .title-main { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 10pt 0 2pt; }
       .title-sub { text-align: center; font-size: 13pt; font-style: italic; margin: 0 0 8pt; }
       .sec-t { font-size: 13pt; font-weight: bold; margin: 12pt 0 5pt; text-transform: uppercase; }
-      table.data-tbl { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 6pt; }
-      table.data-tbl th, table.data-tbl td { border: 0.5pt solid #000; mso-border-alt: solid windowtext .5pt; padding: 3pt 3.5pt; vertical-align: middle; }
+      table.data-tbl { width: 100%; border-collapse: collapse; font-size: 10.5pt; margin-bottom: 6pt; }
+      table.data-tbl th, table.data-tbl td { border: 0.5pt solid #000; mso-border-alt: solid windowtext .5pt; padding: 2.5pt 3pt; vertical-align: middle; }
       table.data-tbl thead { display: table-header-group; }
-      table.data-tbl th { text-align: center; font-weight: bold; white-space: nowrap; background: #ddebf7; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      table.data-tbl th { text-align: center; font-weight: bold; background: #ddebf7; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       table.data-tbl tr { page-break-inside: avoid; break-inside: avoid; }
       table.data-tbl tr.sum-r td { background: #eef6fc; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .c { text-align: center; } .l { text-align: left; }
@@ -4536,6 +4542,7 @@
           if (st.data && st.data.periodBbs) delete st.data.periodBbs[pMeta.key];
           if (pMeta.key === 'year' && st.data) st.data.yearBb = null;
           delete st.yeCache[pMeta.key];
+          if (pMeta.isCopy && pMeta.baseKey) st.period = pMeta.baseKey;
           st.ye = null;
           if (typeof window.refreshVanBanArchiveQuietly === 'function') window.refreshVanBanArchiveQuietly();
           renderCurrentTab();

@@ -825,8 +825,9 @@
     const ty = String(d.trich_yeu || '').toLowerCase();
     const bodyLow = String(d.noi_dung || '').trim().toLowerCase();
     const bodyAlreadyHas = /^căn cứ\b/i.test(bodyLow);
-    const orgP = org.orgParent || 'Bệnh viện Phổi thành phố Đồng Nai';
-    const orgU = org.orgUnit || 'Khoa Cấp cứu – HSTC – CĐ';
+    const pName = (v, fb) => (typeof window.ndProperOrgName === 'function' ? window.ndProperOrgName(v) : v) || fb;
+    const orgP = pName(org.orgParent, 'Bệnh viện Phổi thành phố Đồng Nai');
+    const orgU = pName(org.orgUnit, 'Khoa Cấp cứu - HSTC - CĐ');
 
     if (/thi đua|khen thưởng|tđkt|bình xét/.test(tt + ' ' + ty)) {
       return {
@@ -896,13 +897,18 @@
     syncVbCanCuUi(s);
   }
 
+  function fmtVbDmy(iso) {
+    const s = String(iso || '').trim().slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(s) ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : s;
+  }
+
   function renderSavedDocQuickSelect(selectedIdOpt) {
     const sel = $('vbSavedDocSel');
     if (!sel) return;
     const curId = selectedIdOpt !== undefined ? String(selectedIdOpt || '') : String($('vbDocId')?.value || '');
     sel.innerHTML = `<option value="">— Chọn văn bản đã lưu trên D1 (${savedDocs.length} văn bản) —</option>` + savedDocs.map((r) => {
       const dt = (r && r.data) || {};
-      const ng = r.ngay_vb ? dmy(r.ngay_vb) : '';
+      const ng = r.ngay_vb ? fmtVbDmy(r.ngay_vb) : '';
       const dr = dt.is_draft ? '[Nháp] ' : '';
       const so = r.so_vb ? `${r.so_vb} · ` : '';
       const label = `${dr}[${r.nhom || 'Khác'}] ${so}${String(r.tieu_de || 'Không tiêu đề').slice(0, 52)}${ng ? ' (' + ng + ')' : ''}`;
@@ -1172,9 +1178,12 @@
         continue;
       }
       const isHeading = /^(?:[IVXLC]+\.\s+\S|Phần\s+(?:[IVXLC]+|\d+)[.:)\-–\s]|Điều\s+\d+[.:)\-–\s]|Mục\s+\d+[.:)\-–\s])/.test(tr);
+      const isCanCu = /^Căn cứ\b/i.test(tr);
       const isBullet = /^[-•+]\s+/.test(tr);
       if (isHeading) {
-        out.push(`<p style="font-weight:bold;text-indent:0;margin:8pt 0 4pt;">${esc(tr)}</p>`);
+        out.push(`<p style="font-weight:bold;text-indent:1.27cm;margin:8pt 0 4pt;text-align:justify;">${esc(tr)}</p>`);
+      } else if (isCanCu) {
+        out.push(`<p style="font-style:italic;text-indent:1.27cm;margin:0 0 3pt 0;text-align:justify;">${esc(tr)}</p>`);
       } else if (isBullet) {
         out.push(`<p style="text-indent:1.27cm;margin:4pt 0;text-align:justify;">${esc(tr)}</p>`);
       } else {
@@ -1325,7 +1334,7 @@
       const titleHtmlLines = String(it.title || '').replace(/\r\n?/g, '\n').split(/\n|\s*\|\s*/).map((l) => esc(l.trim())).filter(Boolean).join('<br>');
       return `${showSlotDate ? `<div style="font-style:italic;font-size:13pt;margin-bottom:4pt;">${dateLine}</div>` : ''}
         <div style="font-weight:bold;font-size:13pt;text-transform:uppercase;line-height:1.3;">${titleHtmlLines}</div>
-        ${it.sub ? `<div style="font-style:italic;font-size:12pt;margin-top:2pt;">${esc(it.sub)}</div>` : ''}
+        ${it.sub ? `<div style="font-style:italic;font-size:13pt;margin-top:2pt;">${esc(it.sub)}</div>` : ''}
         <div class="nd-sig-space" style="height:${gapPx}px;"></div>
         ${it.name ? `<div style="font-weight:bold;font-size:13pt;">${esc(it.name)}</div>` : ''}`;
     };
@@ -1395,11 +1404,12 @@
       }
     `;
     const css = `
+      html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
       body { font-family: 'Times New Roman', Times, serif; font-size: 13pt; line-height: 1.42; color: #000; margin: 0; padding: 0; }
       p { margin: 6pt 0; text-align: justify; overflow-wrap: break-word; word-wrap: break-word; }
       table.vb-nd-hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
       table.vb-nd-hdr td { vertical-align: top; text-align: center; padding: 0 4pt; }
-      table.vb-tbl-md { width: 100%; border-collapse: collapse; margin: 8pt 0; font-size: 12pt; }
+      table.vb-tbl-md { width: 100%; border-collapse: collapse; margin: 8pt 0; font-size: 13pt; line-height: 1.28; }
       table.vb-tbl-md thead { display: table-header-group; }
       table.vb-tbl-md tr { page-break-inside: avoid; break-inside: avoid; }
       table.vb-tbl-md th, table.vb-tbl-md td { border: 0.75pt solid #000; mso-border-alt: solid windowtext .5pt; padding: 4pt 5pt; text-align: left; vertical-align: middle; }
@@ -1877,6 +1887,8 @@
       hdr_show_date: dt.hdr_show_date !== undefined ? dt.hdr_show_date : null,
       file_header: (dt.file_header && typeof dt.file_header === 'object') ? dt.file_header : null,
       kinh_gui: dt.kinh_gui || '',
+      inc_can_cu: dt.inc_can_cu !== undefined ? !!dt.inc_can_cu : false,
+      can_cu: dt.can_cu || '',
       noi_dung: dt.noi_dung || '',
       noi_nhan: dt.noi_nhan || '',
       chuc_danh_ky: dt.chuc_danh_ky || '',
@@ -2277,7 +2289,7 @@
     if (!pickId) return;
     const rec = savedDocs.find((x) => x.id === pickId);
     if (rec) {
-      loadSavedDocToCompose(rec, false);
+      openSavedDocInCompose(rec, false);
       say(`📂 Đã mở văn bản đã lưu: "${rec.tieu_de || ''}"`, false);
     }
   });

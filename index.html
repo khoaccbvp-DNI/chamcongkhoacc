@@ -12603,8 +12603,8 @@ document.getElementById('btnExportTrucConfirm')?.addEventListener('click', async
 });
 
 </script>
-<script src="./js/mod_docx.js?v=97.150"></script>
-<script src="./js/mod_xeplich.js?v=97.150"></script>
+<script src="./js/mod_docx.js?v=97.155"></script>
+<script src="./js/mod_xeplich.js?v=97.152"></script>
 <style>
 .phep-tag{margin-top:1px;font-size:.63rem;line-height:1.2;font-weight:700;color:#0e7490;padding-left:4px}.phep-tag.over{color:#dc2626}
 #phepModal{display:none;position:fixed;inset:0;z-index:8000;background:rgba(15,23,42,.55);align-items:center;justify-content:center;padding:8px}
@@ -14484,7 +14484,7 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
     </div>
   </div>
 </div>
-<script src="./js/mod_thietbi.js?v=97.150"></script>
+<script src="./js/mod_thietbi.js?v=97.151"></script>
 
 
 <!-- ================= BỘ IN CHUẨN NGHỊ ĐỊNH 30/2020/NĐ-CP + HIỂN THỊ LỊCH MÁY MÓC TRONG LỊCH TRỰC ================= -->
@@ -14524,17 +14524,6 @@ html.qr-shortcut-mode #qrShortcutHome.show { display:flex; }
       <label>Số, ký hiệu (để trống = in chừa trống)<input type="text" id="ndSoKyHieu" placeholder="Vd: 12/LT-KCC"></label>
       <label>Địa danh<input type="text" id="ndPlace" placeholder="Đồng Nai"></label>
       <label>Ngày ban hành<input type="date" id="ndDate"></label>
-      <label>Khổ giấy in &amp; xuất Word (A4)
-        <select id="ndOrient">
-          <option value="auto">✨ Tự động (theo độ rộng bảng / văn bản)</option>
-          <option value="portrait">📄 A4 Dọc (văn bản, biên bản)</option>
-          <option value="landscape">📄 A4 Ngang (bảng rộng, lịch trực)</option>
-          <option value="mixed">📑 Hỗn hợp (Nội dung Dọc · Bảng rộng Ngang)</option>
-          <option value="appendix">🤖 Tự động tách bảng thành Phụ lục (NĐ 30)</option>
-          <option value="appendix_manual">✋ Tách Phụ lục bằng tay (tự chọn mục/bảng)</option>
-        </select>
-        <span id="ndOrientHint" style="font-size:.69rem; color:#0369a1; font-weight:700;"></span>
-      </label>
     </div>
     <div id="ndCanCuWrap" style="margin-top:8px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:7px 9px;">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
@@ -14890,7 +14879,8 @@ window.openStdQrPrintWindow = function (items, opts) {
 
     const baseCss = `
       * { box-sizing: border-box; }
-      body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.3; color: #000; background: #fff; margin: 0; padding: 0; }
+      html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.38; color: #000; background: #fff; margin: 0; padding: 0; }
       .nd-hdr { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
       .nd-hdr td { vertical-align: top; text-align: center; padding: 0; border: none; }
       .nd-org-p { font-size: 12pt; font-weight: normal; text-transform: uppercase; line-height: 1.25; }
@@ -14902,16 +14892,17 @@ window.openStdQrPrintWindow = function (items, opts) {
       table.nd-ctr td.nd-line-l { border-top: 0.75pt solid #000; height: 1pt; font-size: 1pt; line-height: 1pt; }
       div.mso-hdr-wrap { mso-element: header; display: none; }
       p.MsoHeader, div.MsoHeader { margin: 0; text-align: center; font-family: "Times New Roman", Times, serif; font-size: 13pt; mso-bidi-font-size: 13.0pt; font-weight: normal; font-style: normal; color: #000; }
-      .nd-p { overflow-wrap: break-word; word-wrap: break-word; }
+      .nd-p { font-size: 13pt; line-height: 1.38; margin: 0 0 6pt 0; text-align: justify; overflow-wrap: break-word; word-wrap: break-word; }
+      .nd-p-indent { text-indent: 1.27cm; }
       .nd-so { font-size: 13pt; margin-top: 4pt; }
       .nd-qh { font-size: 12pt; font-weight: bold; text-transform: uppercase; line-height: 1.25; white-space: nowrap; }
       .nd-date { font-size: 13pt; font-style: italic; margin-top: 4pt; }
       .nd-title { text-align: center; font-size: 14pt; font-weight: bold; text-transform: uppercase; margin: 10pt 0 2pt; line-height: 1.3; }
       .nd-sub { text-align: center; font-size: 13pt; font-style: italic; margin: 0 0 10pt; }
-      .nd-sec-title { font-size: 12.5pt; font-weight: bold; text-transform: uppercase; margin: 12pt 0 5pt; }
-      .nd-week-title { font-size: 12pt; font-weight: bold; margin: 9pt 0 4pt; }
-      table.nd-tbl { width: 100%; border-collapse: collapse; margin-bottom: 6pt; font-size: 11pt; }
-      table.nd-tbl.nd-compact { font-size: 9.5pt; }
+      .nd-sec-title { font-size: 13pt; font-weight: bold; text-transform: uppercase; margin: 10pt 0 5pt; }
+      .nd-week-title { font-size: 13pt; font-weight: bold; margin: 9pt 0 4pt; }
+      table.nd-tbl { width: 100%; border-collapse: collapse; margin-bottom: 6pt; font-size: 13pt; line-height: 1.28; }
+      table.nd-tbl.nd-compact { font-size: 11.5pt; line-height: 1.25; }
       table.nd-tbl th, table.nd-tbl td { border: 0.5pt solid #000; padding: 3.5pt 4pt; vertical-align: middle; word-wrap: break-word; }
       table.nd-tbl.nd-compact th, table.nd-tbl.nd-compact td { padding: 2.5pt 2pt; }
       table.nd-tbl thead { display: table-header-group; }
@@ -15016,26 +15007,7 @@ window.openStdQrPrintWindow = function (items, opts) {
     $('ndDocSub').value = curJob.subtitle || '';
     $('ndSoKyHieu').value = curJob.soKyHieu || '';
     $('ndDate').value = curJob.docDate || todayStr();
-    const autoDet = typeof window.ndDetectBestOrient === 'function'
-      ? window.ndDetectBestOrient((curJob && curJob.bodyHtml) || '')
-      : { orient: 'portrait', maxCols: 0, reason: '' };
-    const reqOr = curJob.orient || (curJob.landscape === true ? 'landscape' : (curJob.landscape === false ? 'portrait' : 'auto'));
-    $('ndOrient').value = (reqOr === 'portrait' || reqOr === 'landscape') ? reqOr : 'auto';
-    const syncNdHint = () => {
-      const hEl = $('ndOrientHint'); if (!hEl) return;
-      const v = $('ndOrient').value;
-      hEl.textContent = v === 'auto'
-        ? `✨ Tự chọn: A4 ${autoDet.orient === 'landscape' ? 'Ngang' : 'Dọc'} (${autoDet.reason})`
-        : (v === 'mixed'
-          ? '📑 Nội dung văn bản A4 Dọc · Bảng rộng tự xoay A4 Ngang (cùng 1 tài liệu)'
-          : (v === 'appendix'
-            ? '🤖 Tự động tách bảng rộng thành Phụ lục đính kèm chuẩn NĐ 30'
-            : (v === 'appendix_manual'
-              ? '✋ Tách bằng tay: mở khung xem trước để bấm chọn từng mục/bảng đưa sang Phụ lục'
-              : `Đang chọn thủ công: A4 ${v === 'landscape' ? 'Ngang' : 'Dọc'}`)));
-    };
-    $('ndOrient').onchange = syncNdHint;
-    syncNdHint();
+    // Hướng giấy & tách Phụ lục được chọn trực tiếp trong cửa sổ xem trước khi bấm In
     const hasM = !!(curJob.maint && curJob.maint.rows && curJob.maint.rows.length);
     $('ndIncMaintWrap').style.display = hasM ? 'flex' : 'none';
     $('ndIncMaint').checked = hasM;
@@ -15056,8 +15028,9 @@ window.openStdQrPrintWindow = function (items, opts) {
       const pfx = String(curJob.soPrefix || '').toUpperCase();
       const tt = String(curJob.title || '').toUpperCase();
       const yr = String((curJob.docDate || todayStr()).slice(0, 4) || new Date().getFullYear());
-      const orgP = cfg.orgParent || 'Bệnh viện Phổi thành phố Đồng Nai';
-      const orgU = cfg.orgUnit || 'Khoa Cấp cứu – HSTC – CĐ';
+      const pOrg = (v, fb) => (typeof window.ndProperOrgName === 'function' ? window.ndProperOrgName(v) : v) || fb;
+      const orgP = pOrg(cfg.orgParent, 'Bệnh viện Phổi thành phố Đồng Nai');
+      const orgU = pOrg(cfg.orgUnit, 'Khoa Cấp cứu - HSTC - CĐ');
       if (curJob.canCuText !== undefined) {
         const lvl = curJob.canCuLevel || (curJob.canCuDefault ? 'req' : 'opt');
         return { on: !!curJob.canCuDefault, text: String(curJob.canCuText || ''), level: lvl };
@@ -15099,20 +15072,19 @@ window.openStdQrPrintWindow = function (items, opts) {
 
   $('ndCancel')?.addEventListener('click', () => { $('ndPrintModal').style.display = 'none'; });
   function resolveNdEffOrient() {
-    const v = ($('ndOrient') && $('ndOrient').value) || 'auto';
-    if (v === 'portrait' || v === 'landscape') return v;
+    const reqOr = curJob && (curJob.orient || (curJob.landscape === true ? 'landscape' : (curJob.landscape === false ? 'portrait' : 'auto')));
+    if (reqOr === 'portrait' || reqOr === 'landscape') return reqOr;
     if (typeof window.ndDetectBestOrient === 'function') return window.ndDetectBestOrient((curJob && curJob.bodyHtml) || '').orient;
-    return (curJob && curJob.orient === 'portrait') ? 'portrait' : 'landscape';
+    return 'portrait';
   }
   $('ndPrintBtn')?.addEventListener('click', () => {
-    const rawV = ($('ndOrient') && $('ndOrient').value) || 'auto';
     const html = buildNd30Html('print');
     const effOrient = resolveNdEffOrient();
     const docTitle = ($('ndDocTitle') && $('ndDocTitle').value.trim()) || (curJob && curJob.title) || 'Văn bản NĐ 30';
     const fname = ((curJob && curJob.fileName) || 'VanBan_ND30') + '.docx';
     $('ndPrintModal').style.display = 'none';
     if (typeof window.ndOpenSmartPrint === 'function') {
-      const passOr = (rawV === 'auto' || rawV === 'mixed' || rawV === 'appendix' || rawV === 'appendix_manual') ? rawV : effOrient;
+      const passOr = (curJob && (curJob.orient === 'portrait' || curJob.orient === 'landscape')) ? curJob.orient : 'auto';
       window.ndOpenSmartPrint(html, { orient: passOr, paper: 'A4', title: docTitle, fileName: fname });
     } else {
       doPrintHtml(html);
@@ -16435,7 +16407,6 @@ window.openStdQrPrintWindow = function (items, opts) {
         <button type="button" id="bbhBtnSaveDraft" class="bbh-tbtn" style="background:#d97706; border-color:#fbbf24;" title="Lưu bản nháp biên bản lên D1 để soạn tiếp (chưa tính vào tổng điểm thi đua năm)">📝 Lưu nháp</button>
         <button type="button" id="bbhBtnSave" class="bbh-tbtn pri" title="Lưu đè cập nhật biên bản đang mở (hoặc tạo mới nếu chưa lưu)">💾 Lưu</button>
         <button type="button" id="bbhBtnSaveNew" class="bbh-tbtn" style="background:#0f766e; border-color:#5eead4;" title="Lưu thành một biên bản mới riêng biệt trên D1 (không ghi đè bản cũ)">📄 Lưu file mới</button>
-        <select id="bbhOrient" title="Chọn hướng giấy In &amp; Xuất Word (.docx) cho Biên bản họp khoa" style="border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;border-radius:7px;padding:4px 6px;font-size:.73rem;font-weight:800;cursor:pointer;"><option value="auto" style="color:#0f172a;">✨ Tự động</option><option value="portrait" style="color:#0f172a;">📄 A4 Dọc</option><option value="landscape" style="color:#0f172a;">📄 A4 Ngang</option><option value="mixed" style="color:#0f172a;">📑 Hỗn hợp (Dọc/Ngang)</option><option value="appendix" style="color:#0f172a;">🤖 Tự động tách Phụ lục</option><option value="appendix_manual" style="color:#0f172a;">✋ Tách Phụ lục bằng tay</option></select>
         <button type="button" id="bbhBtnPrint" class="bbh-tbtn print" title="In A4 đúng thể thức Nghị định 30/2020/NĐ-CP (có chuyển Dọc/Ngang)">🖨️ In A4</button>
         <button type="button" id="bbhBtnWord" class="bbh-tbtn word" title="Xuất file Word (.docx) đúng chuẩn Nghị định 30">📝 Xuất Word</button>
         <button type="button" id="bbhBtnClose" class="bbh-tbtn" style="background:rgba(0,0,0,.22);">✖ Đóng</button>
@@ -16896,7 +16867,6 @@ html.night-mode .ytd-merge-bar { background:#451a03 !important; border-color:#d9
       <div class="bbh-topbar-acts">
         <button type="button" id="ytdBtnXlsx" class="bbh-tbtn pri" title="Xuất file Excel (.xlsx) 3 sheet có công thức tự động &amp; tiêu ngữ chuẩn NĐ 30">📥 Xuất Excel (.xlsx)</button>
         <button type="button" id="ytdBtnWord" class="bbh-tbtn word" title="Xuất file Word (.docx) A4 ngang chuẩn Nghị định 30/2020/NĐ-CP">📝 Xuất Word</button>
-        <select id="ytdOrient" title="Chọn hướng giấy In &amp; Xuất Word (.docx) cho Bảng tổng hợp năm" style="border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;border-radius:7px;padding:4px 6px;font-size:.73rem;font-weight:800;cursor:pointer;"><option value="auto" style="color:#0f172a;">✨ Tự động</option><option value="landscape" style="color:#0f172a;">📄 A4 Ngang</option><option value="portrait" style="color:#0f172a;">📄 A4 Dọc</option><option value="mixed" style="color:#0f172a;">📑 Hỗn hợp (Dọc/Ngang)</option><option value="appendix" style="color:#0f172a;">🤖 Tự động tách Phụ lục</option><option value="appendix_manual" style="color:#0f172a;">✋ Tách Phụ lục bằng tay</option></select>
         <button type="button" id="ytdBtnPrint" class="bbh-tbtn print" title="In A4 chuẩn Nghị định 30/2020/NĐ-CP (tự chọn Dọc/Ngang)">🖨️ In A4 (NĐ 30)</button>
         <button type="button" id="ytdBtnClose" class="bbh-tbtn" style="background:rgba(0,0,0,.24);">✖ Đóng</button>
       </div>
@@ -17005,7 +16975,7 @@ html.night-mode .ytd-merge-bar { background:#451a03 !important; border-color:#d9
 })();
 </script>
 
-<script src="./js/mod_hopkhoa.js?v=97.150"></script>
+<script src="./js/mod_hopkhoa.js?v=97.155"></script>
 
 
 
@@ -17938,7 +17908,7 @@ html.night-mode .vb-hdr-badge { background: #164e63 !important; border-color: #0
 .vb-a4-sheet p { margin: 6pt 0; text-align: justify; }
 .vb-a4-sheet table.vb-nd-hdr { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
 .vb-a4-sheet table.vb-nd-hdr td { vertical-align: top; text-align: center; padding: 0 4px; }
-.vb-a4-sheet table.vb-tbl-md { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+.vb-a4-sheet table.vb-tbl-md { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13pt; line-height: 1.28; }
 .vb-a4-sheet table.vb-tbl-md th, .vb-a4-sheet table.vb-tbl-md td { border: 1px solid #000; padding: 4px 6px; text-align: left; }
 .vb-a4-sheet table.vb-tbl-md th { background: #f8fafc; font-weight: 700; text-align: center; }
 
@@ -18384,7 +18354,6 @@ html.night-mode .rh-desc { color: #94a3b8 !important; }
         <button type="button" id="vbBtnSaveDraft" class="vb-tbtn" style="background:#d97706;" title="Lưu bản nháp lên D1 để soạn tiếp sau (chưa chốt chính thức)">📝 Lưu nháp</button>
         <button type="button" id="vbBtnSaveDoc" class="vb-tbtn" style="background:#16a34a;" title="Lưu đè cập nhật văn bản đang mở (hoặc tạo mới nếu chưa lưu)">💾 Lưu</button>
         <button type="button" id="vbBtnSaveAsNew" class="vb-tbtn" style="background:#0f766e;border-color:#5eead4;" title="Lưu thành một văn bản mới riêng biệt trên D1 (không ghi đè bản đang sửa)">📄 Lưu file mới</button>
-        <select id="vbDocOrient" title="Hướng giấy In &amp; Xuất Word (.docx) — Tự động chọn Dọc/Ngang theo độ rộng bảng" style="border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;border-radius:7px;padding:4px 6px;font-size:.73rem;font-weight:800;cursor:pointer;"><option value="auto" style="color:#0f172a;">✨ Khổ: Tự động</option><option value="portrait" style="color:#0f172a;">📄 A4 Dọc</option><option value="landscape" style="color:#0f172a;">📄 A4 Ngang</option><option value="mixed" style="color:#0f172a;">📑 Hỗn hợp (Dọc/Ngang)</option><option value="appendix" style="color:#0f172a;">🤖 Tự động tách Phụ lục</option><option value="appendix_manual" style="color:#0f172a;">✋ Tách Phụ lục bằng tay</option></select>
         <button type="button" id="vbBtnPrintDoc" class="vb-tbtn" style="background:#0284c7;">🖨️ In A4</button>
         <button type="button" id="vbBtnWordDoc" class="vb-tbtn" style="background:#1d4ed8;">📝 Xuất Word</button>
         <button type="button" id="vbBtnExcelDoc" class="vb-tbtn" style="background:#15803d;">📊 Xuất Excel</button>
@@ -18883,7 +18852,6 @@ html.night-mode .rh-desc { color: #94a3b8 !important; }
         <button type="button" id="vbvBtnSaveExcel" class="vb-tbtn" style="background:#16a34a;border-color:#bbf7d0;display:none;" title="Lưu toàn bộ bảng tính Excel (các sheet, công thức, gộp ô, định dạng) lên Cloudflare D1">💾 Lưu Excel lên D1</button>
         <button type="button" id="vbvBtnDownloadOrig" class="vb-tbtn" style="background:#059669;display:none;">⬇️ Tải file gốc</button>
         <a id="vbvBtnOpenDrive" class="vb-tbtn" href="#" target="_blank" rel="noopener" style="background:#0369a1;text-decoration:none;display:none;" title="Mở trực tiếp tệp gốc trên Google Drive">☁️ Mở trên Drive</a>
-        <select id="vbvOrient" title="Hướng giấy In &amp; Xuất Word (.docx)" style="border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);color:#fff;border-radius:7px;padding:4px 6px;font-size:.73rem;font-weight:800;cursor:pointer;"><option value="auto" style="color:#0f172a;">✨ Khổ: Tự động</option><option value="portrait" style="color:#0f172a;">📄 A4 Dọc</option><option value="landscape" style="color:#0f172a;">📄 A4 Ngang</option><option value="mixed" style="color:#0f172a;">📑 Hỗn hợp (Dọc/Ngang)</option><option value="appendix" style="color:#0f172a;">🤖 Tự động tách Phụ lục</option><option value="appendix_manual" style="color:#0f172a;">✋ Tách Phụ lục bằng tay</option></select>
         <button type="button" id="vbvBtnPrint" class="vb-tbtn" style="background:#0284c7;">🖨️ In bản đang xem</button>
         <button type="button" id="vbvBtnWord" class="vb-tbtn" style="background:#1d4ed8;">📝 Xuất Word</button>
         <button type="button" id="vbvBtnExcel" class="vb-tbtn" style="background:#15803d;">📊 Xuất Excel</button>
@@ -18913,7 +18881,7 @@ html.night-mode .rh-desc { color: #94a3b8 !important; }
   </div>
 </div>
 
-<script src="./js/mod_vanban.js?v=97.150"></script>
+<script src="./js/mod_vanban.js?v=97.155"></script>
 
 
 <style id="aiAssistantStyle">

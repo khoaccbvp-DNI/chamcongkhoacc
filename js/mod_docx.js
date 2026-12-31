@@ -510,22 +510,41 @@
       }
 
       const tblFmt = deriveTextFmt(tblEl, parentFmt, tblSt);
-      // Tự co cỡ chữ & lề ô bảng rộng vừa khít bề rộng vùng in NĐ 30 (A4 Dọc 165mm / A4 Ngang 252mm)
+      const forcedTblPt = parseFloat(tblEl.getAttribute('data-nd-tblsz') || '0') || Number(o.tblFontPt || 0);
+      const tblFontMode = String(o.tblFontMode || '');
+      const hasInlineTblSz = !!(tblEl.getAttribute('style') && /font-size\s*:/i.test(tblEl.getAttribute('style')));
+      if (!isLayoutTbl) {
+        if (forcedTblPt >= 7 && forcedTblPt <= 16) {
+          tblFmt.sz = Math.round(forcedTblPt * 2);
+        } else if (tblFontMode === 'match' && maxCols <= 6) {
+          tblFmt.sz = defaultSz;
+        } else if (!tblSt['font-size'] && maxCols <= 6) {
+          tblFmt.sz = defaultSz;
+        }
+      }
+      // Chỉ nhẹ tay giảm cỡ chữ & lề ô cho bảng thật sự dày (>= 7 cột chật) khi không khóa cứng cỡ chữ
       const avgColTw = Math.floor(tblW / Math.max(1, maxCols));
-      let dataCellPadX = 70, dataCellPadY = 55;
-      if (!isLayoutTbl && maxCols >= 6) {
-        if (avgColTw < 650) {
-          tblFmt.sz = Math.min(tblFmt.sz || 22, 14); // 7pt cho bảng siêu nhiều cột
+      let dataCellPadX = maxCols >= 6 ? 50 : 70, dataCellPadY = 48;
+      const allowDocxAutoShrink = !isLayoutTbl && !(forcedTblPt >= 7 && !tblEl.getAttribute('data-nd-tblsz-auto')) && !hasInlineTblSz && maxCols >= 7;
+      if (allowDocxAutoShrink) {
+        if (avgColTw < 600) {
+          tblFmt.sz = Math.min(tblFmt.sz || defaultSz, 14); // 7pt
           dataCellPadX = 24; dataCellPadY = 30;
-        } else if (avgColTw < 950) {
-          tblFmt.sz = Math.min(tblFmt.sz || 22, 16); // 8pt
-          dataCellPadX = 36; dataCellPadY = 38;
-        } else if (avgColTw < 1250) {
-          tblFmt.sz = Math.min(tblFmt.sz || 22, 18); // 9pt
-          dataCellPadX = 48; dataCellPadY = 45;
-        } else if (avgColTw < 1550) {
-          tblFmt.sz = Math.min(tblFmt.sz || 22, 20); // 10pt
-          dataCellPadX = 56; dataCellPadY = 48;
+        } else if (avgColTw < 800) {
+          tblFmt.sz = Math.min(tblFmt.sz || defaultSz, 16); // 8pt
+          dataCellPadX = 34; dataCellPadY = 36;
+        } else if (avgColTw < 1000) {
+          tblFmt.sz = Math.min(tblFmt.sz || defaultSz, 18); // 9pt
+          dataCellPadX = 42; dataCellPadY = 40;
+        } else if (avgColTw < 1200) {
+          tblFmt.sz = Math.min(tblFmt.sz || defaultSz, 20); // 10pt
+          dataCellPadX = 48; dataCellPadY = 44;
+        } else if (avgColTw < 1400) {
+          tblFmt.sz = Math.min(tblFmt.sz || defaultSz, 22); // 11pt
+          dataCellPadX = 52; dataCellPadY = 46;
+        } else if (avgColTw < 1600) {
+          tblFmt.sz = Math.min(tblFmt.sz || defaultSz, 24); // 12pt
+          dataCellPadX = 56; dataCellPadY = 46;
         }
       }
       const tblBdr = isLayoutTbl
@@ -895,7 +914,7 @@
   }
 
   // ===== TỰ ĐỘNG NHẬN DIỆN KHỔ GIẤY (DỌC / NGANG) & CỬA SỔ XEM TRƯỚC IN THÔNG MINH (CHUẨN NĐ 30/2020/NĐ-CP) =====
-  const LAYOUT_TBL_RE = /\b(nd-hdr|vb-nd-hdr|hdr|nd-ctr|nd-sig|sign|sign-tbl|nd-qr-tbl)\b/i;
+  const LAYOUT_TBL_RE = /\b(nd-hdr|vb-nd-hdr|vb-kg-tbl|hdr|nd-ctr|nd-sig|sign|sign-tbl|nd-qr-tbl)\b/i;
 
   function ndDetectBestOrientFromDoc(doc) {
     let maxCols = 0;
@@ -999,7 +1018,7 @@
       const el = root && root.querySelector ? root.querySelector(sel) : null;
       return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '';
     };
-    const orgUnit = pick('.org-u, .nd-org-u') || 'Khoa Cấp cứu - HSTC - CĐ';
+    const orgUnit = ndProperOrgName(pick('.org-u, .nd-org-u')) || 'Khoa Cấp cứu - HSTC - CĐ';
     const docMain = pick('.title-main, .nd-title') || 'Văn bản';
     const docSub = pick('.title-sub-td, .nd-bb-sub-td, .title-sub, .nd-sub');
     const soRaw = pick('.so, .nd-so');
@@ -1219,6 +1238,7 @@
 
     const hasCustomBar = /class="[^"]*\bno-print\b/.test(rawHtml);
     const barCss = `
+      html, body, .nd-smart-sheet, .nd-smart-sheet *, .nd-sec, .nd-sec * { -webkit-text-size-adjust: 100% !important; text-size-adjust: 100% !important; }
       .nd-smart-sheet, .nd-smart-sheet * { box-sizing: border-box; }
       .nd-pr-bar { position: sticky; top: 0; z-index: 9999; max-width: 297mm; margin: 0 auto 10px; background: linear-gradient(135deg, #1e3a8a, #0369a1); color: #fff; padding: 8px 12px; border-radius: 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 12.5px; box-shadow: 0 3px 10px rgba(15,23,42,.22); }
       .nd-pr-bar .nd-pr-info { display: flex; flex-direction: column; gap: 2px; min-width: 190px; flex: 1 1 240px; }
@@ -1277,32 +1297,36 @@
       .nd-sp-apxbar { margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: #fffbeb; border: 1px solid #f59e0b; display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
       .nd-sp-apxbar.show { display: flex; }
       .nd-sp-apxbar button { border: none; border-radius: 6px; padding: 5px 10px; font-size: 11.8px; font-weight: 800; cursor: pointer; }
-      /* Khung giấy xem trước từng phần */
-      body.nd-smart-host { background: #cbd5e1 !important; padding: 12px !important; margin: 0 !important; }
-      .nd-smart-sheet { width: ${previewW(initOrient)}; max-width: 100%; margin: 0 auto 16px; background: #fff; padding: ${marginCss}; box-shadow: 0 3px 16px rgba(15,23,42,.22); border-radius: 3px; }
+      /* Khung giấy xem trước từng phần — luôn giữ đúng bề rộng vật lý chuẩn NĐ 30 (210mm/297mm), thu phóng đều cả trang trên màn hình nhỏ */
+      body.nd-smart-host { background: #cbd5e1 !important; padding: 10px !important; margin: 0 !important; overflow-x: auto; }
+      .nd-smart-sheet { width: ${previewW(initOrient)}; margin: 0 auto 16px; background: #fff; padding: ${marginCss}; box-shadow: 0 3px 16px rgba(15,23,42,.22); border-radius: 3px; }
       .nd-smart-sheet.is-wrap-only { padding: 0; background: transparent; box-shadow: none; width: auto !important; }
       .nd-smart-sheet.has-nd-secs { padding: 0 !important; background: transparent !important; box-shadow: none !important; width: auto !important; }
-      .nd-smart-sheet.has-nd-secs > .page, .nd-smart-sheet.has-nd-secs > .WordSection1 { padding: 0 !important; background: transparent !important; box-shadow: none !important; width: auto !important; }
-      .nd-sec { position: relative; margin: 0 auto 16px; background: #fff; padding: ${marginCss}; box-shadow: 0 3px 16px rgba(15,23,42,.22); border-radius: 3px; max-width: 100%; }
+      .nd-smart-sheet.has-nd-secs > .page, .nd-smart-sheet.has-nd-secs > .WordSection1 { padding: 0 !important; background: transparent !important; box-shadow: none !important; width: auto !important; max-width: none !important; }
+      .nd-sec { position: relative; margin: 0 auto 16px; background: #fff; padding: ${marginCss}; box-shadow: 0 3px 16px rgba(15,23,42,.22); border-radius: 3px; max-width: none !important; }
       .nd-sec[data-orient="portrait"] { width: ${previewW('portrait')}; page: ndPort; }
       .nd-sec[data-orient="landscape"] { width: ${previewW('landscape')}; page: ndLand; }
       .nd-sec.nd-sec-inner-sheet { padding: 0; background: transparent; box-shadow: none; }
-      .nd-sec-badge { max-width: 100%; margin: 0 auto 5px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 10px; border-radius: 6px; background: #1e293b; color: #f8fafc; font-family: system-ui, sans-serif; font-size: 11.4px; font-weight: 700; }
+      .nd-sec-badge { max-width: none; margin: 0 auto 5px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 10px; border-radius: 6px; background: #1e293b; color: #f8fafc; font-family: system-ui, sans-serif; font-size: 11.4px; font-weight: 700; }
       .nd-sec-badge.is-apx { background: #b45309; color: #fffbeb; }
       .nd-sec-badge[data-orient="portrait"] { width: ${previewW('portrait')}; }
       .nd-sec-badge[data-orient="landscape"] { width: ${previewW('landscape')}; }
       .nd-smart-sheet img, .nd-smart-sheet svg, .nd-smart-sheet canvas { max-width: 100%; height: auto; }
       table.nd-fit-tbl { width: 100% !important; max-width: 100% !important; border-collapse: collapse; }
-      table.nd-fit-tbl th, table.nd-fit-tbl td { white-space: normal !important; word-break: break-word; overflow-wrap: anywhere; }
-      table.nd-fit-tbl col { width: auto !important; }
+      table.nd-fit-tbl.nd-fit-auto-layout { table-layout: auto !important; }
+      table.nd-fit-tbl th, table.nd-fit-tbl td { white-space: normal !important; word-break: break-word; overflow-wrap: break-word; }
+      table.nd-fit-tbl.nd-fit-break-all th, table.nd-fit-tbl.nd-fit-break-all td { overflow-wrap: anywhere; }
+      table.nd-fit-tbl.nd-fit-auto-layout col { width: auto !important; }
       table.nd-fit-tbl.nd-fit-tight th, table.nd-fit-tbl.nd-fit-tight td { padding: 1.8pt 2.2pt !important; line-height: 1.2 !important; }
+      select.nd-tblsz-sel { border: 1px solid rgba(255,255,255,.42); background: rgba(255,255,255,.16); color: #fff; font-weight: 800; font-size: 11.8px; padding: 4.5px 7px; border-radius: 7px; cursor: pointer; }
+      select.nd-tblsz-sel option { color: #0f172a; background: #fff; }
       table.nd-fit-hdr { width: 100% !important; max-width: 100% !important; }
       table.nd-fit-hdr .nd-org-u, table.nd-fit-hdr .org-u, table.nd-fit-hdr .org-p { white-space: normal !important; }
       table.nd-fit-sig { width: 100% !important; max-width: 100% !important; page-break-inside: avoid; break-inside: avoid; }
       table.nd-fit-sig td { white-space: normal !important; word-break: break-word; }
       .nd-sec[data-orient="landscape"] .qr-grid, body.nd-orient-landscape .qr-grid { grid-template-columns: repeat(3, 1fr) !important; }
       .nd-sec[data-orient="portrait"] .qr-grid, body.nd-orient-portrait .qr-grid { grid-template-columns: repeat(2, 1fr) !important; }
-      body.nd-smart-host .pm-page { width: ${previewW(initOrient)}; max-width: 100%; margin: 0 auto 14px; background: #fff; padding: ${marginCss}; box-shadow: 0 3px 16px rgba(15,23,42,.22); border-radius: 3px; }
+      body.nd-smart-host .pm-page { width: ${previewW(initOrient)}; max-width: none !important; margin: 0 auto 14px; background: #fff; padding: ${marginCss}; box-shadow: 0 3px 16px rgba(15,23,42,.22); border-radius: 3px; }
       .nd-sec[data-orient="portrait"] .pm-head-nd, body.nd-orient-portrait .pm-head-nd { flex-wrap: wrap !important; row-gap: 2.5mm; }
       .nd-sec[data-orient="portrait"] .pm-head-nd .pm-nd-l, body.nd-orient-portrait .pm-head-nd .pm-nd-l { order: 1; width: 43% !important; }
       .nd-sec[data-orient="portrait"] .pm-head-nd .pm-nd-r, body.nd-orient-portrait .pm-head-nd .pm-nd-r { order: 2; width: 55% !important; }
@@ -1316,7 +1340,7 @@
         .nd-pr-bar, .nd-sec-panel, .nd-sec-badge, .nd-pick-toast, .no-print { display: none !important; }
         body.nd-pick-mode .nd-pickable, body.nd-pick-mode .nd-pickable:hover { outline: none !important; background-color: transparent !important; }
         body.nd-smart-host { background: #fff !important; padding: 0 !important; margin: 0 !important; }
-        .nd-smart-sheet, .page, .a4-sheet, body.nd-smart-host .pm-page, .nd-sec { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+        .nd-smart-sheet, .page, .a4-sheet, body.nd-smart-host .pm-page, .nd-sec { width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; zoom: 1 !important; transform: none !important; }
         .nd-sec[data-break="1"], .nd-sec[data-appendix="1"] { break-before: page; page-break-before: always; }
         body.nd-print-only-main .nd-sec[data-appendix="1"] { display: none !important; }
         body.nd-print-only-appendix .nd-sec:not([data-appendix="1"]) { display: none !important; }
@@ -1337,6 +1361,16 @@
           <button type="button" class="nd-obtn${initMode === 'uniform' && initOrient === 'landscape' ? ' on' : ''}" id="ndBtnLand">📄 ${paper} Ngang</button>
         </div>
         <button type="button" class="nd-fbtn${initMode !== 'uniform' ? ' sec-on' : ''}" id="ndBtnSecPanel" title="Chọn từng trang Dọc/Ngang hoặc tách Phụ lục (Tự động / Bằng tay)">📑 Từng trang &amp; Phụ lục</button>
+        <select id="ndTblFontSel" class="nd-tblsz-sel" title="Chọn cỡ chữ bảng so với chữ văn bản (In &amp; Word .docx)">
+          <option value="match">🔤 Bảng: Bằng chữ (13pt)</option>
+          <option value="auto">✨ Bảng: Theo mẫu gốc</option>
+          <option value="13">🔤 Bảng: 13pt</option>
+          <option value="12">🔤 Bảng: 12pt</option>
+          <option value="11">🔤 Bảng: 11pt</option>
+          <option value="10">🔤 Bảng: 10pt</option>
+          <option value="9">🔤 Bảng: 9pt</option>
+        </select>
+        <button type="button" class="nd-fbtn on" id="ndBtnViewScale" title="Thu phóng đều cả trang A4 vừa khung màn hình điện thoại/máy tính (không làm thay đổi cỡ chữ khi in)">📱 Vừa màn hình</button>
         <button type="button" class="nd-fbtn${initFit1 ? ' on' : ''}" id="ndBtnFit1" title="Tự co vừa gọn trong 1 trang giấy khi cần">📐 Vừa 1 trang</button>
         ${cleanFileName ? `<button type="button" class="nd-pbtn wd" id="ndBtnDocx">📝 Tải Word (.docx)</button>` : ''}
         <button type="button" class="nd-pbtn pr" id="ndBtnDoPrint">🖨️ In ngay / Lưu PDF</button>
@@ -1411,6 +1445,8 @@
         var baseHint = ${safeJs(autoBaseHint)};
         var showPg = ${safeJs(showPageNum)};
         var fitOnePage = ${safeJs(initFit1)};
+        var fitViewport = true;
+        var tblFontMode = 'match';
         var baseFileName = ${safeJs(cleanFileName || 'VanBan_ND30')};
 
         var HDR_RE = /\\b(nd-hdr|vb-nd-hdr|hdr)\\b/i;
@@ -1518,7 +1554,7 @@
 
         function extractMeta(host){
           function pick(sel){ var el = host.querySelector(sel); return el ? String(el.textContent || '').replace(/\\s+/g, ' ').trim() : ''; }
-          var orgUnit = pick('.org-u, .nd-org-u') || 'Khoa Cấp cứu - HSTC - CĐ';
+          var orgUnit = (window.opener && typeof window.opener.ndProperOrgName === 'function' ? window.opener.ndProperOrgName(pick('.org-u, .nd-org-u')) : pick('.org-u, .nd-org-u')) || 'Khoa Cấp cứu - HSTC - CĐ';
           var docMain = pick('.title-main, .nd-title') || 'Văn bản';
           var docSub = pick('.title-sub-td, .nd-bb-sub-td, .title-sub, .nd-sub');
           var soRaw = pick('.so, .nd-so'), dtRaw = pick('.dt, .nd-date');
@@ -2027,11 +2063,14 @@
             el.style.removeProperty('zoom');
             el.style.removeProperty('width');
             el.style.removeProperty('table-layout');
-            el.classList.remove('nd-fit-tbl', 'nd-fit-tight', 'nd-fit-hdr', 'nd-fit-sig');
+            el.classList.remove('nd-fit-tbl', 'nd-fit-auto-layout', 'nd-fit-break-all', 'nd-fit-tight', 'nd-fit-hdr', 'nd-fit-sig');
             el.removeAttribute('data-nd-af');
+            el.removeAttribute('data-nd-tblsz');
+            el.removeAttribute('data-nd-tblsz-auto');
           });
-          document.querySelectorAll('.nd-sec, .nd-smart-sheet, .page, .a4-sheet, .pm-page').forEach(function(el){
+          document.querySelectorAll('.nd-sec, .nd-sec-badge, .nd-smart-sheet, .page, .a4-sheet, .pm-page').forEach(function(el){
             el.style.removeProperty('zoom');
+            el.removeAttribute('data-nd-fit1-zoom');
           });
         }
 
@@ -2050,11 +2089,10 @@
             var innerSheet = sec.querySelector('.a4-sheet, .pm-page');
             if (innerSheet) innerSheet.style.width = dm.w + 'mm';
             var target = innerSheet || sec;
+            // Luôn đo theo bề rộng vùng in vật lý thực tế của khổ giấy (A4 Dọc 165mm / A4 Ngang 252mm), KHÔNG dùng bề rộng màn hình điện thoại!
             var cs = window.getComputedStyle ? window.getComputedStyle(target) : null;
             var padX = cs ? ((parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0)) : 0;
-            var sheetAvailW = (target.clientWidth && (target.clientWidth - padX) > 200)
-              ? Math.min(availW, Math.floor(target.clientWidth - padX) - 1)
-              : availW;
+            var sheetAvailW = availW;
 
             target.querySelectorAll('table').forEach(function(tbl){
               if (tbl.parentElement && tbl.parentElement.closest('table')) return;
@@ -2076,21 +2114,52 @@
                 return;
               }
               if (SKIP_TBL_RE.test(cls)) return;
-              if (tbl.scrollWidth > sheetAvailW + 1) {
-                tbl.classList.add('nd-fit-tbl'); tbl.setAttribute('data-nd-af', '1');
-                if (tbl.scrollWidth > sheetAvailW + 1) {
-                  var steps = [11, 10.5, 10, 9.5, 9, 8.5, 8, 7.5, 7];
-                  for (var k = 0; k < steps.length && tbl.scrollWidth > sheetAvailW + 1; k++) {
-                    if (steps[k] <= 9) tbl.classList.add('nd-fit-tight');
-                    tbl.style.fontSize = steps[k] + 'pt';
-                    minTblPt = (minTblPt === null) ? steps[k] : Math.min(minTblPt, steps[k]);
-                  }
+              // Tính cỡ chữ cơ bản của văn bản trong phần chứa bảng (mặc định 13pt chuẩn NĐ 30)
+              var bodyCs = window.getComputedStyle ? window.getComputedStyle(target) : null;
+              var bodyPx = bodyCs ? parseFloat(bodyCs.fontSize) : 17.333;
+              var bodyPt = (bodyPx && bodyPx > 8) ? Math.round((bodyPx * 72 / 96) * 2) / 2 : 13;
+              var tCols = countCols(tbl);
+              var tol = 3; // tránh co bảng chỉ do lệch làm tròn 1-2px viền
+              tbl.setAttribute('data-nd-af', '1');
+              // Bước 1: Áp dụng cỡ chữ bảng theo lựa chọn người dùng (mặc định: Bằng cỡ chữ văn bản 13pt cho bảng văn bản ≤ 9 cột; giữ cỡ gọn cho bảng siêu rộng ≥ 10 cột như bảng chấm công 31 ngày .pm-tbl / bảng điểm năm 21 cột .data-tbl)
+              var isUltraDenseTbl = /\b(?:pm-tbl|data-tbl)\b/i.test(cls) || tCols >= 10;
+              var targetPt = null;
+              if (tblFontMode === 'match' && !isUltraDenseTbl) targetPt = bodyPt;
+              else if (/^\d+$/.test(tblFontMode)) targetPt = parseFloat(tblFontMode);
+              if (targetPt !== null) {
+                tbl.style.fontSize = targetPt + 'pt';
+                tbl.setAttribute('data-nd-tblsz', String(targetPt));
+                // Giữ cho bảng luôn rộng 100% và cho phép xuống dòng gọn thay vì bị co nhỏ chữ
+                tbl.classList.add('nd-fit-tbl');
+              }
+              // Bước 2: Nếu bảng vẫn tràn bề rộng -> bật tự ngắt dòng & table-layout: auto TRƯỚC KHI giảm cỡ chữ!
+              if (tbl.scrollWidth > sheetAvailW + tol) {
+                tbl.classList.add('nd-fit-tbl');
+                tbl.classList.add('nd-fit-auto-layout');
+              }
+              if (tbl.scrollWidth > sheetAvailW + tol) {
+                tbl.classList.add('nd-fit-break-all');
+              }
+              // Bước 3: Nếu VẪN tràn thật (ví dụ bảng 10-21 cột), chỉ giảm từng nấc 0.5pt từ cỡ hiện tại (13 -> 12.5 -> ... -> 7)
+              var fixedUserPt = /^\d+$/.test(tblFontMode);
+              if (tbl.scrollWidth > sheetAvailW + tol && !fixedUserPt) {
+                var curCs = window.getComputedStyle ? window.getComputedStyle(tbl) : null;
+                var startPt = curCs ? Math.round((parseFloat(curCs.fontSize) * 72 / 96) * 2) / 2 : (targetPt || bodyPt);
+                var allSteps = [13, 12.5, 12, 11.5, 11, 10.5, 10, 9.5, 9, 8.5, 8, 7.5, 7];
+                var steps = allSteps.filter(function(sz){ return sz < startPt - 0.1; });
+                for (var k = 0; k < steps.length && tbl.scrollWidth > sheetAvailW + tol; k++) {
+                  if (steps[k] <= 9) tbl.classList.add('nd-fit-tight');
+                  tbl.style.fontSize = steps[k] + 'pt';
+                  tbl.setAttribute('data-nd-tblsz', String(steps[k]));
+                  tbl.setAttribute('data-nd-tblsz-auto', '1');
+                  minTblPt = (minTblPt === null) ? steps[k] : Math.min(minTblPt, steps[k]);
                 }
-                if (tbl.scrollWidth > sheetAvailW + 1) {
-                  var ratio = Math.max(0.42, Math.min(1, (sheetAvailW - 2) / tbl.scrollWidth));
-                  tbl.style.zoom = ratio.toFixed(4);
-                  scaledPct = Math.min(scaledPct, Math.round(ratio * 100));
-                }
+              }
+              // Bước 4: Chỉ dùng zoom làm giải pháp cuối nếu kể cả khi xuống 7pt (hoặc người dùng khóa cứng cỡ) bảng vẫn vượt khổ giấy
+              if (tbl.scrollWidth > sheetAvailW + tol && (!fixedUserPt || tCols >= 10)) {
+                var ratio = Math.max(0.42, Math.min(1, (sheetAvailW - 2) / tbl.scrollWidth));
+                tbl.style.zoom = ratio.toFixed(4);
+                scaledPct = Math.min(scaledPct, Math.round(ratio * 100));
               }
             });
 
@@ -2104,6 +2173,7 @@
               if (r1 < 0.995) {
                 r1 = Math.max(0.50, r1);
                 target.style.zoom = r1.toFixed(4);
+                target.setAttribute('data-nd-fit1-zoom', '1');
                 scaledPct = Math.min(scaledPct, Math.round(r1 * 100));
                 didFit1 = true;
               }
@@ -2112,11 +2182,12 @@
 
           var ht = document.getElementById('ndPrHint');
           if (ht) {
+            var szTag = tblFontMode === 'match' ? 'Bảng bằng chữ' : (/^\d+$/.test(tblFontMode) ? ('Bảng ' + tblFontMode + 'pt') : 'Bảng theo mẫu');
             var fitNote = didFit1
               ? ('✅ Đã căn vừa 1 trang (' + scaledPct + '%)')
               : (scaledPct < 100
-                ? ('✅ Tự căn vừa trang (' + (minTblPt ? (minTblPt + 'pt · ') : '') + scaledPct + '%)')
-                : (minTblPt ? ('✅ Tự căn bảng vừa trang (' + minTblPt + 'pt)') : '✅ Vừa khít trang'));
+                ? ('⚠️ Bảng rất rộng — co còn ' + (minTblPt ? (minTblPt + 'pt · ') : '') + scaledPct + '%')
+                : (minTblPt ? ('✅ Bảng rộng tự co: ' + minTblPt + 'pt') : ('✅ ' + szTag + ' · vừa khít')));
             var prefix;
             if (isInit) prefix = baseHint;
             else if (apxMode === 'manual') prefix = '✋ Tách bằng tay (' + (metaInfo ? metaInfo.apxCount : 0) + ' Phụ lục)';
@@ -2127,10 +2198,28 @@
           }
         }
 
+        function applyViewportPreviewScale(){
+          var vw = Math.max(280, (document.documentElement && document.documentElement.clientWidth) || window.innerWidth || 1024) - 20;
+          var nodes = document.querySelectorAll('.nd-sec, .nd-sec-badge');
+          nodes.forEach(function(el){
+            if (el.getAttribute('data-nd-fit1-zoom')) return; // giữ nguyên zoom của Vừa 1 trang nếu đang bật
+            el.style.removeProperty('zoom');
+            if (!fitViewport) return;
+            var sOr = el.getAttribute('data-orient') === 'landscape' ? 'landscape' : 'portrait';
+            var dm = dimsMm(sOr);
+            var fullPx = mmToPx(dm.w);
+            if (fullPx > vw + 2) {
+              var sc = Math.max(0.32, Math.min(1, vw / fullPx));
+              el.style.zoom = sc.toFixed(4);
+            }
+          });
+        }
+
         function renderLayoutAndFit(isInit){
           var info = rebuildDomSections();
           renderSecPanelUi();
           autoFitAllSections(isInit, info);
+          applyViewportPreviewScale();
         }
 
         function exportDocxFiltered(filterMode){
@@ -2153,7 +2242,7 @@
             });
             clone.querySelectorAll('[data-nd-af]').forEach(function(el){
               el.style.removeProperty('zoom');
-              el.classList.remove('nd-fit-tbl', 'nd-fit-tight', 'nd-fit-hdr', 'nd-fit-sig');
+              el.classList.remove('nd-fit-tbl', 'nd-fit-auto-layout', 'nd-fit-break-all', 'nd-fit-tight', 'nd-fit-hdr', 'nd-fit-sig');
               el.removeAttribute('data-nd-af');
             });
             clone.querySelectorAll('.nd-sec, .nd-smart-sheet, .page, .a4-sheet, .pm-page').forEach(function(el){
@@ -2165,7 +2254,7 @@
             var outName = filterMode === 'appendix' ? (cleanBase + '_PhuLuc.docx') : (filterMode === 'main' ? (cleanBase + '_VanBanChinh.docx') : (cleanBase + '.docx'));
             var firstSec = clone.querySelector('.nd-sec');
             var firstLand = firstSec ? (firstSec.getAttribute('data-orient') === 'landscape') : (curOrient === 'landscape');
-            window.opener.downloadHtmlAsDocx('<!DOCTYPE html>' + clone.outerHTML, outName, { landscape: firstLand, paper: paper, pageNumbers: showPg });
+            window.opener.downloadHtmlAsDocx('<!DOCTYPE html>' + clone.outerHTML, outName, { landscape: firstLand, paper: paper, pageNumbers: showPg, tblFontMode: tblFontMode, tblFontPt: /^\d+$/.test(tblFontMode) ? parseFloat(tblFontMode) : 0 });
           } catch(e) { alert('Lỗi xuất Word: ' + (e && e.message || e)); }
         }
 
@@ -2189,6 +2278,7 @@
             document.querySelectorAll('.nd-apx-first-print').forEach(function(el){ el.classList.remove('nd-apx-first-print'); });
             var fSec = document.querySelector('.nd-sec');
             if (fSec) updatePageCss(fSec.getAttribute('data-orient') || curOrient);
+            applyViewportPreviewScale();
           };
           window.addEventListener('afterprint', restore, { once: true });
           window.focus();
@@ -2203,7 +2293,17 @@
         if (bp) bp.onclick = function(){ applyPreset('portrait'); };
         if (bl) bl.onclick = function(){ applyPreset('landscape'); };
         if (bs && panel) bs.onclick = function(){ panel.classList.toggle('open'); };
-        if (bf1) bf1.onclick = function(){ fitOnePage = !fitOnePage; bf1.classList.toggle('on', fitOnePage); autoFitAllSections(false, null); };
+        var tfs = document.getElementById('ndTblFontSel');
+        if (tfs) tfs.onchange = function(){ tblFontMode = tfs.value || 'match'; autoFitAllSections(false, null); applyViewportPreviewScale(); };
+        var bvs = document.getElementById('ndBtnViewScale');
+        if (bvs) bvs.onclick = function(){
+          fitViewport = !fitViewport;
+          bvs.classList.toggle('on', fitViewport);
+          bvs.textContent = fitViewport ? '📱 Vừa màn hình' : '🔍 Tỉ lệ 100%';
+          applyViewportPreviewScale();
+        };
+        if (bf1) bf1.onclick = function(){ fitOnePage = !fitOnePage; bf1.classList.toggle('on', fitOnePage); autoFitAllSections(false, null); applyViewportPreviewScale(); };
+        window.addEventListener('resize', function(){ try { applyViewportPreviewScale(); } catch(e) {} });
         if (bpr) bpr.onclick = function(){ doPrintFiltered('all'); };
         if (bwd) bwd.onclick = function(){ exportDocxFiltered('all'); };
 
@@ -2363,14 +2463,15 @@
         if (initMode === 'mixed' || initMode === 'appendix' || initMode === 'appendix_manual') applyPreset(initMode);
         else renderLayoutAndFit(true);
         if (document.fonts && document.fonts.ready) {
-          document.fonts.ready.then(function(){ autoFitAllSections(true, null); }).catch(function(){});
+          document.fonts.ready.then(function(){ autoFitAllSections(true, null); applyViewportPreviewScale(); }).catch(function(){});
         }
-        setTimeout(function(){ autoFitAllSections(true, null); }, 200);
+        setTimeout(function(){ autoFitAllSections(true, null); applyViewportPreviewScale(); }, 200);
       })();
     <\/script>`;
 
     let finalHtml;
-    const headInject = `<style id="ndSmartBarStyle">${barCss}</style><style id="ndDynPageStyle">${buildPageRuleCss(initOrient)}</style></head>`;
+    const vpMeta = /name\s*=\s*["']viewport["']/i.test(rawHtml) ? '' : '<meta name="viewport" content="width=device-width, initial-scale=1.0">';
+    const headInject = `${vpMeta}<style id="ndSmartBarStyle">${barCss}</style><style id="ndDynPageStyle">${buildPageRuleCss(initOrient)}</style></head>`;
     const mergeBodyTag = (attrs) => {
       const addCls = `nd-smart-host nd-orient-${initOrient}`;
       if (/\bclass\s*=\s*"([^"]*)"/i.test(attrs)) {
@@ -2502,6 +2603,49 @@
     return lines.join('<br>');
   }
 
+  // Chuyển tên cơ quan viết IN HOA toàn bộ (lưu ở Quốc hiệu/Đầu trang) sang viết hoa đúng Phụ lục II NĐ 30/2020/NĐ-CP khi chèn vào nội dung văn bản
+  function ndProperOrgName(raw) {
+    const s = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!s) return '';
+    const letters = s.replace(/[^A-Za-zÀ-ỹĐđ]/g, '');
+    // Nếu người dùng đã gõ chữ thường/hoa sẵn (không phải IN HOA toàn bộ) thì giữ nguyên
+    if (!letters || letters !== letters.toLocaleUpperCase('vi-VN')) return s;
+    const KEEP_ACR = new Set([
+      'CC', 'HSTC', 'CĐ', 'TCHC', 'KHTH', 'KSNK', 'VT', 'TBYT', 'SYT', 'BYT', 'UBND', 'HĐND',
+      'BVP', 'KCC', 'TĐKT', 'CME', 'ĐD', 'BS', 'ĐDHC', 'PTĐD', 'BSTK', 'CSSK', 'YHCT', 'HSCC', 'ICU', 'VN', 'TP', 'TPHCM',
+    ]);
+    const LOWER_WORDS = new Set(['của', 'và', 'về', 'tại', 'trong', 'theo', 'cho', 'các', 'tỉnh', 'thành', 'phố', 'huyện', 'quận', 'thị', 'xã', 'phường', 'viện', 'cấp', 'cứu', 'hồi', 'sức', 'tích', 'cực', 'chống', 'độc', 'nội', 'ngoại', 'dược', 'dưỡng', 'điều', 'hành', 'chính', 'tổ', 'chức', 'kế', 'hoạch', 'tổng', 'hợp', 'vật', 'tư', 'trang', 'thiết', 'bị', 'tế', 'cơ', 'sở', 'trung', 'tâm', 'khám', 'chữa', 'bệnh', 'đa', 'chuyên', 'lao', 'nhi', 'sản', 'mắt', 'da', 'liễu', 'tâm', 'thần', 'truyền', 'nhiễm', 'công', 'đoàn', 'đảng', 'bộ', 'chi', 'phòng', 'ban', 'khoa', 'đơn', 'vị', 'nhân', 'dân', 'ủy']);
+    const PROPER_NOUNS = new Set(['đồng', 'nai', 'biên', 'hòa', 'phước', 'tân', 'long', 'bình', 'thành', 'xuân', 'lộc', 'trảng', 'bom', 'nhơn', 'trạch', 'vĩnh', 'cửu', 'định', 'quán', 'tân', 'phú', 'cẩm', 'mỹ', 'thống', 'nhất', 'việt', 'nam', 'hồ', 'chí', 'minh', 'hà', 'nội', 'phổi', 'y']);
+    const capFirst = (w) => w ? (w.charAt(0).toLocaleUpperCase('vi-VN') + w.slice(1)) : w;
+    const tokens = s.split(' ');
+    const out = tokens.map((tok, idx) => {
+      const m = tok.match(/^([^A-Za-zÀ-ỹĐđ]*)([A-Za-zÀ-ỹĐđ]+)([^A-Za-zÀ-ỹĐđ]*)$/);
+      if (!m) return tok;
+      const [, pre, core, post] = m;
+      const up = core.toLocaleUpperCase('vi-VN');
+      const low = core.toLocaleLowerCase('vi-VN');
+      if (KEEP_ACR.has(up)) return pre + up + post;
+      const prevLow = idx > 0 ? tokens[idx - 1].replace(/[^A-Za-zÀ-ỹĐđ]/g, '').toLocaleLowerCase('vi-VN') : '';
+      const nextLow = idx + 1 < tokens.length ? tokens[idx + 1].replace(/[^A-Za-zÀ-ỹĐđ]/g, '').toLocaleLowerCase('vi-VN') : '';
+      // Đầu cụm hoặc sau dấu gạch ngang: viết hoa chữ cái đầu
+      if (idx === 0 || tokens[idx - 1] === '-' || tokens[idx - 1] === '–' || tokens[idx - 1] === '/') {
+        return pre + capFirst(low) + post;
+      }
+      // "thành phố" / "tỉnh" luôn viết thường trong tên cơ quan chuẩn NĐ 30 (VD: Bệnh viện Phổi thành phố Đồng Nai)
+      if ((low === 'thành' && nextLow === 'phố') || (low === 'phố' && prevLow === 'thành')) {
+        return pre + low + post;
+      }
+      // "Bệnh viện", "Sở Y tế", "Khoa Cấp cứu"
+      if (low === 'cấp' && prevLow === 'khoa') return pre + capFirst(low) + post;
+      if (low === 'hồi' && (prevLow === '-' || prevLow === '–' || tokens[idx - 1] === '-' || tokens[idx - 1] === '–')) return pre + capFirst(low) + post;
+      if (PROPER_NOUNS.has(low)) return pre + capFirst(low) + post;
+      if (LOWER_WORDS.has(low)) return pre + low + post;
+      return pre + capFirst(low) + post;
+    });
+    return out.join(' ');
+  }
+
+  window.ndProperOrgName = ndProperOrgName;
   window.ndFormatOrgHtml = ndFormatOrgHtml;
   window.htmlToDocxBlob = htmlToDocxBlob;
   window.downloadHtmlAsDocx = downloadHtmlAsDocx;

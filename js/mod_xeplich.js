@@ -3073,7 +3073,7 @@
         </tr></table>`;
         return hdrTbl
             + P('<b>ĐƠN XIN NGHỈ PHÉP</b>', `text-align:center; font-size:${A4 ? 14 : 13}pt; margin-top:${A4 ? 14 : 8}pt; margin-bottom:${A4 ? 10 : 6}pt;`)
-            + P(`Họ và tên: <b>${esc(st.ten)}</b>`) + P(`Chức vụ: ${esc(cv)}`) + P(`Đơn vị công tác: ${esc(orgUnit)}`)
+            + P(`Họ và tên: <b>${esc(st.ten)}</b>`) + P(`Chức vụ: ${esc(cv)}`) + P(`Đơn vị công tác: ${esc(typeof window.ndProperOrgName === 'function' ? window.ndProperOrgName(orgUnit) : orgUnit)}`)
             + tg
             + P(`Nơi xin nghỉ phép: ${esc(noi)}`) + P(`Lý do xin nghỉ phép: ${esc(lyDo)}`) + P(`Tổng số ngày đã nghỉ phép trong năm: ${soNgay}`)
             + sigTbl;
@@ -3091,6 +3091,7 @@
         const marWord = A4 ? '2cm 1.5cm 2cm 3cm' : '1cm 1.25cm 1.2cm 2cm';
         const szWord = A4 ? (isPort ? '21cm 29.7cm' : '29.7cm 21cm') : (isPort ? '14.8cm 21cm' : '21cm 14.8cm');
         const base = `* { box-sizing: border-box; }
+html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { font-family: "Times New Roman", Times, serif; font-size: ${fsBody}; line-height: 1.38; color: #000; margin: 0; }
 table { page-break-inside: avoid; }`;
         const title = `Đơn xin nghỉ phép - ${esc(st.ten)}`, body = gpForm(st, cv, pl, lyDo, daNghi, sp, noiOpt);
