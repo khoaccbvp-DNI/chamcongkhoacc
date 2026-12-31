@@ -2381,11 +2381,21 @@
       rows: [],
     };
 
+    if (forceAutoSuggest) base.removedNks = [];
+    else if (!Array.isArray(base.removedNks)) base.removedNks = [];
+    const removedSet = new Set(base.removedNks.map((k) => norm(k)).filter(Boolean));
+    const hasSavedRowSet = !forceAutoSuggest && !cached && saved && Array.isArray(saved.rows) && saved.rows.length > 0;
     const curRowByNk = {};
     if (!forceAutoSuggest && Array.isArray(base.rows)) {
       base.rows.forEach((x) => { if (x && x.ten) curRowByNk[norm(x.ten)] = x; });
     }
-    base.rows = scopedRows.map((r) => {
+    const visibleScopedRows = scopedRows.filter((r) => {
+      const nk = norm(r.ten);
+      if (removedSet.has(nk)) return false;
+      if (hasSavedRowSet && !savedByNk[nk]) return false;
+      return true;
+    });
+    base.rows = visibleScopedRows.map((r) => {
       const nk = norm(r.ten);
       const ps = computePeriodRowStats(r, pMeta);
       const sug = suggestPeriodRating(r, ps, pMeta);
@@ -3243,7 +3253,7 @@
       </div>
 
       <div class="ytd-ye-card">
-        <h4 style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span>2. Bảng tổng hợp điểm &amp; bình xét xếp loại ${esc(perPhrase)} (${ye.rows.length} viên chức, người lao động · Kỳ T${pMeta.mFrom}–T${pMeta.mTo}${d.asOfDate ? ' · tính đến ' + esc(dmySlash(d.asOfDate)) : ''})</span>${st.canEdit ? '<button type="button" id="yeBtnSyncAtDate" class="btn-ghost-light" style="padding:3px 9px;font-size:.72rem;border:1px solid #14b8a6;color:#0f766e;background:#f0fdfa;font-weight:800;" title="Cập nhật lại danh sách nhân sự còn làm việc tại khoa và điểm các tháng tính đến đúng Ngày họp của biên bản này (tự bỏ người đã chuyển đi)">🔄 Lấy NS &amp; điểm tại ngày họp</button>' : ''}</h4>
+        <h4 style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span>2. Bảng tổng hợp điểm &amp; bình xét xếp loại ${esc(perPhrase)} (${ye.rows.length} viên chức, người lao động · Kỳ T${pMeta.mFrom}–T${pMeta.mTo}${(st.data && st.data.asOfDate) ? ' · tính đến ' + esc(dmySlash(st.data.asOfDate)) : ''})</span>${st.canEdit ? '<button type="button" id="yeBtnSyncAtDate" class="btn-ghost-light" style="padding:3px 9px;font-size:.72rem;border:1px solid #14b8a6;color:#0f766e;background:#f0fdfa;font-weight:800;" title="Cập nhật lại danh sách nhân sự còn làm việc tại khoa và điểm các tháng tính đến đúng Ngày họp của biên bản này (tự bỏ người đã chuyển đi)">🔄 Lấy NS &amp; điểm tại ngày họp</button>' : ''}</h4>
         <div id="yeSumBar" class="ytd-ye-sum"${sumBarHtml ? '' : ' style="display:none;"'}>
           ${sumBarHtml}
         </div>
@@ -4496,6 +4506,9 @@
       const rDel = st.ye.rows[di];
       if (!rDel) return;
       if (!confirm(`Xóa "${rDel.ten}" khỏi bảng bình xét của Biên bản kỳ này?`)) return;
+      if (!Array.isArray(st.ye.removedNks)) st.ye.removedNks = [];
+      const delNkYe = norm(rDel.ten);
+      if (delNkYe && !st.ye.removedNks.includes(delNkYe)) st.ye.removedNks.push(delNkYe);
       st.ye.rows.splice(di, 1);
       st.ye.tong = st.ye.rows.length;
       if (Number(st.ye.coMat) > st.ye.tong) st.ye.coMat = st.ye.tong;
