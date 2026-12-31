@@ -5235,7 +5235,7 @@
     reader.onload = (ev) => {
       try {
         const data = new Uint8Array(ev.target.result);
-        const wb = XLSX.read(data, { type: 'array' });
+        const wb = (window.XLSXRead || XLSX).read(data, { type: 'array' });
         const parsed = parseYearTdWorkbook(wb, file.name);
         if (parsed.err) {
           pendingImport = null;

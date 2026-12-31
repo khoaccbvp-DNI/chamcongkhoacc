@@ -2936,7 +2936,7 @@
 
   function parseExcelToTemplate(arrayBuf, fileName) {
     if (typeof XLSX === 'undefined') throw new Error('Chưa tải được thư viện đọc Excel (XLSX).');
-    const wb = XLSX.read(arrayBuf, { type: 'array' });
+    const wb = (window.XLSXRead || XLSX).read(arrayBuf, { type: 'array' });
     const blocks = [];
     const sheetNames = (wb.SheetNames || []).filter((sn) => sn !== 'Hướng dẫn');
     const multi = sheetNames.length > 1;
@@ -3511,7 +3511,7 @@
 
   function extractExcelRichSheets(arrayBuf) {
     if (typeof XLSX === 'undefined') return [];
-    const wb = XLSX.read(arrayBuf, { type: 'array', cellStyles: true, cellFormula: true });
+    const wb = (window.XLSXRead || XLSX).read(arrayBuf, { type: 'array', cellStyles: true, cellFormula: true });
     const normRgb = (cObj) => {
       if (!cObj) return '';
       const raw = String(cObj.rgb || '').replace(/^#/, '').trim();

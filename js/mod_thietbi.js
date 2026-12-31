@@ -4031,7 +4031,7 @@ $('eqAutoSave')?.addEventListener('click', async function () {
     const file = this.files && this.files[0]; if (!file) return;
     if (typeof XLSX === 'undefined') { say('⚠️ Thư viện Excel chưa tải xong.', true, 'eqImpMsg'); return; }
     try {
-      const buf = await file.arrayBuffer(); impWb = XLSX.read(buf, { type: 'array', cellDates: true });
+      const buf = await file.arrayBuffer(); impWb = (window.XLSXRead || XLSX).read(buf, { type: 'array', cellDates: true });
       const names = impWb.SheetNames || [];
       $('eqImpSheet').innerHTML = names.map((n) => `<option value="${escAttr(n)}">${esc(n)}</option>`).join('');
       $('eqImpSheet').style.display = names.length > 1 ? '' : 'none';
@@ -7860,7 +7860,7 @@ function openQrModalItems(items, modalTitle) {
     e.target.value = '';
     if (!f || typeof XLSX === 'undefined') return;
     try {
-      const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: false });
+      const wb = (window.XLSXRead || XLSX).read(await f.arrayBuffer(), { type: 'array', cellDates: false });
       const ws = wb.Sheets[wb.SheetNames[0]];
       const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
       const parsed = parseTuTrucExcelFile(aoa);
