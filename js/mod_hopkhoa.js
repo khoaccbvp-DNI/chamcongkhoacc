@@ -2298,16 +2298,31 @@
     return cols;
   }
 
-  function defaultYeCanCuText(year, pMeta) {
+  // Căn cứ pháp lý TĐKT có hiệu lực tại ngày lập văn bản (ghi theo Phụ lục I NĐ 30/2020: Luật không ghi số hiệu)
+  function tdktPhapLy(isoDate) {
+    const d = /^\d{4}-\d{2}-\d{2}/.test(String(isoDate || '')) ? String(isoDate).slice(0, 10) : todayStr();
+    const out = ['Căn cứ Luật Thi đua, khen thưởng ngày 15 tháng 6 năm 2022;'];
+    if (d >= '2026-10-01') {
+      out.push('Căn cứ Luật sửa đổi, bổ sung một số điều của Luật Thi đua, khen thưởng ngày 23 tháng 4 năm 2026;');
+      out.push('Căn cứ Nghị định số 368/2026/NĐ-CP ngày 25 tháng 9 năm 2026 của Chính phủ quy định chi tiết một số điều và biện pháp để tổ chức, hướng dẫn thi hành Luật Thi đua, khen thưởng;');
+    } else {
+      out.push('Căn cứ Nghị định số 152/2025/NĐ-CP ngày 14 tháng 6 năm 2025 của Chính phủ quy định về phân cấp, phân quyền trong lĩnh vực thi đua, khen thưởng; quy định chi tiết và hướng dẫn thi hành một số điều của Luật Thi đua, khen thưởng;');
+    }
+    out.push(d >= '2026-12-09'
+      ? 'Căn cứ Quyết định số 127/2026/QĐ-UBND ngày 23 tháng 11 năm 2026 của Ủy ban nhân dân thành phố Đồng Nai ban hành Quy chế về công tác thi đua, khen thưởng trên địa bàn thành phố Đồng Nai;'
+      : 'Căn cứ Quyết định số 22/2024/QĐ-UBND ngày 06 tháng 6 năm 2024 của Ủy ban nhân dân tỉnh Đồng Nai ban hành Quy chế về công tác thi đua, khen thưởng trên địa bàn tỉnh Đồng Nai;');
+    return out;
+  }
+  window.tdktPhapLy = tdktPhapLy;
+
+  function defaultYeCanCuText(year, pMeta, ngayHop) {
     const { orgParent, orgUnit } = getOrgCfg();
     const orgP = typeof window.ndProperOrgName === 'function' ? window.ndProperOrgName(orgParent) : orgParent;
     const orgU = typeof window.ndProperOrgName === 'function' ? window.ndProperOrgName(orgUnit) : orgUnit;
     const y = year || new Date().getFullYear();
     const perTxt = (pMeta && !pMeta.isFullYear) ? `${pMeta.label} năm ${y}` : `năm ${y}`;
     return [
-      'Căn cứ Luật Thi đua, khen thưởng số 06/2022/QH15 được sửa đổi, bổ sung một số điều theo Luật số 06/2026/QH16;',
-      'Căn cứ Nghị định số 368/2026/NĐ-CP ngày 25/9/2026 của Chính phủ quy định chi tiết thi hành một số điều của Luật Thi đua, khen thưởng;',
-      'Căn cứ Quyết định số 127/2026/QĐ-UBND ngày 23/11/2026 của UBND thành phố Đồng Nai ban hành Quy chế công tác thi đua, khen thưởng trên địa bàn thành phố;',
+      ...tdktPhapLy(ngayHop || `${y}-${String((pMeta && pMeta.mTo) || 12).padStart(2, '0')}-28`),
       `Căn cứ Quyết định số 1504/QĐ-SYT của Sở Y tế và Quy chế công tác thi đua, khen thưởng năm ${y} của ${orgP};`,
       `Căn cứ kết quả tổng hợp điểm thi đua các tháng ${perTxt} của ${orgU}.`,
     ].join('\n');
@@ -2370,7 +2385,7 @@
       thuKy: (saved && saved.thuKy) || d.secName || '',
       thuKyCv: (saved && saved.thuKyCv) || 'Điều dưỡng phụ trách',
       incCanCu: saved ? (saved.incCanCu !== false) : true,
-      canCuText: (saved && typeof saved.canCuText === 'string' && saved.canCuText.trim()) ? saved.canCuText : defaultYeCanCuText(d.year, pMeta),
+      canCuText: (saved && typeof saved.canCuText === 'string' && saved.canCuText.trim()) ? saved.canCuText : defaultYeCanCuText(d.year, pMeta, saved && saved.ngayHop),
       incVote: saved ? (saved.incVote !== false) : pMeta.isFullYear,
       voteYes: (saved && saved.voteYes != null) ? saved.voteYes : activeCnt,
       voteTotal: (saved && saved.voteTotal != null) ? saved.voteTotal : activeCnt,
@@ -2950,7 +2965,7 @@
       <div class="title-gap"></div>
       ${bodyTables}
       <p class="bp"><b>Tổng cộng đề nghị:</b> ${sum.dhHtml} (Tỷ lệ Hoàn thành xuất sắc nhiệm vụ: ${sum.cntXs}/${sum.cntGoodPlus} = ${sum.pctXs}%).</p>
-      ${ye.incCanCu !== false ? `<p class="bp" style="font-style:italic; font-size:11.5pt;">(Tiêu chuẩn, tỷ lệ bình xét đối chiếu theo Luật Thi đua, khen thưởng số 06/2026/QH16, Nghị định số 368/2026/NĐ-CP, Quyết định số 127/2026/QĐ-UBND, Quyết định số 1504/QĐ-SYT và Quy chế công tác TĐKT năm ${ye.year} của ${esc(typeof window.ndProperOrgName === 'function' ? window.ndProperOrgName(orgParent) : orgParent)}).</p>` : ''}
+      ${ye.incCanCu !== false ? `<p class="bp" style="font-style:italic; font-size:11.5pt;">(Tiêu chuẩn, tỷ lệ bình xét đối chiếu theo ${String(ye.ngayHop || '') >= '2026-12-09' ? 'Luật Thi đua, khen thưởng (sửa đổi, bổ sung năm 2026), Nghị định số 368/2026/NĐ-CP, Quyết định số 127/2026/QĐ-UBND' : (String(ye.ngayHop || '') >= '2026-10-01' ? 'Luật Thi đua, khen thưởng (sửa đổi, bổ sung năm 2026), Nghị định số 368/2026/NĐ-CP, Quyết định số 22/2024/QĐ-UBND' : 'Luật Thi đua, khen thưởng, Nghị định số 152/2025/NĐ-CP, Quyết định số 22/2024/QĐ-UBND')}, Quyết định số 1504/QĐ-SYT và Quy chế công tác TĐKT năm ${ye.year} của ${esc(typeof window.ndProperOrgName === 'function' ? window.ndProperOrgName(orgParent) : orgParent)}).</p>` : ''}
       <table class="sign"><tr>
         <td><div class="sign-t">NGƯỜI LẬP BẢNG / THƯ KÝ</div><div class="sign-n">(Ký, ghi rõ họ tên)</div><div class="sign-nm">${esc(ye.thuKy || '')}</div></td>
         <td><div class="sign-t">PHỤ TRÁCH KHOA / CHỦ TRÌ</div><div class="sign-n">(Ký, ghi rõ họ tên)</div><div class="sign-nm">${esc(ye.chuTri || '')}</div></td>
@@ -3120,7 +3135,7 @@
 
       <p class="sh">Nội dung:</p>
       ${ye.incCanCu !== false ? (() => {
-        const ccLines = String(ye.canCuText || defaultYeCanCuText(ye.year, pMeta)).split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+        const ccLines = String(ye.canCuText || defaultYeCanCuText(ye.year, pMeta, ye.ngayHop)).split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
         return ccLines.map((ln, idxL) => {
           const t = /[;.,:]$/.test(ln) ? ln : (ln + (idxL === ccLines.length - 1 ? '.' : ';'));
           return `<p class="bp" style="font-style:italic; margin:0 0 3pt 0;">${esc(t)}</p>`;
@@ -4280,7 +4295,15 @@
     if (st.tab !== 'yearend' || !st.ye) return;
     const f = e.target.dataset && e.target.dataset.yef;
     if (f) {
-      st.ye[f] = ['tong', 'coMat', 'vang'].includes(f) ? (parseInt(e.target.value, 10) || 0) : e.target.value;
+        // Đổi ngày họp: nếu căn cứ vẫn là mặc định (chưa sửa tay) thì cập nhật theo ngày mới
+        if (f === 'ngayHop' && /^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) {
+          const pm = getPeriodMeta(st.ye.period);
+          if (st.ye.canCuText === defaultYeCanCuText(st.ye.year, pm, st.ye.ngayHop)) {
+            st.ye.canCuText = defaultYeCanCuText(st.ye.year, pm, e.target.value);
+            if ($('yeCanCuText')) $('yeCanCuText').value = st.ye.canCuText;
+          }
+        }
+        st.ye[f] = ['tong', 'coMat', 'vang'].includes(f) ? (parseInt(e.target.value, 10) || 0) : e.target.value;
       if (f === 's2TomTat') {
         st.ye.s2TomTatCustom = true;
         const bdg = $('yeSumModeBadge');
@@ -4418,7 +4441,7 @@
       if (!st.ye) return;
       const pMeta = getPeriodMeta(st.period);
       st.ye.incCanCu = true;
-      st.ye.canCuText = defaultYeCanCuText(st.ye.year, pMeta);
+      st.ye.canCuText = defaultYeCanCuText(st.ye.year, pMeta, st.ye.ngayHop);
       if ($('yeIncCanCu')) $('yeIncCanCu').checked = true;
       if ($('yeCanCuText')) { $('yeCanCuText').value = st.ye.canCuText; $('yeCanCuText').style.display = ''; }
       say('✅ Đã khôi phục đầy đủ căn cứ pháp lý TĐKT 2026 chuẩn NĐ 30!', false);

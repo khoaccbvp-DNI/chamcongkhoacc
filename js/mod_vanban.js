@@ -835,11 +835,11 @@
         level: 'req',
         badge: bodyAlreadyHas ? '✅ Nội dung đã có Căn cứ' : '⚖️ Nên có (mặc định BẬT)',
         text: [
-          'Căn cứ Luật Thi đua, khen thưởng số 06/2022/QH15 được sửa đổi, bổ sung một số điều theo Luật số 06/2026/QH16;',
-          'Căn cứ Nghị định số 368/2026/NĐ-CP ngày 25/9/2026 của Chính phủ quy định chi tiết thi hành một số điều của Luật Thi đua, khen thưởng;',
-          'Căn cứ Quyết định số 127/2026/QĐ-UBND ngày 23/11/2026 của UBND thành phố Đồng Nai ban hành Quy chế công tác thi đua, khen thưởng trên địa bàn thành phố;',
+          ...(typeof window.tdktPhapLy === 'function' ? window.tdktPhapLy(d.ngay_vb) : []),
           `Căn cứ Quyết định số 1504/QĐ-SYT của Sở Y tế và Quy chế công tác thi đua, khen thưởng năm ${yr} của ${orgP};`,
-          `Căn cứ Biên bản họp bình xét thi đua năm ${yr} của ${orgU}.`,
+          /biên bản/.test(nhom + ' ' + tt)
+            ? `Căn cứ kết quả tổng hợp điểm thi đua năm ${yr} của ${orgU}.`
+            : `Căn cứ Biên bản họp bình xét thi đua năm ${yr} của ${orgU}.`,
         ].join('\n'),
       };
     }
