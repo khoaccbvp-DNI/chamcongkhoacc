@@ -1705,7 +1705,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
             </div>
             <div id="empPane_del" style="display:none;">
                 <select id="delEmpPick" class="emp-in"></select>
-                <div class="emp-hint" style="color:#b91c1c;">Xóa nguyên dòng nhân viên (kể cả dữ liệu chấm công) khỏi sheet tháng. Không hoàn tác được.</div>
+                <div class="emp-hint" style="color:#b91c1c;">Chỉ xóa được người chưa phát sinh ngày công (ví dụ thêm nhầm). Người đã có ngày công: dùng "Chuyển khoa / Nghỉ việc".</div>
                 <button id="btnDelEmp" class="btn btn-green emp-btn" type="button" style="background:#dc2626;">Xóa nhân viên</button>
             </div>
             <div id="empPane_ck" style="display:none;">
@@ -5567,7 +5567,7 @@ document.getElementById('btnDelEmp')?.addEventListener('click', async function()
     if (!r) return empSay('Vui lòng chọn nhân viên cần xóa.', false);
     if (currentData.length <= 1) return empSay('Không thể xóa nhân viên cuối cùng.', false);
     if (!empGuard()) return;
-    if (!confirm(`XÓA nhân viên "${r.ten}" (${r.chucdanh || ''})?\n\nToàn bộ dòng chấm công của người này trong tháng sẽ bị xóa${empApplyLater() === '1' ? ' (và ở các tháng sau nếu có)' : ''}. Không thể hoàn tác.`)) return;
+    if (!confirm(`XÓA nhân viên "${r.ten}" (${r.chucdanh || ''})?\n\nTên sẽ bị bỏ khỏi sheet tháng${empApplyLater() === '1' ? ' và các tháng sau' : ''}. Người đã phát sinh ngày công sẽ không xóa được.`)) return;
     this.disabled = true; this.textContent = '⏳ Đang xóa...';
     try {
         const res = await apiFetch('POST', 'delete_employee', { user: loggedUser, token: loggedToken, ten: r.ten, ngay: ngayInput.value || todayStr(), applyLater: empApplyLater() });
@@ -5692,9 +5692,10 @@ async function loadCkList() {
             const editBtn = x.loai === 'DEN'
                 ? `<button type="button" class="ck-edit-meta" data-eid="${escAttr(x.id)}" style="background:#eff6ff; color:#1d4ed8; border-color:#93c5fd; margin-right:3px;" title="Nhập/sửa số phép đã nghỉ &amp; điểm các tháng tại khoa cũ">✏️ TT</button>`
                 : '';
-            return `<div class="ck-row"><span class="ck-tag ${x.loai === 'DI' ? 'di' : 'den'}">${tagLbl}</span><span style="min-width:0; flex:1;"><b>${esc(x.ten)}</b>${x.chucdanh ? ' · ' + esc(x.chucdanh) : ''}<br><span style="color:#64748b;">${actionLbl}<b>${esc(x.khoa)}</b> · từ ${ckDmy(x.ngay)}</span>${metaLine}</span><span style="display:inline-flex; gap:3px; flex-shrink:0;"><button type="button" data-vid="${escAttr(x.id)}" style="color:#334155; border-color:#cbd5e1;" title="Xem thông tin, phép và điểm">Xem</button>${editBtn}<button type="button" data-id="${escAttr(x.id)}" data-lbl="${escAttr(x.ten + ' — ' + actionLbl.toLowerCase() + x.khoa + ' từ ' + ckDmy(x.ngay))}">Hủy</button></span></div>`;
+            return `<div class="ck-row"><span class="ck-tag ${x.loai === 'DI' ? 'di' : 'den'}">${tagLbl}</span><span style="min-width:0; flex:1;"><b>${esc(x.ten)}</b>${x.chucdanh ? ' · ' + esc(x.chucdanh) : ''}<br><span style="color:#64748b;">${actionLbl}<b>${esc(x.khoa)}</b> · từ ${ckDmy(x.ngay)}</span>${metaLine}</span><span style="display:inline-flex; gap:3px; flex-shrink:0;"><button type="button" data-vid="${escAttr(x.id)}" style="color:#334155; border-color:#cbd5e1;" title="Xem thông tin, phép và điểm">Xem</button>${x.suaDuoc ? `<button type="button" data-sid="${escAttr(x.id)}" style="color:#b45309; border-color:#fcd34d;" title="Sửa ngày và khoa đến / lý do (trong 30 ngày từ khi ghi nhận)">Sửa</button>` : ''}${editBtn}<button type="button" data-id="${escAttr(x.id)}" data-lbl="${escAttr(x.ten + ' — ' + actionLbl.toLowerCase() + x.khoa + ' từ ' + ckDmy(x.ngay))}">Hủy</button></span></div>`;
         }).join('');
         box.querySelectorAll('button[data-vid]').forEach(b => b.addEventListener('click', () => ckView(b.dataset.vid)));
+        box.querySelectorAll('button[data-sid]').forEach(b => b.addEventListener('click', () => ckSuaMo(b.dataset.sid, b.closest('.ck-row'))));
         box.querySelectorAll('button[data-id]').forEach(b => b.addEventListener('click', () => ckHuy(b.dataset.id, b.dataset.lbl, b)));
         box.querySelectorAll('button.ck-edit-meta[data-eid]').forEach(b => b.addEventListener('click', () => {
             const rec = (window.__ckLastList || []).find(r => r.id === b.dataset.eid);
@@ -5706,6 +5707,41 @@ async function loadCkList() {
             ckEl('ckEditMetaBox').style.display = 'block';
         }));
     } catch (e) { box.innerHTML = `<div class="emp-hint" style="color:#b91c1c;">Lỗi: ${esc(e.message)}</div>`; }
+}
+// Sửa ngày và khoa đến / lý do của một lần ghi nhận (form mở ngay dưới dòng)
+function ckSuaMo(id, row) {
+    const x = (window.__ckLastList || []).find(r => r.id === id); if (!x || !row) return;
+    const cu = ckEl('ckSuaBox'); if (cu) cu.remove();
+    ckCloseView();
+    const isDi = x.loai === 'DI', box = document.createElement('div');
+    box.id = 'ckSuaBox';
+    box.style.cssText = 'margin:4px 0 6px; padding:7px 9px; border:1px solid #fcd34d; border-radius:8px;';
+    box.innerHTML = `<b style="font-size:.76rem;">Sửa: ${esc(x.ten)}</b>`
+        + `<div class="emp-hint">${isDi ? 'Từ ngày' : 'Ngày bắt đầu làm'}</div><input type="date" id="ckSuaNgay" class="emp-in">`
+        + `<div class="emp-hint">${isDi ? 'Lý do / Khoa đến' : 'Chuyển từ khoa'}</div><select id="ckSuaKhoa" class="emp-in"></select>`
+        + '<input type="text" id="ckSuaKhoaCustom" class="emp-in" autocomplete="off" style="display:none;">'
+        + '<div style="display:flex; gap:6px;"><button type="button" id="btnCkSuaLuu" class="btn btn-green emp-btn" style="flex:1;">Lưu</button><button type="button" id="btnCkSuaBo" class="btn-ghost-light">Đóng</button></div>';
+    row.after(box);
+    const sel = ckEl('ckSuaKhoa');
+    sel.innerHTML = ckEl(isDi ? 'ckDiKhoa' : 'ckDenKhoa').innerHTML;
+    if ([...sel.options].some(o => o.value === x.khoa)) sel.value = x.khoa;
+    else { sel.value = CK_OTHER; ckEl('ckSuaKhoaCustom').style.display = ''; ckEl('ckSuaKhoaCustom').value = x.khoa; }
+    ckBindKhoa('ckSuaKhoa', 'ckSuaKhoaCustom');
+    ckEl('ckSuaNgay').value = x.ngay;
+    ckEl('btnCkSuaBo').addEventListener('click', () => box.remove());
+    ckEl('btnCkSuaLuu').addEventListener('click', async function () {
+        const ngay = ckEl('ckSuaNgay').value, khoa = ckKhoaValue('ckSuaKhoa', 'ckSuaKhoaCustom');
+        if (!ngay || !khoa) return empSay('Vui lòng nhập đủ ngày và khoa / lý do.', false);
+        if (!empGuard()) return;
+        if (ngay !== x.ngay && !confirm(`Đổi ngày từ ${ckDmy(x.ngay)} sang ${ckDmy(ngay)}?\n\nCác ô công trong khoảng thời gian không còn ở khoa sẽ bị xóa. Các ô công đã xóa trước đây KHÔNG được phục hồi.`)) return;
+        this.disabled = true; this.textContent = '⏳ Đang lưu...';
+        try {
+            const res = await apiFetch('POST', 'ck_sua', { user: loggedUser, token: loggedToken, id, ngay, khoa });
+            if (res.success) { await ckAfterChange(res.message || 'Đã sửa.'); return; }
+            empSay(res.message || 'Không thể sửa.', false);
+        } catch (e) { empSay('Lỗi: ' + e.message, false); }
+        this.disabled = false; this.textContent = 'Lưu';
+    });
 }
 // Xem thông tin một lần chuyển / nghỉ đã ghi nhận (chỉ đọc, có nút chép)
 let ckViewSeq = 0;
@@ -5742,7 +5778,7 @@ function ckView(id, nam) {
 }
 async function ckViewData(x, y, seq, loaiTxt, info) {
     let res;
-    try { res = await apiFetch('POST', 'ck_handover', { user: loggedUser, token: loggedToken, ten: x.ten, ngay: y + '-12-31' }); }
+    try { res = await apiFetch('POST', 'ck_handover', { user: loggedUser, token: loggedToken, ten: x.ten, ngay: y + '-12-31', ngay_roi: x.loai === 'DI' ? x.ngay : '' }); }
     catch (e) { res = { success: false, message: 'Lỗi: ' + e.message }; }
     const host = ckEl('ckViewData');
     if (seq !== ckViewSeq || !host) return;
@@ -5751,18 +5787,74 @@ async function ckViewData(x, y, seq, loaiTxt, info) {
     const diem = Object.assign({}, x.loai === 'DEN' && String(x.ngay).slice(0, 4) === String(y) ? x.diemThang : {}, res.diemThang);
     const rows = [
         ['Phép đã nghỉ', res.phepDaNghi + ' ngày'],
-        ['Tổng phép năm', res.phepTong ? res.phepTong + ' ngày' : 'chưa đặt'],
-        ['Phép còn lại', res.phepTong ? res.phepCon + ' ngày' : '—'],
+        ['Nghỉ bù còn lại', ckBuText(res)],
         ['Điểm bình xét', ckFormatScoreSummary(diem) || 'chưa có'],
     ];
     host.innerHTML = rows.map(([k, val]) => `<div><span style="opacity:.7;">${esc(k)}:</span> <b>${esc(val)}</b></div>`).join('')
-        + '<button type="button" id="btnCkViewCopy" style="margin-top:6px; border:1px solid #2563eb; background:#2563eb; color:#fff; border-radius:6px; padding:3px 10px; font-weight:800; cursor:pointer;">📋 Chép thông tin</button>';
+        + '<button type="button" id="btnCkViewCopy" style="margin-top:6px; border:1px solid #2563eb; background:#2563eb; color:#fff; border-radius:6px; padding:3px 10px; font-weight:800; cursor:pointer;">📋 Chép thông tin</button>'
+        + (x.loai === 'DI' ? ' <button type="button" id="btnCkViewDocx" style="margin-top:6px; border:1px solid #166534; background:#166534; color:#fff; border-radius:6px; padding:3px 10px; font-weight:800; cursor:pointer;">📄 Xuất Word bàn giao</button>' : '');
+    ckEl('btnCkViewDocx')?.addEventListener('click', () => ckExportHandover(Object.assign({}, res, { diemThang: diem }), { chucdanh: x.chucdanh, khoa: x.khoa, ngay: x.ngay }));
     const txt = [`THÔNG TIN NHÂN VIÊN ${loaiTxt.toUpperCase()}`, ...info.slice(0, 4).map(([k, val]) => `- ${k}: ${val}`), `Phép & điểm năm ${y}:`, ...rows.map(([k, val]) => `- ${k}: ${val}`)].join('\n');
     ckEl('btnCkViewCopy').addEventListener('click', () => {
         const fail = () => showToast('⚠️ Không sao chép tự động được.', 'warn');
         if (!navigator.clipboard) return fail();
         navigator.clipboard.writeText(txt).then(() => showToast('✅ Đã chép thông tin.', 'ok', 2600)).catch(fail);
     });
+}
+const ckSo = (n) => String(n).replace('.', ',');
+function ckBuText(res) {
+    return res.nghiBuCon === null || res.nghiBuCon === undefined ? 'chưa có số liệu' : `${ckSo(res.nghiBuCon)} ngày (tính đến hết ${ckDmy(res.nghiBuDen)})`;
+}
+// Biên bản bàn giao (thể thức theo Nghị định 30/2020/NĐ-CP): A4, lề trên/dưới 2 cm, trái 3 cm, phải 1,5 cm, Times New Roman
+function ckHandoverHtml(res, info) {
+    const cut = (t) => String(t || '').trim();
+    const isLeave = info.khoa && isDepartureReasonText(info.khoa);
+    const khoaDen = !info.khoa || isLeave ? '' : cut(info.khoa);
+    const dots = '……………………………';
+    const [ny, nm, nd] = todayStr().split('-');
+    const diem = res.diemThang || {};
+    const months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    const cell = (m, k) => esc((diem[String(m)] || {})[k] || '—');
+    const diemTbl = [months.slice(0, 6), months.slice(6)].map(ms =>
+        `<tr><th style="width:16%">Tháng</th>${ms.map(m => `<th style="width:14%">${m}</th>`).join('')}</tr>`
+        + `<tr><td>Điểm</td>${ms.map(m => `<td>${cell(m, 'diem')}</td>`).join('')}</tr>`
+        + `<tr><td>Xếp loại</td>${ms.map(m => `<td>${cell(m, 'xl')}</td>`).join('')}</tr>`).join('');
+    const p = (t) => `<p class="nd">${t}</p>`;
+    const sig = (t) => `<td style="width:33%"><p class="c"><b>${t}</b></p><p class="c"><i>(Ký, ghi rõ họ tên)</i></p><div class="nd-sig-space" style="height:25mm"></div></td>`;
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@page { size: 21cm 29.7cm; margin: 2cm 1.5cm 2cm 3cm; }
+body { font-family: "Times New Roman", serif; font-size: 13pt; }
+table { width: 100%; border-collapse: collapse; }
+.hdr td { border: none; vertical-align: top; text-align: center; padding: 0; }
+.c { text-align: center; margin: 0; }
+.nd { text-align: justify; text-indent: 1.27cm; margin: 0 0 6pt 0; }
+.grid th, .grid td { border: 1px solid #000; text-align: center; font-size: 12pt; padding: 2pt; }
+.sign td { border: none; vertical-align: top; text-align: center; font-size: 12pt; }
+</style></head><body>
+<table class="hdr" border="0"><tr>
+<td style="width:40%"><p class="c" style="font-size:12pt">${esc(cut(orgParentKhoa).toUpperCase())}</p><p class="c" style="font-size:12pt"><b>${esc(cut(orgUnitKhoa).toUpperCase())}</b></p><p class="c">───────</p><p class="c">Số: ……/BB-……</p></td>
+<td style="width:60%"><p class="c" style="font-size:12pt"><b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b></p><p class="c"><b><u>Độc lập - Tự do - Hạnh phúc</u></b></p><p class="c"><i>${esc(cut(orgPlaceKhoa))}, ngày ${nd} tháng ${nm} năm ${ny}</i></p></td>
+</tr></table>
+<p class="c" style="margin-top:12pt; font-size:14pt"><b>BIÊN BẢN</b></p>
+<p class="c" style="font-size:14pt"><b>Bàn giao ngày phép, ngày nghỉ bù và điểm bình xét năm ${res.nam}</b></p>
+<p class="c">──────────</p>
+${p(`Đơn vị bàn giao: ${esc(cut(orgUnitKhoa))}.`)}
+${p(`Đơn vị tiếp nhận: ${esc(khoaDen || dots)}.`)}
+${p(`Họ và tên người được bàn giao: <b>${esc(res.ten)}</b>. Chức danh: ${esc(info.chucdanh || dots)}.`)}
+${p(`${isLeave ? esc(cut(info.khoa)) : 'Chuyển khoa'} kể từ ngày ${info.ngay ? ckDmy(info.ngay) : dots}.`)}
+${p('<b>1. Ngày phép và ngày nghỉ bù</b>')}
+${p(`Số ngày phép năm ${res.nam} đã nghỉ: <b>${ckSo(res.phepDaNghi)} ngày</b>.`)}
+${p(`Số ngày nghỉ bù còn lại: <b>${esc(ckBuText(res))}</b>.`)}
+${p(`<b>2. Điểm bình xét các tháng năm ${res.nam}</b>`)}
+<table class="grid">${diemTbl}</table>
+<div class="title-gap" style="height:8pt"></div>
+${p('Biên bản được lập thành 03 bản: đơn vị bàn giao, đơn vị tiếp nhận và người được bàn giao mỗi bên giữ 01 bản./.')}
+<table class="sign" border="0"><tr>${sig('NGƯỜI ĐƯỢC BÀN GIAO')}${sig('ĐẠI DIỆN<br>ĐƠN VỊ TIẾP NHẬN')}${sig('ĐẠI DIỆN<br>ĐƠN VỊ BÀN GIAO')}</tr></table>
+</body></html>`;
+}
+function ckExportHandover(res, info) {
+    if (typeof window.downloadHtmlAsDocx !== 'function') return showToast('⚠️ Chưa tải được bộ xuất Word, hãy tải lại trang.', 'warn');
+    window.downloadHtmlAsDocx(ckHandoverHtml(res, info), `BienBan_BanGiao_${res.ten.replace(/\s+/g, '_')}_${res.nam}`, { orient: 'portrait' });
 }
 async function ckAfterChange(msg) { await empAfterChange(msg); await loadCkList(); }
 
@@ -5849,14 +5941,18 @@ ckEl('btnCkDiHandover')?.addEventListener('click', async function () {
     if (!empGuard()) return;
     this.disabled = true; this.textContent = '⏳ Đang tổng hợp...';
     try {
-        const res = await apiFetch('POST', 'ck_handover', { user: loggedUser, token: loggedToken, ten, ngay });
+        const res = await apiFetch('POST', 'ck_handover', { user: loggedUser, token: loggedToken, ten, ngay, ngay_roi: ngay });
         if (!res || !res.success) { box.style.display = 'none'; empSay((res && res.message) || 'Không tải được dữ liệu bàn giao.', false); return; }
         const sumM = ckFormatScoreSummary(res.diemThang) || 'Chưa có điểm bình xét tháng nào';
-        const copyTxt = `THÔNG TIN BÀN GIAO CHUYỂN KHOA NĂM ${res.nam}\n- Họ và tên: ${res.ten}\n- Số ngày phép đã nghỉ trong năm: ${res.phepDaNghi} ngày (tổng phép năm: ${res.phepTong} · còn lại: ${res.phepCon})\n- Điểm bình xét các tháng tại khoa: ${sumM}`;
+        const copyTxt = `THÔNG TIN BÀN GIAO CHUYỂN KHOA NĂM ${res.nam}\n- Họ và tên: ${res.ten}\n- Số ngày phép đã nghỉ trong năm: ${res.phepDaNghi} ngày\n- Số ngày nghỉ bù còn lại: ${ckBuText(res)}\n- Điểm bình xét các tháng tại khoa: ${sumM}`;
         box.style.display = 'block';
         box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;"><b>📋 Bàn giao năm ${res.nam} · ${esc(res.ten)}</b><button type="button" id="btnCopyCkHandover" style="border:1px solid #2563eb;background:#2563eb;color:#fff;border-radius:5px;padding:2px 8px;font-size:.69rem;font-weight:800;cursor:pointer;">📋 Chép</button></div>`
-            + `<div>• Phép đã nghỉ trong năm: <b>${res.phepDaNghi} ngày</b> (tổng: ${res.phepTong} · còn: ${res.phepCon})</div>`
-            + `<div>• Điểm bình xét các tháng: <b>${esc(sumM)}</b></div>`;
+            + `<div>• Phép đã nghỉ trong năm: <b>${res.phepDaNghi} ngày</b></div>`
+            + `<div>• Nghỉ bù còn lại: <b>${esc(ckBuText(res))}</b></div>`
+            + `<div>• Điểm bình xét các tháng: <b>${esc(sumM)}</b></div>`
+            + '<button type="button" id="btnCkHandoverDocx" style="margin-top:6px;border:1px solid #166534;background:#166534;color:#fff;border-radius:5px;padding:3px 10px;font-weight:800;cursor:pointer;">📄 Xuất Word bàn giao</button>';
+        const info = { chucdanh: (currentData.find(r => empSameName(r.ten, ten)) || {}).chucdanh || '', khoa: ckKhoaValue('ckDiKhoa', 'ckDiKhoaCustom'), ngay };
+        ckEl('btnCkHandoverDocx')?.addEventListener('click', () => ckExportHandover(res, info));
         ckEl('btnCopyCkHandover')?.addEventListener('click', () => {
             navigator.clipboard?.writeText(copyTxt).then(() => showToast('✅ Đã sao chép phiếu bàn giao phép & điểm!', 'ok', 2600)).catch(() => showToast('⚠️ Không sao chép tự động được.', 'warn'));
         });
@@ -5972,6 +6068,7 @@ function logHistory(action, params, out) {
         else if (action === 'ck_di') entry.summary = 'Chuyển đi: ' + (params.ten || '') + ' → ' + (params.khoa || '');
         else if (action === 'ck_den') entry.summary = 'Chuyển tới: ' + (params.ten || '') + ' ← ' + (params.khoa || '');
         else if (action === 'ck_update_info') entry.summary = 'Cập nhật phép & điểm từ khoa chuyển đi';
+        else if (action === 'ck_sua') entry.summary = 'Sửa ghi nhận chuyển khoa';
         else if (action === 'ck_huy') entry.summary = 'Hủy ghi nhận chuyển khoa';
         else if (action === 'redeem_key') entry.summary = 'Kích hoạt key dùng thử';
         else if (action === 'gen_key') entry.summary = 'Tạo ' + (params.count || 1) + ' key dùng thử (' + (params.days || 7) + ' ngày)';
