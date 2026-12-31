@@ -1904,6 +1904,7 @@ html.night-mode .cc-presub-list li.crit { background:#450a0a !important; border-
                 <span style="font-weight:800; font-size:0.88rem; color:#1e40af;">🗄️ Thống kê bộ nhớ Cloudflare D1 &amp; Dọn nhật ký cũ</span>
                 <button type="button" id="btnDbStatsReload" class="btn-ghost-light" style="padding:3px 10px; font-size:0.74rem; border:1px solid #93c5fd; color:#1d4ed8; background:#eff6ff;">🔄 Làm mới thống kê</button>
             </div>
+            <div id="dbQuotaPanel" style="margin-bottom:9px; background:#fff; border:1px solid #bfdbfe; border-radius:8px; padding:8px 10px; font-size:0.77rem; color:#0f172a;">⏳ Đang tải bộ đếm hạn mức Đọc / Ghi D1 hôm nay...</div>
             <div id="dbSummaryBar" style="margin-bottom:8px; font-size:0.78rem; color:#0f172a;">⏳ Đang tải thống kê cơ sở dữ liệu D1...</div>
             <div class="adm-2col">
                 <div>
@@ -6168,10 +6169,17 @@ async function apiFetch(method, action, params={}) {
                 applyUiFeatures(uiFeaturesKhoa);
                 if (res.aiStatus && typeof window.setAiPublicStatus === 'function') window.setAiPublicStatus(res.aiStatus); else if (res.aiStatus) window.__pendingAiStatus = res.aiStatus;
                 updateDateDisplay(targetD); loadedDay = targetD; processDayData(res.data || res.dayData, res.sheetName, res.sheetGid, res.isLocked24h, lockInfoOf(res));
+                if (res.d1QuotaWarn && typeof hasPerm === 'function' && hasPerm('sao_luu')) {
+                    const q = res.d1QuotaWarn;
+                    if (q.level === 'crit' || q.level === 'warn') {
+                        showToast(`⚠️ Hạn mức Cloudflare D1 hôm nay đã dùng Đọc ${q.pctRead}% · Ghi ${q.pctWrite}% (đặt lại 07:00 sáng). Mở Admin → Sao lưu & D1 để kiểm tra.`, q.level === 'crit' ? 'err' : 'warn', 6500);
+                    }
+                }
                 setTimeout(() => checkReminders(true), 800);
                 return true;
             } else {
-                setMsg(loadMessage, '⚠️ ' + ((res && res.message) || 'Không tải được dữ liệu khởi tạo.'), 'msg-error');
+                const codeTag = (res && res.errCode) ? ` [${res.errCode}]` : '';
+                setMsg(loadMessage, '⚠️ ' + ((res && res.message) || 'Không tải được dữ liệu khởi tạo.') + codeTag, 'msg-error');
                 return false;
             }
         };
@@ -15152,7 +15160,7 @@ window.openStdQrPrintWindow = function (items, opts) {
 </script>
 
 
-<script src="./js/mod_admin.js?v=97.124"></script>
+<script src="./js/mod_admin.js?v=97.156"></script>
 
 <style id="bcbModalStyle">
 #bcbModal { padding:6px; }

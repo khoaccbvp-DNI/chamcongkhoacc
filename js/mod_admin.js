@@ -786,8 +786,124 @@
   const fmtNum = (n) => (Number(n) || 0).toLocaleString('vi-VN');
   const dmy = (s) => { const p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : (s || ''); };
 
+  function fmtMinVN(mins) {
+    const m = Math.max(1, Number(mins) || 0);
+    const h = Math.floor(m / 60), r = m % 60;
+    return h > 0 ? `${h} giờ ${r} phút` : `${r} phút`;
+  }
+
+  function renderQuotaPanel(q) {
+    const box = $('dbQuotaPanel');
+    if (!box) return;
+    if (!q || !q.today) {
+      box.innerHTML = '<span style="color:#64748b;">ℹ️ Chưa có dữ liệu bộ đếm hạn mức D1 (cần cập nhật Worker mới nhất).</span>';
+      return;
+    }
+    const t = q.today, lim = q.limits || { readsDay: 5000000, writesDay: 100000 };
+    const pR = Math.min(100, Number(t.pctRead) || 0);
+    const pW = Math.min(100, Number(t.pctWrite) || 0);
+    const cR = pR >= 90 ? '#dc2626' : (pR >= 70 ? '#d97706' : '#16a34a');
+    const cW = pW >= 90 ? '#dc2626' : (pW >= 70 ? '#d97706' : '#0284c7');
+    const badgeBg = !q.d1Reachable || t.level === 'crit' ? '#fef2f2;border:1px solid #fca5a5;color:#b91c1c'
+      : (t.level === 'warn' ? '#fffbeb;border:1px solid #fcd34d;color:#92400e' : '#f0fdf4;border:1px solid #86efac;color:#166534');
+    const statusTxt = !q.d1Reachable ? '🔴 Mất kết nối / quá tải D1'
+      : (t.level === 'crit' ? '🔴 Sắp chạm trần hạn mức ngày!' : (t.level === 'warn' ? '🟡 Đã dùng trên 70% hạn mức ngày' : '🟢 Hoạt động bình thường'));
+
+    const topRows = (q.topActions || []).slice(0, 8).map((a) => `<tr>
+      <td style="padding:3px 5px;border-bottom:1px solid #f1f5f9;"><code>${esc(a.action)}</code></td>
+      <td style="padding:3px 5px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtNum(a.req)}</td>
+      <td style="padding:3px 5px;border-bottom:1px solid #f1f5f9;text-align:right;font-weight:700;color:#166534;">${fmtNum(a.r)}</td>
+      <td style="padding:3px 5px;border-bottom:1px solid #f1f5f9;text-align:right;font-weight:700;color:#0369a1;">${fmtNum(a.w)}</td>
+      <td style="padding:3px 5px;border-bottom:1px solid #f1f5f9;text-align:right;color:${a.err ? '#dc2626;font-weight:800' : '#94a3b8'};">${fmtNum(a.err)}</td>
+    </tr>`).join('');
+
+    const errList = (q.lastErrors || []);
+    const errHtml = errList.length
+      ? errList.slice(0, 8).map((e) => `<div style="padding:4px 6px;border-bottom:1px dashed #fecaca;line-height:1.35;">
+          <span style="font-weight:800;color:#b91c1c;">[${esc(e.code || 'ERR')}]</span>
+          <code style="font-size:.7rem;color:#334155;">${esc(e.action || '')}</code>
+          <span style="color:#64748b;font-size:.7rem;">· ${esc(e.at || '')}</span><br>
+          <span style="color:#7f1d1d;">${esc(e.msg || '')}</span>
+          ${e.detail && e.detail !== e.msg ? `<div style="font-size:.69rem;color:#64748b;margin-top:1px;">Chi tiết: ${esc(e.detail)}</div>` : ''}
+        </div>`).join('')
+      : '<div style="padding:5px 6px;color:#166534;">✅ Không ghi nhận lỗi máy chủ / lỗi D1 nào trong ngày hôm nay.</div>';
+
+    const histRows = (q.history || []).map((h) => `<tr>
+      <td style="padding:2px 5px;border-bottom:1px solid #f1f5f9;font-weight:${h.day === q.utcDay ? '800' : '600'};">${esc(h.day)}</td>
+      <td style="padding:2px 5px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtNum(h.requests)}</td>
+      <td style="padding:2px 5px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtNum(h.rowsRead)}</td>
+      <td style="padding:2px 5px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtNum(h.rowsWritten)}</td>
+      <td style="padding:2px 5px;border-bottom:1px solid #f1f5f9;text-align:right;color:${h.errors ? '#dc2626;font-weight:800' : '#94a3b8'};">${fmtNum(h.errors)}</td>
+    </tr>`).join('');
+
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+        <div style="font-weight:800;color:#1e3a8a;">📊 Bộ đếm hạn mức Cloudflare D1 (Ngày UTC: ${esc(q.utcDay)})</div>
+        <span style="font-size:.71rem;font-weight:800;padding:2px 8px;border-radius:999px;${badgeBg};">${statusTxt}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:6px;">
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;">
+          <div style="display:flex;justify-content:space-between;font-size:.74rem;margin-bottom:3px;">
+            <span>📖 <b>Đọc D1 hôm nay:</b></span>
+            <span><b style="color:${cR};">${fmtNum(t.rowsRead)}</b> / ${fmtNum(lim.readsDay)} (<b>${Number(t.pctRead || 0).toFixed(2)}%</b>)</span>
+          </div>
+          <div style="height:7px;background:#e2e8f0;border-radius:999px;overflow:hidden;"><div style="height:100%;width:${Math.max(pR, t.rowsRead > 0 ? 1 : 0).toFixed(2)}%;background:${cR};"></div></div>
+        </div>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:7px;padding:6px 8px;">
+          <div style="display:flex;justify-content:space-between;font-size:.74rem;margin-bottom:3px;">
+            <span>✍️ <b>Ghi D1 hôm nay:</b></span>
+            <span><b style="color:${cW};">${fmtNum(t.rowsWritten)}</b> / ${fmtNum(lim.writesDay)} (<b>${Number(t.pctWrite || 0).toFixed(2)}%</b>)</span>
+          </div>
+          <div style="height:7px;background:#e2e8f0;border-radius:999px;overflow:hidden;"><div style="height:100%;width:${Math.max(pW, t.rowsWritten > 0 ? 1 : 0).toFixed(2)}%;background:${cW};"></div></div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:.72rem;color:#475569;margin-bottom:6px;">
+        <span>⚡ <b>${fmtNum(t.requests)}</b> lượt gọi · <b>${fmtNum(t.queries)}</b> câu SQL (TB <b>${t.avgQueriesPerReq || 0}</b> · đỉnh <b>${fmtNum(t.peakQueryPerReq)}</b>/lượt) · Lỗi: <b style="color:${t.errors ? '#dc2626' : '#16a34a'};">${fmtNum(t.errors)}</b></span>
+        <span>🔄 Đặt lại lúc <b>${esc(q.resetAtVn || '07:00 sáng')}</b> (còn ~<b>${fmtMinVN(q.resetInMin)}</b>)</span>
+      </div>
+      <details style="margin-bottom:5px;border:1px solid ${errList.length ? '#fca5a5' : '#cbd5e1'};border-radius:7px;background:${errList.length ? '#fef2f2' : '#f8fafc'};padding:5px 8px;"${errList.length ? ' open' : ''}>
+        <summary style="cursor:pointer;font-weight:800;font-size:.74rem;color:${errList.length ? '#b91c1c' : '#334155'};">🩺 Nhật ký lỗi máy chủ &amp; D1 gần nhất (${errList.length})</summary>
+        <div style="max-height:150px;overflow:auto;margin-top:4px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;font-size:.72rem;">${errHtml}</div>
+        ${typeof isAdminActive === 'function' && isAdminActive() ? `<div style="display:flex;gap:6px;margin-top:5px;flex-wrap:wrap;">
+          <button type="button" id="btnDbQuotaClearErr" class="btn-ghost-light" style="padding:3px 9px;font-size:.71rem;border:1px solid #fca5a5;color:#b91c1c;background:#fff;">🧹 Xóa log lỗi</button>
+          <button type="button" id="btnDbQuotaResetDay" class="btn-ghost-light" style="padding:3px 9px;font-size:.71rem;border:1px solid #cbd5e1;color:#334155;background:#fff;">↺ Đặt lại bộ đếm hôm nay</button>
+        </div>` : ''}
+      </details>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px;">
+        <details style="border:1px solid #e2e8f0;border-radius:7px;background:#f8fafc;padding:5px 8px;">
+          <summary style="cursor:pointer;font-weight:800;font-size:.73rem;color:#1e40af;">🔥 Top hành động dùng D1 nhiều nhất hôm nay (${(q.topActions || []).length})</summary>
+          <div style="max-height:145px;overflow:auto;margin-top:4px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;">
+            <table style="width:100%;border-collapse:collapse;font-size:.71rem;">
+              <thead><tr style="background:#f1f5f9;"><th style="padding:3px 5px;text-align:left;">Action</th><th style="padding:3px 5px;text-align:right;">Lượt</th><th style="padding:3px 5px;text-align:right;">Đọc</th><th style="padding:3px 5px;text-align:right;">Ghi</th><th style="padding:3px 5px;text-align:right;">Lỗi</th></tr></thead>
+              <tbody>${topRows || '<tr><td colspan="5" style="padding:5px;text-align:center;color:#94a3b8;">Chưa có số liệu</td></tr>'}</tbody>
+            </table>
+          </div>
+        </details>
+        <details style="border:1px solid #e2e8f0;border-radius:7px;background:#f8fafc;padding:5px 8px;">
+          <summary style="cursor:pointer;font-weight:800;font-size:.73rem;color:#0f766e;">📅 Lịch sử hạn mức D1 (7 ngày UTC gần nhất)</summary>
+          <div style="max-height:145px;overflow:auto;margin-top:4px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;">
+            <table style="width:100%;border-collapse:collapse;font-size:.71rem;">
+              <thead><tr style="background:#f1f5f9;"><th style="padding:3px 5px;text-align:left;">Ngày UTC</th><th style="padding:3px 5px;text-align:right;">Lượt</th><th style="padding:3px 5px;text-align:right;">Đọc</th><th style="padding:3px 5px;text-align:right;">Ghi</th><th style="padding:3px 5px;text-align:right;">Lỗi</th></tr></thead>
+              <tbody>${histRows || '<tr><td colspan="5" style="padding:5px;text-align:center;color:#94a3b8;">Chưa có dữ liệu</td></tr>'}</tbody>
+            </table>
+          </div>
+        </details>
+      </div>`;
+
+    $('btnDbQuotaClearErr')?.addEventListener('click', async () => {
+      const r = await apiFetch('POST', 'db_quota_reset', { user: loggedUser, token: loggedToken, mode: 'errors_only' });
+      if (r && r.success) { renderQuotaPanel(r.quota); if (typeof bkSay === 'function') bkSay('✅ ' + r.message, true); }
+    });
+    $('btnDbQuotaResetDay')?.addEventListener('click', async () => {
+      if (!confirm('Đặt lại bộ đếm Đọc/Ghi D1 ngày hôm nay về 0 (chỉ xóa bộ đếm theo dõi nội bộ, không ảnh hưởng dữ liệu khoa)?')) return;
+      const r = await apiFetch('POST', 'db_quota_reset', { user: loggedUser, token: loggedToken, mode: 'all_today' });
+      if (r && r.success) { renderQuotaPanel(r.quota); if (typeof bkSay === 'function') bkSay('✅ ' + r.message, true); }
+    });
+  }
+
   function renderStats(r) {
     window._lastDbStats = r || null;
+    if (r && r.quota) renderQuotaPanel(r.quota);
     const sum = $('dbSummaryBar'), wrap = $('dbTablesWrap');
     if (!sum || !wrap) return;
     const lim = r.limitBytes || (500 * 1024 * 1024);
@@ -847,7 +963,10 @@
     try {
       const r = await apiFetch('POST', 'db_stats', { user: loggedUser, token: loggedToken });
       if (!r || !r.success) {
-        if (sum) sum.innerHTML = '<span style="color:#dc2626;">⚠️ ' + esc((r && r.message) || 'Không tải được thống kê D1.') + '</span>';
+        const msgTxt = (r && r.message) || 'Không tải được thống kê D1.';
+        const codeTxt = (r && r.errCode) ? ` [${r.errCode}]` : '';
+        if (sum) sum.innerHTML = '<span style="color:#dc2626;">⚠️ ' + esc(msgTxt + codeTxt) + '</span>';
+        if ($('dbQuotaPanel')) $('dbQuotaPanel').innerHTML = '<div style="color:#b91c1c;font-weight:700;">🔴 ' + esc(msgTxt + codeTxt) + '</div>' + (r && r.errDetail ? `<div style="font-size:.71rem;color:#64748b;margin-top:2px;">Chi tiết: ${esc(r.errDetail)}</div>` : '');
         return;
       }
       renderStats(r);
