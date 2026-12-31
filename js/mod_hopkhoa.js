@@ -608,7 +608,7 @@
     const att = r.attendanceSummary || {};
     renderAttendanceBanner(att);
 
-    if (o.applyAttendance) {
+    if (o.applyAttendance && (att.hasData || !o.keepIfNoData)) {
       $('bbhTong').value = String(att.tong || 0);
       $('bbhCoMat').value = String(att.hasData ? (att.coMat || 0) : (att.tong || 0));
       $('bbhVang').value = String(att.hasData ? (att.vang || 0) : 0);
@@ -1327,7 +1327,7 @@
       }).join('');
       if (selectId) sel.value = selectId;
     }
-    ['bbhBtnSave', 'bbhBtnSave2', 'bbhBtnSaveNew', 'bbhBtnSaveNew2', 'bbhBtnSaveDraft', 'bbhBtnSaveDraft2', 'bbhBtnNew', 'bbhBtnCopyLatest', 'bbhBtnBlank', 'bbhBtnRefreshAuto', 'bbhBtnAutoScoreTd', 'bbhBtnAllA', 'bbhBtnSyncTd', 'bbhBtnAutoTdLyDo', 'bbhBtnAutoXinHd'].forEach((id) => {
+    ['bbhBtnSave', 'bbhBtnSave2', 'bbhBtnSaveNew', 'bbhBtnSaveNew2', 'bbhBtnSaveDraft', 'bbhBtnSaveDraft2', 'bbhBtnNew', 'bbhBtnCopyLatest', 'bbhBtnBlank', 'bbhBtnRefreshAuto', 'bbhBtnQuanSo', 'bbhBtnAutoScoreTd', 'bbhBtnAllA', 'bbhBtnSyncTd', 'bbhBtnAutoTdLyDo', 'bbhBtnAutoXinHd'].forEach((id) => {
       const el = $(id); if (el) el.style.display = st.canEdit ? '' : 'none';
     });
     if (!st.canEdit && $('bbhBtnDel')) $('bbhBtnDel').style.display = 'none';
@@ -1638,7 +1638,16 @@
     pullGiaoBanMonthToChuyenMon(this);
   });
 
-  $('bbhBtnRefreshAuto')?.addEventListener('click', async () => {
+  $('bbhBtnQuanSo')?.addEventListener('click', async () => {
+      say('⏳ Đang lấy quân số từ chấm công ngày họp...', false);
+      const r = await fetchAutoSnapshot({ applyAttendance: true, keepIfNoData: true });
+      if (!r) return say('⚠️ Không tải được số liệu chấm công.', true);
+      const att = r.attendanceSummary || {};
+      if (!att.hasData) return say('⚠️ Ngày họp chưa có chấm công, giữ nguyên số đang nhập.', true);
+      say('✅ Đã lấy quân số từ chấm công. Bạn có thể sửa lại từng ô.' + (att.chuaCham ? ` Còn ${att.chuaCham} người chưa chấm.` : ''), false);
+    });
+
+    $('bbhBtnRefreshAuto')?.addEventListener('click', async () => {
     say('⏳ Đang cập nhật lại quân số & phép/bệnh từ chấm công...', false);
     await fetchAutoSnapshot({ applyAttendance: true, applyRoles: false, applyThiDua: true, resetGrades: false });
     say('✅ Đã đồng bộ lại quân số ngày họp và số ngày nghỉ phép, nghỉ bệnh của tháng!', false);
@@ -3247,6 +3256,7 @@
           <label class="ytd-ye-f">Có mặt<input type="number" min="0" data-yef="coMat" value="${escAttr(ye.coMat ?? 0)}"${dis}></label>
           <label class="ytd-ye-f">Vắng mặt<input type="number" min="0" data-yef="vang" value="${escAttr(ye.vang ?? 0)}"${dis}></label>
           <label class="ytd-ye-f">Lý do vắng (nếu có)<input type="text" data-yef="vangChiTiet" value="${escAttr(ye.vangChiTiet || '')}"${dis}></label>
+          ${st.canEdit ? '<button type="button" id="yeBtnQuanSo" class="btn-ghost-light" style="align-self:end;padding:5px 11px;font-size:.76rem;border:1px solid #14b8a6;color:#0f766e;background:#f0fdfa;font-weight:800;">📥 Lấy quân số từ chấm công</button>' : ''}
         </div>
         <div class="ytd-ye-grid" style="margin-top:7px;">
           <label class="ytd-ye-f">Trích yếu / Tiêu đề cuộc họp<input type="text" data-yef="tieuDe" value="${escAttr(ye.tieuDe || '')}"${dis}></label>
@@ -4522,7 +4532,26 @@
       say(`🗑️ Đã xóa "${rDel.ten}" khỏi Biên bản bình xét (bấm "💾 Lưu" để lưu lên D1).`, false);
       return;
     }
-    if (e.target.closest('#yeBtnSyncAtDate')) {
+    if (e.target.closest('#yeBtnQuanSo')) {
+        if (!st.canEdit || !st.ye) return;
+        const ye = st.ye;
+        const ngay = String(ye.ngayHop || '').slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(ngay)) return say('⚠️ Hãy chọn Ngày họp trước.', true);
+        say(`⏳ Đang lấy quân số chấm công ngày ${dmySlash(ngay)}...`, false);
+        const r = await apiFetch('POST', 'bb_hop_auto', { thang: ngay.slice(0, 7), ngay_hop: ngay, user: loggedUser || '', token: loggedToken || '' });
+        if (st.ye !== ye) return;
+        if (!r || !r.success) return say('⚠️ ' + ((r && r.message) || 'Không tải được số liệu chấm công.'), true);
+        const att = r.attendanceSummary || {};
+        if (!att.hasData) return say(`⚠️ Ngày ${dmySlash(ngay)} chưa có chấm công, giữ nguyên số đang nhập.`, true);
+        ye.tong = att.tong || 0;
+        ye.coMat = att.coMat || 0;
+        ye.vang = att.vang || 0;
+        ye.vangChiTiet = (att.vangList || []).map((x) => `${x.ten} (${x.lyDo})`).join(', ');
+        renderCurrentTab();
+        say('✅ Đã lấy quân số từ chấm công. Bạn có thể sửa lại từng ô.' + (att.chuaCham ? ` Còn ${att.chuaCham} người chưa chấm.` : ''), false);
+        return;
+      }
+      if (e.target.closest('#yeBtnSyncAtDate')) {
       if (!st.canEdit || !st.ye) return;
       const dtHop = String(st.ye.ngayHop || st.asOfDate || todayStr()).trim().slice(0, 10);
       const targetY = /^\d{4}-\d{2}-\d{2}$/.test(dtHop) ? parseInt(dtHop.slice(0, 4), 10) : st.year;

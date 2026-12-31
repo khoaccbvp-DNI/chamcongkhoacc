@@ -2335,7 +2335,23 @@
     }
   });
 
-  $('vbVarChipBar')?.addEventListener('click', (e) => {
+  $('vbBtnQuanSo')?.addEventListener('click', async () => {
+      const toast = (m, t) => { if (typeof window.showToast === 'function') window.showToast(m, t || 'ok', 3500); };
+      const ta = $('vbDocNoiDung');
+      if (!ta) return;
+      const ngay = $('vbDocNgay')?.value || todayStr();
+      const r = await apiFetch('POST', 'bb_hop_auto', { thang: ngay.slice(0, 7), ngay_hop: ngay, user: loggedUser || '', token: loggedToken || '' });
+      if (!r || !r.success) return toast('⚠️ ' + ((r && r.message) || 'Không tải được số liệu chấm công.'), 'warn');
+      const att = r.attendanceSummary || {};
+      if (!att.hasData) return toast('⚠️ Ngày của văn bản chưa có chấm công.', 'warn');
+      const lyDo = (att.vangList || []).map((x) => `${x.ten} (${x.lyDo})`).join(', ');
+      const block = `- Tổng quân số: ${att.tong || 0} người.\n- Có mặt: ${att.coMat || 0} người.\n- Vắng mặt: ${att.vang || 0} người.\n- Lý do vắng (nếu có): ${lyDo || 'Không'}.\n`;
+      ta.setRangeText(block, ta.selectionStart, ta.selectionEnd, 'end');
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      toast('✅ Đã chèn quân số, bạn có thể sửa trực tiếp.' + (att.chuaCham ? ` Còn ${att.chuaCham} người chưa chấm.` : ''));
+    });
+
+    $('vbVarChipBar')?.addEventListener('click', (e) => {
     const b = e.target.closest('.vb-vchip[data-ins]');
     if (b) insertAtCursor($('vbTplNoiDung'), b.dataset.ins);
   });
