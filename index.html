@@ -4964,9 +4964,9 @@ function ckToggleDetail(row) {
     ho?.querySelector('button').addEventListener('click', async () => {
         ho.textContent = '⏳ Đang tải...';
         try {
-            const r = await apiFetch('POST', 'ck_handover', { user: loggedUser, token: loggedToken, ten: x.ten, ngay: x.ngay, ngay_roi: x.loai === 'DI' ? x.ngay : '' });
+            const r = await apiFetch('POST', 'ck_handover', { user: loggedUser, token: loggedToken, ten: x.ten, ngay: x.ngay });
             if (!r.success) { ho.textContent = r.message || 'Không tải được.'; return; }
-            ho.innerHTML = info('Phép đã nghỉ năm ' + r.nam, (Number(r.phepDaNghi) || 0) + ' ngày') + info('Nghỉ bù còn lại', ckBuText(r)) + info('Điểm các tháng', scores(r.diemThang));
+            ho.innerHTML = info('Phép đã nghỉ năm ' + r.nam, (Number(r.phepDaNghi) || 0) + ' ngày') + info('Phép còn lại', (Number(r.phepCon) || 0) + ' ngày') + info('Điểm các tháng', scores(r.diemThang));
         } catch (e) { ho.textContent = 'Lỗi: ' + e.message; }
     });
 }
@@ -5826,11 +5826,12 @@ async function gbCheckPddStatus(ngay, force) {
             const infoTxt = gbFormatPddInfo(dStr, rp, khoaCheck);
             gbSetPddStatus(dStr, 'sent', infoTxt, rp);
         } else {
-            gbSetPddStatus(dStr, 'missing', `Chưa thấy báo cáo ngày ${gbFmtDay(dStr)} trên P. Điều dưỡng (khoa: ${khoaCheck}).`, null);
+            if (dStr < todayStr()) gbSetPddStatus(dStr, 'future', '', null);
+            else gbSetPddStatus(dStr, 'missing', `Chưa thấy báo cáo ngày ${gbFmtDay(dStr)} trên P. Điều dưỡng (khoa: ${khoaCheck}).`, null);
         }
     } catch (e) {
         if (seq !== gbPddSeq || dStr !== (ngayInput.value || todayStr())) return gbPddState;
-        gbSetPddStatus(dStr, 'failed', 'Không kiểm tra được P. Điều dưỡng: ' + (e && e.message ? e.message : e), null);
+        gbSetPddStatus(dStr, dStr < todayStr() ? 'future' : 'failed', 'Không kiểm tra được P. Điều dưỡng: ' + (e && e.message ? e.message : e), null);
     }
     return gbPddState;
 }
@@ -6210,7 +6211,29 @@ async function gbPush(ngay) {
         gbSay('', '');
         return { ok: true, skipped: true };
     }
-    gbPushing = true; try { return await gbPushInner(ngay); } finally { gbPushing = false; }
+    // Ngày TRƯỚC hôm nay: chỉ lưu lịch sử giao ban nội bộ, KHÔNG gửi số liệu sang P. Điều dưỡng. Chỉ đúng ngày hiện tại mới gửi.
+    const past = String(ngay || '').slice(0, 10) < todayStr();
+    gbPushing = true; try { return past ? await gbSaveOnly(ngay) : await gbPushInner(ngay); } finally { gbPushing = false; }
+}
+async function gbSaveOnly(ngay) {
+    const rb = document.getElementById('btnGbRetry');
+    const fail = (m) => { gbPushFailed = true; gbPendingDay = ngay; if (rb) { rb.disabled = false; rb.style.display = ''; } gbApplyLock(); gbSay('❌ ' + m, 'msg-error'); return { ok: false, message: m }; };
+    gbPushFailed = false; if (rb) rb.style.display = 'none';
+    gbSetPddStatus(ngay, 'future', '', null);
+    if (!gbHasAny()) { gbSay('ℹ️ Ngày đã qua: không gửi số liệu sang P. Điều dưỡng.', 'msg-loading'); return { ok: true, skipped: true, past: true }; }
+    const bad = [...document.querySelectorAll('#gbTtList .gb-tt-row')].some(r => (parseInt(r.querySelector('.gb-tt-n').value, 10) || 0) > 0 && !r.querySelector('select').value);
+    if (bad) return fail('Có số bệnh nhân khoa chuyển tới nhưng chưa chọn khoa.');
+    const over = gbOverCS();
+    if (over) return fail(over);
+    const d = gbCollect();
+    const info = await gbDayInfo(ngay);
+    const own = await apiFetch('POST', 'save_giao_ban', { ngay, data: JSON.stringify(d), nguoi_bao_cao: info.reporter, user: loggedUser, token: loggedToken });
+    if (!own || !own.success) return fail((own && own.message) || 'Chưa lưu được giao ban.');
+    if (ngayInput.value === ngay) gbBaseline = JSON.stringify(gbRaw());
+    gbLastOkDay = ngay; gbLastOkAt = Date.now();
+    gbLoadMonth(ngayInput.value || ngay);
+    gbSay('✅ Đã lưu giao ban. Ngày đã qua nên không gửi sang P. Điều dưỡng.', 'msg-success');
+    return { ok: true, skipped: true, past: true };
 }
 async function gbPushInner(ngay) {
     // Gửi báo công = báo cáo P. Điều dưỡng tự đi luôn: nhân sự tự tính từ chấm công, số bệnh nhân lấy từ giao ban (nếu đã nhập)
@@ -8179,7 +8202,7 @@ btnSaveBottom?.addEventListener('click', async () => {
             if (gbRes && gbRes.ok) {
                 isLocked = true; gbApplyLock();
                 btnSaveBottom.textContent = '✏️ Sửa giao ban';
-                setMsg(saveMessage, gbRes.skipped ? 'ℹ️ Ngày chưa tới: không gửi giao ban.' : '✅ Đã lưu và gửi báo cáo giao ban!', 'msg-success');
+                setMsg(saveMessage, gbRes.past ? '✅ Đã lưu. Ngày đã qua: không gửi sang P. Điều dưỡng.' : gbRes.skipped ? 'ℹ️ Ngày chưa tới: không gửi giao ban.' : '✅ Đã lưu và gửi báo cáo giao ban!', 'msg-success');
                 const autoOpenDash = (typeof window.shouldAutoOpenAfterSave === 'function') ? window.shouldAutoOpenAfterSave('auto_open_dash') : !(uiFeaturesKhoa && (uiFeaturesKhoa.auto_open_dash === 0 || uiFeaturesKhoa.auto_open_dash === false));
                 if (autoOpenDash && typeof window.openDeptDashboard === 'function') {
                     window.openDeptDashboard({ ngay: ngayInput.value, afterSave: true });
@@ -8342,7 +8365,7 @@ btnSaveBottom?.addEventListener('click', async () => {
             }
             setTimeout(() => checkReminders(true), 1500);
             const dtTxt = (res.doiTruc && res.doiTruc.length) ? ` 🔄 Đổi trực so với lịch: ${res.doiTruc.map(x => trucShort(x.ten) + ' [' + (x.loai || ((x.lich || '—') + '→' + x.thuc)) + ']').join('; ')}.` : '';
-            setMsg(saveMessage, '✅ ' + cleanResMsg + dtTxt + (skipGb ? '' : ' · ⏳ đang đẩy báo cáo...'), 'msg-success');
+            setMsg(saveMessage, '✅ ' + cleanResMsg + dtTxt + (skipGb ? '' : gbDay < todayStr() ? ' · ngày đã qua, không gửi P. Điều dưỡng' : ' · ⏳ đang đẩy báo cáo...'), 'msg-success');
             if (!res.isAdmin && res.toiDa) {
                 const sUsed = Number(res.sharedUsed ?? res.luotSua ?? 0), sMax = Number(res.sharedMax || 3);
                 const eUsed = Number(res.extraUsed || 0), eMax = Number(res.extraMax || 0);
