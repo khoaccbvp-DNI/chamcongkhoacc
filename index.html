@@ -5714,9 +5714,12 @@ function gbFill(rec) {
     gbTtSet(gbTtFromRec(rec));
 }
 // ----- Tài khoản index: nhập 1 lần, lưu trên máy (chỉ lưu tên tài khoản + tên khoa, KHÔNG lưu mật khẩu) -----
-const GB_ACC_MAC_DINH = { tk: 'khoacc', khoa: 'Cấp cứu' };   // tài khoản báo cáo P. Điều dưỡng mặc định (KHÔNG chứa mật khẩu)
+const GB_ACC_MAC_DINH = { tk: 'khoacc', khoa: 'Khoa Cấp Cứu' };   // tài khoản báo cáo P. Điều dưỡng mặc định (KHÔNG chứa mật khẩu)
+// Tên mặc định cũ "Cấp cứu" làm lệch báo cáo: đổi sang đúng tên cho cả máy đã lưu và bản đồng bộ trên D1
+const gbFixKhoa = (tk, khoa) => (tk === GB_ACC_MAC_DINH.tk && khoa === 'Cấp cứu' ? GB_ACC_MAC_DINH.khoa : khoa);
 let gbAcc = null; try { gbAcc = JSON.parse(kccLsGet('index_acc') || 'null'); } catch (e) {}
 if (!gbAcc || !gbAcc.tk || !gbAcc.khoa) gbAcc = null;
+if (gbAcc) gbAcc.khoa = gbFixKhoa(gbAcc.tk, gbAcc.khoa);
 if (!gbAcc) { gbAcc = { tk: GB_ACC_MAC_DINH.tk, khoa: GB_ACC_MAC_DINH.khoa }; try { kccLsSet('index_acc', JSON.stringify(gbAcc)); } catch (e) {} }   // máy chưa có tài khoản: dùng tài khoản mặc định
 function gbClearPddCache() {
     Object.keys(gbPddCache).forEach(k => delete gbPddCache[k]);
@@ -5744,7 +5747,7 @@ function gbFormatPddInfo(dStr, rp, khoa) {
 }
 function syncGbAccFromServer(srvAcc) {
     if (!srvAcc || !srvAcc.tk || !srvAcc.khoa) return;
-    const nextTk = String(srvAcc.tk).trim(), nextKhoa = String(srvAcc.khoa).trim();
+    const nextTk = String(srvAcc.tk).trim(), nextKhoa = gbFixKhoa(nextTk, String(srvAcc.khoa).trim());
     const changed = !gbAcc || gbAcc.tk !== nextTk || gbAcc.khoa !== nextKhoa;
     gbAcc = { tk: nextTk, khoa: nextKhoa };
     try { kccLsSet('index_acc', JSON.stringify(gbAcc)); } catch (e) {}
