@@ -8327,7 +8327,10 @@ btnSaveBottom?.addEventListener('click', async () => {
 
     btnSaveBottom.disabled = true; btnSaveBottom.textContent = '⏳ Đang xử lý...'; setMsg(saveMessage, '⏳ Đang gửi...', 'msg-loading');
     try {
-        const res = await apiFetch('POST', 'save', { ngay: ngayInput.value, entries: JSON.stringify(entries), device: getDeviceId(), user: loggedUser, token: loggedToken });
+        // Giao ban (nếu có, hợp lệ) được gửi song song: máy chủ không được báo nhầm "chưa có giao ban"
+        const gbKem = hasPerm('giao_ban') && ngayInput.value <= todayStr() && gbHasAny() && !gbOverCS()
+            && ![...document.querySelectorAll('#gbTtList .gb-tt-row')].some(r => (parseInt(r.querySelector('.gb-tt-n').value, 10) || 0) > 0 && !r.querySelector('select').value);
+        const res = await apiFetch('POST', 'save', { gb_kem: gbKem ? '1' : '', ngay: ngayInput.value, entries: JSON.stringify(entries), device: getDeviceId(), user: loggedUser, token: loggedToken });
         const cleanResMsg = plainMsg(res && res.message);
         if (res.success) { 
             isLocked = true; clearBulkUndo(); setBulkHidden(true); document.querySelectorAll('.nv-select').forEach(s => s.disabled = true); if (typeof window.syncNvQuickChipsLock === 'function') window.syncNvQuickChipsLock(); syncBulkBar();
