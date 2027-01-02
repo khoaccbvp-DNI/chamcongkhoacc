@@ -5803,6 +5803,22 @@ function gbSetPddStatus(day, status, detail, data) {
     }
 }
 
+// Tên khoa có thể bị ghi khác nhau giữa các máy ("Cấp cứu" / "Khoa Cấp Cứu"); P. Điều dưỡng lưu báo cáo theo đúng tên này
+function gbKhoaVariants(khoa) {
+    const bare = String(khoa || '').trim().replace(/^khoa\s+/i, '');
+    const title = bare.split(/\s+/).map(w => w.charAt(0).toLocaleUpperCase('vi') + w.slice(1).toLocaleLowerCase('vi')).join(' ');
+    const sentence = bare.charAt(0).toLocaleUpperCase('vi') + bare.slice(1).toLocaleLowerCase('vi');
+    return [...new Set(['Khoa ' + title, 'Khoa ' + sentence, sentence, title])].filter(v => v !== khoa);
+}
+async function gbFindOtherKhoa(ngay, khoa) {
+    for (const name of gbKhoaVariants(khoa)) {
+        try {
+            const j = await gbFetchOld(ngay, name);
+            if (j && j.status === 'success' && gbHasValidPddReport(j.data)) return name;
+        } catch (e) {}
+    }
+    return '';
+}
 async function gbCheckPddStatus(ngay, force) {
     const dStr = String(ngay || '').slice(0, 10);
     if (!isLoggedIn() || !dStr || dStr > todayStr() || !gbAcc || !gbAcc.khoa) {
@@ -5827,7 +5843,15 @@ async function gbCheckPddStatus(ngay, force) {
             gbSetPddStatus(dStr, 'sent', infoTxt, rp);
         } else {
             if (dStr < todayStr()) gbSetPddStatus(dStr, 'future', '', null);
-            else gbSetPddStatus(dStr, 'missing', `Chưa thấy báo cáo ngày ${gbFmtDay(dStr)} trên P. Điều dưỡng (khoa: ${khoaCheck}).`, null);
+            else {
+                const other = await gbFindOtherKhoa(dStr, khoaCheck);
+                if (seq !== gbPddSeq || dStr !== (ngayInput.value || todayStr())) return gbPddState;
+                const why = other
+                    ? `Báo cáo ngày ${gbFmtDay(dStr)} đang nằm dưới tên khoa "${other}", còn máy này dùng tên "${khoaCheck}". Bấm "🔑 Đổi tài khoản" đăng nhập lại để đồng bộ tên khoa (chưa cần gửi lại).`
+                    : `Chưa thấy báo cáo ngày ${gbFmtDay(dStr)} trên P. Điều dưỡng (khoa: ${khoaCheck}).`;
+                gbSetPddStatus(dStr, 'missing', why, null);
+                if (other) gbSay('⚠️ ' + why, 'msg-error');
+            }
         }
     } catch (e) {
         if (seq !== gbPddSeq || dStr !== (ngayInput.value || todayStr())) return gbPddState;
