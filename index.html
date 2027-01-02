@@ -5876,6 +5876,11 @@ async function gbHandlePddBadgeClick(ev) {
         }
         // Nếu kiểm tra trực tiếp thấy thực tế CHƯA CÓ / LỖI -> chuyển ngay xuống nhánh cảnh báo đỏ bên dưới
     }
+    // Nhãn đỏ có thể đã cũ (vừa gửi từ máy khác): hỏi lại máy chủ trước khi đề nghị gửi lại
+    if (gbPddState.status === 'missing' && await gbRecheckMissing()) {
+        showToast('✅ ĐÃ CÓ TRÊN P. ĐIỀU DƯỠNG\n\n' + gbPddState.detail, 'ok', 5600);
+        return;
+    }
     if (gbPddState.status === 'missing' || gbPddState.status === 'failed') {
         gbPushFailed = true;
         gbPendingDay = day;
@@ -5890,6 +5895,19 @@ async function gbHandlePddBadgeClick(ev) {
         }
     }
 }
+// Đang "Chưa gửi" thì tự hỏi lại khi quay lại app và mỗi phút một lần (báo cáo có thể vừa gửi từ máy khác)
+async function gbRecheckMissing() {
+    if (gbPushing || gbPddState.status !== 'missing' || gbPddState.day !== todayStr() || (ngayInput.value || todayStr()) !== gbPddState.day) return false;
+    const st = await gbCheckPddStatus(gbPddState.day, true);
+    if (!st || st.status !== 'sent') return false;
+    gbPushFailed = false;
+    gbApplyLock();
+    gbSay('✅ Báo cáo hôm nay đã có trên P. Điều dưỡng.', 'msg-success');
+    return true;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) gbRecheckMissing(); });
+window.addEventListener('focus', () => gbRecheckMissing());
+setInterval(() => { if (!document.hidden) gbRecheckMissing(); }, 60000);
 document.getElementById('gbPddBadge')?.addEventListener('click', gbHandlePddBadgeClick);
 document.getElementById('gbSumPddBadge')?.addEventListener('click', gbHandlePddBadgeClick);
 function gbAccOpen(show) {
